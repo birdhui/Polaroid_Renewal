@@ -7,8 +7,8 @@
   --gut: calc(11.4325 * var(--u));
   --pad: calc(22.865 * var(--u));
   --gray: #cacfcb;
-  --f-out: 'Outfit', 'Pretendard', sans-serif;
-  --f-pre: 'Pretendard', 'Outfit', sans-serif;
+  --f-out: 'Outfit', 'Pretendard Variable', 'Pretendard', sans-serif;
+  --f-pre: 'Pretendard Variable', 'Pretendard', 'Outfit', sans-serif;
   container-type: inline-size;
   position: relative;
   display: block;
@@ -28,89 +28,12 @@
 .page h3,
 .page p {
   margin: 0;
-  font-weight: inherit;
+  font-weight: 500;
 }
 
 .page a {
   color: inherit;
   text-decoration: none;
-}
-
-/* ───────── 로더 ───────── */
-.loader {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  color: #000;
-  pointer-events: none;
-  --expo: cubic-bezier(0.16, 1, 0.3, 1);
-  --fast: cubic-bezier(0.83, 0, 0.17, 1);
-}
-
-.loaderPanel {
-  position: absolute;
-  inset: 0;
-  background: #fff;
-  transition: transform 1.1s var(--fast) 0.25s;
-}
-
-.loaderOut .loaderPanel {
-  transform: translateY(-100%);
-}
-
-.loaderTitle,
-.loaderLabel,
-.loaderCount {
-  position: absolute;
-  margin: 0;
-  font-family: var(--f-out);
-  letter-spacing: -0.04em;
-}
-
-.loaderTitle {
-  left: 22px;
-  top: 22px;
-  font-weight: 600;
-  font-size: clamp(18px, 2.5vw, 40px);
-  line-height: 1.1;
-}
-
-.loaderLabel {
-  left: 22px;
-  bottom: 22px;
-  font-weight: 400;
-  font-size: 16px;
-  text-transform: uppercase;
-  letter-spacing: 0;
-}
-
-.loaderCount {
-  right: 22px;
-  bottom: 18px;
-  font-weight: 300;
-  font-size: clamp(48px, 9vw, 150px);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-
-.loaderLineW {
-  display: block;
-  overflow: hidden;
-}
-
-.loaderLine {
-  display: block;
-  transform: translateY(100%);
-  transition: transform 1.2s var(--expo) calc(var(--i, 0) * 75ms);
-}
-
-.loaderIn .loaderLine {
-  transform: none;
-}
-
-.loaderOut .loaderLine {
-  transform: translateY(-100%);
-  transition: transform 1.2s var(--fast) calc(var(--i, 0) * 50ms);
 }
 
 /* ───────── 공통: 줄 단위 문구 등장(expo.out 1.2s) ───────── */
@@ -122,7 +45,7 @@
 .line {
   display: block;
   transform: translateY(100%);
-  transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms);
+  transition: transform 1.35s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms);
 }
 
 [data-in='true'] .line {
@@ -148,6 +71,25 @@
   position: absolute;
   inset: 0;
   background: var(--gray);
+}
+
+/* 이미지: 자리를 가득 채운다(cover) / 제품 컷은 잘리지 않게(contain) */
+.img,
+.imgContain {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.imgContain {
+  object-fit: contain;
+}
+
+.aboutPh {
+  background: #f4f4f4;
 }
 
 /* 시차용: 높이/위치는 스크롤 스크립트가 정한다 */
@@ -189,7 +131,7 @@
 
 .ch {
   display: inline-block;
-  transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--cd, 0ms);
+  transition: transform 1.35s cubic-bezier(0.16, 1, 0.3, 1) var(--cd, 0ms);
 }
 
 .chText .ch {
@@ -304,55 +246,40 @@
   padding-top: calc(361.27 * var(--u));
 }
 
-.coverHeading {
-  position: relative;
+.page .coverHeading {
   flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   width: calc(1600.57 * var(--u));
   height: calc(227.92 * var(--u));
-  font-size: calc(40 * var(--u));
-  letter-spacing: calc(-2 * var(--u));
-}
-
-.coverLine1,
-.coverLine2 {
-  position: absolute;
-  left: 0;
-  right: 0;
-}
-
-.coverLine1 {
-  top: calc(100.73 * var(--u));
-  height: calc(75.46 * var(--u));
-  padding-top: calc(27.73 * var(--u));
-}
-
-.coverLine2 {
-  top: calc(150.46 * var(--u));
-  height: calc(77 * var(--u));
-  padding-top: calc(26.27 * var(--u));
-}
-
-.coverLine1 .line,
-.coverLine2 .line {
-  line-height: calc(48 * var(--u));
+  /* 참고 사이트처럼 굵기는 한 가지(400)로 두고 색으로만 위계를 준다. 크기는 한글 폭에 맞춰 키웠다 */
+  font-weight: 600;
+  font-size: calc(50 * var(--u));
+  line-height: calc(60 * var(--u));
+  letter-spacing: -0.05em;
   white-space: nowrap;
 }
 
-.coverMuted {
-  color: var(--gray);
-  font-weight: 500;
+/* 고정 높이 안에서 줄 래퍼(overflow: hidden)가 찌그러져 글자 아래가 잘리지 않게 한다 */
+.page .coverHeading .lineW {
+  flex: none;
 }
 
 .coverStrong {
-  font-weight: 600;
-  color: var(--gray);
-  transition:
-    transform 1.2s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms),
-    color 1s ease calc(var(--d, 0ms) + 500ms);
+  color: #000;
 }
 
-[data-in='true'] .coverStrong {
+/* 참고 사이트처럼 문장 전체가 검정으로 올라온 뒤, 보조 구절만 회색으로 바뀐다 */
+.coverMuted {
   color: #000;
+  transition:
+    transform 1.35s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms),
+    color 1s ease calc(var(--d, 0ms) + 620ms);
+}
+
+[data-in='true'] .coverMuted {
+  color: var(--gray);
 }
 
 .coverImage {
@@ -395,16 +322,16 @@
   padding: calc(171.488 * var(--u)) var(--pad) 0;
 }
 
-.aboutTitle {
+.page .aboutTitle {
   grid-column: 1;
   grid-row: 1;
   align-self: start;
-  width: calc(871 * var(--u));
+  width: calc(1500 * var(--u));
   font-family: var(--f-out);
   font-weight: 600;
-  font-size: calc(40 * var(--u));
-  letter-spacing: calc(-2 * var(--u));
-  line-height: calc(48 * var(--u));
+  font-size: calc(60 * var(--u));
+  letter-spacing: -0.06em;
+  line-height: calc(75 * var(--u));
   white-space: nowrap;
 }
 
@@ -413,14 +340,14 @@
   grid-row: 2;
 }
 
-.aboutText {
+.page .aboutText {
   grid-column: 7 / span 6;
   grid-row: 2;
   width: calc(711 * var(--u));
-  font-weight: 400;
-  font-size: calc(22.9 * var(--u));
-  line-height: calc(29.72 * var(--u));
-  letter-spacing: calc(-2 * var(--u));
+  font-weight: 500;
+  font-size: calc(17 * var(--u));
+  line-height: calc(25 * var(--u));
+  letter-spacing: -0.04em;
 }
 
 .aboutImage {
@@ -450,31 +377,29 @@
   top: calc(194.34 * var(--u));
 }
 
-.stackTitle {
+.page .stackTitle {
   position: absolute;
   left: calc(425.86 * var(--u));
   top: calc(194.34 * var(--u));
   font-weight: 600;
-  font-size: calc(40 * var(--u));
-  line-height: calc(48 * var(--u));
-  letter-spacing: calc(-2 * var(--u));
+  font-size: calc(56 * var(--u));
+  line-height: calc(68 * var(--u));
+  letter-spacing: -0.05em;
   white-space: nowrap;
 }
 
-.stackText {
+.page .stackText {
   position: absolute;
-  left: calc(1173 * var(--u));
-  top: calc(436.3 * var(--u));
-  width: calc(434 * var(--u));
-  font-size: calc(20 * var(--u));
-  line-height: calc(24 * var(--u));
-  letter-spacing: calc(-2 * var(--u));
+  left: calc(1156 * var(--u));
+  top: calc(400 * var(--u));
+  width: calc(467 * var(--u));
+  font-weight: 500;
+  font-size: calc(17 * var(--u));
+  line-height: calc(23 * var(--u));
+  letter-spacing: -0.04em;
 }
 
 .rows {
-  --final-offset: 0px;
-  --scroll-offset: 0px;
-  --scroll-progress: 0;
   position: absolute;
   left: 0;
   right: 0;
@@ -493,9 +418,8 @@
 
 .row {
   position: sticky;
-  top: calc(
-    (96 + 128 * var(--i, 0)) * var(--u) + var(--scroll-offset, 0px) * var(--scroll-progress, 0) - var(--final-offset, 0px)
-  );
+  /* 최종 위치는 스크롤 스크립트가 px 로 직접 쓴다(CSS 변수를 매 프레임 바꾸면 하위 전체가 재계산된다) */
+  top: calc((48 + 96 * var(--i, 0)) * var(--u));
   height: calc(504 * var(--u));
   margin: 0 var(--pad);
   border-top: calc(0.571 * var(--u)) solid var(--gray);
@@ -510,6 +434,7 @@
   font-weight: 400;
   font-size: calc(41.2 * var(--u));
   line-height: calc(45.27 * var(--u));
+  letter-spacing: -0.03em;
   white-space: nowrap;
 }
 
@@ -522,11 +447,12 @@
   overflow: hidden;
 }
 
-.rowText {
+.page .rowText {
   position: absolute;
-  font-size: calc(18.3 * var(--u));
-  line-height: calc(20.12 * var(--u));
-  letter-spacing: calc(-2 * var(--u));
+  font-weight: 500;
+  font-size: calc(15 * var(--u));
+  line-height: calc(21 * var(--u));
+  letter-spacing: -0.07em;
 }
 
 .rowTextLeft {
@@ -555,16 +481,16 @@
 .tip {
   position: absolute;
   left: 0;
-  top: calc(251.5 * var(--u));
+  top: calc(300 * var(--u));
   font-size: calc(14 * var(--u));
   line-height: calc(24 * var(--u));
-  letter-spacing: calc(-2 * var(--u));
+  letter-spacing: -0.01em;
   color: rgba(0, 0, 0, 0.7);
   white-space: nowrap;
 }
 
 .row2 .tip {
-  top: calc(264.5 * var(--u));
+  top: calc(313 * var(--u));
 }
 
 .tipLabel {
@@ -613,18 +539,18 @@
   line-height: calc(45.27 * var(--u));
 }
 
-.linkText {
-  font-weight: 300;
-  font-size: calc(22.9 * var(--u));
-  line-height: calc(29.72 * var(--u));
-  letter-spacing: calc(-1 * var(--u));
+.page .linkText {
+  font-weight: 600;
+  font-size: calc(20 * var(--u));
+  line-height: calc(30 * var(--u));
+  letter-spacing: -0.04em;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .line,
   .ch,
   .subtitleShift,
-  .coverStrong,
+  .coverMuted,
   .coverIn,
   .coverIn .coverInner {
     transition: none;
