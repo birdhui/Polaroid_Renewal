@@ -2,6 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import styles from './CameraNowPage.module.css';
+import coverImg from '@/assets/cameras/now/figma/cover.webp';
+import about1Img from '@/assets/cameras/now/figma/about-1.webp';
+import about2Img from '@/assets/cameras/now/figma/about-2.webp';
+import stack1Img from '@/assets/cameras/now/figma/stack-1.webp';
+import stack2Img from '@/assets/cameras/now/figma/stack-2.webp';
+import stack3Img from '@/assets/cameras/now/figma/stack-3.webp';
+import stack4Img from '@/assets/cameras/now/figma/stack-4.webp';
 
 /**
  * Cameras › Polaroid Now Gen 3 상세 페이지 (담당: 임희지 · 브랜치: feat/cameras-now)
@@ -12,12 +19,12 @@ import styles from './CameraNowPage.module.css';
  *  - 서브타이틀: 글자 단위 등장(0.02s stagger) 뒤 숫자가 옆에서 들어오며 글자가 제자리로 이동
  *  - 커버 이미지: 로더 뒤 가운데에서 열리며 등장 → 스크롤하면 좌우 여백이 사라지며 전체 폭으로 확장(scale 1.015→1)
  *  - 시차: 이미지 높이/5 만큼 위아래 이동 · 카드 목록: sticky 로 쌓이는 스택
- * 헤더는 이번 범위에서 제외. 이미지 자리는 색 블록이다(실제 이미지가 정해지면 .ph 안에 <img> 로 교체).
+ * 헤더는 이번 범위에서 제외. 이미지는 Figma 시안의 사진을 그대로 쓴다(.ph 안의 <img>).
  */
 
 const FONT_STYLESHEETS = [
-  'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css',
-  'https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap',
+  'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css',
+  'https://fonts.googleapis.com/css2?family=Outfit:wght@300..700&display=swap',
 ];
 
 const UNIT_BASE = 1646.29; // Figma 프레임 너비
@@ -25,93 +32,47 @@ const clamp = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b);
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* 로더: 3s 동안 0→100% 를 세고, 70% 지점에서 글자가 위로 빠지며 패널이 걷힌다. */
-function useLoader() {
-  const [count, setCount] = useState(0);
-  const [phase, setPhase] = useState('pre'); // pre → in → out → gone
-  const [done, setDone] = useState(false);
-
-  useEffect(() => {
-    if (prefersReducedMotion()) {
-      setCount(100);
-      setPhase('gone');
-      setDone(true);
-      return undefined;
-    }
-    document.documentElement.style.overflow = 'hidden';
-    const duration = 3000;
-    const ease = (p) => {
-      if (p <= 0) return 0;
-      if (p >= 1) return 1;
-      return p < 0.5 ? 2 ** (20 * p - 10) / 2 : (2 - 2 ** (-20 * p + 10)) / 2;
-    };
-    const timers = [];
-    let frame = 0;
-    let started = false;
-    const begin = performance.now() + 40;
-    timers.push(window.setTimeout(() => setPhase('in'), 40));
-    const tick = (now) => {
-      const p = clamp((now - begin) / duration);
-      setCount(Math.round(ease(p) * 100));
-      if (!started && p >= 0.7) {
-        started = true;
-        setPhase('out');
-        timers.push(
-          window.setTimeout(() => {
-            document.documentElement.style.overflow = '';
-            setDone(true);
-          }, 350),
-        );
-        timers.push(window.setTimeout(() => setPhase('gone'), 1900));
-      }
-      if (p < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => {
-      cancelAnimationFrame(frame);
-      timers.forEach(window.clearTimeout);
-      document.documentElement.style.overflow = '';
-    };
-  }, []);
-
-  return { count, phase, done };
-}
-
-/* 관성 스크롤(Lenis 와 같은 방식): 휠 입력마다 현재 위치에서 목표까지 1.2s, easing 1-(1-t)^5 로 이동한다. */
-function useSmoothScroll(enabled) {
+/* 관성 스크롤: 입력(휠)이 목표 위치를 옮기고, 현재 위치가 시간 기반 감쇠로 따라간다(속도가 끊기지 않는다).
+   위치를 옮긴 같은 프레임 안에서 스크롤 연동 효과를 바로 갱신해(fxRef) 고정된 행·시차가 한 프레임 늦지 않게 한다. */
+function useSmoothScroll(enabled, fxRef) {
   useEffect(() => {
     if (!enabled || prefersReducedMotion()) return undefined;
-    let from = window.scrollY;
-    let to = from;
-    let startTime = 0;
+    let current = window.scrollY;
+    let target = current;
+    let last = 0;
     let frame = 0;
     let running = false;
-    const duration = 1200;
     const max = () => document.documentElement.scrollHeight - window.innerHeight;
 
     const loop = (now) => {
-      const t = clamp((now - startTime) / duration);
-      const eased = 1 - (1 - t) ** 5;
-      window.scrollTo(0, from + (to - from) * eased);
-      if (t < 1) frame = requestAnimationFrame(loop);
-      else running = false;
+      const dt = Math.min((now - (last || now)) / 1000, 0.05);
+      last = now;
+      current += (target - current) * (1 - Math.exp(-dt * 5.5));
+      if (Math.abs(target - current) < 0.3) {
+        current = target;
+        running = false;
+      }
+      window.scrollTo(0, current);
+      fxRef.current?.();
+      if (running) frame = requestAnimationFrame(loop);
+      else last = 0;
     };
     const onWheel = (event) => {
       if (event.ctrlKey) return;
       event.preventDefault();
       const delta = event.deltaMode === 1 ? event.deltaY * 16 : event.deltaY;
-      from = window.scrollY;
-      to = clamp((running ? to : from) + delta, 0, max());
-      startTime = performance.now();
+      if (!running) current = window.scrollY;
+      target = clamp((running ? target : current) + delta, 0, max());
       if (!running) {
         running = true;
+        last = 0;
         frame = requestAnimationFrame(loop);
       }
     };
     const onScroll = () => {
       if (!running) {
-        from = window.scrollY;
-        to = from;
+        current = window.scrollY;
+        target = current;
       }
     };
     window.addEventListener('wheel', onWheel, { passive: false });
@@ -121,7 +82,7 @@ function useSmoothScroll(enabled) {
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [enabled]);
+  }, [enabled, fxRef]);
 }
 
 /* [data-reveal] 요소의 상단이 화면 90% 지점에 닿으면 data-in="true" (한 번만). */
@@ -145,80 +106,108 @@ function useReveal(rootRef, enabled) {
           }
         });
       },
-      { threshold: 0, rootMargin: '0px 0px -10% 0px' },
+      { threshold: 0, rootMargin: '0px 0px -18% 0px' },
     );
     targets.forEach((el) => observer.observe(el));
     return () => observer.disconnect();
   }, [rootRef, enabled]);
 }
 
-/* 스크롤 연동 효과: 커버 이미지 확장·scale, 이미지 시차(높이/5), 카드 스택의 오프셋. */
-function useScrollEffects(rootRef, coverRef, coverInnerRef, rowsRef, appeared) {
+/* 스크롤 연동 효과: 커버 이미지 확장·scale, 이미지 시차(높이/5), 카드 스택의 위치.
+   위치·크기는 미리 재 두고(layout) 매 프레임에는 계산한 값을 쓰기만 해서 강제 레이아웃을 피한다. */
+function useScrollEffects(rootRef, coverRef, coverInnerRef, rowsRef, appeared, fxRef) {
   useEffect(() => {
     const root = rootRef.current;
     if (!root || prefersReducedMotion()) return undefined;
     const wide = () => window.innerWidth >= 1200;
     let frame = 0;
     let items = [];
+    let rowEls = [];
+    let cover = null;
+    let rows = null;
+    let u = 1;
+    let lastY = -1;
+    let lastShift = NaN;
 
     const layout = () => {
       const scrollY = window.scrollY;
-      items = [...root.querySelectorAll('[data-parallax]')].map((box) => {
-        const el = box.querySelector('[data-parallax-el]');
-        if (!el) return null;
-        if (!wide()) {
-          el.style.height = '';
-          el.style.marginTop = '';
-          el.style.transform = '';
-          return null;
-        }
-        const h = box.offsetHeight;
-        const travel = (h / 5) * (Math.min(window.innerWidth, 1440) / 1440);
-        el.style.height = `calc(100% + ${travel}px)`;
-        el.style.marginTop = `${-travel / 2}px`;
-        const top = box.getBoundingClientRect().top + scrollY;
-        return { el, travel, start: top < window.innerHeight ? 0 : top - window.innerHeight, end: top + h };
-      });
-      items = items.filter(Boolean);
+      lastShift = NaN;
+      u = root.clientWidth / UNIT_BASE;
+      items = [...root.querySelectorAll('[data-parallax]')]
+        .map((box) => {
+          const el = box.querySelector('[data-parallax-el]');
+          if (!el) return null;
+          if (!wide()) {
+            el.style.height = '';
+            el.style.marginTop = '';
+            el.style.transform = '';
+            return null;
+          }
+          const h = box.offsetHeight;
+          const travel = (h / 5) * (Math.min(window.innerWidth, 1440) / 1440);
+          el.style.height = `calc(100% + ${travel}px)`;
+          el.style.marginTop = `${-travel / 2}px`;
+          const top = box.getBoundingClientRect().top + scrollY;
+          return { el, travel, start: top < window.innerHeight ? 0 : top - window.innerHeight, end: top + h, last: null };
+        })
+        .filter(Boolean);
+
+      const c = coverRef.current;
+      cover = c
+        ? { box: c, inner: coverInnerRef.current, top: c.getBoundingClientRect().top + scrollY, height: c.offsetHeight }
+        : null;
+
+      const r = rowsRef.current;
+      if (r) {
+        const rect = r.getBoundingClientRect();
+        rows = { top: rect.top + scrollY, height: rect.height };
+        rowEls = [...r.querySelectorAll('[data-row]')];
+      }
+      lastY = -1;
     };
 
     const update = () => {
       frame = 0;
       const scrollY = window.scrollY;
+      if (scrollY === lastY) return;
+      lastY = scrollY;
       const vh = window.innerHeight;
-      const u = root.clientWidth / UNIT_BASE;
 
       items.forEach((it) => {
         const p = clamp((scrollY - it.start) / (it.end - it.start || 1));
-        it.el.style.transform = `translate3d(0, ${(-it.travel / 2 + it.travel * p).toFixed(2)}px, 0)`;
+        const y = Math.round((-it.travel / 2 + it.travel * p) * 10) / 10;
+        if (y !== it.last) {
+          it.last = y;
+          it.el.style.transform = `translate3d(0, ${y}px, 0)`;
+        }
       });
 
-      const cover = coverRef.current;
-      const inner = coverInnerRef.current;
-      if (cover && inner && appeared.current && wide()) {
-        const top = cover.getBoundingClientRect().top + scrollY;
-        const start = Math.max(top - vh, 0);
-        const end = top + cover.offsetHeight - vh;
+      if (cover && cover.inner && appeared.current && wide()) {
+        const start = Math.max(cover.top - vh, 0);
+        const end = cover.top + cover.height - vh;
         const p = clamp((scrollY - start) / (end - start || 1));
-        cover.style.transition = 'none';
-        cover.style.clipPath = `inset(0px ${((1 - p) * 22.865 * u).toFixed(2)}px)`;
-        inner.style.transition = 'none';
-        inner.style.transform = `scale(${(1.015 - 0.015 * p).toFixed(5)})`;
+        cover.box.style.transition = 'none';
+        cover.box.style.clipPath = `inset(0px ${((1 - p) * 22.865 * u).toFixed(2)}px)`;
+        cover.inner.style.transition = 'none';
+        cover.inner.style.transform = `scale(${(1.015 - 0.015 * p).toFixed(5)})`;
       }
 
-      const rows = rowsRef.current;
-      if (rows && wide()) {
-        const rect = rows.getBoundingClientRect();
-        const lastTop = (96 + 128 * 3) * u;
-        const scrollOffset = vh - (lastTop + 504 * u);
-        const finalP = clamp((vh - rect.bottom) / vh);
-        rows.style.setProperty('--final-offset', `${(vh * finalP).toFixed(2)}px`);
-        if (scrollOffset < 0) {
-          rows.style.setProperty('--scroll-offset', `${scrollOffset.toFixed(2)}px`);
-          rows.style.setProperty('--scroll-progress', clamp(-rect.top / (rect.height - vh || 1)).toFixed(4));
-        } else {
-          rows.style.setProperty('--scroll-offset', '0px');
-          rows.style.setProperty('--scroll-progress', '0');
+      if (rows) {
+        const rectTop = rows.top - scrollY;
+        const rectBottom = rectTop + rows.height;
+        // 카드가 화면에 걸쳐 있는 동안만 위치를 갱신한다
+        if (rectBottom > -vh && rectTop < vh) {
+          // 행 4개가 모두 쌓였을 때의 높이. 카드 묶음 아래 끝이 여기에 닿은 뒤부터 쌓인 행 전체가 한 덩어리로 같이 올라간다
+          // (그렇지 않으면 마지막 행이 위 행들을 모두 덮어 버린다)
+          const releaseAt = (48 + 96 * 3 + 504) * u;
+          const finalOffset = clamp(releaseAt - rectBottom, 0, releaseAt);
+          const shift = -finalOffset;
+          if (!(Math.abs(shift - lastShift) <= 0.01)) {
+            lastShift = shift;
+            rowEls.forEach((el, i) => {
+              el.style.top = `${((48 + 96 * i) * u + shift).toFixed(2)}px`;
+            });
+          }
         }
       }
     };
@@ -230,6 +219,7 @@ function useScrollEffects(rootRef, coverRef, coverInnerRef, rowsRef, appeared) {
       layout();
       request();
     };
+    fxRef.current = update;
     layout();
     update();
     window.addEventListener('scroll', request, { passive: true });
@@ -238,13 +228,14 @@ function useScrollEffects(rootRef, coverRef, coverInnerRef, rowsRef, appeared) {
     const lateLayout = window.setTimeout(relayout, 600);
     document.fonts?.ready.then(relayout);
     return () => {
+      fxRef.current = null;
       window.clearTimeout(lateLayout);
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('scroll', request);
       window.removeEventListener('resize', relayout);
       window.removeEventListener('load', relayout);
     };
-  }, [rootRef, coverRef, coverInnerRef, rowsRef, appeared]);
+  }, [rootRef, coverRef, coverInnerRef, rowsRef, appeared, fxRef]);
 }
 
 function Brackets({ position }) {
@@ -298,7 +289,7 @@ function Subtitle({ index, label }) {
 /* 한 줄씩 가려진 상태에서 올라오는 문구(줄이 이미 나뉜 제목용). delay = stagger 순서 × 100ms */
 function Line({ children, order = 0, className = '' }) {
   return (
-    <span className={`${styles.lineW} ${className}`} data-reveal style={{ '--d': `${order * 100}ms` }}>
+    <span className={`${styles.lineW} ${className}`} data-reveal style={{ '--d': `${order * 125}ms` }}>
       <span className={styles.line}>{children}</span>
     </span>
   );
@@ -353,7 +344,7 @@ function SplitText({ as: Tag = 'p', className = '', children }) {
       {lines
         ? lines.map((line, i) => (
             <span key={`${line}-${i}`} className={styles.lineW} aria-hidden="true">
-              <span className={styles.line} style={{ '--d': `${i * 80}ms` }}>
+              <span className={styles.line} style={{ '--d': `${i * 100}ms` }}>
                 {line}
               </span>
             </span>
@@ -366,6 +357,8 @@ function SplitText({ as: Tag = 'p', className = '', children }) {
 const HIGHLIGHTS = [
   {
     id: 'autofocus',
+    image: stack1Img,
+    alt: 'Now Gen 3 렌즈 클로즈업',
     title: '(01) Two-Lens Autofocus',
     color: '#952c16',
     left: 'Now Gen 3에는 두 개의 렌즈가 있습니다. 하나는 가까운 인물을, 다른 하나는 먼 풍경을 위한 렌즈입니다.',
@@ -375,6 +368,8 @@ const HIGHLIGHTS = [
   },
   {
     id: 'double-exposure',
+    image: stack2Img,
+    alt: '네온 간판 위에 겹쳐 찍은 인물 사진',
     title: '(02) Double Exposure',
     color: '#cacfcb',
     left: '한 장의 필름 위에 두 장면을 겹쳐 찍는 기능입니다. 첫 장면을 찍으면 사진이 바로 나오지 않고, 두 번째 셔터를 기다립니다.',
@@ -383,6 +378,8 @@ const HIGHLIGHTS = [
   },
   {
     id: 'self-timer',
+    image: stack3Img,
+    alt: '셀프타이머로 함께 찍은 두 사람의 사진',
     title: '(03) Self-Timer',
     color: '#952c16',
     left: '셀프타이머를 켜고 셔터를 누르면 잠시 뒤 자동으로 촬영됩니다. 찍는 사람도 함께 사진 안에 들어갈 수 있습니다.',
@@ -390,6 +387,8 @@ const HIGHLIGHTS = [
   },
   {
     id: 'usb-c-battery',
+    image: stack4Img,
+    alt: 'USB-C 포트가 보이는 핑크색 Now Gen 3',
     title: '(04) USB-C Battery',
     color: '#cacfcb',
     left: 'USB-C로 충전하는 내장 배터리를 사용합니다. 한 번 충전하면 필름 최대 15팩까지 찍을 수 있습니다.',
@@ -403,11 +402,25 @@ export default function CameraNowPage() {
   const coverInnerRef = useRef(null);
   const rowsRef = useRef(null);
   const appeared = useRef(false);
-  const { count, phase, done } = useLoader();
+  const fxRef = useRef(null);
+  const [done, setDone] = useState(() => prefersReducedMotion());
 
-  useSmoothScroll(done);
+  /* 로딩 없이 바로 시작한다. 첫 화면이 그려진 다음 프레임에 등장 효과를 켠다. */
+  useEffect(() => {
+    if (done) return undefined;
+    let id2 = 0;
+    const id1 = window.requestAnimationFrame(() => {
+      id2 = window.requestAnimationFrame(() => setDone(true));
+    });
+    return () => {
+      window.cancelAnimationFrame(id1);
+      window.cancelAnimationFrame(id2);
+    };
+  }, [done]);
+
+  useSmoothScroll(done, fxRef);
   useReveal(rootRef, done);
-  useScrollEffects(rootRef, coverRef, coverInnerRef, rowsRef, appeared);
+  useScrollEffects(rootRef, coverRef, coverInnerRef, rowsRef, appeared, fxRef);
 
   /* 커버 이미지가 열리는 등장(1.35s)이 끝난 뒤부터 스크롤 값이 클립을 제어한다. */
   useEffect(() => {
@@ -425,55 +438,27 @@ export default function CameraNowPage() {
         <link key={href} rel="stylesheet" href={href} precedence="default" />
       ))}
 
-      {phase !== 'gone' && (
-        <div
-          className={`${styles.loader} ${phase === 'in' ? styles.loaderIn : ''} ${phase === 'out' ? styles.loaderOut : ''}`}
-          aria-hidden="true"
-        >
-          <div className={styles.loaderPanel} />
-          <p className={styles.loaderTitle}>
-            {['Polaroid', 'Now Gen 3'].map((line, i) => (
-              <span key={line} className={styles.loaderLineW}>
-                <span className={styles.loaderLine} style={{ '--i': i }}>
-                  {line}
-                </span>
-              </span>
-            ))}
-          </p>
-          <p className={styles.loaderLabel}>
-            <span className={styles.loaderLineW}>
-              <span className={styles.loaderLine} style={{ '--i': 2 }}>
-                Loading
-              </span>
-            </span>
-          </p>
-          <p className={styles.loaderCount}>
-            <span className={styles.loaderLineW}>
-              <span className={styles.loaderLine} style={{ '--i': 3 }}>
-                {count}%
-              </span>
-            </span>
-          </p>
-        </div>
-      )}
-
       {/* 커버 */}
       <section className={styles.cover}>
         <h1 className={styles.coverHeading}>
-          <span className={`${styles.lineW} ${styles.coverLine1}`} data-reveal>
+          <span className={styles.lineW} data-reveal>
             <span className={`${styles.line} ${styles.coverMuted}`}>가장 일상적인 폴라로이드는 네 가지로 완성됩니다.</span>
           </span>
-          <span className={`${styles.lineW} ${styles.coverLine2}`} data-reveal style={{ '--d': '100ms' }}>
+          <span className={styles.lineW} data-reveal style={{ '--d': '125ms' }}>
+            <span className={`${styles.line} ${styles.coverStrong}`}>알아서 맞추는 초점, 두 장면을 겹치는 노출,</span>
+          </span>
+          <span className={styles.lineW} data-reveal style={{ '--d': '250ms' }}>
             <span className={`${styles.line} ${styles.coverStrong}`}>
-              알아서 맞추는 초점, 두 장면을 겹치는 노출, 함께 찍는 셀프타이머<span className={styles.coverMuted}>, 그리고</span> 오래 가는
-              배터리.
+              함께 찍는 셀프타이머<span className={styles.coverMuted}>, 그리고</span> 오래 가는 배터리.
             </span>
           </span>
         </h1>
         <div ref={coverRef} className={`${styles.coverImage} ${done ? styles.coverIn : ''}`}>
           <div ref={coverInnerRef} className={styles.coverInner}>
             <div className={styles.parBox} data-parallax>
-              <div className={`${styles.ph} ${styles.parEl} ${styles.coverPh}`} data-parallax-el />
+              <div className={`${styles.ph} ${styles.parEl} ${styles.coverPh}`} data-parallax-el>
+                <img className={styles.img} src={coverImg} alt="올리브 가지 그림자 앞에 놓인 흰색 폴라로이드 Now Gen 3" />
+              </div>
             </div>
           </div>
         </div>
@@ -496,12 +481,16 @@ export default function CameraNowPage() {
         </SplitText>
         <div className={`${styles.aboutImage} ${styles.aboutImageLeft}`} data-reveal>
           <div className={styles.parBox} data-parallax>
-            <div className={`${styles.ph} ${styles.parEl}`} data-parallax-el style={{ background: '#d9dcd7' }} />
+            <div className={`${styles.ph} ${styles.parEl} ${styles.aboutPh}`} data-parallax-el>
+              <img className={styles.imgContain} src={about1Img} alt="정면에서 본 흰색 Now Gen 3" />
+            </div>
           </div>
         </div>
-        <div className={`${styles.aboutImage} ${styles.aboutImageRight}`} data-reveal style={{ '--d': '140ms' }}>
+        <div className={`${styles.aboutImage} ${styles.aboutImageRight}`} data-reveal style={{ '--d': '125ms' }}>
           <div className={styles.parBox} data-parallax>
-            <div className={`${styles.ph} ${styles.parEl}`} data-parallax-el style={{ background: '#2b2a28' }} />
+            <div className={`${styles.ph} ${styles.parEl} ${styles.aboutPh}`} data-parallax-el>
+              <img className={styles.imgContain} src={about2Img} alt="비스듬히 본 흰색 Now Gen 3" />
+            </div>
           </div>
         </div>
       </section>
@@ -521,12 +510,14 @@ export default function CameraNowPage() {
         <div ref={rowsRef} className={styles.rows}>
           {HIGHLIGHTS.map((item, i) => (
             <div key={item.id} className={styles.card} style={{ '--card-h': `calc(${(HIGHLIGHTS.length - i) * 504} * var(--u))`, '--i': i }}>
-              <article className={`${styles.row} ${styles[`row${i + 1}`]}`}>
+              <article data-row className={`${styles.row} ${styles[`row${i + 1}`]}`}>
                 <h3 className={styles.rowTitle}>
                   <Line>{item.title}</Line>
                 </h3>
                 <div className={styles.rowImage}>
-                  <div className={styles.ph} style={{ background: item.color }} />
+                  <div className={styles.ph}>
+                    <img className={styles.img} src={item.image} alt={item.alt} />
+                  </div>
                 </div>
                 <SplitText className={`${styles.rowText} ${styles.rowTextLeft}`}>{item.left}</SplitText>
                 <SplitText className={`${styles.rowText} ${styles.rowTextRight}`}>{item.right}</SplitText>
