@@ -61,7 +61,16 @@ export default function CamerasPage() {
     const api = initCamerasHome(rootRef.current, {
       asset,
       SCRIPT,
-      links: { now: ROUTES.camerasNow, compare: ROUTES.compare },
+      // 카메라 6종은 모두 사이트 안 상세 페이지로 이동 (/cameras/now · now-plus · flip · i2 · mod · go)
+      links: {
+        now: ROUTES.camerasNow,
+        nowPlus: ROUTES.camerasNowPlus,
+        flip: ROUTES.camerasFlip,
+        i2: ROUTES.camerasI2,
+        mod: ROUTES.camerasMod,
+        go: ROUTES.camerasGo,
+        compare: ROUTES.compare,
+      },
       nav: {
         toWorks: () => navRef.current.toWorks(),
         back: () => navRef.current.back(),
