@@ -11,6 +11,9 @@ import modBack from '@/assets/compare/detail/mod-back.webp';
 import flipAngle from '@/assets/compare/detail/flip-angle.webp';
 import flipSide from '@/assets/compare/detail/flip-side.webp';
 import flipBack from '@/assets/compare/detail/flip-back.webp';
+import nowPlusAngle from '@/assets/compare/detail/now-plus-angle.webp';
+import nowPlusSide from '@/assets/compare/detail/now-plus-side.webp';
+import nowPlusBack from '@/assets/compare/detail/now-plus-back.webp';
 
 /**
  * 카메라 상세 창(CameraDetail) 왼쪽에 세로로 이어지는 사진 순서 — 참고: Vitra 제품 상세 (흰 배경 제품 사진 여러 각도 → 마지막에 일상 공간 사진)
@@ -30,7 +33,7 @@ const VIEWS = [
 const PHOTOS = {
   go: { front: COMPARE_PRODUCTS.go.image },
   now: { front: COMPARE_PRODUCTS.now.image, angle: nowAngle, side: nowSide, back: nowBack }, // 사선·측면·후면은 화이트 색상 사진
-  nowPlus: { front: COMPARE_PRODUCTS.nowPlus.image },
+  nowPlus: { front: COMPARE_PRODUCTS.nowPlus.image, angle: nowPlusAngle, side: nowPlusSide, back: nowPlusBack },
   flip: { front: COMPARE_PRODUCTS.flip.image, angle: flipAngle, side: flipSide, back: flipBack },
   mod: { front: COMPARE_PRODUCTS.mod.image, angle: modAngle, side: modSide, back: modBack },
   i2: { front: COMPARE_PRODUCTS.i2.image, angle: i2Angle, side: i2Side, back: i2Back },
