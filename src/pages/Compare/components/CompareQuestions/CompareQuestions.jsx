@@ -21,7 +21,7 @@ const SPREAD_FROM_SCALE = 0.45; // 가운데에서 퍼지기 시작할 때의 �
 const CLUSTER_RADIUS = [50, 170]; // 모이는 지점이 가운데에서 흩어지는 거리(시안 px) — 한 점이 아니라 뭉치로 모인다
 const ENTRY_DELAY = 500; // 질문 화면이 열리고 첫 모션이 시작하기까지
 const SETTLE_DELAY = 160; // 눈금을 움직이다 멈춘 뒤 카메라가 반응하기까지 (드래그 중 계속 움직이는 것을 막는다)
-const COUNTER_HOLD = 1100; // 질문 번호(1 / 3)를 보여 주는 시간(ms) — 시안에 시간이 없는 임시값
+const COUNTER_HOLD = 1100; // 질문 번호(2 / 5 등)를 보여 주는 시간(ms) — 시안에 시간이 없는 임시값
 const CENTER = { x: 960, y: 500 }; // 카메라가 모이는 중심 (1920 x 1080 화면의 가운데 위쪽)
 
 const easeIn = (t) => t * t * t;
@@ -61,8 +61,8 @@ function move(from, to, cluster, time) {
  * Compare 질문 화면 (Figma 3510:654) — 카메라가 배경에 깔리고 아래에 눈금 카드가 있다.
  * 눈금을 좌우로 끌면 가운데 검은 선 위의 문구가 선택지로 바뀌고, 그 선택에 어울리는 카메라 3대가 가운데에 크게 모인다. (카메라는 가운데로 확 모였다가 새 자리로 퍼진다)
  * 단, 첫 질문에 답하기 전까지는 카메라가 격자로 그대로 멈춰 있고, 첫 질문에 답한 뒤부터 3대 추천 모양으로 바뀐다.
- * 질문이 열릴 때마다(맨 처음 질문 제외 — 첫 질문은 번호 없이 눈금 카드가 아래에서 올라온다) 먼저 눈금 카드 자리에 질문 번호 "1 / 3" 이 잠깐 나온다 (Figma 3537:838). 그동안 카메라는 그 질문에 어울리는 배치로 모여 있고, 번호가 사라지면 눈금 카드가 나타난다.
- * 질문은 compareSteps.js 의 STEP 1~3 을 한 장씩 보여 준다. ">" 로 선택을 확정하고 다음 질문(마지막이면 결과)으로, "<" 로 이전 질문으로 간다.
+ * 질문이 열릴 때마다(맨 처음 질문 제외 — 첫 질문은 번호 없이 눈금 카드가 아래에서 올라온다) 먼저 눈금 카드 자리에 질문 번호 "2 / 5" 같은 번호가 잠깐 나온다 (Figma 3537:838). 그동안 카메라는 그 질문에 어울리는 배치로 모여 있고, 번호가 사라지면 눈금 카드가 나타난다.
+ * 질문은 compareSteps.js 의 STEP 01~05 를 한 장씩 보여 준다. ">" 로 선택을 확정하고 다음 질문(마지막이면 결과)으로, "<" 로 이전 질문으로 간다.
  */
 export default function CompareQuestions({ steps, answers, stepIndex, locked = false, onChoose, onBack }) {
   const step = steps[stepIndex];
@@ -100,19 +100,19 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
 
   const option = step.options[Math.min(settled.stepId === step.id ? settled.index : index, step.options.length - 1)];
   // 카메라는 첫 질문에 답하기 전까지는 격자로 그대로 멈춰 있고(trio 가 null), 첫 질문에 답한 뒤부터 어울리는 3대를 추천하는 모양으로 바뀐다.
+  // 3대는 최종 결과와 같은 점수 계산으로 고른다: 앞에서 답한 질문들 + 지금 질문에서 눈금이 가리키는 선택지.
   // - 첫 질문: 아직 답하지 않았으면 눈금을 움직여도 카메라는 가만히 있다. (되돌아와서 이미 답한 상태면 지금 가리키는 선택지를 따라간다)
-  // - 둘째 질문부터: 처음엔 앞에서 답한 선택에 어울리는 3대를 보여 주고, 눈금을 움직이면 가리키는 선택지에 맞춰 바뀐다.
-  const ruleOf = (stepId, picked) => getTrio(stepId, picked.ruleId ?? picked.id);
+  // - 둘째 질문부터: 처음엔 앞에서 답한 선택들로 고른 3대를 보여 주고, 눈금을 움직이면 가리키는 선택지까지 넣어 다시 고른다.
   const trio = useMemo(() => {
-    if (stepIndex === 0) return answers[step.id] ? ruleOf(step.id, option) : null;
-    if (touchedStep === step.id) return ruleOf(step.id, option);
-    for (let k = stepIndex - 1; k >= 0; k -= 1) {
-      const earlier = steps[k].options.find((candidate) => candidate.id === answers[steps[k].id]);
-      if (earlier) return ruleOf(steps[k].id, earlier);
-    }
-    return ruleOf(step.id, option);
+    if (stepIndex === 0 && !answers[step.id]) return null;
+    const partial = {};
+    steps.slice(0, stepIndex).forEach((earlier) => {
+      if (answers[earlier.id]) partial[earlier.id] = answers[earlier.id];
+    });
+    if (stepIndex === 0 || touchedStep === step.id) partial[step.id] = option.id;
+    return getTrio(partial);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stepIndex, step.id, option.ruleId, option.id, touchedStep, answers]);
+  }, [stepIndex, step.id, option.id, touchedStep, answers]);
   const trioKey = trio ? trio.join('|') : 'grid';
 
   // ---- 카메라 모션 ----

@@ -1,4 +1,4 @@
-import { COMPARE_RULES } from '@/pages/Compare/data/compareRecommendations.js';
+import { rankCameras } from '@/pages/Compare/utils/getRecommendations.js';
 import { SHOWCASE_CAMERAS } from '@/pages/Compare/data/compareShowcaseCameras.js';
 
 /**
@@ -85,34 +85,15 @@ export function getGridState() {
 }
 
 /* ---- 질문 선택 → 어울리는 카메라 3대 ----
- * compareRecommendations.js 의 추천표(경험 × 촬영 경험 × 고민)를 읽어서, 선택지를 포함한 조합들에서 1·2·3순위로 자주 뽑힌 모델을 센다.
- * (1순위 3점 · 2순위 2점 · 3순위 1점) 추천표 자체는 바꾸지 않는다.
+ * 최종 추천 결과와 같은 점수 계산(utils/getRecommendations.js 의 rankCameras)을 쓴다.
+ * 지금까지 답한 질문과, 지금 눈금이 가리키는 선택지를 함께 넣어 상위 3개 모델을 고른다.
  */
-const MODEL_ORDER = ['go', 'now', 'nowPlus', 'flip', 'mod', 'i2'];
-const SCORES = {};
-const addScore = (key, model, points) => {
-  SCORES[key] ??= {};
-  SCORES[key][model] = (SCORES[key][model] ?? 0) + points;
-};
-Object.entries(COMPARE_RULES).forEach(([experience, byShooting]) => {
-  Object.entries(byShooting).forEach(([shooting, byConcern]) => {
-    Object.entries(byConcern).forEach(([concern, ranked]) => {
-      ranked.forEach((model, rank) => {
-        const points = 3 - rank;
-        addScore(`experience:${experience}`, model, points);
-        addScore(`shooting:${shooting}`, model, points);
-        addScore(`concern:${concern}`, model, points);
-      });
-    });
-  });
-});
 
-/** 선택지에 어울리는 모델 3개 [1순위, 2순위, 3순위] */
-export function getTrio(stepId, optionId) {
-  const scores = SCORES[`${stepId}:${optionId}`] ?? {};
-  return [...MODEL_ORDER]
-    .sort((a, b) => (scores[b] ?? 0) - (scores[a] ?? 0) || MODEL_ORDER.indexOf(a) - MODEL_ORDER.indexOf(b))
-    .slice(0, 3);
+/** 지금까지의 답(일부)에 어울리는 모델 3개 [1순위, 2순위, 3순위] */
+export function getTrio(answers) {
+  return rankCameras(answers)
+    .slice(0, 3)
+    .map(({ id }) => id);
 }
 
 /** 어울리는 모델 3개가 큰 자리에 모이고 나머지가 작게 흩어진 상태 */
