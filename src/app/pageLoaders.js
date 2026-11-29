@@ -9,7 +9,7 @@ import { ROUTES } from '@/app/routes.js';
 export const PAGE_LOADERS = {
   [ROUTES.history]: () => import('@/pages/History/HistoryPage.jsx'),
   [ROUTES.cameras]: () => import('@/pages/Cameras/CamerasPage.jsx'),
-  [ROUTES.camerasNow]: () => import('@/pages/Cameras/Now/CameraNowPage.jsx'),
+  [ROUTES.camerasDetail]: () => import('@/pages/Cameras/detail/CameraDetailPage.jsx'),
   [ROUTES.compare]: () => import('@/pages/Compare/ComparePage.jsx'),
   [ROUTES.film]: () => import('@/pages/Film/FilmPage.jsx'),
 };
