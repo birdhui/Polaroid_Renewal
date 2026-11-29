@@ -187,10 +187,15 @@
  * ---- 질문 카드: 시안 폭 570 · 높이 187 (Figma 3655:1622) 을 1.5배(--c)로 키워 855 x 280 ----
  * 키운 만큼 위로 올라오면 가운데 1순위 카메라에 닿아서, 화면 아래에서 40 에 둔다. (시안은 아래에서 89)
  * 질문마다 답하는 방식에 따라 눈금 카드(RulerCard)나 버튼 카드(ChoiceCard)가 같은 자리에 놓인다.
- * --title-top 은 카드 위에서 질문 제목까지 — 눈금 카드 22, 버튼 카드 30
+ * 안쪽 여백(--pad)은 위·아래·좌·우가 모두 같다.
  */
 .card {
-  --title-top: 22;
+  /*
+   * 카드 안쪽 여백 — 위(질문 제목 윗줄)·아래(버튼·눈금 아랫끝)·왼쪽·오른쪽(화살표 바깥끝)이 모두 같다. 모든 질문 카드가 같은 값을 쓴다.
+   * 아래 값들은 이 여백(--pad)과 카드 높이(187)에서 계산한다.
+   */
+  --pad: 34;
+  --title-top: var(--pad);
 
   position: absolute;
   bottom: calc(40 * var(--ky));
@@ -306,7 +311,7 @@
   color: #000;
   font-size: calc(18 * var(--c)); /* 카드와 같은 비율로 줄어야 시안의 여백이 유지된다 */
   font-weight: 600;
-  line-height: 24px;
+  line-height: calc(24 * var(--c));
   letter-spacing: -0.05em;
   text-align: center;
   white-space: nowrap;
@@ -341,12 +346,13 @@
   transition: opacity 200ms ease;
 }
 
+/* 화살표(폭 8)의 바깥끝이 카드 끝에서 --pad 만큼 들어온 자리 — 누르는 영역(44px)의 가운데가 화살표 가운데 */
 .arrow[data-side='left'] {
-  left: calc(72 * var(--c) - 22px);
+  left: calc((var(--pad) + 4) * var(--c) - 22px);
 }
 
 .arrow[data-side='right'] {
-  right: calc(60 * var(--c) - 22px);
+  right: calc((var(--pad) + 4) * var(--c) - 22px);
 }
 
 .arrow:disabled {
@@ -376,7 +382,7 @@
 /* ---- 눈금 ---- */
 .ruler {
   position: absolute;
-  top: calc(70 * var(--c));
+  top: calc((187 - var(--pad) - 96) * var(--c)); /* 눈금 아랫끝(눈금 줄 위에서 96)이 카드 아래에서 --pad */
   right: 0;
   bottom: 0;
   left: 0;
@@ -502,18 +508,13 @@
  * 버튼: 흰 바탕 · 연회색 테두리 · 둥근 모서리, 글자 Pretendard Medium 16 #666 / 자간 -0.32
  * 선택된 버튼: 주황 #e69213 바탕 · 흰 글자 · 흰 체크 박스 안에 주황 체크
  */
-.card[data-kind='choice'] {
-  --title-top: 30;
-}
-
 .choices {
   --choice-w: 117;
   --choice-h: 45;
   --choice-gap: 11;
-  --choice-top: 99;
 
   position: absolute;
-  top: calc(var(--choice-top) * var(--c));
+  top: calc((187 - var(--pad) - var(--choice-h)) * var(--c)); /* 버튼 아랫끝이 카드 아래에서 --pad */
   left: 50%;
   display: flex;
   gap: calc(var(--choice-gap) * var(--c));
