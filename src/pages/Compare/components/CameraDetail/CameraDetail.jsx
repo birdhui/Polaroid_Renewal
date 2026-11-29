@@ -162,7 +162,15 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
             )}
           </div>
 
-          <p className={styles.price}>{product.price ?? '국내 판매가 확인 중'}</p>
+          <div className={styles.price}>
+            <p className={styles.priceTitle}>
+              가격
+              <span className={styles.infoIcon} title="국내 판매가 기준, 카메라 본체 가격입니다." aria-label="국내 판매가 기준, 카메라 본체 가격">
+                i
+              </span>
+            </p>
+            <p className={styles.priceValue}>{product.price ?? '국내 판매가 확인 중'}</p>
+          </div>
 
           <div className={styles.rows}>
             <DetailRow
