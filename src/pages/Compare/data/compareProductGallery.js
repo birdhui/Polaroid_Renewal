@@ -15,6 +15,7 @@ import flipBack from '@/assets/compare/detail/flip-back.webp';
 import nowPlusAngle from '@/assets/compare/detail/now-plus-angle.webp';
 import nowPlusSide from '@/assets/compare/detail/now-plus-side.webp';
 import nowPlusBack from '@/assets/compare/detail/now-plus-back.webp';
+import nowPlusLifestyle from '@/assets/compare/detail/now-plus-lifestyle.webp';
 import goAngle from '@/assets/compare/detail/go-angle.webp';
 import goSide from '@/assets/compare/detail/go-side.webp';
 import goBack from '@/assets/compare/detail/go-back.webp';
@@ -37,7 +38,13 @@ const VIEWS = [
 const PHOTOS = {
   go: { front: COMPARE_PRODUCTS.go.image, angle: goAngle, side: goSide, back: goBack },
   now: { front: COMPARE_PRODUCTS.now.image, angle: nowAngle, side: nowSide, back: nowBack, lifestyle: nowLifestyle }, // 사선·측면·후면은 화이트 색상 사진
-  nowPlus: { front: COMPARE_PRODUCTS.nowPlus.image, angle: nowPlusAngle, side: nowPlusSide, back: nowPlusBack },
+  nowPlus: {
+    front: COMPARE_PRODUCTS.nowPlus.image,
+    angle: nowPlusAngle,
+    side: nowPlusSide,
+    back: nowPlusBack,
+    lifestyle: nowPlusLifestyle,
+  },
   flip: { front: COMPARE_PRODUCTS.flip.image, angle: flipAngle, side: flipSide, back: flipBack },
   mod: { front: COMPARE_PRODUCTS.mod.image, angle: modAngle, side: modSide, back: modBack },
   i2: { front: COMPARE_PRODUCTS.i2.image, angle: i2Angle, side: i2Side, back: i2Back },
