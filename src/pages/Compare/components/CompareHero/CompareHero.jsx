@@ -15,7 +15,7 @@ import styles from './CompareHero.module.css';
 const RING_LAYOUT = [
   {
     name: 'outer',
-    radius: 945,
+    radius: 1030, // 시안 945 에서 안쪽 원과 간격을 넓히려고 바깥으로 민 값
     size: 158,
     count: 24, // 시안에서 이웃한 카메라가 약 15도 간격
     period: { hero: 170, loading: 19 }, // 한 바퀴(초) — 히어로는 처음 속도처럼 천천히, 로딩은 참고 영상(Vitra)에서 잰 빠르기. 안쪽보다 조금 느리게
@@ -24,7 +24,7 @@ const RING_LAYOUT = [
   },
   {
     name: 'inner',
-    radius: 680,
+    radius: 720, // 시안 680 에서 조금 바깥으로 민 값
     size: 150,
     count: 14, // 시안에서 이웃한 카메라가 약 25도 간격
     period: { hero: 100, loading: 13 }, // 한 바퀴(초) — 바깥쪽보다 조금 빠르게
