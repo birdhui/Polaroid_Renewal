@@ -168,6 +168,18 @@
 .close svg {
   width: 18px;
   height: 18px;
+  /* 마우스를 올리거나 뗄 때 X 가 90도 빠르게 돈다 (참고 영상: 처음에 확 돌고 끝에서 천천히 멈춤, 약 0.2초) */
+  transition: rotate 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.close:hover svg {
+  rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .close svg {
+    transition: none;
+  }
 }
 
 /* 오른쪽 칸 안에서 내용 묶음을 가운데에 둔다 — 왼쪽·오른쪽 여백이 같게 */
