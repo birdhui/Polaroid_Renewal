@@ -565,6 +565,45 @@
   text-align: center;
 }
 
+/* YES / NO 아이콘 — 버튼 가운데. 선택 안 됨: 검정 / 선택됨: 흰색 */
+.answerIcon {
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.answerIcon[data-icon='check'] {
+  width: calc(31 * var(--c));
+  height: calc(25 * var(--c));
+}
+
+.answerIcon[data-icon='close'] {
+  width: calc(26 * var(--c));
+  height: calc(26 * var(--c));
+}
+
+.answerIcon path {
+  fill: none;
+  stroke: #111;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 200ms ease;
+}
+
+.choice[data-selected='true'] .answerIcon path {
+  stroke: #fff;
+}
+
+/* 화면에는 안 보이고 스크린리더만 읽는 글자 */
+.srOnlyText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* 좁은 화면: 카드를 화면 폭에 맞춘다 */
 @media (max-width: 700px) {
   .questions {
