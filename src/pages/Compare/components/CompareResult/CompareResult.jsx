@@ -78,17 +78,24 @@ function ProductCard({ rank, product, percent, onOpen }) {
  * 추천 결과 — STEP 01~05 를 모두 마친 뒤 나타난다. 추천 카메라 3대를 점수가 높은 순서대로 3열로 보여 준다.
  * 매치 %는 카메라 상세 창과 같은 계산(getMatch)이다.
  * 순위는 점수표(data/compareRecommendations.js)로 계산하며, 공식 폴라로이드 추천이 아닌 프로젝트의 초기 추천안이다.
- * 다시 고르려면 헤더 왼쪽의 ← 로 마지막 질문에 돌아간다. (CompareBackButton)
+ * 다시 고르려면 "Best matches" 줄 왼쪽의 ← (Figma 3686:2104) 로 마지막 질문에 돌아간다. (onBack)
  */
-const CompareResult = forwardRef(function CompareResult({ selection }, ref) {
+const CompareResult = forwardRef(function CompareResult({ selection, onBack }, ref) {
   const recommendations = getRecommendations(selection);
   const [detailId, setDetailId] = useState(null);
 
   return (
     <section ref={ref} className={styles.result} aria-labelledby="compare-result-title" tabIndex={-1}>
-      <h2 id="compare-result-title" className={styles.heading}>
-        Best matches
-      </h2>
+      <div className={styles.headingRow}>
+        {onBack ? (
+          <button type="button" className={styles.back} onClick={onBack} aria-label="마지막 질문으로 돌아가기">
+            <span aria-hidden="true">←</span>
+          </button>
+        ) : null}
+        <h2 id="compare-result-title" className={styles.heading}>
+          Best matches
+        </h2>
+      </div>
       <div className={styles.inner}>
         {recommendations.map(({ rank, product }) => (
           <ProductCard
