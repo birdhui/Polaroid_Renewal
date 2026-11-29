@@ -225,7 +225,7 @@
   left: calc(95 * var(--c));
   margin: 0;
   color: #000;
-  font-size: max(calc(18 * var(--c)), 14px);
+  font-size: calc(18 * var(--c)); /* 카드와 같은 비율로 줄어야 시안의 여백이 유지된다 */
   font-weight: 600;
   line-height: 24px;
   letter-spacing: -0.05em;
@@ -370,7 +370,7 @@
   left: calc(var(--at) * 105 * var(--c));
   padding: 0;
   font-family: inherit;
-  font-size: max(calc((14 + 2 * var(--near, 0)) * var(--c)), calc(12px + 2px * var(--near, 0)));
+  font-size: calc((14 + 2 * var(--near, 0)) * var(--c));
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -448,7 +448,7 @@
   box-shadow: 0 calc(2 * var(--c)) calc(8 * var(--c)) rgb(0 0 0 / 0.05);
   color: #666;
   font-family: inherit;
-  font-size: max(calc(16 * var(--c)), 13px);
+  font-size: calc(16 * var(--c)); /* 버튼과 같은 비율로 줄어야 시안의 여백이 유지된다 */
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.02em;
