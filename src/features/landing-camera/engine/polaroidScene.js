@@ -620,7 +620,7 @@ export function mountPolaroidScene(signal) {
     if (ck > 0) {
       const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
       const worldL = PH.L * model.matrixWorld.getMaxScaleOnAxis();
-      const frac = Math.min(0.645, 0.8 * (W / H) * (PH.L / PH.W));          // 피그마: 화면 높이의 64.5% · 휴대폰은 폭의 80%
+      const frac = Math.min(0.57, 0.8 * (W / H) * (PH.L / PH.W));           // 가운데로 온 사진의 높이 = 화면 높이의 57% (전: 64.5% — 조금 커서 약 12% 줄임) · 휴대폰은 폭의 80%
       const dist = worldL / (2 * tanH * frac);
       camera.updateMatrixWorld();
       const cx = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), cy = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), cz = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 2);
@@ -1434,7 +1434,7 @@ export function mountPolaroidScene(signal) {
     if (window.__shot) window.__shot(sc);
     if (window.__storyIn) {
       // 사진 아래 가장자리의 화면 y: 중앙(세로 frac) → easeIn 으로 화면 높이 ×1.05 만큼 올라감 (updatePrint 와 같은 식)
-      const frac = Math.min(0.645, 0.8 * (W / H) * (PH.L / PH.W)), rk = range(sc, 2.55, 3.6);
+      const frac = Math.min(0.57, 0.8 * (W / H) * (PH.L / PH.W)), rk = range(sc, 2.55, 3.6);   /* updatePrint 의 사진 크기(57%)와 같은 값 */
       const edgeY = H * (0.5 + frac / 2 - PHOTO_RISE * easeIn(rk));
       window.__storyIn(eio(range(sc, 2.3, 2.58)), rk > 0 ? edgeY : 1e9);
     }
