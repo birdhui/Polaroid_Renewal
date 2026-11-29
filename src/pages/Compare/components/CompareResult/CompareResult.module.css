@@ -21,11 +21,11 @@
 .inner {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: calc(40 * var(--u));
+  gap: calc(96 * var(--u));
   width: 100%;
-  max-width: calc(1440 * var(--u));
+  max-width: calc(1680 * var(--u));
   margin: 0 auto;
-  padding: calc(120 * var(--u)) 0 0;
+  padding: calc(110 * var(--u)) 0 0;
 }
 
 .product {
@@ -192,8 +192,8 @@
 @media (max-width: 760px) {
   .inner {
     grid-template-columns: minmax(0, 1fr);
-    gap: 48px;
-    max-width: 420px;
+    gap: 64px;
+    max-width: 460px;
     padding: 56px 20px 0;
   }
 
