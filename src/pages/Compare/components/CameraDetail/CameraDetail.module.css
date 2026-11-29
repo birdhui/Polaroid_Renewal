@@ -170,9 +170,12 @@
   height: 18px;
 }
 
+/* 오른쪽 칸 안에서 내용 묶음을 가운데에 둔다 — 왼쪽·오른쪽 여백이 같게 */
 .infoInner {
-  max-width: 390px;
-  padding: 150px 0 120px 40px;
+  box-sizing: border-box;
+  max-width: 430px;
+  margin: 0 auto;
+  padding: 150px 40px 120px;
 }
 
 .name {
@@ -194,6 +197,7 @@
 .description {
   max-width: 330px;
   margin: 34px 0 0;
+  word-break: keep-all; /* 한글 단어가 중간에서 잘리지 않게 (예: "카메" / "라") */
   color: #222;
   font-size: 16px;
   line-height: 1.5;
