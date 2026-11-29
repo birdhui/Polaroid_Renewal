@@ -162,16 +162,18 @@
   animation: card-in 300ms ease backwards;
 }
 
-/* 맨 처음 질문: 카드가 아래에서 위로 스르륵 올라온다 (translate 는 transform 과 따로 적용된다) */
+/*
+ * 맨 처음 질문("찾아보기" 바로 뒤): 카드가 화면 아래 바깥에서 위로 올라온다. (translate 는 transform 과 따로 적용된다)
+ * 투명하게 시작하면 다 올라온 뒤에야 보여서 올라오는 게 안 보이므로, 처음부터 선명한 채로 올라온다.
+ * 카메라가 바깥에서 들어오기 시작한 뒤(약 0.35초) 올라오기 시작한다.
+ */
 .cardRise {
-  animation:
-    card-in 500ms ease 200ms backwards,
-    card-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) 200ms backwards;
+  animation: card-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) 350ms backwards;
 }
 
 @keyframes card-rise {
   from {
-    translate: 0 calc(180 * var(--ky));
+    translate: 0 calc(100% + 80 * var(--ky));
   }
 
   to {
