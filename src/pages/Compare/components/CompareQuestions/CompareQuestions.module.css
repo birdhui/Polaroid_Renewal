@@ -78,6 +78,32 @@
   filter: drop-shadow(0 calc(26 * var(--k)) calc(22 * var(--k)) rgb(0 0 0 / 0.13));
 }
 
+/*
+ * 추천 카메라를 누른 순간 (참고: Vitra 추천 결과에서 의자를 누를 때)
+ * 누른 카메라만 그대로 두고 나머지는 색이 빠지며(흑백) 연해진 뒤 상세 창이 뜬다. 창을 닫으면 색이 다시 돌아온다.
+ * opacity 는 모션이 프레임마다 넣는 --op 에 곱해서 줄인다. 시간은 CompareQuestions.jsx 의 FOCUS_DIM 과 맞춘다.
+ */
+/* 투명도는 모션이 프레임마다 바꾸므로 평소에는 전환을 걸지 않고, 누른 동안에만 건다 */
+.camera {
+  transition: filter 500ms ease;
+}
+
+.stage[data-focus='true'] .camera:not([data-focused='true']) {
+  opacity: calc(var(--op, 1) * 0.45);
+  filter: grayscale(1);
+  transition:
+    filter 500ms ease,
+    opacity 500ms ease;
+}
+
+.stage[data-focus='true'] .cameraPick:not([data-focused='true']) {
+  filter: grayscale(1) drop-shadow(0 calc(18 * var(--k)) calc(14 * var(--k)) rgb(0 0 0 / 0.08));
+}
+
+.stage[data-focus='true'] .camera {
+  pointer-events: none; /* 바래는 동안 다른 카메라를 또 누르지 않게 */
+}
+
 /* 화면에는 보이지 않고 스크린리더·키보드로만 쓰는 추천 카메라 버튼 — 포커스가 오면 왼쪽 위에 보인다 */
 .srOnly {
   position: absolute;

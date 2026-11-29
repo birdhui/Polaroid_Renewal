@@ -28,6 +28,7 @@ const ENTRY_DELAY = 500; // 질문 화면이 열리고 첫 모션이 시작하�
 const SETTLE_DELAY = 160; // 눈금을 움직이다 멈춘 뒤 카메라가 반응하기까지 (드래그 중 계속 움직이는 것을 막는다)
 const COUNTER_HOLD = 1100; // 질문 번호(2 / 5 등)를 보여 주는 시간(ms) — 시안에 시간이 없는 임시값
 const CENTER = { x: 960, y: 500 }; // 카메라가 모이는 중심 (1920 x 1080 화면의 가운데 위쪽)
+const FOCUS_DIM = 550; // 추천 카메라를 누른 뒤 주변 카메라가 바래는 동안 기다렸다가 상세 창을 띄우는 시간(ms) — 시안 없는 임시값
 
 const easeIn = (t) => t * t * t;
 const easeOut = (t) => 1 - (1 - t) ** 4;
@@ -128,7 +129,23 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
   const pickIds = trio ? trio.map((model) => BIG_CAMERA[model]) : []; // 가운데 큰 자리에 있는 카메라 — 누르면 상세 창이 열린다
 
   // 카메라 상세 창 (열려 있으면 모델 id)
+  // 추천 카메라를 누르면 먼저 나머지 카메라들이 흑백으로 바래며 연해지고(focusId), FOCUS_DIM 뒤에 상세 창이 뜬다. (참고: Vitra 추천 결과)
   const [detailId, setDetailId] = useState(null);
+  const [focusId, setFocusId] = useState(null);
+  const openTimer = useRef(0);
+  useEffect(() => () => clearTimeout(openTimer.current), []);
+  const openDetail = (model) => {
+    if (focusId) return;
+    setFocusId(model);
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    openTimer.current = setTimeout(() => setDetailId(model), reduce ? 0 : FOCUS_DIM);
+  };
+  const closeDetail = () => {
+    clearTimeout(openTimer.current);
+    setDetailId(null);
+    setFocusId(null); // 창이 닫히면 카메라 색이 다시 돌아온다
+  };
+  const focusCamera = focusId ? BIG_CAMERA[focusId] : null;
   const trioKey = trio ? trio.join('|') : 'grid';
 
   // ---- 카메라 모션 ----
@@ -189,7 +206,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
   return (
     <section className={styles.questions} aria-label="카메라 찾기 질문">
       <div className={styles.scene} aria-hidden="true">
-        <div className={styles.stage}>
+        <div className={styles.stage} data-focus={Boolean(focusCamera)}>
           {FINDER_CAMERAS.map((camera) => (
             <img
               key={camera.id}
@@ -197,7 +214,8 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
                 cameraRefs.current[camera.id] = el;
               }}
               className={pickIds.includes(camera.id) ? `${styles.camera} ${styles.cameraPick}` : styles.camera}
-              onClick={pickIds.includes(camera.id) ? () => setDetailId(CAMERA_MODEL[camera.id]) : undefined}
+              data-focused={camera.id === focusCamera}
+              onClick={pickIds.includes(camera.id) ? () => openDetail(CAMERA_MODEL[camera.id]) : undefined}
               src={camera.src}
               alt=""
               draggable="false"
@@ -215,7 +233,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         <ul className={styles.srOnly} aria-label="추천 카메라">
           {trio.map((model) => (
             <li key={model}>
-              <button type="button" onClick={() => setDetailId(model)}>
+              <button type="button" onClick={() => openDetail(model)}>
                 {COMPARE_PRODUCTS[model].name} 자세히 보기
               </button>
             </li>
@@ -223,7 +241,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         </ul>
       ) : null}
       {detailId ? (
-        <CameraDetail productId={detailId} answers={partial ?? {}} steps={steps} onClose={() => setDetailId(null)} />
+        <CameraDetail productId={detailId} answers={partial ?? {}} steps={steps} onClose={closeDetail} />
       ) : null}
       {counting ? (
         <div className={`${styles.card} ${styles.counterCard}`} key={`count-${step.id}`} role="status" aria-label={`질문 ${stepIndex + 1} / ${steps.length}`}>
