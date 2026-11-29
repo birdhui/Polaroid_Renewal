@@ -56,10 +56,10 @@ export const COMPARE_STEPS = [
     title: '촬영 보조',
     question: '촬영 전에 초점이나 밝기 문제를 알려주면 좋겠나요?',
     answerType: 'YES / NO',
-    ui: 'yesno', // 시안의 YES / NO 버튼 두 개에는 글자가 비어 있어 질문표의 선택지 문구를 넣는다
+    ui: 'yesno', // 시안: 버튼에 글자 대신 ✓ / ✕ 아이콘 (icon). label 은 스크린리더가 읽는다
     options: [
-      { id: 'yes', label: '필요해요', answer: '촬영 전에 알려 주면 좋겠어요.' },
-      { id: 'no', label: '없어도 괜찮아요', answer: '알려 주지 않아도 괜찮아요.' },
+      { id: 'yes', label: '필요해요', icon: 'check', answer: '촬영 전에 알려 주면 좋겠어요.' },
+      { id: 'no', label: '없어도 괜찮아요', icon: 'close', answer: '알려 주지 않아도 괜찮아요.' },
     ],
   },
   {

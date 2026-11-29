@@ -18,11 +18,24 @@ function Check() {
   );
 }
 
+/* YES / NO 버튼 아이콘 (시안 3655:1394) — ✓ 약 31 x 25, ✕ 약 26 x 26, 얇은 선 */
+function AnswerIcon({ name }) {
+  return name === 'check' ? (
+    <svg className={styles.answerIcon} data-icon="check" viewBox="0 0 31 25" focusable="false" aria-hidden="true">
+      <path d="M2 12.5 11 21.5 29 3" />
+    </svg>
+  ) : (
+    <svg className={styles.answerIcon} data-icon="close" viewBox="0 0 26 26" focusable="false" aria-hidden="true">
+      <path d="M2 2 24 24M24 2 2 24" />
+    </svg>
+  );
+}
+
 /**
  * 버튼 카드 — 좌우 화살표 + 질문 제목 + 선택지 버튼 (Figma 3655:1622)
  *  - variant 'cards'   : STEP 01 선택 카드 — 117 x 45 버튼 4개, 왼쪽에 체크 박스
  *  - variant 'buttons' : STEP 03 버튼 — 150 x 47 버튼 3개, 왼쪽에 체크 박스
- *  - variant 'yesno'   : STEP 04 YES / NO — 150 x 61 버튼 2개, 체크 박스 없음
+ *  - variant 'yesno'   : STEP 04 YES / NO — 150 x 61 버튼 2개, 글자 대신 ✓ / ✕ 아이콘 (option.icon)
  * 버튼을 누르면 그 선택지가 골라지고(주황 배경 · 흰 체크), 선택은 ">" 로 확정한다. (눈금 카드와 같은 방식)
  * 키보드는 버튼 묶음(radiogroup) 안에서 ← → 로 고른다.
  */
@@ -87,7 +100,14 @@ export default function ChoiceCard({ variant, title, options, index, onIndexChan
                   {selected ? <Check /> : null}
                 </span>
               ) : null}
-              <span className={styles.choiceLabel}>{option.label}</span>
+              {option.icon ? (
+                <>
+                  <AnswerIcon name={option.icon} />
+                  <span className={styles.srOnlyText}>{option.label}</span>
+                </>
+              ) : (
+                <span className={styles.choiceLabel}>{option.label}</span>
+              )}
             </button>
           );
         })}
