@@ -132,13 +132,31 @@ export function preloadPolaroidScene() {
   getGrainCanvas();
 }
 
+// 모델은 사이트에 들어와 처음 한 번만 풀고(Draco) 원본을 보관 → 다른 페이지에 갔다가 랜딩에 다시 들어오면 원본을 복제해서 바로 씀 (다시 풀지 않음)
+//   장면 엔진이 재질을 고쳐 쓰므로 재질은 매번 새로 복제하고, 원본은 건드리지 않는다. 형상(geometry)·텍스처는 함께 씀
+let pristineGltf = null;
+function getModelGltf(loader) {
+  if (!pristineGltf) pristineGltf = loadGlbBytes().then((bytes) => loader.parseAsync(bytes.slice(0), '/assets/landing-camera/')).catch((e) => { pristineGltf = null; throw e; });
+  return pristineGltf.then((g) => {
+    const scene = g.scene.clone(true);
+    scene.traverse((o) => { if (o.isMesh && o.material) o.material = Array.isArray(o.material) ? o.material.map((m) => m.clone()) : o.material.clone(); });
+    return { ...g, scene, scenes: [scene] };
+  });
+}
+// 사이트 어느 페이지로 들어와도, 브라우저가 한가할 때 모델을 미리 풀어 둠 → 서브페이지에서 메인으로 넘어올 때 기다림 없이 바로 카메라
+if (typeof window !== 'undefined') (window.requestIdleCallback || ((f) => window.setTimeout(f, 1500)))(() => { getModelGltf(new GLTFLoader().setDRACOLoader(getDraco())).catch(() => {}); });
+
 export function mountPolaroidScene(signal) {
   // ── 프로토타입(아티팩트) 코드를 그대로 옮기기 위한 범위 한정 ──
   // 창(window)·문서(document)에 다는 이벤트는 페이지를 떠날 때 signal 로 한 번에 해제되고, 애니메이션 루프·타이머도 함께 멈춘다.
   const withSignal = (o) => (o && typeof o === 'object' ? { ...o, signal } : { capture: !!o, signal });
-  const addEventListener = (type, fn, o) => window.addEventListener(type, fn, withSignal(o));
-  const requestAnimationFrame = (fn) => (signal.aborted ? 0 : window.requestAnimationFrame((t) => { if (!signal.aborted) fn(t); }));
-  const setTimeout = (fn, ms) => { const id = window.setTimeout(() => { if (!signal.aborted) fn(); }, ms); signal.addEventListener('abort', () => window.clearTimeout(id)); return id; };
+  // 다른 페이지로 가면 랜딩은 정리하지 않고 멈춰 둔다(LandingPage 의 keep-alive). 멈춘 동안 애니메이션 루프·타이머는 대기열에 쌓였다가 돌아오면 이어서 돌고, 창 이벤트는 무시한다
+  const P = (window.__landingPause = window.__landingPause || { on: false, q: [] });
+  const wrapped = new WeakMap();
+  const addEventListener = (type, fn, o) => { const w = (e) => { if (!P.on) fn(e); }; wrapped.set(fn, w); window.addEventListener(type, w, withSignal(o)); };
+  const removeEventListener = (type, fn, o) => window.removeEventListener(type, wrapped.get(fn) || fn, o);
+  const requestAnimationFrame = (fn) => (signal.aborted ? 0 : window.requestAnimationFrame((t) => { if (signal.aborted) return; if (P.on) P.q.push(fn); else fn(t); }));
+  const setTimeout = (fn, ms) => { const id = window.setTimeout(() => { if (signal.aborted) return; if (P.on) P.q.push(() => fn()); else fn(); }, ms); signal.addEventListener('abort', () => window.clearTimeout(id)); return id; };
 
   /* =====================================================================
      뷰파인더에서 빠져나옴 → Now 카메라(블렌더 모델) 시계방향 회전 → 히어로
@@ -369,7 +387,7 @@ export function mountPolaroidScene(signal) {
   const gltfLoader = new GLTFLoader().setDRACOLoader(getDraco());
   let GRAIN_CANVAS = null, FLASH_CANVASES = null;
   Promise.all([
-    loadGlbBytes().then((bytes) => gltfLoader.parseAsync(bytes.slice(0), '/assets/landing-camera/')),
+    getModelGltf(gltfLoader),   // 처음 한 번만 풀고, 다시 들어오면 복제 (아래 getModelGltf)
     getGrainCanvas(),
     getFlashCanvases(),
   ]).then(([gltf, grainCv, flashCv]) => {
@@ -1608,6 +1626,7 @@ export function mountPolaroidScene(signal) {
       const k = 42, c = 2 * Math.sqrt(k);
       scV += (k * (scRaw - scS) - c * scV) * dt;
       scS += scV * dt;
+      if (window.__landingJump) { window.__landingJump = false; scS = scRaw; scV = 0; }   // 다른 페이지에서 돌아오면(keep-alive) 부드럽게 따라가지 않고 그 자리(히어로)로 바로
       if (Math.abs(scRaw - scS) < 0.0003 && Math.abs(scV) < 0.01) { scS = scRaw; scV = 0; }
       if (!Number.isFinite(scS) || !Number.isFinite(scV)) { scS = scRaw; scV = 0; }
       window.__scS = scS;
@@ -1911,6 +1930,6 @@ export function mountPolaroidScene(signal) {
 
   return () => {
     try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) { /* 이미 정리됨 */ }
-    ['__EXP', '__EXP_MODEL', '__OUT', '__SPAN', '__T', '__camBox', '__camSh', '__dbgP', '__exS', '__exitRender', '__eyeR', '__ftOv', '__lbReset', '__ltOn', '__nowCol', '__nowProj', '__sc2u', '__scS', '__tm'].forEach((k) => { delete window[k]; });
+    ['__EXP', '__EXP_MODEL', '__OUT', '__SPAN', '__T', '__camBox', '__camSh', '__dbgP', '__exS', '__exitRender', '__eyeR', '__ftOv', '__landingJump', '__lbReset', '__ltOn', '__nowCol', '__nowProj', '__sc2u', '__scS', '__tm'].forEach((k) => { delete window[k]; });
   };
 }
