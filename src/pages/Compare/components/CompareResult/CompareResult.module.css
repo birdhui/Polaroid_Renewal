@@ -1,318 +1,179 @@
-/* 수치는 Figma 시안(1920px 기준) 값이다. --u 는 ComparePage.module.css 참고. */
+/*
+ * 추천 결과 — 3열 카드 (참고: Vitra Office Chair Finder 결과 화면)
+ * 숫자는 1920 기준 px 이고 --u 를 곱해 화면에 맞게 줄어든다. (--u 는 ComparePage.module.css 참고)
+ * 상자 비율(453 x 546)·간격·글씨 크기는 참고 화면을 재서 옮긴 값이다.
+ */
 .result {
+  --box-bg: #f4f4f4; /* 참고 화면의 밝은 회색 상자 */
+  --match: #e2483d; /* 매치 % — 카메라 상세 창과 같은 빨간색 */
+
   display: flex;
   flex-direction: column;
-  min-height: calc(1080 * var(--u)); /* 1920×1080 한 화면 높이 */
-  background: var(--compare-beige); /* 시안: #fff9e8 */
-  color: #000;
+  min-height: calc(1080 * var(--u));
+  background: #fff;
+  color: #111;
 }
 
 .result:focus {
   outline: none;
 }
 
-/* 선택한 조건과 다시 선택하기 — 카드 열과 같은 좌우 여백을 쓴다 */
-
-/* 시안: 카메라 3열(폭 454), 열 사이 간격 132 — 가운데에 모아 둔다 */
 .inner {
-  display: flex;
-  justify-content: center;
-  gap: calc(132 * var(--u)); /* 카메라 사이 간격 (시안 값) */
-  max-width: 1920px;
-  margin: 0 auto;
-  padding: calc(78 * var(--u)) calc(92 * var(--u)) 0; /* 위 여백 60 → 78: 카메라가 너무 위에 붙어 보여 18 내렸다. "다시보기"는 그대로 */
-}
-
-/*
- * 시안 Figma 2374:1412 에서 "다시보기"는 화면 맨 아래에서 64 위(1080 기준 y 975)인데, 너무 낮아 보여 40 만큼 올렸다(아래 여백 104). 가운데 정렬은 시안 그대로.
- * 제품 보러가기 버튼과는 최소 71 을 띄운다. (화면이 낮아 내용이 길면 그만큼만 떨어진다)
- */
-.actions {
-  display: flex;
-  justify-content: center;
-  margin-top: auto;
-  padding: calc(71 * var(--u)) 0 calc(104 * var(--u));
-}
-
-/*
- * 카드별 크기 값 — Figma "카메라 추천"(1590:548)의 카메라마다 다른 값을 그대로 옮겼다. 숫자는 1920 기준 px.
- * 기본값은 Go 카드 값이고, 아래 data-product 규칙이 Now · Flip 카드 값으로 덮어쓴다.
- *   --gap-img / --gap-colors / --gap-specs : 이미지→소개, 소개→색상, 색상→사양표 간격
- *   --img-y : 이미지가 카드 위쪽에서 내려오는 거리 (시안에서 카메라마다 높이를 조금씩 달리 둔 값)
- *   --f-name · --f-price · --f-desc : 이름 · 가격 · 소개 글씨 크기
- *   --f-rNl / --f-rNv : 사양표 N번째 줄의 항목(label) · 내용(value) 글씨 크기
- * 시안에 없는 모델(Now+ · Mod · i-2)은 기본값(Go)을 쓴다.
- */
-.product {
-  --gap-img: 40;
-  --gap-colors: 40;
-  --gap-specs: 40;
-  --img-y: 0;
-  --f-name: 24;
-  --f-price: 16;
-  --f-desc: 18;
-  --f-r1l: 16;
-  --f-r1v: 16;
-  --f-r2l: 16;
-  --f-r2v: 16;
-  --f-r3l: 16;
-  --f-r3v: 16;
-  --f-r4l: 16;
-  --f-r4v: 16;
-
-  position: relative; /* 추천 라벨(.badge)의 기준 */
-  display: flex;
-  flex: none;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: calc(40 * var(--u));
-  width: calc(454 * var(--u));
+  width: 100%;
+  max-width: calc(1440 * var(--u));
+  margin: 0 auto;
+  padding: calc(120 * var(--u)) 0 0;
 }
 
-.product[data-product='now'] {
-  --badge-w: 85;
-  --badge-h: 28;
-  --badge-x: -2;
-  --badge-y: 172;
-  --gap-img: 36;
-  --gap-colors: 36;
-  --gap-specs: 36;
-  --img-y: 11;
-  --f-r2l: 18;
-  --f-r2v: 18;
-  --f-r3l: 18;
-}
-
-.product[data-product='flip'] {
-  --badge-w: 76;
-  --badge-h: 26;
-  --badge-x: -3;
-  --badge-y: 170;
-  --gap-img: 38;
-  --gap-colors: 41;
-  --gap-specs: 36;
-  --img-y: 7;
-  --f-desc: 16;
-  --f-r1l: 18;
-  --f-r1v: 18;
-  --f-r2l: 18;
-  --f-r2v: 18;
-  --f-r3l: 18;
-  --f-r3v: 18;
-  --f-r4l: 18;
-  --f-r4v: 18;
-}
-
-/*
- * 추천 라벨 — Figma 2374:1505(입문자용 85x28) · 2374:1507(전문가용 76x26): 주황 #f0a137 바탕 · 흰 테두리 1 · Pretendard Medium 10 흰색 · 자간 -1.
- * 크기·위치는 카드 위쪽(1920 기준 px)에서 잰 시안 값이다. --badge-x/y 는 카드 왼쪽·위쪽에서의 거리, 시안에서 카드 왼쪽보다 2~3 바깥에 놓여 있다.
- * 데스크톱에서는 그 자리에 얹고, 좁은 화면에서는 모델명 위에 자연스럽게 쌓는다.
- */
-.badge {
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  align-self: flex-start;
-  width: calc(var(--badge-w, 80) * 1px);
-  height: calc(var(--badge-h, 27) * 1px);
-  margin-bottom: 10px;
-  border: 1px solid #fff;
-  background: var(--compare-orange);
-  color: #fff;
-  font-family: var(--compare-font-ko);
-  font-size: 10px;
-  font-weight: 500;
-  line-height: normal;
-  letter-spacing: -1px;
-  white-space: nowrap;
-}
-
-.imageSlot {
-  position: relative;
+.product {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  height: calc(217 * var(--u));
+  min-width: 0;
+  text-align: center;
 }
 
-/* 추천 순위 라벨 — 1순위는 채운 배경, 2·3순위는 테두리만 */
-
-/* 제품 이미지가 아직 없는 모델 자리 */
-.imageEmpty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: calc(159 * var(--u));
-  height: calc(159 * var(--u));
-  border: 1px dashed var(--compare-line);
-  border-radius: calc(15 * var(--u));
-  color: #7b8188;
-  font-family: var(--compare-font-ko);
-  font-size: max(calc(18 * var(--u)), 14px);
-  font-weight: 500;
-  letter-spacing: -0.02em;
+/* 밝은 회색 상자 — 카메라는 상자 한가운데 */
+.imageBox {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 453 / 546;
+  background: var(--box-bg);
 }
 
 .image {
-  width: calc(var(--w) * var(--u));
-  height: calc(var(--h) * var(--u));
-  object-fit: cover;
+  display: block;
+  width: 58%;
+  max-width: none;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  user-select: none;
 }
 
-.summary {
+.imageEmpty {
+  font-family: var(--compare-font-ko);
+  font-size: max(calc(16 * var(--u)), 13px);
+  color: #9a9a9a;
+}
+
+.info {
   display: flex;
   flex-direction: column;
-  gap: calc(13 * var(--u));
-  line-height: 1.3;
+  align-items: center;
+  padding-top: calc(28 * var(--u));
 }
 
-.titleRow {
-  display: grid;
-  grid-template-columns: calc(257 * var(--u)) calc(107 * var(--u));
-  column-gap: calc(74 * var(--u));
-  align-items: center;
+.match {
+  margin: 0;
+  font-family: var(--compare-font-en);
+  font-size: max(calc(17 * var(--u)), 13px);
+  line-height: 1.3;
+  color: var(--match);
 }
 
 .name {
+  margin: calc(2 * var(--u)) 0 0;
   font-family: var(--compare-font-en);
-  font-size: max(calc(var(--f-name) * var(--u)), 20px);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-
-.price {
-  font-family: var(--compare-font-ko);
-  font-size: max(calc(var(--f-price) * var(--u)), 13px);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-
-.pricePending {
-  font-weight: 500;
-  white-space: normal;
-  word-break: keep-all;
-  text-align: right;
-}
-
-.description {
-  font-family: var(--compare-font-ko);
-  font-size: max(calc(var(--f-desc) * var(--u)), 13px);
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  word-break: keep-all;
+  font-size: max(calc(22 * var(--u)), 17px);
+  font-weight: 400;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 
 .colors {
   display: flex;
-  gap: calc(9 * var(--u));
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(8 * var(--u));
+  margin: calc(16 * var(--u)) 0 0;
+  padding: 0;
   list-style: none;
+}
+
+.colors li {
+  display: flex;
 }
 
 .color {
   display: block;
-  flex: none;
-  width: calc(26 * var(--u));
-  height: calc(26 * var(--u));
-  min-width: 16px;
-  min-height: 16px;
-  border: 1px solid #7b8188;
+  width: max(calc(18 * var(--u)), 14px);
+  height: max(calc(18 * var(--u)), 14px);
+  border: 1px solid rgb(0 0 0 / 12%);
   border-radius: 50%;
+  padding: 0;
 }
 
 .colorButton {
-  display: block;
-  padding: 0;
   cursor: pointer;
+  transition: box-shadow 0.2s ease;
 }
 
-.colorActive {
-  outline: 2px solid #000;
-  outline-offset: 2px;
+.colorButton[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 3px #111;
 }
 
 .colorButton:focus-visible {
-  outline: 2px solid #000;
-  outline-offset: 2px;
-}
-
-.details {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between; /* 추천 이유 길이가 달라도 버튼 높이를 맞춘다 (카드 높이는 가장 긴 카드에 맞춰진다) */
-  gap: calc(68 * var(--u)); /* 시안 Figma 2374:1412: 사양표 아래 ~68 에서 제품 보러가기 */
+  outline: 2px solid #111;
+  outline-offset: 3px;
 }
 
 .specs {
   display: flex;
   flex-direction: column;
-  gap: calc(15 * var(--u));
-  width: 100%;
-  font-size: max(calc(18 * var(--u)), 14px);
+  gap: calc(6 * var(--u));
+  margin: calc(20 * var(--u)) 0 0;
+  font-family: var(--compare-font-ko);
+  font-size: max(calc(15 * var(--u)), 13px);
+  line-height: 1.45;
   letter-spacing: -0.02em;
 }
 
 .spec {
-  display: grid;
-  grid-template-columns: calc(90 * var(--u)) minmax(0, 1fr);
-  column-gap: calc(41 * var(--u));
-  align-items: center;
-  padding-bottom: calc(15 * var(--u));
-  border-bottom: 1px solid var(--compare-line);
-  font-family: var(--compare-font-ko);
-  font-weight: 500;
-  line-height: 1.3;
+  display: flex;
+  justify-content: center;
+  gap: calc(10 * var(--u));
 }
 
-.spec:first-child {
-  padding-top: calc(15 * var(--u));
-  border-top: 1px solid var(--compare-line);
-  column-gap: calc(44 * var(--u));
+.spec dt {
+  color: #8a8a8a;
 }
 
-.spec dt,
 .spec dd {
   margin: 0;
-  word-break: keep-all;
+  color: #222;
 }
 
-.reason {
-  font-size: max(calc(16 * var(--u)), 13px);
-  line-height: 1.5;
+.actions {
+  display: flex;
+  justify-content: center;
+  margin-top: auto;
+  padding: calc(72 * var(--u)) 0 calc(104 * var(--u));
 }
 
-.film {
-  /* 영문("i-Type /", "Go")은 Outfit, 숫자("600")와 한글("전용")은 Pretendard */
-  font-family: 'Compare Outfit Letters', 'Compare Pretendard', var(--font-sans);
-}
-
-.compare {
-  padding: calc(12 * var(--u)) calc(28 * var(--u));
-  border-radius: 0; /* 시안: 각진 모서리 */
-  background: #151515; /* 시안: Figma 1590:548 "제품 보러가기" */
+/* "다시보기" — 이전 결과 화면과 같은 주황 버튼 */
+.retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: max(calc(137 * var(--u)), 112px);
+  height: max(calc(41 * var(--u)), 36px);
+  background: var(--compare-orange);
   color: #fff;
   font-family: var(--compare-font-ko);
-  font-size: max(calc(20 * var(--u)), 14px);
+  font-size: max(calc(14 * var(--u)), 12px);
   font-weight: 500;
-  line-height: 1.3;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-}
-
-/* 시안: 137 x 41 주황(#f0a137) 버튼 — 크기·글씨는 .compare 와 같다 */
-.retry {
-  background: var(--compare-orange);
+  letter-spacing: -0.07em;
   cursor: pointer;
 }
 
-.compareDisabled {
-  cursor: not-allowed; /* 상세페이지 연결 전 — 모양은 시안 그대로 두고 커서와 aria-disabled 로만 알린다 */
-}
-
-.compare:focus-visible {
+.retry:focus-visible {
   outline: 2px solid #000;
   outline-offset: 3px;
 }
@@ -327,167 +188,16 @@
   white-space: nowrap;
 }
 
-/* 데스크톱: 카드별 시안 간격 · 사양표 글씨 · 버튼 크기 (모바일은 아래 규칙을 그대로 쓴다) */
-@media (min-width: 1101px) {
-  .product {
-    gap: 0;
-  }
-
-  .imageSlot {
-    align-items: flex-start;
-    height: auto;
-    padding-top: calc(var(--img-y) * var(--u));
-  }
-
-  .summary {
-    margin-top: calc(var(--gap-img) * var(--u));
-  }
-
-  .badge {
-    position: absolute;
-    top: calc(var(--badge-y) * var(--u));
-    left: calc(var(--badge-x) * var(--u));
-    width: calc(var(--badge-w) * var(--u));
-    height: calc(var(--badge-h) * var(--u));
-    margin: 0;
-    font-size: max(calc(10 * var(--u)), 9px);
-    letter-spacing: max(calc(-1 * var(--u)), -1px);
-  }
-
-  .colors {
-    margin-top: calc(var(--gap-colors) * var(--u));
-  }
-
-  .details {
-    margin-top: calc(var(--gap-specs) * var(--u));
-  }
-
-  .spec:nth-child(1) {
-    --fl: var(--f-r1l);
-    --fv: var(--f-r1v);
-  }
-
-  .spec:nth-child(2) {
-    --fl: var(--f-r2l);
-    --fv: var(--f-r2v);
-  }
-
-  .spec:nth-child(3) {
-    --fl: var(--f-r3l);
-    --fv: var(--f-r3v);
-  }
-
-  .spec:nth-child(4) {
-    --fl: var(--f-r4l);
-    --fv: var(--f-r4v);
-  }
-
-  .spec dt {
-    font-size: max(calc(var(--fl) * var(--u)), 13px);
-  }
-
-  .spec dd {
-    font-size: max(calc(var(--fv) * var(--u)), 13px);
-  }
-
-  .spec .reason {
-    line-height: 1.3;
-  }
-
-  .compare {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: max(calc(137 * var(--u)), 112px);
-    height: max(calc(41 * var(--u)), 36px);
-    padding: 0;
-    font-size: max(calc(14 * var(--u)), 12px);
-    letter-spacing: max(calc(-1 * var(--u)), -1px);
-  }
-}
-
-@media (max-width: 1100px) {
-
-  .imageEmpty {
-    width: 216px;
-    height: 217px;
-    border-radius: 15px;
-    font-size: 16px;
-  }
-
-  .reason {
-    font-size: 15px;
-  }
-
+/* 좁은 화면: 한 줄에 한 대씩 */
+@media (max-width: 760px) {
   .inner {
-    flex-direction: column;
-    align-items: center;
-    gap: 72px;
-    min-height: 0;
-    padding: 56px 24px 80px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 48px;
+    max-width: 420px;
+    padding: 56px 20px 0;
   }
 
-  .product {
-    gap: 32px;
-    width: 100%;
-    max-width: 454px;
-  }
-
-  .imageSlot {
-    height: 217px;
-    width: 100%;
-  }
-
-  .image {
-    width: calc(var(--w) * 1px);
-    height: calc(var(--h) * 1px);
-  }
-
-  .titleRow {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 16px;
-  }
-
-  .name {
-    font-size: 32px;
-  }
-
-  .price,
-  .description {
-    font-size: 18px;
-  }
-
-  .colors {
-    gap: 9px;
-  }
-
-  .color {
-    width: 26px;
-    height: 26px;
-  }
-
-  .details {
-    gap: 40px;
-  }
-
-  .specs {
-    gap: 15px;
-    font-size: 16px;
-  }
-
-  .spec {
-    grid-template-columns: 90px minmax(0, 1fr);
-    column-gap: 24px;
-    padding-bottom: 15px;
-  }
-
-  .spec:first-child {
-    padding-top: 15px;
-    column-gap: 24px;
-  }
-
-  .compare {
-    padding: 12px 28px;
-    font-size: 18px;
+  .actions {
+    padding: 48px 0 64px;
   }
 }
