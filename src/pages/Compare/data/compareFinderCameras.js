@@ -24,7 +24,7 @@ const MODEL = {
 };
 
 /** 모델마다 큰 자리에 올릴 대표 카메라 */
-const BIG_CAMERA = { go: 'goLightBlue', now: 'nowYellowA', nowPlus: 'nowPlusWhite', flip: 'flipOrange', mod: 'modA', i2: 'i2' };
+export const BIG_CAMERA = { go: 'goLightBlue', now: 'nowYellowA', nowPlus: 'nowPlusWhite', flip: 'flipOrange', mod: 'modA', i2: 'i2' };
 
 /** 큰 자리 3곳 (Frame 294). 1순위는 가운데 가장 큰 자리, 2·3순위는 위쪽 양옆 */
 const BIG_SLOTS = [

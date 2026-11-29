@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import CameraDetail from '@/pages/Compare/components/CameraDetail/CameraDetail.jsx';
+import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
 import {
+  BIG_CAMERA,
+  CAMERA_MODEL,
   FINDER_CAMERAS,
   getComposition,
   getGridState,
@@ -62,7 +66,8 @@ function move(from, to, cluster, time) {
  * 눈금을 좌우로 끌면 가운데 검은 선 위의 문구가 선택지로 바뀌고, 그 선택에 어울리는 카메라 3대가 가운데에 크게 모인다. (카메라는 가운데로 확 모였다가 새 자리로 퍼진다)
  * 단, 첫 질문에 답하기 전까지는 카메라가 격자로 그대로 멈춰 있고, 첫 질문에 답한 뒤부터 3대 추천 모양으로 바뀐다.
  * 질문이 열릴 때마다(맨 처음 질문 제외 — 첫 질문은 번호 없이 눈금 카드가 아래에서 올라온다) 먼저 눈금 카드 자리에 질문 번호 "2 / 5" 같은 번호가 잠깐 나온다 (Figma 3537:838). 그동안 카메라는 그 질문에 어울리는 배치로 모여 있고, 번호가 사라지면 눈금 카드가 나타난다.
- * 질문은 compareSteps.js 의 STEP 01~05 를 한 장씩 보여 준다. ">" 로 선택을 확정하고 다음 질문(마지막이면 결과)으로, "<" 로 이전 질문으로 간다.
+ * 질문은 compareSteps.js 의 STEP 01~05 를 한 장씩 보여 준다.
+ * 가운데에 크게 모인 추천 카메라 3대를 누르면 카메라 상세 창(CameraDetail)이 화면을 덮으며 열린다. (참고: Vitra 제품 상세) ">" 로 선택을 확정하고 다음 질문(마지막이면 결과)으로, "<" 로 이전 질문으로 간다.
  */
 export default function CompareQuestions({ steps, answers, stepIndex, locked = false, onChoose, onBack }) {
   const step = steps[stepIndex];
@@ -103,16 +108,21 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
   // 3대는 최종 결과와 같은 점수 계산으로 고른다: 앞에서 답한 질문들 + 지금 질문에서 눈금이 가리키는 선택지.
   // - 첫 질문: 아직 답하지 않았으면 눈금을 움직여도 카메라는 가만히 있다. (되돌아와서 이미 답한 상태면 지금 가리키는 선택지를 따라간다)
   // - 둘째 질문부터: 처음엔 앞에서 답한 선택들로 고른 3대를 보여 주고, 눈금을 움직이면 가리키는 선택지까지 넣어 다시 고른다.
-  const trio = useMemo(() => {
+  const partial = useMemo(() => {
     if (stepIndex === 0 && !answers[step.id]) return null;
-    const partial = {};
+    const picked = {};
     steps.slice(0, stepIndex).forEach((earlier) => {
-      if (answers[earlier.id]) partial[earlier.id] = answers[earlier.id];
+      if (answers[earlier.id]) picked[earlier.id] = answers[earlier.id];
     });
-    if (stepIndex === 0 || touchedStep === step.id) partial[step.id] = option.id;
-    return getTrio(partial);
+    if (stepIndex === 0 || touchedStep === step.id) picked[step.id] = option.id;
+    return picked;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stepIndex, step.id, option.id, touchedStep, answers]);
+  const trio = useMemo(() => (partial ? getTrio(partial) : null), [partial]);
+  const pickIds = trio ? trio.map((model) => BIG_CAMERA[model]) : []; // 가운데 큰 자리에 있는 카메라 — 누르면 상세 창이 열린다
+
+  // 카메라 상세 창 (열려 있으면 모델 id)
+  const [detailId, setDetailId] = useState(null);
   const trioKey = trio ? trio.join('|') : 'grid';
 
   // ---- 카메라 모션 ----
@@ -180,7 +190,8 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
               ref={(el) => {
                 cameraRefs.current[camera.id] = el;
               }}
-              className={styles.camera}
+              className={pickIds.includes(camera.id) ? `${styles.camera} ${styles.cameraPick}` : styles.camera}
+              onClick={pickIds.includes(camera.id) ? () => setDetailId(CAMERA_MODEL[camera.id]) : undefined}
               src={camera.src}
               alt=""
               draggable="false"
@@ -194,6 +205,20 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
           ))}
         </div>
       </div>
+      {trio ? (
+        <ul className={styles.srOnly} aria-label="추천 카메라">
+          {trio.map((model) => (
+            <li key={model}>
+              <button type="button" onClick={() => setDetailId(model)}>
+                {COMPARE_PRODUCTS[model].name} 자세히 보기
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {detailId ? (
+        <CameraDetail productId={detailId} answers={partial ?? {}} steps={steps} onClose={() => setDetailId(null)} />
+      ) : null}
       {counting ? (
         <div className={`${styles.card} ${styles.counterCard}`} key={`count-${step.id}`} role="status" aria-label={`질문 ${stepIndex + 1} / ${steps.length}`}>
           <div className={styles.counterGroup} aria-hidden="true">

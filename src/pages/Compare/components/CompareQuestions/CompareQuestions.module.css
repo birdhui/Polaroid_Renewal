@@ -62,6 +62,46 @@
   will-change: translate, scale, opacity;
 }
 
+/* 가운데 큰 자리의 추천 카메라 3대 — 누르면 상세 창이 열린다 */
+.cameraPick {
+  pointer-events: auto;
+  cursor: pointer;
+  transition: filter 200ms ease;
+}
+
+.cameraPick:hover {
+  filter: drop-shadow(0 calc(10 * var(--k)) calc(18 * var(--k)) rgb(0 0 0 / 0.18));
+}
+
+/* 화면에는 보이지 않고 스크린리더·키보드로만 쓰는 추천 카메라 버튼 — 포커스가 오면 왼쪽 위에 보인다 */
+.srOnly {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.srOnly button {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.srOnly button:focus-visible {
+  width: auto;
+  height: auto;
+  padding: 8px 12px;
+  clip-path: none;
+  background: #111;
+  color: #fff;
+  font-size: 14px;
+}
+
 /* ---- 눈금 카드: 폭 693 · 높이 241 · 아래에서 49 ---- */
 .card {
   position: absolute;

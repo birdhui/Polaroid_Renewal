@@ -1,0 +1,430 @@
+/*
+ * 카메라 상세 창 — 참고: Vitra Office Chair Finder 제품 상세 (1525 x 690 화면 캡처 기준 비율)
+ * 왼쪽 사진 영역이 화면 폭의 약 2/3, 오른쪽 정보 영역이 나머지다. 두 영역은 따로 스크롤된다.
+ * 수치는 캡처를 재서 잡은 임시값이다. (Figma 시안 없음)
+ */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay, 1000);
+  display: grid;
+  grid-template-columns: 66.5fr 33.5fr;
+  background: #fff;
+  color: #111;
+  font-family: var(--compare-font-ko, var(--font-sans));
+  animation: detail-in 260ms ease both;
+}
+
+@keyframes detail-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---- 왼쪽: 사진 ---- */
+.media {
+  position: relative;
+  min-height: 0;
+  background: #f4f4f4;
+}
+
+.gallery {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+
+.gallery::-webkit-scrollbar {
+  display: none;
+}
+
+/* 사진 한 장이 화면 높이를 꽉 채운다 */
+.slide {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+  margin: 0;
+}
+
+/* 흰 배경 제품 사진 — 화면 높이의 절반 남짓 크기로 가운데에 */
+.photo {
+  width: min(56dvh, 70%);
+  height: min(56dvh, 70%);
+  object-fit: contain;
+  user-select: none;
+  animation: photo-in 420ms ease 80ms both;
+}
+
+@keyframes photo-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* 일상 사진은 영역을 꽉 채운다 */
+.lifestyle {
+  background: #e9e6e1;
+}
+
+.lifestyle .photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 사진이 아직 없는 자리 */
+.pending {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  width: min(56dvh, 70%);
+  aspect-ratio: 1;
+  border: 1px dashed #cfcfcf;
+  color: #8a8a8a;
+  font-size: 15px;
+  text-align: center;
+}
+
+.pendingNote {
+  font-size: 13px;
+  color: #a8a8a8;
+}
+
+.lifestyle .pending {
+  width: 70%;
+  aspect-ratio: 16 / 10;
+  border-color: #c9c3ba;
+}
+
+/* 아래 가운데에 떠 있는 버튼 (참고: View in room) — 누르면 일상 사진으로 내려간다 */
+.inRoom {
+  position: absolute;
+  bottom: 44px;
+  left: 50%;
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  padding: 11px 44px;
+  border: 0;
+  border-radius: 3px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.08);
+  color: #111;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transform: translateX(-50%);
+}
+
+.inRoomIcon {
+  width: 20px;
+  height: 20px;
+}
+
+.inRoom:focus-visible,
+.close:focus-visible,
+.primary:focus-visible,
+.rowHead:focus-visible {
+  outline: 2px solid #000;
+  outline-offset: 3px;
+}
+
+/* ---- 오른쪽: 정보 ---- */
+.info {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.close {
+  position: sticky;
+  top: 30px;
+  z-index: 1;
+  float: right;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 26px 34px 0 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #111;
+  cursor: pointer;
+}
+
+.close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.infoInner {
+  max-width: 390px;
+  padding: 150px 0 120px 40px;
+}
+
+.name {
+  margin: 0;
+  max-width: 300px;
+  font-family: var(--compare-font-en, var(--font-sans));
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.byline {
+  margin: 18px 0 0;
+  color: #333;
+  font-size: 16px;
+}
+
+.description {
+  max-width: 330px;
+  margin: 34px 0 0;
+  color: #222;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 44px;
+}
+
+.primary {
+  display: inline-grid;
+  place-items: center;
+  min-width: 198px;
+  height: 45px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 4px;
+  background: #333;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary[aria-disabled='true'] {
+  cursor: not-allowed; /* 상세페이지 연결 전 */
+}
+
+.price {
+  margin-top: 64px;
+}
+
+.price p {
+  margin: 0;
+}
+
+.priceTitle {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.infoIcon {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid #555;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 400;
+  cursor: help;
+}
+
+.priceTier {
+  margin-top: 8px !important;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+
+.priceTier span {
+  color: #c4c4c4;
+}
+
+.priceTier span[data-on='true'] {
+  color: #444;
+}
+
+.priceValue {
+  margin-top: 4px !important;
+  color: #6b6b6b;
+  font-size: 13px;
+}
+
+.rows {
+  margin-top: 40px;
+  border-bottom: 1px solid #e5e5e5;
+}
+
+.row {
+  border-top: 1px solid #e5e5e5;
+}
+
+.rowHead {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 14px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.rowHead {
+  cursor: pointer;
+}
+
+.rowText {
+  display: grid;
+  gap: 4px;
+}
+
+.rowTitle {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rowValue {
+  color: #333;
+  font-size: 13px;
+}
+
+.rowAccent {
+  color: #e2483d; /* 참고 화면의 매치 % 빨간색 */
+}
+
+/* 아래를 향한 화살표 — 펼치면 위로 */
+.chevron {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin: -6px 6px 0 0;
+  border-right: 1.5px solid #111;
+  border-bottom: 1.5px solid #111;
+  transform: rotate(45deg);
+  transition: transform 200ms ease;
+}
+
+.chevron[data-open='true'] {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+
+.rowBody {
+  padding: 0 0 16px;
+  color: #444;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.rowBody p {
+  margin: 0;
+}
+
+.matchList {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.matchList li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.matchFit {
+  color: #111;
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.swatch {
+  width: 18px;
+  height: 18px;
+  border: 1px solid rgb(0 0 0 / 0.15);
+  border-radius: 50%;
+}
+
+/* 좁은 화면: 사진 위, 정보 아래로 쌓고 창 전체가 스크롤된다 */
+@media (max-width: 900px) {
+  .overlay {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .gallery {
+    height: auto;
+    overflow: visible;
+  }
+
+  .slide {
+    height: 70dvh;
+  }
+
+  .inRoom {
+    position: sticky;
+    bottom: 20px;
+    display: flex;
+    margin: -64px auto 20px;
+    transform: none;
+  }
+
+  .info {
+    overflow: visible;
+  }
+
+  .close {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    margin: 0;
+    border-radius: 50%;
+    background: #fff;
+  }
+
+  .infoInner {
+    max-width: none;
+    padding: 40px 24px 80px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .photo {
+    animation: none;
+  }
+}

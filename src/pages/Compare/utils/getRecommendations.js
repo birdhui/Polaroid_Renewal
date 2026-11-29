@@ -68,3 +68,32 @@ export default function getRecommendations(selection) {
     .slice(0, 3)
     .map(({ id, score }, index) => ({ rank: index + 1, rankLabel: RANK_LABELS[index], product: COMPARE_PRODUCTS[id], score }));
 }
+
+/**
+ * 카메라 매치(%) — 지금까지의 답에 이 카메라가 얼마나 맞는지. 상세 창의 "카메라 매치"에 쓴다. (참고: Vitra "Chair match")
+ * 답한 질문마다 0~1 로 맞는 정도를 매기고, 추천 점수와 같은 비중으로 평균 낸다.
+ *  - 촬영 대상·방식·보조: 그 답에서 이 카메라 점수 ÷ 그 답에서 가장 높은 점수
+ *  - 휴대성: 휴대성 지수 (중요하지 않음이면 매치에 넣지 않는다)
+ *  - 예산: 예산 안이면 1, 넘거나 가격 미확정이면 0 (제한 없음이면 넣지 않는다)
+ *  - 촬영 보조 "없어도 괜찮아요"는 어떤 카메라든 맞으므로 매치에 넣지 않는다
+ * @returns {{ percent: number|null, items: { stepId: string, fit: number }[] }} 답한 질문이 없으면 percent 는 null
+ */
+export function getMatch(id, answers = {}) {
+  const items = [];
+  const tableFit = (table, answer) => {
+    const row = table[answer];
+    const best = Math.max(...Object.values(row));
+    return best > 0 ? row[id] / best : 1;
+  };
+  if (SUBJECT_SCORES[answers.subject]) items.push({ stepId: 'subject', fit: tableFit(SUBJECT_SCORES, answers.subject), weight: STEP_WEIGHTS.subject });
+  if (PORTABILITY_MULTIPLIER[answers.portability]) {
+    items.push({ stepId: 'portability', fit: PORTABILITY_INDEX[id], weight: PORTABILITY_MULTIPLIER[answers.portability] / 3 });
+  }
+  if (METHOD_SCORES[answers.method]) items.push({ stepId: 'method', fit: tableFit(METHOD_SCORES, answers.method), weight: STEP_WEIGHTS.method });
+  if (answers.assist === 'yes') items.push({ stepId: 'assist', fit: tableFit(ASSIST_SCORES, 'yes'), weight: STEP_WEIGHTS.assist });
+  if (BUDGET_LIMITS[answers.budget] != null) items.push({ stepId: 'budget', fit: budgetScore(id, answers.budget) === 0 ? 1 : 0, weight: 1 });
+
+  const total = items.reduce((sum, item) => sum + item.weight, 0);
+  const percent = total ? Math.round((items.reduce((sum, item) => sum + item.fit * item.weight, 0) / total) * 100) : null;
+  return { percent, items: items.map(({ stepId, fit }) => ({ stepId, fit })) };
+}
