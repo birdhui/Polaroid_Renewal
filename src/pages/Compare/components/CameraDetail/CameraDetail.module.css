@@ -29,19 +29,45 @@
 }
 
 /*
- * 질문 화면에서 누른 카메라가 정면 사진 자리로 옮겨 온 뒤 열릴 때 (flight)
- * 사진은 이미 그 자리에 있으므로 움직이지 않고 바로 보이고, 오른쪽 정보만 서서히 나타난다. (참고: Vitra 제품 상세)
+ * 질문 화면에서 누른 카메라를 눌러 열 때 (flight) — 참고: Vitra 추천 결과에서 의자를 눌렀을 때
+ *  1) 화면이 바로 회색 바탕이 되고, 누른 카메라가 왼쪽 가운데(정면 사진 자리)로 커지며 옮겨 온다 (CompareQuestions 의 OPEN_FLIGHT)
+ *  2) 그동안 오른쪽 흰 칸이 오른쪽에서 왼쪽으로 넓어지며 열린다 (화면 87% 자리 → 66.5% 자리)
+ *  3) 카메라가 자리 잡고 잠깐 뒤 오른쪽 글씨·닫기 버튼·"일상에서 보기"가 서서히 나타난다
+ * 카메라가 옮겨 오는 동안(data-flying) 정면 사진은 숨겨 둔다 — 옮겨 온 카메라가 그 자리에 그대로 겹쳐 있다가 사라진다.
  */
 .overlay[data-flight='true'] {
   animation: none;
+  background: #f4f4f4;
 }
 
 .overlay[data-flight='true'] .photo {
   animation: none;
 }
 
+.overlay[data-flying='true'] .photo {
+  visibility: hidden;
+}
+
 .overlay[data-flight='true'] .info {
-  animation: info-in 260ms ease both;
+  background: #fff;
+  animation: panel-in 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 흰 칸의 왼쪽 끝: 화면 87% 자리(칸 폭의 약 61%)에서 원래 자리(66.5%)까지 */
+@keyframes panel-in {
+  from {
+    clip-path: inset(0 0 0 61%);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}
+
+.overlay[data-flight='true'] .close,
+.overlay[data-flight='true'] .infoInner,
+.overlay[data-flight='true'] .inRoom {
+  animation: info-in 320ms ease 780ms both;
 }
 
 @keyframes info-in {

@@ -127,7 +127,7 @@
 
 .flyer {
   position: fixed;
-  z-index: 1000;
+  z-index: 1001; /* 상세 창(1000) 위 */
   object-fit: contain;
   pointer-events: none;
   user-select: none;

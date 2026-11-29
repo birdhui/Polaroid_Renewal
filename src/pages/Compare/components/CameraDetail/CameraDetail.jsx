@@ -94,7 +94,7 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
   const answerLabel = (stepId) => stepOf(stepId)?.options.find((option) => option.id === answers[stepId])?.label;
 
   return (
-    <div className={styles.overlay} data-flight={openedByFlight} role="dialog" aria-modal="true" aria-labelledby="camera-detail-title">
+    <div className={styles.overlay} data-flight={openedByFlight} data-flying={flight} role="dialog" aria-modal="true" aria-labelledby="camera-detail-title">
       <div className={styles.media}>
         <div className={styles.gallery}>
           {gallery.map((item) => (
