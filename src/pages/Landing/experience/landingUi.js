@@ -23,9 +23,13 @@ export function mountLandingUi(signal) {
   // ── 프로토타입(아티팩트) 코드를 그대로 옮기기 위한 범위 한정 ──
   // 창(window)·문서(document)에 다는 이벤트는 페이지를 떠날 때 signal 로 한 번에 해제되고, 애니메이션 루프·타이머도 함께 멈춘다.
   const withSignal = (o) => (o && typeof o === 'object' ? { ...o, signal } : { capture: !!o, signal });
-  const addEventListener = (type, fn, o) => window.addEventListener(type, fn, withSignal(o));
-  const requestAnimationFrame = (fn) => (signal.aborted ? 0 : window.requestAnimationFrame((t) => { if (!signal.aborted) fn(t); }));
-  const setTimeout = (fn, ms) => { const id = window.setTimeout(() => { if (!signal.aborted) fn(); }, ms); signal.addEventListener('abort', () => window.clearTimeout(id)); return id; };
+  // 다른 페이지로 가면 랜딩은 정리하지 않고 멈춰 둔다(LandingPage 의 keep-alive). 멈춘 동안 애니메이션 루프·타이머는 대기열에 쌓였다가 돌아오면 이어서 돌고, 창 이벤트는 무시한다
+  const P = (window.__landingPause = window.__landingPause || { on: false, q: [] });
+  const wrapped = new WeakMap();
+  const addEventListener = (type, fn, o) => { const w = (e) => { if (!P.on) fn(e); }; wrapped.set(fn, w); window.addEventListener(type, w, withSignal(o)); };
+  const removeEventListener = (type, fn, o) => window.removeEventListener(type, wrapped.get(fn) || fn, o);
+  const requestAnimationFrame = (fn) => (signal.aborted ? 0 : window.requestAnimationFrame((t) => { if (signal.aborted) return; if (P.on) P.q.push(fn); else fn(t); }));
+  const setTimeout = (fn, ms) => { const id = window.setTimeout(() => { if (signal.aborted) return; if (P.on) P.q.push(() => fn()); else fn(); }, ms); signal.addEventListener('abort', () => window.clearTimeout(id)); return id; };
 
   /* 휴대폰·태블릿(터치 기기, 작은 화면): DOM 에 CSS filter:blur 를 쓰지 않음.
      아이폰 13 에서 블러가 걸린 층(문장 줄, 부품 진행줄) 자리에 자홍색 선이 그려졌음 — 3D 캔버스 여러 장 위에서 필터용 그래픽 메모리를 못 잡으면 사파리가 그 층을 깨진 채로 그림.
@@ -499,7 +503,7 @@ export function mountLandingUi(signal) {
     hud.style.visibility = 'hidden';
     const hcv = document.createElement('canvas'); hcv.setAttribute('aria-hidden', 'true');
     hcv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:61;pointer-events:none;display:block';
-    document.body.appendChild(hcv); signal.addEventListener('abort', () => hcv.remove());   // 로딩 중에 페이지를 떠나면 표시용 캔버스 제거
+    hcv.dataset.landing = ''; document.body.appendChild(hcv); signal.addEventListener('abort', () => hcv.remove());   // body 에 바로 붙는 랜딩 요소(data-landing): 다른 페이지로 가면 LandingPage 가 함께 떼어 보관
     const hx = hcv.getContext('2d'), HC = '21,21,21', HA = '232,85,63'   /* 모서리·괄호·눈금·글자: #151515 (전: 밝은 아이보리 — 밝은 잔디 위에서 잘 안 보였음) */, MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace";
     const spaced = (txt, x, y, ls, align) => { const cw = hx.measureText('0').width, adv = cw + ls, w = adv * txt.length - ls; let px = align === 'c' ? x - w / 2 : align === 'r' ? x - w : x; for (const ch of txt) { hx.fillText(ch, px, y); px += adv; } };
     function hudOnce(L, T, rw, rh, pct, needle) {
