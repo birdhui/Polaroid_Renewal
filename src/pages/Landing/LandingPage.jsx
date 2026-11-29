@@ -6,7 +6,7 @@ import landingCss from './landing.css?inline';
 import styles from './LandingPage.module.css';
 
 /** 랜딩이 <html> 에 다는 상태 값 — 떠날 때 모두 지운다 */
-const HTML_DATASET_KEYS = ['page', 'model', 'title', 'phase', 'skipIntro', 'loader', 'toc'];
+const HTML_DATASET_KEYS = ['page', 'model', 'title', 'phase', 'skipIntro', 'loader', 'loaderWait', 'toc', 'light'];
 const HTML_STYLE_VARS = ['--hero-o', '--flash', '--mfs'];
 /** 첫 화면부터 최종 서체로 (Kinoria·Leica 방식): CSS 를 거치지 않고 글꼴 파일을 바로 받아 둠. @font-face 는 landing.css (font-display: block) */
 const FONT_PRELOADS = [
