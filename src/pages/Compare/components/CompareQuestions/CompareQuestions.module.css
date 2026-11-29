@@ -111,6 +111,29 @@
 }
 
 /*
+ * 상세 창을 열고 닫을 때 옮겨 다니는 카메라 (참고: Vitra 추천 결과)
+ *  - 열 때: 나머지 카메라가 사라지고, 누른 카메라가 상세 창의 정면 사진 자리(왼쪽 가운데)로 커지며 옮겨 간다.
+ *  - 닫을 때: 정면 사진 자리에서 원래 자리로 줄어들며 돌아온다.
+ * 옮겨 다니는 동안 원래 카메라는 숨겨 둔다.
+ */
+.camera[data-flying='true'] {
+  visibility: hidden;
+}
+
+.stage[data-opening='true'] .camera:not([data-focused='true']) {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.flyer {
+  position: fixed;
+  z-index: 1000;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+/*
  * 추천 카메라 3대에 마우스를 올리면 살짝 커져서 누를 수 있다는 걸 알려 준다.
  * 크기(scale)·자리(translate)는 모션이 프레임마다 바꾸므로, 커지는 건 따로 transform 으로 더한다. (위의 .camera 전환보다 우선하도록 두 클래스로 고른다)
  */
