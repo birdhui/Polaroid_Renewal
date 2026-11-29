@@ -1,122 +1,130 @@
 /*
- * 공통 Footer — Cameras 시안(polaroid-shop) 푸터와 같은 값 (어두운 배경).
- * 아래 색·글꼴 값은 아직 공통 토큰(variables.css)에 없어서 이 컴포넌트 안에만 둔다.
- * 디자인 시스템에 정해지면 토큰으로 옮긴다(모진아 담당, PM 검토).
+ * 공통 Footer — Figma 2158:1056 (1920×1080). 화면 폭에 비례해 줄어든다 (--u = 화면 폭 / 1920).
+ * 좌표는 Cameras Now 시안 푸터와 같다. (공통 파일, 담당: 정준혁)
  */
 .footer {
-  --footer-bg: #0f0f0f;
-  --footer-ink: #f2eee9;
-  --footer-muted: #9a958c;
-  --footer-faint: #77736b;
-  --footer-line: #2a2a2a;
-  --footer-red: #e3412b;
-  --footer-orange: #f28c28;
-  --footer-yellow: #f6c243;
-  --footer-green: #74b544;
-  --footer-blue: #1d92d2;
-  --footer-display: 'Archivo', 'Pretendard Variable', var(--font-sans);
+  --u: calc(100vw / 1920);
+  --f-out: 'Outfit', var(--font-sans);
+  --f-pre: 'Pretendard Variable', Pretendard, var(--font-sans);
 
-  padding: 72px clamp(20px, 3.4vw, 48px) 32px;
-  background: var(--footer-bg);
-  color: var(--footer-ink);
-  font-family: 'Pretendard Variable', 'Pretendard', var(--font-sans);
+  position: relative;
+  background: #151515;
+  color: #fff;
+  overflow: hidden;
 }
 
-.inner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 48px;
-  justify-content: space-between;
+.stage {
+  position: relative;
+  width: 100%;
+  height: calc(1080 * var(--u));
 }
 
-.brand {
-  max-width: 300px;
+.stage > * {
+  position: absolute;
+  margin: 0;
 }
 
-.wordmark {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  color: var(--footer-ink);
-  font: 800 24px / 1 var(--footer-display);
-  letter-spacing: -0.04em;
-  text-decoration: none;
+.logo {
+  left: calc(64 * var(--u));
+  top: calc(454 * var(--u));
+  width: calc(102 * var(--u));
+  height: calc(28 * var(--u));
+  display: block;
 }
 
-.bar {
-  display: flex;
-  width: 30px;
-  height: 6px;
-}
-
-.bar i {
-  flex: 1;
+.logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .tagline {
-  margin: 18px 0 0;
-  color: var(--footer-muted);
-  font-size: 14px;
-  line-height: 1.7;
+  left: calc(64 * var(--u));
+  top: calc(494 * var(--u));
+  font: 400 calc(16 * var(--u)) / calc(22.4 * var(--u)) var(--f-pre);
+  letter-spacing: calc(-0.8 * var(--u));
+  white-space: nowrap;
 }
 
-.nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: clamp(28px, 4vw, 64px);
+.tagline span {
+  display: block;
 }
 
-.col h4 {
-  margin: 0 0 18px;
-  font: 700 12px / 1 var(--footer-display);
-  letter-spacing: 0.16em;
+.copyright {
+  left: calc(64 * var(--u));
+  top: calc(570 * var(--u));
+  font: 200 calc(12 * var(--u)) / calc(16.8 * var(--u)) var(--f-out);
+  letter-spacing: calc(-1 * var(--u));
+  color: rgb(255 255 255 / 0.3);
+  white-space: nowrap;
 }
 
-.col ul {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+/* 에드윈 랜드 서명 (Figma image 224 자리) */
+.signature {
+  left: calc(1391 * var(--u));
+  top: calc(561 * var(--u));
+  width: calc(390 * var(--u));
+  height: calc(119 * var(--u));
+  overflow: visible;
+}
+
+.signature [data-full] {
+  opacity: 0;
+}
+
+/* 펜 끝: 서명 선 굵기보다 조금 넓은 둥근 획이 지나간 자리만 서명이 드러난다 */
+.maskStroke {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+
+.wordmark {
+  left: calc(64 * var(--u));
+  top: calc(751 * var(--u));
+  width: calc(940 * var(--u));
+  height: calc(258 * var(--u));
+  max-width: none;
+}
+
+.columns {
+  inset: 0;
+  pointer-events: none;
+}
+
+.column {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(808 * var(--u));
+  pointer-events: auto;
+}
+
+.column ul {
   margin: 0;
   padding: 0;
-  color: var(--footer-muted);
-  font-size: 14px;
   list-style: none;
 }
 
-.bottom {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  justify-content: space-between;
-  margin-top: 64px;
-  padding-top: 24px;
-  border-top: 1px solid var(--footer-line);
-  color: var(--footer-faint);
-  font-size: 13px;
+.heading {
+  margin: 0 0 calc(10 * var(--u));
+  font: 500 calc(16 * var(--u)) / calc(22.4 * var(--u)) var(--f-out);
+  white-space: nowrap;
 }
 
-.bottom nav {
-  display: flex;
-  gap: 16px;
+.item {
+  font: 200 calc(14 * var(--u)) / calc(23 * var(--u)) var(--f-out);
+  white-space: nowrap;
 }
 
-.legalItem {
-  display: flex;
-  gap: 16px;
-}
-
-.bottom a {
+.link {
   color: inherit;
   text-decoration: none;
+  transition: opacity 0.2s;
 }
 
-.bottom a:hover,
-.bottom a:focus-visible {
-  color: var(--footer-ink);
-}
-
-.wordmark:focus-visible,
-.bottom a:focus-visible {
-  outline: 2px solid var(--footer-ink);
-  outline-offset: 4px;
+.link:hover {
+  opacity: 0.6;
 }
