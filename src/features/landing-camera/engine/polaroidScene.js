@@ -1227,6 +1227,7 @@ export function mountPolaroidScene(signal) {
   }
   let ftS = 0;   // 푸터가 올라온 높이(부드럽게 뒤따르는 값)
   let hfS = 0;   // 히어로 카메라가 정면으로 돌아온 정도(0~1) — 스크롤을 천천히 뒤따르는 값
+  let colRk = null;   /* 컬러 장면에서 카메라가 돌아간 정도(0~1) — 스크롤을 조금 늦게 부드럽게 뒤따르는 값 */
   function tick(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const W = innerWidth, H = innerHeight;
@@ -1303,7 +1304,11 @@ export function mountPolaroidScene(signal) {
       // 그대로 이어져 ZERO 장면(ZX_A + 0.6)에서 정면에 부드럽게 도착 (ZX_T1 까지, 전: 블랙에서 반대쪽 3/4 로 멈췄다가 ZERO 에서 정면으로 되돌아와 갑자기 돌아보는 느낌)
       // 회전 속도: 짧게 가속(처음 10%) → 일정한 속도 → 끝에서 감속. 화이트에서 첫 색으로 바뀌기 시작할 때 이미 돌고 있어
       // '색 전환 + 회전 + 떠 있음'이 하나의 움직임으로 보임 (전: 아주 천천히 출발해서, 제자리에서 먼저 떠오른 뒤 나중에야 도는 것처럼 보였음)
-      const rk = range(sc, COL_A, ZX_T1), ra = 0.1, rot = 1.1 * (rk < ra ? rk * rk / (2 * ra * (1 - ra)) : rk < 1 - ra ? (rk - ra / 2) / (1 - ra) : 1 - (1 - rk) * (1 - rk) / (2 * ra * (1 - ra)));
+      /* 컬러가 바뀌는 동안의 회전: 스크롤 위치를 그대로 따르지 않고 조금 늦게 부드럽게 따라감 → 휠 한 칸마다 뚝뚝 끊기거나 스크롤을 멈추는 순간 딱 멈추지 않고, 스르르 돌다가 천천히 멎음.
+         목차로 건너뛰는 등 한 번에 많이 바뀌면 바로 맞춤 */
+      const rkT = range(sc, COL_A, ZX_T1);
+      colRk = colRk === null || window.__snap || Math.abs(rkT - colRk) > 0.3 ? rkT : colRk + (rkT - colRk) * (1 - Math.exp(-dt * 3.4)); if (Math.abs(rkT - colRk) < 0.0004) colRk = rkT;
+      const rk = colRk, ra = 0.1, rot = 1.1 * (rk < ra ? rk * rk / (2 * ra * (1 - ra)) : rk < 1 - ra ? (rk - ra / 2) / (1 - ra) : 1 - (1 - rk) * (1 - rk) / (2 * ra * (1 - ra)));
       pose = { ...HP, rotY: HP.rotY + rot, fit: port ? 1.2 : 1 };
       const still = 1 - range(sc, 8.6, 9.05);                   // 도면과 겹치는 동안은 흔들림 없이 정확히
       idle.x *= 0.4 * (1 - still); idle.y *= 0.4 * (1 - still);
