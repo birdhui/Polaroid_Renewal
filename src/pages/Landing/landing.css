@@ -179,8 +179,8 @@
     .rail { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: auto; height: auto; display: block; }
     .col { position: static; width: auto; min-width: 0; display: block; }
     .info { position: absolute; left: 30.3vw; top: calc(71vh - 3.1vw); width: 63.4vw; }
-    .info h2 { margin: 0 0 3.4vw; font-size: 6.15vw; font-weight: 700; letter-spacing: .005em; line-height: 1; color: #f6e3d6; white-space: nowrap; }
-    .info .body { font-size: 3.57vw; font-weight: 400; line-height: 1.6; color: #c9a48e; white-space: normal; }
+    .info h2 { margin: 0 0 3.4vw; font-size: 6.15vw; font-weight: 700; letter-spacing: .005em; line-height: 1; color: #fff; white-space: nowrap; }
+    .info .body { font-size: 3.57vw; font-weight: 400; line-height: 1.6; color: #fff; white-space: normal; }
     .info .body br, .info hr, .info .cta, .meta > div { display: none; }
     /* SCROLL 과 Sound: 같은 바닥선(bottom) · 같은 줄 높이 · 같은 글자 크기 → 글자 밑선이 정확히 같은 높이 (전: 세로 가운데만 맞춰 글자 크기 차이만큼 밑선이 어긋났음) */
     .cue { display: block; position: absolute; left: 50%; top: auto; bottom: 5.4vh; height: 4vw; line-height: 4vw; margin: 0; transform: translateX(-50%); font-size: 2.9vw; letter-spacing: .45em; margin-right: -.45em; opacity: .55; }
@@ -238,7 +238,7 @@
     transform: translateY(-50%); }
   .read .pct { position: absolute; left: 50.2%; top: 50%; transform: translate(-50%, -50%); color: var(--ha); font-weight: 700; letter-spacing: .06em; text-shadow: 0 0 calc(var(--rw) * .008) rgba(232, 85, 63, .45); }
 
-  .boot { position: fixed; inset: 0; background: #000; transition: opacity .6s linear; pointer-events: none; }
+  .boot { position: fixed; inset: 0; background: #05070b; transition: opacity .6s linear; pointer-events: none; }
   .ready .boot { opacity: 0; }
 
   .replay { position: fixed; right: 20px; bottom: 18px; z-index: 5; font: 500 12px/1 'Outfit', system-ui;
@@ -442,9 +442,7 @@
      카메라 그늘진 면의 베이지(실측 #B5ABA1)보다 살짝 진한 #A89E94 를 기준색으로 — 주황·노란 기운 없이 카메라 색과 맞춤.
      본문 = 기준색 그대로 #A89E94 · 제목·Take = 기준색을 흰색과 반반 섞은 #D4CFCA */
   :root { --point: 240, 161, 55; }
-  .info h2 { color: #D4CFCA; }
-  .info .body { color: #A89E94; }
-  .info .cta .take { color: #D4CFCA; }
+  .info h2, .info .body, .info .cta, .info .cta .take { color: #fff; }   /* 오른쪽 문구(THERE IS ONLY ONE · 본문 · Take one): 잔디 배경 위에서 잘 보이게 흰색 (전: #D4CFCA · #A89E94) */
   /* ===== SHOT: 사용자 경험 섹션 (피그마 레이아웃 · kinoria 인터랙션) — DEVELOPED 섬광 뒤 흰 화면에서 드러남 ===== */
   /* DEVELOPED 끝의 섬광 (kinoria EXPOSED): 글씨가 있는 자리에서 따뜻한 빛이 점점 세지며 퍼져 화면을 덮음. 처음부터 끝까지 같은 따뜻한 톤 (앰버 → 크림)
      — 전: 글씨 빛이 차가운 흰색으로 바뀌고 화면 전체가 회색빛으로 한꺼번에 밝아져 톤이 중간에 바뀌었음 */
@@ -477,11 +475,21 @@
   .stk-in img { display: block; width: 100%; height: auto; }
   .stk-in i { position: absolute; inset: 0; background: #fdfcf8; opacity: 0; pointer-events: none; }   /* 멀리 있는 카드는 바탕색으로 뿌옇게 */
   .stk-end { grid-area: 1 / 1; }
-  /* 닫는 문구: 마지막 한 장이 앞을 보고 놓인 뒤 그 아래에 */
-  .stk-copy { position: absolute; left: 50%; top: 76%; transform: translateX(-50%); width: 92vw; margin: 0; text-align: center; color: #1b1a18; opacity: 0; will-change: opacity;
-    font: 600 calc(40 * var(--u)) / 1.32 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; letter-spacing: -.02em; word-break: keep-all; }
-  .stk-copy span { display: block; }
-  @media (max-aspect-ratio: 4/5) { .stk-copy { top: 68%; font-size: 6vw; } }
+  /* 닫는 문구: 마지막 한 장의 왼쪽 · 오른쪽에 한 줄씩. 사진의 자리(--cl · --cr · --ct · --cb · --cy)는 스크립트가 넣음 */
+  .stk-copy { position: absolute; inset: 0; margin: 0; color: #1b1a18; opacity: 0; will-change: opacity;
+    font: 600 calc(40 * var(--u)) / 1.32 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; letter-spacing: -.02em; }
+  .stk-copy span { position: absolute; top: var(--cy, 50%); transform: translateY(-50%); white-space: nowrap; }
+  .stk-copy span:first-child { right: calc(100% - var(--cl, 40%) + 5.2vw); }
+  .stk-copy span:last-child { left: calc(var(--cr, 60%) + 5.2vw); }
+  /* 세로 화면: 옆자리가 좁아 두 줄 모두 사진 위에 두되, 첫 줄은 사진 왼쪽 끝 · 둘째 줄은 오른쪽 끝에 맞춰 엇갈리게 (사진 아래는 손이 올라오는 자리) */
+  @media (max-aspect-ratio: 4/5) {
+    .stk-copy { font-size: 6vw; }
+    .stk-copy span:first-child { right: auto; left: var(--cl, 25%); top: calc(var(--ct, 30%) - 4em); transform: none; }
+    .stk-copy span:last-child { left: auto; right: calc(100% - var(--cr, 75%)); top: calc(var(--ct, 30%) - 2.55em); transform: none; }
+  }
+  /* 마지막 한 장을 잡는 왼손: 사진의 왼쪽 아래 모서리에 맞춰 스크립트가 자리 · 크기를 넣음. 엄지는 사진 앞, 나머지 손가락은 사진 아래로 보임 */
+  .stk-hand { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; will-change: transform, opacity; }
+  .stk-hand img { position: absolute; left: 0; top: 0; display: block; width: 100%; height: auto; opacity: 0; }   /* 쥐는 동작의 프레임들을 겹쳐 두고 스크립트가 차례로 보여 줌 */
   /* 마지막 섹션: 떠 있는 사진들(캔버스) 위에 문구 2줄 — 스크롤하면 사진 사이로 들어가고, 끝에서 사진들이 89 를 이룸 */
   .fl-bg { position: absolute; inset: 0; background: #fdfcf8; pointer-events: auto; }   /* 이 섹션만 밝은 바탕 (레퍼런스의 크림빛 흰색) — 아래에서 위로 덮으며 들어옴 */
   .fl-cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
@@ -665,6 +673,62 @@
     .sh-bar.done .sh-help span { display: none; }
     .sh-tut { left: 4vw; top: auto; bottom: 12vh; width: 92vw; }
   }
+
+  /* 헤더 (히어로에서만 보임) */
+  .hdr { position: fixed; z-index: 7; left: 0; right: 0; top: 0; height: calc(72 * var(--u)); display: flex; align-items: center; justify-content: space-between;
+    padding: 0 calc(62 * var(--u)) 0 calc(66 * var(--u)); color: #fff; font-family: 'Outfit', system-ui, sans-serif; pointer-events: none;
+    opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s .6s; }
+  html[data-hl][data-title="on"] .hdr { opacity: 1; visibility: visible; transition: opacity .9s ease .3s; }
+  .hdr a { pointer-events: auto; color: inherit; text-decoration: none; }
+  .hdr-logo img { display: block; width: calc(107 * var(--u)); min-width: 64px; height: auto; }
+  .hdr-nav { display: flex; gap: calc(58 * var(--u)); font-size: max(12px, calc(18 * var(--u))); font-weight: 400; letter-spacing: .005em; }
+  .hdr-nav a { transition: opacity .3s; } .hdr-nav a:hover { opacity: .6; }
+  .hdr-logo, .hdr-nav a { display: inline-block; opacity: 0; }
+  html[data-title="on"] .hdr-logo, html[data-title="on"] .hdr-nav a { opacity: 1; animation: focusIn 1.3s cubic-bezier(.22,.7,.18,1) backwards; }
+  html[data-title="on"] .hdr-logo { animation-delay: .35s; }
+  html[data-title="on"] .hdr-nav a:nth-child(1) { animation-delay: .45s; } html[data-title="on"] .hdr-nav a:nth-child(2) { animation-delay: .5s; }
+  html[data-title="on"] .hdr-nav a:nth-child(3) { animation-delay: .55s; } html[data-title="on"] .hdr-nav a:nth-child(4) { animation-delay: .6s; }
+  @media (max-aspect-ratio: 4/5) { .hdr { height: 64px; padding: 0 6vw; } .hdr-nav { gap: 4vw; font-size: 13px; } }
+  /* 밝은 배경 구간(히어로 뒤 ~ 컬러 장면 black 전, html[data-lt]): 흰 글씨였던 것들을 #151515 로 */
+  .story, .hist, .wheel a, .wheel .tk, .sndfix, .sndfix i b { transition: color .8s ease, background-color .8s ease, filter .8s ease; }
+  html[data-lt] .story, html[data-lt] .hist { color: #151515; }
+  /* 글자색을 배경 밝기에 맞춰 매 프레임 연속으로 (scene.js 가 --ink 를 넣음): 밝을 땐 #151515, black 으로 배경이 어두워지는 만큼 흰색으로 — 배경과 같은 속도로 함께 바뀜
+     (전: 밝음/어두움 두 상태를 .8초 전환으로 바꿔서, 그 사이 블러 글자가 예전 색을 읽어 흰색 → 검정 → 흰색으로 튀었음) */
+  html .story, html .hist { color: rgb(var(--ink, 255, 255, 255)); transition: none; }
+  html[data-lt] .hist .draw svg { filter: brightness(.083); }   /* 흰 선 도면 → #151515 */
+  html[data-lt]:not([data-hl]) .wheel .tk { background: #151515; }
+  html[data-lt]:not([data-hl]) .wheel a { color: #8c8c8c; } html[data-lt]:not([data-hl]) .wheel a.on, html[data-lt]:not([data-hl]) .wheel a:hover { color: #151515; }   /* 목차는 히어로(어두운 책상)에서는 흰색 그대로 */
+  html[data-lt] .sndfix { color: #151515; } html[data-lt] .sndfix i b { background: #151515; }
+
+  /* 잔디 히어로: 책상 사진·빛 효과 대신 잔디 캔버스(scene.js 가 그림). 왼쪽 목차 쪽 어둡게(.dk-toc)만 남김 */
+  .desk > canvas.dk-grass { inset: 0; width: 100%; height: 100%; display: none; }
+  html[data-grass] .desk > canvas.dk-grass { display: block; }
+  html[data-grass] .desk > i:not(.dk-toc):not(.dk-vig), html[data-grass] .desk > .dk-cam, html[data-grass] .dkfx { display: none; }
+  html[data-grass] .desk { background: #142010; }
+
+  /* 잔디 히어로의 카메라만 따로 한 겹 더: 큰 로고(z 1) 위에 카메라를 올려 로고가 카메라 뒤로 살짝 가려지게 (scene.js 의 #three 와 같은 높이) */
+  .dk-grass-top { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; display: none; }
+  html[data-grass] .dk-grass-top { display: block; }
+
+  /* '다시 오지 않는 날을' 아래: 화살표 대신 히어로와 같은 SCROLL (글꼴·크기·굵기·자간·투명도 동일, 색은 밝은 배경에 맞춰 이 구간 글자색) */
+  .fl-foot .fl-cue { margin: 0; font-family: 'Outfit', sans-serif; font-size: max(11px, calc(15 * var(--u))); font-weight: 600; opacity: .55; letter-spacing: calc(3.6 * var(--u)); margin-right: calc(-3.6 * var(--u)); line-height: 1; white-space: nowrap; }
+  @media (max-aspect-ratio: 4/5) { .fl-foot .fl-cue { font-size: 2.9vw; letter-spacing: .45em; margin-right: -.45em; } }
+
+  /* 잔디 히어로 포스터: 3D(카메라 모델·잔디)가 준비되기 전까지 같은 장면을 미리 찍어 둔 그림으로 보여 줌 → 로딩 화면이 바로 뜨고 창 너머로 히어로가 비침.
+     잔디 캔버스가 첫 장면을 그리면(data-grass-live) 걷힘. 로딩 화면이 초점을 맞추기 전까지는 흐리게 */
+  .desk > picture.dk-poster { position: absolute; inset: 0; display: none; }
+  .desk > picture.dk-poster img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .6s ease; }
+  html[data-grass] .desk > picture.dk-poster { display: block; }
+  html[data-grass-live] .desk > picture.dk-poster img { opacity: 0; }
+  html[data-loader] .desk > picture.dk-poster img { filter: blur(16px); }   /* (전: scale 1.04 — 실제 장면으로 바뀔 때 4% 줄어 보였음) */
+  /* 가로 화면: 실제 3D 구도는 16:9 를 기준으로 화면 안에 '다 들어오게' 맞춤(16:10 은 폭 기준, 더 넓은 화면은 높이 기준) → 포스터도 contain 으로 똑같이 맞춰야
+     실제 장면으로 바뀔 때 카메라 크기가 딱 줄어들지 않음 (전: cover → 16:10 노트북에서 포스터 속 카메라가 약 11% 크게 보였다가 줄어듦).
+     남는 위아래(또는 양옆) 여백은 같은 그림을 크게 흐려 깔아 채움 */
+  @media (min-aspect-ratio: 4/5) { .desk > picture.dk-poster img { object-fit: contain; } }
+  .desk > img.dk-poster-bg { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(36px); display: none; transition: opacity .6s ease; }
+  @media (min-aspect-ratio: 4/5) { html[data-grass] .desk > img.dk-poster-bg { display: block; } }
+  html[data-grass-live] .desk > img.dk-poster-bg { opacity: 0; }
+  html[data-grass] .desk { visibility: visible; }
   /* SHOT 뷰파인더 유리 안에서는 공통 커서(SiteCursor)를 숨김 — 마우스를 따라다니는 초점 프레임과 겹치지 않게. 판단은 landingUi.js 가 하고 <html> 에 vf-in 을 닮 */
   html.vf-in #kc-cv { visibility: hidden; }
   /* 시작 로딩 화면(뷰파인더 프레임)이 떠 있는 동안에는 공통 헤더를 숨김 — 헤더 컴포넌트는 건드리지 않고 랜딩 쪽에서만 처리 */

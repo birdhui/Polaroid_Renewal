@@ -24,7 +24,7 @@ export function mountLandingUi(signal) {
   /* 휴대폰·태블릿(터치 기기, 작은 화면): DOM 에 CSS filter:blur 를 쓰지 않음.
      아이폰 13 에서 블러가 걸린 층(문장 줄, 부품 진행줄) 자리에 자홍색 선이 그려졌음 — 3D 캔버스 여러 장 위에서 필터용 그래픽 메모리를 못 잡으면 사파리가 그 층을 깨진 채로 그림.
      그래서 이런 기기에서는 흐림 대신 투명도만으로 나타나고 사라지게 함 (글자 흐림은 text-shadow 방식인 __tb 로 그대로 유지) */
-  (() => { const lite = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600 || /[?&]lite=1/.test(location.search);
+  (() => { const lite = matchMedia('(pointer: coarse)').matches || innerWidth < 600 || /[?&]lite=1/.test(location.search);   /* 전: 가로·세로 중 짧은 쪽 < 600 → Windows 노트북(배율 150% 등)에서 창 높이가 600 아래면 휴대폰으로 보고 모든 블러를 꺼 버렸음 (FIFTEEN MINUTES → ONE MEMORY 블러가 사라진 원인) */
     window.__LITE = lite; if (lite) document.documentElement.classList.add('lite');
     window.__fl = lite ? (v) => (v ? String(v).replace(/blur\([^)]*\)\s*/g, '').trim() : v) : (v) => v; })();
 
@@ -40,11 +40,14 @@ export function mountLandingUi(signal) {
     new Promise(r => setTimeout(r, 4000))
   ]).then(() => { window.__fontsOk = true; });
 
+  if (!/[?&]desk=1/.test(location.search)) document.documentElement.dataset.grass = '';   /* 잔디 히어로: 처음부터 잔디 포스터를 깔아 둠 (3D 가 준비되기 전 책상 사진이 보이지 않게) */
+
   /* 글자 블러: CSS filter 대신 text-shadow 로 — iOS 사파리에서 글자에 filter:blur 를 걸면 가장자리에 검은 테두리가 생김 (Kinoria 처럼 깨끗하게) */
   window.__tb = (el, px, extra) => { const s = el.style; s.filter = '';
     if (!(px > 0.05)) { s.color = ''; s.textShadow = extra || ''; return; }
     // 블러 중에도 원래 글자색 유지 (예: 주황 라벨이 흰색으로 보였다가 주황으로 바뀌지 않게)
-    if (!el._tbc) { const was = s.color; s.color = ''; const m = getComputedStyle(el).color.match(/[\d.]+/g) || [255, 255, 255, 1]; s.color = was; el._tbc = [m[0], m[1], m[2], m[3] === undefined ? 1 : +m[3]]; }
+    const lt = document.documentElement.hasAttribute('data-lt');   // 밝은/어두운 배경이 바뀌면 글자색도 다시 읽음 (전: 처음 한 번만 읽어서, 밝은 배경에서도 예전 흰 글씨 색으로 번진 뒤 어두운 글씨로 바뀌어 보였음)
+    { const ink = document.documentElement.style.getPropertyValue('--ink'); if (!el._tbc || el._tbm !== lt || el._tbi !== ink) { el._tbm = lt; el._tbi = ink; const was = s.color; s.color = ''; const m = getComputedStyle(el).color.match(/[\d.]+/g) || [255, 255, 255, 1]; s.color = was; el._tbc = [m[0], m[1], m[2], m[3] === undefined ? 1 : +m[3]]; } }   // 글자색(--ink)이 바뀌면 다시 읽음
     const [r, g, b, a] = el._tbc, k = Math.min(1, px / 5);
     s.color = `rgba(${r},${g},${b},${(a * (1 - 0.92 * k)).toFixed(3)})`;
     s.textShadow = `0 0 ${px.toFixed(2)}px rgba(${r},${g},${b},${(a * (0.45 + 0.55 * k)).toFixed(3)})` + (extra ? ', ' + extra : ''); };
@@ -326,7 +329,7 @@ export function mountLandingUi(signal) {
     if (!gl || !hud) { window.__LOADER = false; go(); return; }      // WebGL2 를 못 쓰면 로딩 화면 없이 바로 히어로
     root.dataset.loader = 'hold'; window.__loaderHold = true; window.__ldBlur = 1.4;
     go();   // 히어로는 처음부터 프레임 뒤에서 그려짐 — 로딩 중엔 흐릿하게 비치다가 마지막에 초점이 맞음 (Kinoria 와 같은 흐름)
-    const CFG = { minHold: 1.15, settle: 0.18, pull: 1.05, overlap: 0.82, open: 1.5, dollyEnd: 0.97, depth: [2.7, 1.65, 1.0] };
+    const CFG = { minHold: 0.6, settle: 0.12, pull: 0.9, overlap: 0.8, open: 1.25, dollyEnd: 0.97, depth: [2.7, 1.65, 1.0] };   /* 로딩이 길다는 의견: 기다리는 시간을 줄임 (전 1.15 · 0.18 · 1.05 · 1.5) */
     const BEZEL = { w: 1920, h: 1081, cx: 959, cy: 547.5 };
     const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), ss = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
     const VS = `#version 300 es
@@ -335,15 +338,81 @@ export function mountLandingUi(signal) {
   precision highp float;
   uniform vec2 uRes; uniform float uDpr;
   uniform sampler2D uL0, uL1, uL2; uniform vec3 uScale;   // wall, pillars, rim
-  uniform vec4 uFrame; uniform vec2 uWin; uniform float uLod, uA, uDim, uT, uGl;
+  uniform vec4 uFrame; uniform vec2 uWin; uniform float uLod, uA, uDim, uT, uGl, uLift;
   out vec4 o;
   // 프레임 금속에 맺혀 일렁이는 빛 (Kinoria 로딩 화면: 창 양옆 기둥과 위쪽 띠에서 따뜻한 빛이 번쩍이며 숨쉼)
+  float lfH(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+  float lfN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(lfH(i), lfH(i + vec2(1, 0)), f.x), mix(lfH(i + vec2(0, 1)), lfH(i + vec2(1, 1)), f.x), f.y); }
+  float lfA(float a, float k, float r){ return lfN(vec2(cos(a), sin(a)) * k + vec2(r * 0.6, r * 0.25)); }   // 각도 방향 노이즈 (한 바퀴 이어짐) — 반지름에 따라 살짝 흘러 줄기가 곧은 직선이 되지 않게
   float glint(vec2 p, vec2 c, vec2 r){ vec2 d = (p - c) / r; return exp(-dot(d, d)); }
   float flick(float t, float f, float ph){ float a = 0.5 + 0.5 * sin(t * f + ph), b = 0.5 + 0.5 * sin(t * f * 2.37 + ph * 1.7), fl = pow(max(0.0, sin(t * f * 0.43 + ph * 2.3)), 10.0); return 0.30 + 0.46 * a * b + 1.2 * fl; }   /* 번쩍임을 조금 더 세게 (전: 0.28 + 0.42ab + 0.9fl) */
   void lay(sampler2D s, float k, vec2 px, inout vec4 acc){
     vec2 pf = ((px - uWin) / k + uWin - uFrame.xy) / uFrame.zw;
     if (all(greaterThan(pf, vec2(0.0))) && all(lessThan(pf, vec2(1.0)))) { vec4 t = textureLod(s, pf, uLod); float a = t.a * uA; acc.rgb = acc.rgb * (1.0 - a) + t.rgb * a; acc.a = acc.a * (1.0 - a) + a; }
   }
+  #define VF_PROC 1
+  #if VF_PROC
+  // 뷰파인더 접안부 (레퍼런스: 어두운 접안부 너머로 노을을 들여다보는 사진) — 그림 대신 셰이더로 그림
+  //   · 가운데 네모난 창: 모서리가 둥글고 외곽선이 흐릿하게 번짐 (창 크기·위치는 전과 같음)
+  //   · 창 둘레를 크게 감싸는 동그란 접안 고무 테: 푸르스름한 빛이 은은하게 맺힘 (왼쪽 위가 조금 더 밝음), 위아래는 화면 밖으로 잘림
+  //   · 그 밖은 거의 검은 남색 몸체 · 창 위의 작은 홈
+  uniform vec2 uWH; uniform float uWR, uEdge;
+  float rbox(vec2 p, vec2 h, float r){ vec2 q = abs(p) - (h - r); return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+  void main(){
+    vec2 px = vec2(gl_FragCoord.x, uRes.y*uDpr - gl_FragCoord.y) / uDpr;
+    vec2 d = px - uWin;
+    vec2 hw = uWH * uScale.z; float rr = uWR * uScale.z, ed = uEdge * uScale.z;
+    float sd = rbox(d, hw, rr);
+    float body = smoothstep(-ed * 0.35, ed, sd);
+    vec3 col = vec3(0.016, 0.019, 0.028);
+    float R = max(hw.x, hw.y) * 2.0 * uScale.y / uScale.z, r = length(d);
+    vec2 nd = d / max(r, 1.0);
+    // 테에 맺히는 빛: 레퍼런스처럼 왼쪽 위(밝게)와 오른쪽 아래(옅게) 두 군데에만 — 나머지 둘레는 어둠에 묻혀 실루엣이 다 드러나지 않게
+    float lit = pow(clamp(dot(nd, normalize(vec2(-0.93, -0.36))), 0.0, 1.0), 3.0) + 0.42 * pow(clamp(dot(nd, normalize(vec2(0.62, 0.78))), 0.0, 1.0), 5.0);
+    float band = exp(-pow((r - R) / (R * 0.1), 2.0));
+    float band2 = exp(-pow((r - R * 1.11) / (R * 0.05), 2.0));
+    col += vec3(0.19, 0.25, 0.37) * band * lit + vec3(0.07, 0.09, 0.13) * band2 * lit;
+    col = mix(col, vec3(0.032, 0.036, 0.046), smoothstep(R * 1.04, R * 1.2, r));
+    col += vec3(0.05, 0.065, 0.09) * exp(-pow((r - R * 0.86) / (R * 0.16), 2.0)) * lit * 0.6;
+    col += vec3(0.05, 0.06, 0.08) * exp(-pow((sd - ed * 1.4) / (ed * 1.6), 2.0));
+    vec2 nc = vec2(0.0, -hw.y - hw.y * 0.2);
+    float nsd = rbox(d - nc, vec2(hw.x * 0.36, hw.y * 0.065), hw.y * 0.02);
+    // (창 위 가로 홈은 뺌 — 뷰파인더 위에 회색 띠처럼 떠 보였음)
+    vec2 uv = px / uRes - 0.5; col *= 1.0 - 0.7 * dot(uv, uv);
+    // 쨍하게 들어오는 햇빛 (레퍼런스: 숲을 들여다보는 뷰파인더 — 창 위쪽의 해에서 빛살이 뻗고, 창 오른쪽 아래로 무지개빛 부채꼴이 번짐)
+    vec3 Lc = vec3(0.0);
+    {
+      vec2 sp = uWin + vec2(-1.02 * hw.x, -0.18 * hw.y);   // 해: 창 왼쪽 가장자리 (전: 창 위쪽 가운데 — 너무 강하게 정면으로 들어왔음)                       // 해: 창 위쪽, 가운데에서 살짝 왼쪽
+      vec2 q = px - sp; float qr = length(q), qa = atan(q.y, q.x), S = hw.y;
+      // 해: 작고 아주 밝은 중심 → 따뜻한 번짐이 넓게 퍼지며 자연스럽게 사그라짐 (렌즈에 들어온 햇빛의 베일 글레어)
+      float glow = exp(-qr / (S * 0.18)) * 0.2 + exp(-qr / (S * 0.45)) * 0.22 + exp(-qr / (S * 1.0)) * 0.12 + exp(-qr / (S * 2.6)) * 0.04;   // 은은하게: 쨍한 점 없이 넓게 번짐
+      // 빛살: 정해진 몇 가닥(별 모양 직선) 대신, 각도 노이즈로 굵고 가는 줄기가 섞여 뻗고 길이도 제각각. 바깥으로 갈수록 퍼지며 흐려짐
+      float r1 = qr / S, tw = uT * 0.05;
+      float nA = lfA(qa + tw, 3.0, r1 * 0.6), nB = lfA(qa - tw * 0.7, 6.5, r1 * 1.1 + 3.0), nC = lfA(qa, 11.0, r1 * 1.8 + 7.0);   // 낮은 주파수만: 가는 바늘 같은 줄 없이 굵고 뭉근한 빛기둥
+      float rayN = pow(nA, 1.8) * 0.7 + pow(nB, 2.4) * 0.4 + pow(nC, 2.8) * 0.18;
+      float rayL = 0.35 + 0.9 * lfA(qa, 4.0, 11.0);                           // 방향마다 다른 길이
+      float rays = rayN * exp(-r1 / rayL) * smoothstep(0.02, 0.12, r1);
+      Lc += vec3(1.0, 0.87, 0.64) * glow + vec3(1.0, 0.84, 0.58) * rays * 0.16;
+      Lc += vec3(1.0, 0.9, 0.7) * 0.14 * (1.0 - smoothstep(-ed, ed * 2.0, sd)) * smoothstep(0.6, -0.9, d.y / hw.y) * 0.0;   // (창 위쪽 빛 안개는 끔 — 빛은 왼쪽에만)
+      // 무지개빛 부채꼴: 창 오른쪽 아래 바깥. 전: 같은 간격의 곧은 줄무늬(sin 70)라 자로 그은 직선처럼 보였음
+      //   → 줄무늬 대신 각도·반지름 노이즈로 뭉개진 결, 띠 경계도 노이즈로 흔들고 전체를 부드럽게
+      vec2 f = d - vec2(0.15 * hw.x, 0.35 * hw.y); float fr = length(f) / S, fa = atan(f.y, f.x);
+      float wob = (lfN(vec2(fa * 4.0, 1.7)) - 0.5) * 0.35;
+      float sector = smoothstep(-0.1, 0.7, fa + wob * 0.6) * (1.0 - smoothstep(0.6, 1.5, fa - wob * 0.6));
+      float ring = smoothstep(0.85, 1.3, fr + wob) * (1.0 - smoothstep(1.35, 2.15, fr - wob));
+      float streak = 0.55 + 0.45 * smoothstep(0.25, 0.85, lfN(vec2(fa * 9.0, fr * 1.4)) * 0.6 + lfN(vec2(fa * 22.0 + 5.0, fr * 2.5)) * 0.4);   // 뭉개진 빛결
+      float hue = clamp((fr - 1.0 + wob * 0.4) / 0.9, 0.0, 1.0);
+      vec3 rb = clamp(abs(fract(hue + vec3(0.0, 0.67, 0.33)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
+      Lc += mix(rb, vec3(1.0, 0.95, 0.85), 0.66) * sector * ring * streak * 0.12;
+      // 접안 테 왼쪽에 맺힌 푸른 빛을 조금 더 밝게
+      Lc += vec3(0.25, 0.32, 0.48) * band * pow(clamp(dot(nd, normalize(vec2(-0.93, -0.36))), 0.0, 1.0), 4.0) * 0.5;
+      Lc *= uGl;                                                                 // 초점이 맞고 창을 지나가며 잦아듦
+    }
+    float a = mix(uDim, 1.0, body) * uA;
+    float la = clamp(max(Lc.r, max(Lc.g, Lc.b)), 0.0, 1.0) * uA;
+    o = vec4(col * body * uA + Lc * uA, max(a, la));
+  }
+  #else
   void main(){
     vec2 px = vec2(gl_FragCoord.x, uRes.y*uDpr - gl_FragCoord.y) / uDpr;
     vec4 acc = vec4(0.0, 0.0, 0.0, uDim);                   // 창 너머: 로딩 중엔 검게 가려 두었다가 초점이 맞을 때 걷힘
@@ -371,8 +440,23 @@ export function mountLandingUi(signal) {
     vec2 pr = ((px - uWin) / uScale.x + uWin - uFrame.xy) / uFrame.zw;
     vec2 dq = max(-pr, pr - 1.0); float outK = smoothstep(-0.03, -0.004, max(dq.x, dq.y)) * uA;
     acc = vec4(acc.rgb * (1.0 - outK), acc.a * (1.0 - outK) + outK);
+    // 밝은 낮 빛 톤 (레퍼런스: 햇빛 속 꽃밭을 들여다보는 뷰파인더 — 흐릿한 올리브·카키 몸체)
+    //   프레임(금속 테)의 검은 부분을 들어 올려 너무 어둡지 않게 · 위·옆은 카키 회색, 아래는 푸르스름하게
+    {
+      float fa = clamp((acc.a - uDim) / max(0.001, 1.0 - uDim), 0.0, 1.0) * uA;     // 프레임이 있는 곳 (창 안쪽은 제외)
+      if (fa > 0.002) {
+        vec3 c = acc.rgb / max(acc.a, 0.001);
+        float yv = px.y / uRes.y;
+        vec3 khaki = vec3(0.60, 0.58, 0.47), olive = vec3(0.52, 0.52, 0.42), blue = vec3(0.50, 0.58, 0.74);   // 레퍼런스(꽃밭 뷰파인더): 올리브·카키 회색 몸체, 아래쪽은 푸르스름한 빛
+        vec3 base = mix(mix(olive, khaki, smoothstep(0.05, 0.4, yv)), blue, smoothstep(0.70, 1.0, yv));
+        c = c * 1.15 + base * (1.0 - c) * 0.58 * uLift;                                  // 검은 곳일수록 많이 들어 올림
+        c = min(c, vec3(1.0));
+        acc.rgb = mix(acc.rgb, c * acc.a, fa);
+      }
+    }
     o = acc;
-  }`;
+  }
+  #endif`;
     let prog, U = {}, texL;
     try {
       const comp = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
@@ -393,9 +477,8 @@ export function mountLandingUi(signal) {
     const parts = { layers: 0, fonts: 0, model: 0 }, W8 = { layers: 0.25, fonts: 0.15, model: 0.6 };
     const target = () => Object.keys(parts).reduce((s, k) => s + parts[k] * W8[k], 0), setPart = (k, v) => { parts[k] = Math.max(parts[k], clamp(v)); };
     let nL = 0;
-    ['wall', 'pillars', 'rim'].forEach((n, i) => { const img = new Image(); img.src = `/assets/landing/layer-${n}.webp`;
-      const ok = () => { nL++; setPart('layers', nL / 3); if (nL === 3) document.body.classList.add('ready'); };
-      img.decode().then(() => { up(texL[i], img); ok(); }).catch(ok); });
+    // 뷰파인더는 셰이더로 그리므로(VF_PROC) 예전 프레임 그림 3장(wall·pillars·rim)은 받지 않음 — 로딩 시간 단축
+    setPart('layers', 1); nL = 3; document.body.classList.add('ready');
     (window.__fontsReady || Promise.resolve()).then(() => setPart('fonts', 1));
     const modelCheck = () => { const m = root.dataset.model; if (m === 'ready' || m === 'error') setPart('model', 1); };
     { const mo = new MutationObserver(modelCheck); mo.observe(root, { attributes: true, attributeFilter: ['data-model'] }); signal.addEventListener('abort', () => mo.disconnect()); } modelCheck();
@@ -410,7 +493,7 @@ export function mountLandingUi(signal) {
     const hcv = document.createElement('canvas'); hcv.setAttribute('aria-hidden', 'true');
     hcv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:61;pointer-events:none;display:block';
     document.body.appendChild(hcv); signal.addEventListener('abort', () => hcv.remove());   // 로딩 중에 페이지를 떠나면 표시용 캔버스 제거
-    const hx = hcv.getContext('2d'), HC = '238,232,222', HA = '232,85,63', MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace";
+    const hx = hcv.getContext('2d'), HC = '21,21,21', HA = '232,85,63'   /* 모서리·괄호·눈금·글자: #151515 (전: 밝은 아이보리 — 밝은 잔디 위에서 잘 안 보였음) */, MONO = "ui-monospace, 'SF Mono', Menlo, Consolas, 'Roboto Mono', monospace";
     const spaced = (txt, x, y, ls, align) => { const cw = hx.measureText('0').width, adv = cw + ls, w = adv * txt.length - ls; let px = align === 'c' ? x - w / 2 : align === 'r' ? x - w : x; for (const ch of txt) { hx.fillText(ch, px, y); px += adv; } };
     function hudOnce(L, T, rw, rh, pct, needle) {
       const ln = Math.max(1, rw * 0.0042), arm = rw * 0.071;
@@ -420,9 +503,13 @@ export function mountLandingUi(signal) {
       hx.moveTo(L + rw - arm, T); hx.lineTo(L + rw, T); hx.lineTo(L + rw, T + arm);
       hx.moveTo(L, T + rh - arm); hx.lineTo(L, T + rh); hx.lineTo(L + arm, T + rh);
       hx.moveTo(L + rw - arm, T + rh); hx.lineTo(L + rw, T + rh); hx.lineTo(L + rw, T + rh - arm);
-      const fw = rw * 0.176, fh = rh * 0.365, fx0 = L + rw / 2 - fw / 2, fy0 = T + rh / 2 - fh / 2, fa = fw * 0.13;   // 초점 괄호 [ ]
-      hx.moveTo(fx0 + fa, fy0); hx.lineTo(fx0, fy0); hx.lineTo(fx0, fy0 + fh); hx.lineTo(fx0 + fa, fy0 + fh);
-      hx.moveTo(fx0 + fw - fa, fy0); hx.lineTo(fx0 + fw, fy0); hx.lineTo(fx0 + fw, fy0 + fh); hx.lineTo(fx0 + fw - fa, fy0 + fh);
+      // 가운데 초점 표시: 네 모서리만 있는 정사각 틀 + 가운데 작은 십자 (전: 세로로 긴 대괄호 [ ])
+      const fq = rw * 0.17, fx0 = L + rw / 2 - fq / 2, fy0 = T + rh / 2 - fq / 2, fa = fq * 0.3, cx0 = L + rw / 2, cy0 = T + rh / 2, cr = fq * 0.11;
+      hx.moveTo(fx0, fy0 + fa); hx.lineTo(fx0, fy0); hx.lineTo(fx0 + fa, fy0);
+      hx.moveTo(fx0 + fq - fa, fy0); hx.lineTo(fx0 + fq, fy0); hx.lineTo(fx0 + fq, fy0 + fa);
+      hx.moveTo(fx0, fy0 + fq - fa); hx.lineTo(fx0, fy0 + fq); hx.lineTo(fx0 + fa, fy0 + fq);
+      hx.moveTo(fx0 + fq - fa, fy0 + fq); hx.lineTo(fx0 + fq, fy0 + fq); hx.lineTo(fx0 + fq, fy0 + fq - fa);
+      hx.moveTo(cx0 - cr, cy0); hx.lineTo(cx0 + cr, cy0); hx.moveTo(cx0, cy0 - cr); hx.lineTo(cx0, cy0 + cr);
       hx.stroke();
       const tw = Math.max(1, rw * 0.005), x0 = L + rw * 0.31, x1 = L + rw * 0.69 - tw, by = T + rh * 0.838;   // 눈금 12칸 (긴·짧·짧), 마지막 2칸은 붉은색
       for (let i = 0; i < 12; i++) { const th = rh * (i % 3 === 0 ? 0.066 : 0.0403), a = i <= needle + 0.02 ? 1 : 0.32; hx.fillStyle = `rgba(${i >= 10 ? HA : HC},${(i >= 10 ? a : a * 0.7 + 0.0).toFixed(3)})`; hx.fillRect(x0 + (x1 - x0) * i / 11, by - th, tw, th); }
@@ -440,7 +527,7 @@ export function mountLandingUi(signal) {
       for (const [rad, al, n] of [[rw * 0.0065, 0.085, 8], [rw * 0.016, 0.04, 10]]) {
         for (let j = 0; j < n; j++) {
           const ox = Math.cos(j / n * 6.2832) * rad, oy = Math.sin(j / n * 6.2832) * rad;
-          for (let i = 0; i < 12; i++) { if (i > needle + 0.02) continue; const th = rh * (i % 3 === 0 ? 0.066 : 0.0403); hx.fillStyle = `rgba(${i >= 10 ? HA : HC},${(al * k * (i >= 10 ? 1 : 0.7)).toFixed(4)})`; hx.fillRect(x0 + (x1 - x0) * i / 11 + ox, by - th + oy, tw, th); }
+          for (let i = 0; i < 12; i++) { if (i > needle + 0.02 || i < 10) continue; /* 은은한 빛은 붉은 눈금에만 */ const th = rh * (i % 3 === 0 ? 0.066 : 0.0403); hx.fillStyle = `rgba(${i >= 10 ? HA : HC},${(al * k * (i >= 10 ? 1 : 0.7)).toFixed(4)})`; hx.fillRect(x0 + (x1 - x0) * i / 11 + ox, by - th + oy, tw, th); }
           hx.fillStyle = `rgba(${HA},${(al * k).toFixed(4)})`; spaced(pct, L + rw * 0.502 + ox, ry + oy, rw * 0.0347 * 0.06, 'c');
         }
       }
@@ -449,15 +536,15 @@ export function mountLandingUi(signal) {
       const vw = innerWidth, vh = innerHeight, d = Math.min(2, devicePixelRatio || 1), cw = Math.round(vw * d), chh = Math.round(vh * d);
       if (hcv.width !== cw || hcv.height !== chh) { hcv.width = cw; hcv.height = chh; }
       hx.setTransform(d, 0, 0, d, 0, 0); hx.clearRect(0, 0, vw, vh); if (alpha <= 0.004) return;
-      const land = vw / vh >= 1, rw = Math.min(vw * 0.797, vh * 0.514) * (land ? 0.82 : 1), rh = rw * 592 / 961, cx = vw / 2, cy = vh * (land ? 0.515 : 0.525);   // 가로 화면: 줄어든 뷰파인더 창에 맞춰 표시도 같은 비율로 줄이고 창 가운데에 둠
+      const land = vw / vh >= 1, rw = Math.min(vw * 0.797, vh * 0.514) * (land ? 0.87 : 1), rh = rw * 592 / 961, cx = vw / 2, cy = vh * (land ? 0.515 : 0.525);   // 가로 화면: 줄어든 뷰파인더 창에 맞춰 표시도 같은 비율로 줄이고 창 가운데에 둠
       const R = defocus * rw * 0.034, N = R < 0.5 ? 1 : 20;                               // 번짐 반경 (가장 흐릴 때 사각형 폭의 3.4%)
       const s = 1 + 0.03 * defocus, dx = Math.sin(t * 1.3) * rw * 0.004 * defocus, dy = Math.cos(t * 0.9 + 0.7) * rw * 0.003 * defocus;   // 초점이 나간 만큼 살짝 커지고 떠다님
       const pct = `${Math.round(shown * 100)}%`, needle = shown * 11;
-      hx.globalCompositeOperation = 'lighter';
+      hx.globalCompositeOperation = 'source-over';   // 어두운 글씨라 빛 더하기(lighter) 대신 그냥 겹쳐 그림 (더하기로는 어두운 색이 안 보임)
       for (let i = 0; i < N; i++) {
         const rr = N === 1 ? 0 : R * Math.sqrt((i + 0.5) / N), th = i * 2.39996323;
         hx.setTransform(d * s, 0, 0, d * s, d * (cx * (1 - s) + dx + rr * Math.cos(th)), d * (cy * (1 - s) + dy + rr * Math.sin(th)));
-        hx.globalAlpha = alpha / N;
+        hx.globalAlpha = N === 1 ? alpha : Math.min(1, alpha * 1.6 / N);   // 겹쳐 그리면 가운데가 덜 진해지므로 조금 더 진하게
         hudOnce(cx - rw / 2, cy - rh / 2, rw, rh, pct, needle);
       }
       hx.setTransform(d * s, 0, 0, d * s, d * (cx * (1 - s) + dx), d * (cy * (1 - s) + dy)); hx.globalAlpha = 1;
@@ -473,7 +560,7 @@ export function mountLandingUi(signal) {
       const tg = Math.min(1, target() + (parts.model < 1 ? creep : 0));
       shown += (tg - shown) * Math.min(1, dt * 4.5);
       if (phase === 'load') { focus = clamp(0.1 + shown * 0.26 + hunt(clock, shown)); if (parts.model >= 1 && !readyAt) readyAt = clock;
-        if (shown > 0.995 && clock > CFG.minHold && target() >= 1 && clock - readyAt > 1.1) { phase = 'settle'; phaseT = 0; } }   // 카메라가 흐릿하게 보이는 시간을 1.1초는 둠
+        if (shown > 0.995 && clock > CFG.minHold && target() >= 1 && clock - readyAt > 0.45) { phase = 'settle'; phaseT = 0; } }   // 카메라가 흐릿하게 보이는 시간 0.45초 (전 1.1초)
       else if (phase === 'settle') { if (phaseT >= CFG.settle) { phase = 'pull'; phaseT = 0; focus0 = focus; root.dataset.loader = 'go'; } }   // 초점을 당기기 시작
       else if (phase === 'pull' || phase === 'open') {
         fk = clamp(fk + dt / CFG.pull); focus = rack(fk); marks = 1 - ss(fk);
@@ -496,7 +583,7 @@ export function mountLandingUi(signal) {
     setVis(0);
     function frame(now) {
       if (dead) return;
-      if (!shownAt && parts.model >= 1 && parts.layers >= 1) shownAt = now + 120;   // 모델이 준비된 뒤 카메라가 한두 프레임 그려질 시간
+      if (!shownAt && parts.layers >= 1 && (parts.model >= 1 || document.documentElement.hasAttribute('data-grass'))) shownAt = now + 60;   // 잔디 히어로는 포스터가 창 너머에 바로 비치므로 모델을 기다리지 않고 로딩 화면을 곧장 띄움 (전: 모델이 다 준비될 때까지 검은 화면)
       if (!shownAt || now < shownAt) { last = now; requestAnimationFrame(frame); return; }                    // 그 전에는 진행 시계도 멈춰 둠
       setVis(clamp((now - shownAt) / 350));
       const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt);
@@ -505,7 +592,7 @@ export function mountLandingUi(signal) {
       const dpr = Math.min(devicePixelRatio || 1, 1.5), vw = innerWidth, vh = innerHeight, cw = Math.round(vw * dpr), ch = Math.round(vh * dpr);
       if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
       // 뷰파인더 창 크기: 가로 화면에서는 창을 전보다 작게(가로 88.5% · 세로 77%) — 전에는 창이 화면 높이의 약 75%를 차지해 너무 컸음. 창의 중심은 화면 정중앙
-      const land = vw / vh >= 1, VSX = land ? 0.82 : 1, VSY = land ? 0.715 : 1;   /* 조금 더 줄임 (전: 0.885 · 0.77 → 약 7% 작게, 같은 비율) */
+      const land = vw / vh >= 1, VSX = land ? 0.87 : 1, VSY = land ? 0.76 : 1;   /* 뷰파인더 창을 아주 살짝 키움 (전 0.82 · 0.715, 약 6%) */   /* 조금 더 줄임 (전: 0.885 · 0.77 → 약 7% 작게, 같은 비율) */
       // 창이 열려 지나가는 동안에는 프레임이 원래 크기(화면을 다 덮는 크기)로 돌아오며 커짐 → 줄어든 프레임의 네모난 끝이 화면 안에 남지 않고, 전처럼 화면 전체에서 빠져나감
       const ex = ss(clamp(exit / CFG.dollyEnd)), vsx = VSX + (1 - VSX) * ex, vsy = VSY + (1 - VSY) * ex;
       const fw0 = land ? Math.max(vw, vh * BEZEL.w / BEZEL.h) : vw * (BEZEL.w / 814) * 0.94, fw = fw0 * vsx, fh = fw0 * BEZEL.h / BEZEL.w * vsy, kx = fw / BEZEL.w, ky = fh / BEZEL.h;
@@ -514,9 +601,10 @@ export function mountLandingUi(signal) {
       gl.viewport(0, 0, cw, ch); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(prog);
       gl.uniform2f(U.uRes, vw, vh); gl.uniform1f(U.uDpr, dpr); gl.uniform4f(U.uFrame, fx, fy, fw, fh); gl.uniform2f(U.uWin, fx + BEZEL.cx * kx, fy + BEZEL.cy * ky);
       gl.uniform3f(U.uScale, sc[0], sc[1], sc[2]);
-      gl.uniform1f(U.uLod, 0.4 + 4.6 * clamp(1 - focus) + 2.5 * open);                      // 초점이 나가 있을수록 프레임이 흐림
+      gl.uniform2f(U.uWH, 404 * kx, 377.5 * ky); gl.uniform1f(U.uWR, 80 * Math.min(kx, ky)); gl.uniform1f(U.uEdge, Math.min(vw, vh) * 0.03);   // 창 크기·모서리(원래 프레임 그림의 창 실측값) · 외곽선 번짐 폭
+      gl.uniform1f(U.uLod, 1.6 + 3.6 * clamp(1 - focus) + 2.5 * open);   // 레퍼런스처럼 카메라 몸체(프레임)는 늘 흐릿하게                      // 초점이 나가 있을수록 프레임이 흐림
       gl.uniform1f(U.uA, 1 - ss((exit / CFG.dollyEnd - 0.75) / 0.25));
-      gl.uniform1f(U.uDim, 0.3 * (1 - ss(fk / 0.7)));
+      gl.uniform1f(U.uDim, 0.14 * (1 - ss(fk / 0.7))); gl.uniform1f(U.uLift, 1);   // 창 안쪽은 아주 살짝만 어둡게 (전 0.3) · 프레임은 밝은 낮 빛 톤
       gl.uniform1f(U.uT, clock); gl.uniform1f(U.uGl, (1 - 0.45 * ss(fk)) * (1 - ss((exit / CFG.dollyEnd - 0.55) / 0.4)));   // 일렁이는 빛: 초점이 맞으면 조금 잦아들고, 프레임을 통과하며 사라짐   // HUD 가 읽히도록 로딩 중에만 살짝 어둡게
       [['uL0', 0], ['uL1', 1], ['uL2', 2]].forEach(([n, i]) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, texL[i]); gl.uniform1i(U[n], i); });
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -565,13 +653,15 @@ export function mountLandingUi(signal) {
     window.__desk = (sc) => {
       const op = 1 - ss((sc - 0.08) / 0.54), on = op > 0.003;               // 스크롤을 시작하면 천천히 옅어지며 뒤의 오로라 배경으로 넘어감 (플래시가 터지는 0.72 전에 다 사라짐)
       window.__deskOp = op;
+      { const hl = op > 0.35; if (hl !== (document.documentElement.dataset.hl != null)) { if (hl) document.documentElement.dataset.hl = ''; else delete document.documentElement.dataset.hl; } }   // 히어로(책상)가 보이는 동안 — 헤더 표시용
       if (on !== vis) { vis = on; D.style.visibility = on ? 'visible' : 'hidden'; D.classList.toggle('paused', !on); FX.forEach((f) => { f.style.visibility = on ? 'visible' : 'hidden'; f.classList.toggle('paused', !on); }); }
       if (!on) return;
       const os = op.toFixed(3); if (os !== lastOp) { lastOp = os; D.style.opacity = os; FX.forEach((f) => { f.style.opacity = os; }); }
       const now = performance.now(), dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016; lastT = now;
       px += (mx - px) * (1 - Math.exp(-dt * 3.5)); py += (my - py) * (1 - Math.exp(-dt * 3.5));
       const ti = `translate3d(${(-px * 14).toFixed(2)}px, ${(-py * 9).toFixed(2)}px, 0)`; if (ti !== lastImg) { lastImg = ti; IMG.style.transform = ti; BL.style.transform = ti; if (SOFT) SOFT.style.transform = ti; }
-      const ld = Math.min(1, (window.__ldBlur || 0)), bl = Math.min(1, ld / 0.9).toFixed(2); if (bl !== lastBl) { lastBl = bl; BL.style.opacity = bl; }   // 시작 로딩 화면이 초점을 맞추는 동안: 흐린 사진 → 또렷한 사진
+      const ld = Math.min(1, (window.__ldBlur || 0)), bl = Math.min(1, ld / 0.9).toFixed(2); if (bl !== lastBl) { lastBl = bl; BL.style.opacity = bl; }
+      { const gc = D.querySelector('.dk-grass'); if (gc) { const f = ld > 0.01 ? `blur(${(ld * 14).toFixed(1)}px)` : ''; if (gc._f !== f) { gc._f = f; gc.style.filter = f; } } }   // 잔디 히어로도 로딩 화면이 초점을 맞추는 동안 흐림   // 시작 로딩 화면이 초점을 맞추는 동안: 흐린 사진 → 또렷한 사진
       { const S = window.__camSh; shadow(S, (1 - 0.7 * ld) * (S && S.k != null ? S.k : 1)); }
     };
   })();
@@ -634,6 +724,7 @@ export function mountLandingUi(signal) {
   (function(){
     const chars = [...document.querySelectorAll('.ui .col .fc')].map((el) => ({ el, r: Math.random() * 0.45 }));
     const rule = document.querySelector('.ui .col hr');
+    const hdr = document.querySelector('.hdr');
     const logo = document.querySelector('.wordmark img');
     const cue = document.querySelector('.cue');
     const wheel = document.getElementById('wheel');
@@ -653,6 +744,7 @@ export function mountLandingUi(signal) {
         window.__tb(c.el, 0.05 * f * c.fs, g > 0.01 ? `0 0 ${(0.11 * g).toFixed(3)}em rgba(255,237,215,${(0.8 * g).toFixed(3)}), 0 0 ${(0.43 * g).toFixed(3)}em rgba(255,233,205,${(0.4 * g).toFixed(3)})` : '');
       }
       const fade = (a, b) => Math.min(1, Math.max(0, (k - a) / (b - a)));
+      if (hdr) { const q = fade(0.15, 0.75), e = q * q * (3 - 2 * q); hdr.style.transition = q > 0 ? 'none' : ''; hdr.style.opacity = q > 0 ? (1 - e).toFixed(3) : ''; hdr.style.filter = q > 0 ? `blur(${(9 * e).toFixed(2)}px)` : ''; }   // 헤더도 흐려지며 사라짐
       if (rule) rule.style.filter = `opacity(${(1 - fade(0.15, 0.6)).toFixed(3)})`;
       if (logo) { const q = fade(0.05, 0.9); logo.style.filter = window.__fl(q > 0 ? `blur(${(22 * q).toFixed(2)}px)` : ''); logo.style.opacity = (1 - q).toFixed(3); logo.style.transform = `scale(${(1 + 0.04 * q).toFixed(4)})`; }
       if (cue) { cue.style.opacity = (1 - fade(0, 0.5)).toFixed(3); window.__tb(cue, 4 * fade(0, 0.5)); }
@@ -1468,20 +1560,20 @@ export function mountLandingUi(signal) {
       const ghost = (arr, txtA, txtB, onlySwap) => arr.forEach((g, i) => {
         g.style.opacity = (onlySwap && pk <= 0.01 ? 0 : gOp).toFixed(3);
         g.style.transform = `translate3d(calc(-50% + ${(i ? gOff : -gOff).toFixed(2)}px), 0, 0)`;
-        g.style.filter = window.__fl(pk > 0.01 ? `blur(${gBl.toFixed(2)}px)` : (ck > 0.01 ? 'blur(1px)' : ''));
+        const gb = pk > 0.01 ? gBl : ck > 0.01 ? 1 : 0;
+        if (window.__LITE) window.__tb(g, gb * 1.2); else g.style.filter = gb > 0 ? `blur(${gb.toFixed(2)}px)` : '';   // 휴대폰: 빨강·하늘색 잔상도 text-shadow 블러로
         const t = s > 0.5 ? txtB : txtA; if (g.textContent !== t) g.textContent = t;
       });
       ghost(gs, 'MINUTES', 'MEMORY', false);
       ghost(gs1, cnt.textContent, 'ONE', true);                                // 위 줄 잔상은 바뀌는 순간에만
-      cnt.style.opacity = (1 - s).toFixed(3); cnt.style.filter = window.__fl(s > 0.001 ? `blur(${(bl + 6 * s).toFixed(2)}px)` : '');
-      cnt2.style.opacity = s.toFixed(3); cnt2.style.filter = window.__fl(s < 0.999 ? `blur(${(bl + 6 * (1 - s)).toFixed(2)}px)` : '');
-      cnt.style.textShadow = cnt2.style.textShadow = glow;
+      // 블러: 보통은 CSS filter, 휴대폰(lite)에서는 filter 를 못 쓰므로 text-shadow 블러(__tb)로 — 어느 기기에서도 세게 블러되며 바뀜
+      const tb = (el, px, extra) => { if (window.__LITE) { window.__tb(el, px * 0.8, extra); return; } el.style.filter = px > 0.01 ? `blur(${px.toFixed(2)}px)` : ''; el.style.textShadow = extra || ''; };
+      cnt.style.opacity = (1 - s).toFixed(3); tb(cnt, s > 0.001 ? bl + 6 * s : 0, glow);
+      cnt2.style.opacity = s.toFixed(3); tb(cnt2, s < 0.999 ? bl + 6 * (1 - s) : 0, glow);
       w1.style.opacity = (1 - s).toFixed(3);
-      w1.style.filter = window.__fl(ck > 0.01 || s > 0.001 ? `blur(${(1.1 * ck + bl + 6 * s).toFixed(2)}px)` : '');
-      w1.style.textShadow = pk > 0.01 ? glow : ck > 0.01 ? `0 0 ${(0.1 * fs * ck).toFixed(1)}px rgba(255,236,214,${(0.06 * ck).toFixed(3)})` : '';
+      tb(w1, ck > 0.01 || s > 0.001 ? 1.1 * ck + bl + 6 * s : 0, pk > 0.01 ? glow : ck > 0.01 ? `0 0 ${(0.1 * fs * ck).toFixed(1)}px rgba(255,236,214,${(0.06 * ck).toFixed(3)})` : '');
       w2.style.opacity = s.toFixed(3);
-      w2.style.filter = window.__fl(s < 0.999 ? `blur(${(bl + 6 * (1 - s)).toFixed(2)}px)` : '');
-      w2.style.textShadow = glow;
+      tb(w2, s < 0.999 ? bl + 6 * (1 - s) : 0, glow);
       void counting;
     };
   })();
@@ -1524,8 +1616,9 @@ export function mountLandingUi(signal) {
 
     // 영상: 화면에 보일 때만 재생 (준비 전에는 포스터를 그림)
     // 영상은 카메라가 뜬 뒤 한 개씩 끝까지 받아 메모리에 올려 둔 다음 연결 (blob) → 섹션에서 재생할 때 버퍼링 없음
-    const vids = SHOTS.map(() => { const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto'; return v; });
-    signal.addEventListener('abort', () => vids.forEach((v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* 무시 */ } }));   // 페이지를 떠나면 장면 영상 정지·해제
+    const vids = SHOTS.map(() => { const v = document.createElement('video'); v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+      v._ok = false; v.addEventListener('loadeddata', () => { v._ok = true; }); return v; });
+    signal.addEventListener('abort', () => vids.forEach((v) => { try { v.pause(); v.removeAttribute('src'); v.load(); } catch (e) { /* 무시 */ } }));   // 페이지를 떠나면 장면 영상 정지·해제   // 한 번이라도 첫 장면을 받았으면 그 뒤엔 계속 영상(마지막 장면)을 그림
     const posters = SHOTS.map(() => new Image());
     window.__afterReady(async () => {
       SHOTS.forEach((s, i) => { posters[i].src = s.poster; });
@@ -1577,7 +1670,7 @@ export function mountLandingUi(signal) {
 
     // 그리기: 장면 k 위쪽, 장면 k+1 아래쪽 — 둘 다 제자리, 경계선만 위로 올라감. 줌·둘러보기는 화면 가운데 기준
     function drawCard(i, y0, y1, alpha) {
-      const v = vids[i], src = v.readyState >= 2 ? v : posters[i];
+      const v = vids[i], src = v._ok ? v : posters[i];   // 전: readyState 가 잠깐 떨어질 때마다(반복 재생이 처음으로 돌아가는 순간 등) 포스터로 바뀌어 끊겨 보였음 → 이제 영상의 마지막 장면을 그대로 유지
       const sw = src.videoWidth || src.naturalWidth, sh = src.videoHeight || src.naturalHeight; if (!sw || !sh) return;
       const W = CV.width, H = CV.height, s = Math.max(W / sw, H / sh) * zoom;
       const maxPan = Math.max(0, (sw * s - W) / 2), px = clamp(panX, -1, 1) * maxPan;
@@ -1596,10 +1689,10 @@ export function mountLandingUi(signal) {
       if (dblFirst) { g.save(); g.globalAlpha = 0.46; g.drawImage(dblFirst, 0, 0, W, H); g.restore(); }   // 다중 노출: 첫 장이 지금 보는 장면 위에 비쳐 보임 → 두 번째를 찍으면 이대로 한 장이 됨
     }
 
+    // 재생: 섹션에 들어오기 전부터(섬광이 시작될 즈음) 네 영상을 모두 미리 재생해 디코더를 데워 두고, 섹션 안에서는 멈추지 않음
+    //   전: 지금 보이는 장면만 재생하고 나머지는 멈춤 → 장면을 넘길 때마다 멈춰 있던 영상을 다시 시작하느라(멈춘 영상은 브라우저가 디코더를 내려놓음) 버퍼링처럼 멈칫했음
     function playFor(on) {
-      const k = Math.round(p);
-      vids.forEach((v, i) => { const want = on && Math.abs(i - p) < 1.01; if (want && v.paused) v.play().catch(() => {}); else if (!want && !v.paused) v.pause(); });
-      void k;
+      vids.forEach((v) => { if (!v.src) return; if (on && v.paused) v.play().catch(() => {}); else if (!on && !v.paused) v.pause(); });
     }
 
     // 촬영
@@ -1729,7 +1822,8 @@ export function mountLandingUi(signal) {
       const O = window.__OUT || { OUT_A: 22.7 }, OA = O.OUT_A;
       if (!nat) measureNat();
       const on = sc >= WH_B - 0.005 && sc < OA + 0.16;
-      if (on !== vis) { vis = on; S.classList.toggle('on', on); S.style.opacity = on ? 1 : 0; if (on) fit(); else { playFor(false); if (tutStep >= 0) tut(-1); if (timerT > 0) cancelTimer(); if (dblFirst) { dropDbl(); setSS(null); } } }
+      if (on !== vis) { vis = on; S.classList.toggle('on', on); S.style.opacity = on ? 1 : 0; if (on) fit(); else { if (tutStep >= 0) tut(-1); if (timerT > 0) cancelTimer(); if (dblFirst) { dropDbl(); setSS(null); } } }
+      { const warm = sc > WH_B - 0.55 && sc < OA + 0.3; if (warm !== playFor._w) { playFor._w = warm; playFor(warm); } else if (warm) playFor(true); }   // 섹션 앞뒤로 넉넉히 미리 재생
       if (!vis) return;
       // 마지막 장면으로: SHOT 화면 전체가 살짝 작아지며 어두워져 사라지고(뷰파인더에서 눈을 뗌), 그 뒤에서 카메라 뒷면의 아이피스가 가까이 드러남
       const out = sc > OA;
@@ -1737,7 +1831,6 @@ export function mountLandingUi(signal) {
       if (out) { const e = sm(rg(OA, OA + 0.14, sc)); S.style.opacity = (1 - e).toFixed(3); }   // 크기·위치는 그대로 둔 채 옅어짐 — 뒤의 실제 유리와 정확히 포개진 상태로 넘어감
       p = clamp((sc - SH_A) / SH_STEP, 0, SHOTS.length - 1);
       setInfo(Math.round(p));
-      playFor(true);
       if (!tutSeen && sc > SH_A - 0.02 && w < 0.02 && sc < OA) { tutSeen = true; tut(0); }
       const now = performance.now(), dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016; lastT = now;
       // 셀프타이머: 3 · 2 · 1 을 화면 가운데에 크게 띄우고(한 칸마다 '틱'), 다 세면 찍힘
@@ -1910,14 +2003,16 @@ export function mountLandingUi(signal) {
     function levels(im) {
       const ar = im.naturalHeight / im.naturalWidth, out = [null];
       for (let L = 1; L <= LV; L++) {
-        const s96 = SIG(L) * BW, f = Math.min(1, 5.2 / s96), iw = Math.max(4, Math.round(BW * f)), ih = Math.max(4, Math.round(BW * ar * f)), pad = Math.round(PAD * f), w = iw + pad * 2, h = ih + pad * 2;
+        /* 단계마다 그림 크기를 따로 정함: 흐림이 약한 단계일수록 크게(최대 384) 만들어, 또렷한 사진과 해상도 차이가 나지 않게 함 → 또렷함에서 아주 약한 흐림으로 이어지는 구간이 끊기지 않음.
+           (전: 모든 단계를 폭 96 이하로 만들어 약한 흐림 그림이 또렷한 사진보다 훨씬 거칠었고, 그래서 약한 단계를 건너뛰고 '또렷한 사진 위에 흐린 사진을 겹치는' 식으로 넘겼음 → 초점이 풀리는 게 아니라 뿌연 막이 덮이는 것처럼 딱딱해 보였음) */
+        const sig = SIG(L), iw = Math.round(clamp(5.2 / sig, 4, LITE ? 256 : 384)), ih = Math.max(4, Math.round(iw * ar)), pr = Math.min(PAD / BW, 3.3 * sig + 0.012), pad = Math.ceil(iw * pr), w = iw + pad * 2, h = ih + pad * 2, f = iw / im.naturalWidth;
         const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
         if (f < 0.5) { const m = document.createElement('canvas'); m.width = iw * 2; m.height = ih * 2; const mg = m.getContext('2d'); mg.imageSmoothingQuality = 'high'; mg.drawImage(im, 0, 0, iw * 2, ih * 2); g.drawImage(m, pad, pad, iw, ih); } else g.drawImage(im, pad, pad, iw, ih);
         const id = g.getImageData(0, 0, w, h), px = id.data, d = new Float32Array(px.length);
         for (let i = 0; i < px.length; i += 4) { const a = px[i + 3] / 255; d[i] = px[i] * a; d[i + 1] = px[i + 1] * a; d[i + 2] = px[i + 2] * a; d[i + 3] = px[i + 3]; }   /* 투명도를 곱해 둔 값으로 흐려야 가장자리에 어두운 테가 안 생김 */
-        boxBlur(d, w, h, Math.max(1, Math.round(s96 * f)));
+        boxBlur(d, w, h, Math.max(1, Math.round(sig * iw)));
         for (let i = 0; i < px.length; i += 4) { const a = d[i + 3] / 255; if (a > 0.002) { px[i] = d[i] / a; px[i + 1] = d[i + 1] / a; px[i + 2] = d[i + 2] / a; } px[i + 3] = d[i + 3]; }
-        g.putImageData(id, 0, 0); out.push(c);
+        g.putImageData(id, 0, 0); out.push({ c, pr: pad / iw });
       }
       /* 또렷한 사진용 축소본(절반씩 줄인 단계들): 큰 원본을 작은 크기로 바로 줄여 그리면, 사진이 천천히 움직이거나 크기가 조금씩 변할 때 어느 화소를 집느냐가 프레임마다 달라져 사진 속 무늬와 테두리가 자글자글 떨림.
          특히 휴대폰(사진이 작고, 사파리는 고품질 축소를 지원하지 않음)에서 심함 → 그릴 크기보다 조금 큰 단계를 골라 그리면 거의 1:1 로 그려져 떨리지 않음 */
@@ -2034,13 +2129,13 @@ export function mountLandingUi(signal) {
         const it = imgs[tImg[r]], a = tA[r]; if (!it || !it.ok || a < 0.004) return;
         const h = tS[r], w = h / it.ar, sx = tX[r], sy = tY[r]; if (sx + w < -30 || sx - w > W + 30 || sy + h < -30 || sy - h > H + 30) return;   /* 긴 변(세로) = 크기 */
         const sg = tB[r], lf = clamp(Math.log2(Math.max(1e-5, sg) / 0.2) + LV, 0, LV), l0 = Math.floor(lf), fr = lf - l0;
-        const pw = w * (BW + PAD * 2) / BW, ph = h + w * PAD * 2 / BW, x0 = sx - pw / 2, y0 = sy - ph / 2;
-        const put = (L, al) => { if (al < 0.004) return; ctx.globalAlpha = al; if (L <= 0) { if (shadow && w > 14) ctx.drawImage(shadow, sx - w * 0.9, sy - h / 2 - h * 0.36, w * 1.8, h * 1.72); let m = it.im; if (it.mips && it.mips.length) { const need = w * dpr; if (need <= it.mips[0].width) { m = it.mips[0]; for (let q = 1; q < it.mips.length && it.mips[q].width >= need; q++) m = it.mips[q]; } } ctx.drawImage(m, sx - w / 2, sy - h / 2, w, h); } else ctx.drawImage(it.lv[Math.min(LV, L)], x0, y0, pw, ph); };
+        const put = (L, al) => { if (al < 0.004) return; ctx.globalAlpha = al; if (L <= 0) { if (shadow && w > 14) ctx.drawImage(shadow, sx - w * 0.9, sy - h / 2 - h * 0.36, w * 1.8, h * 1.72); let m = it.im; if (it.mips && it.mips.length) { const need = w * dpr; if (need <= it.mips[0].width) { m = it.mips[0]; for (let q = 1; q < it.mips.length && it.mips[q].width >= need; q++) m = it.mips[q]; } } ctx.drawImage(m, sx - w / 2, sy - h / 2, w, h); } else { const e = it.lv[Math.min(LV, L)], pw = w * (1 + 2 * e.pr), ph = h + 2 * w * e.pr; ctx.drawImage(e.c, sx - pw / 2, sy - ph / 2, pw, ph); } };
         /* 흐림 단계 사이: 아래 단계를 온전히 그리고 그 위에 다음 단계를 비율만큼 덮음. (전: 두 단계를 각각 반투명으로 그려 겹침 → 중간에서 사진이 옅어졌다 진해지기를 되풀이해 번쩍거렸음) */
         /* 또렷한 사진 → 흐린 사진으로 넘어가는 첫 구간은 넓고 고르게: 흐림 세기에 비례해 2단계 흐림 그림으로 서서히 바뀜.
            (전: 가장 약한 1단계 흐림 그림으로 아주 좁은 구간에서 바뀌었는데, 그 그림은 해상도가 낮아 또렷한 사진과 선명도 차이가 커서 툭 바뀌는 것처럼 보였음) */
-        if (sg < SIG2) { const f2 = sg / SIG2; put(0, a * (1 - f2 * f2 * f2)); put(2, a * f2); }
-        else if (fr < 0.02 || l0 >= LV) put(l0, a); else { put(l0, a); put(l0 + 1, a * fr); }
+        /* 이제 또렷한 사진(0단계)부터 모든 단계를 같은 방식으로 이음: 앞 절반은 아래 단계를 온전히 두고 위 단계가 서서히 올라오고, 뒤 절반은 위 단계를 온전히 두고 아래 단계가 서서히 빠짐
+           → 가운데가 옅어지는 순간이 없고(번쩍임 없음), 단계가 바뀌는 순간에 아래 단계의 윤곽이 툭 사라지지도 않음 */
+        if (l0 >= LV || fr < 0.004) put(l0, a); else { put(l0, a * Math.min(1, 2 * (1 - fr))); put(l0 + 1, a * Math.min(1, 2 * fr)); }
       };
       for (let i = 0; i < order.length; i++) one(order[i]);
       for (let i = 0; i < big.length; i++) one(big[i]);
@@ -2082,7 +2177,7 @@ export function mountLandingUi(signal) {
      ===================================================================== */
   (() => {
     const S = document.querySelector('.stk'); if (!S) return;
-    const PW = S.querySelector('.stk-p'), CT = S.querySelector('.stk-c'), COPY2 = S.querySelector('.stk-copy'); if (!PW || !CT) return;
+    const PW = S.querySelector('.stk-p'), CT = S.querySelector('.stk-c'), COPY2 = S.querySelector('.stk-copy'), HB = S.querySelector('.stk-hb'), HF = S.querySelector('.stk-hf'); if (!PW || !CT) return;
     const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), rg = (a, b, v) => clamp((v - a) / (b - a)), sm = (t) => t * t * (3 - 2 * t), p1 = (x) => 1 - (1 - x) * (1 - x);
     const O = window.__OUT || {}, A = O.STK_A || 28.3, B = O.STK_B || 31.0;
     const N = window.__LITE ? 24 : 36, N_IMG = 18, STAG = 0.005, DUR = 0.5;                       /* 레퍼런스: 회전 시차 0.005 · 한 동작의 길이 0.5 */
@@ -2095,6 +2190,33 @@ export function mountLandingUi(signal) {
     }
     const cards = [];
     let on = false, built = false, pS = null, lastT = 0, key = '', U = 1000, P = 1000, TILT = [-25, 50, 25];
+    /* 손 그림(Blender 렌더, 손가락이 살짝 펴진 상태 → 쥔 상태 14장. 손가락이 먼저 오므라들고 엄지가 조금 늦게 따라 내려앉음): 1000 x 1410, 그 안에서 사진의 왼쪽 아래 모서리가 놓이는 점 (800, 330), 그 그림에서 사진 폭은 500.
+       (전: 그림 위쪽 여백이 모자라 손등 위쪽이 그림 끝에서 잘렸음 → 위로 170 더 넓혀 다시 렌더)
+       두 겹으로 나눔 — 뒤(.stk-hb): 손 전체 + 벽 그림자, 사진 아래에 깔림 → 사진 뒤로 가는 손가락은 사진이 알아서 가림 / 앞(.stk-hf): 사진보다 앞에 있는 엄지 부분만 잘라 낸 그림(원본의 (784, 230) 에서 폭 102), 사진 위에 올림 */
+    const HW = 1000, HAX = 800, HAY = 330, HPW = 500, HFX = 784, HFY = 230, HFW = 102, END_S = 1.26, END_Y = 0.035, END_R = -3;
+    const HFR = window.__LITE ? [0, 2, 4, 6, 8, 10, 12, 13] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], HN = HFR.length;   /* 가벼운 기기는 한 장씩 건너뜀 */
+    const hb = [], hf = []; let gl = 0, rl = 0, gKey = '';
+    function hands() {
+      if (hb.length || !HB || !HF) return;
+      for (let i = 0; i < HN; i++) for (const [box, arr, nm] of [[HB, hb, 'b'], [HF, hf, 'f']]) { const im = new Image(); im.decoding = 'async'; im.alt = ''; im.draggable = false; im.src = `/assets/landing/film/hand-${nm}${HFR[i]}.webp`; box.appendChild(im); arr.push({ im, o: '' }); }
+    }
+    let gk = '', hT = '', hO = '';
+    function place() {   /* 마지막 한 장이 놓일 자리(화면 좌표)를 구해 손과 문구에 알려 줌. 사진이 아직 안 읽혔으면 다음 프레임에 다시 */
+      const end = cards[N - 1]; if (!end) return false;
+      const w0 = end.el.offsetWidth, h0 = end.el.offsetHeight; if (!w0 || h0 < w0 * 0.5) return false;
+      const W = innerWidth, H = innerHeight, k = W + 'x' + H + 'x' + w0 + 'x' + h0; if (k === gk) return true; gk = k;
+      const cw = w0 * END_S, ch = h0 * END_S, cx = W / 2, cy = H / 2 - END_Y * H, s = cw / HPW;
+      COPY2.style.setProperty('--cl', (cx - cw / 2).toFixed(1) + 'px'); COPY2.style.setProperty('--cr', (cx + cw / 2).toFixed(1) + 'px');
+      COPY2.style.setProperty('--ct', (cy - ch / 2).toFixed(1) + 'px'); COPY2.style.setProperty('--cb', (cy + ch / 2).toFixed(1) + 'px'); COPY2.style.setProperty('--cy', cy.toFixed(1) + 'px');
+      if (HB && HF) {
+        const hx = cx - cw / 2 - HAX * s, hy = cy + ch / 2 - HAY * s, fx = hx + HFX * s, fy = hy + HFY * s;
+        HB.style.width = (HW * s).toFixed(1) + 'px'; HB.style.left = hx.toFixed(1) + 'px'; HB.style.top = hy.toFixed(1) + 'px';
+        HB.style.transformOrigin = `${(cx - hx).toFixed(1)}px ${(cy - hy).toFixed(1)}px`;   /* 사진과 같은 중심으로 같이 기울어짐 */
+        HF.style.width = (HFW * s).toFixed(1) + 'px'; HF.style.left = fx.toFixed(1) + 'px'; HF.style.top = fy.toFixed(1) + 'px';
+        HF.style.transformOrigin = `${(cx - fx).toFixed(1)}px ${(cy - fy).toFixed(1)}px`;
+      }
+      return true;
+    }
     const untilt = () => `rotate3d(0, 0, 1, ${(-TILT[2]).toFixed(2)}deg) rotate3d(0, 1, 0, ${(-TILT[1]).toFixed(2)}deg) rotate3d(1, 0, 0, ${(-TILT[0]).toFixed(2)}deg)`;
     const tilt = (k) => `rotate3d(1, 0, 0, ${(TILT[0] * k).toFixed(2)}deg) rotate3d(0, 1, 0, ${(TILT[1] * k).toFixed(2)}deg) rotate3d(0, 0, 1, ${(TILT[2] * k).toFixed(2)}deg)`;
     function build() {
@@ -2121,9 +2243,10 @@ export function mountLandingUi(signal) {
       PW.style.perspective = P.toFixed(0) + 'px';
     }
     window.__stk = (sc) => {
+      if ((window.__OUT || {}).STK_ON === false) return;   // [잠시 꺼 둠] scene.js 의 STK_ENABLED — 사진 더미·손 섹션을 만들지도 받지도 않음
       const want = sc > A - 0.06;
-      if (!want) { if (on) { on = false; S.classList.remove('on'); pS = null; lastT = 0; for (const c of cards) { c.hv = 0; c.h = 0; } } if (sc > 26.4) build(); return; }
-      build(); size();
+      if (!want) { if (on) { on = false; S.classList.remove('on'); pS = null; lastT = 0; rl = 0; gl = 0; for (const c of cards) { c.hv = 0; c.h = 0; } } if (sc > 26.4) { build(); hands(); } return; }
+      build(); hands(); size();
       if (!on) { on = true; S.classList.add('on'); }
       const now = performance.now(), dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016; lastT = now;
       const fo = window.__ftOv || 0, gt = fo > 0.5 ? `0 ${(-fo).toFixed(1)}px` : ''; if (S.style.translate !== gt) S.style.translate = gt;   /* 푸터가 올라온 높이만큼 같이 위로 */
@@ -2152,6 +2275,22 @@ export function mountLandingUi(signal) {
         const o = inn * (1 - sm(rg(0.32 * U, 0.72 * U, z))) * sm(rg(-2.65 * U, -2.1 * U, z)), ov = o.toFixed(3);   /* 눈앞을 지나치기 전에 옅어져 화면을 덮지 않음 */
         if (c.ov !== ov) { c.ov = ov; c.el.style.opacity = ov; }
         const pe = o > 0.5 && !c.end ? 'auto' : 'none'; if (c.pe !== pe) { c.pe = pe; c.el.style.pointerEvents = pe; if (pe === 'none') c.hv = 0; }
+      }
+      const placed = place();
+      if (HB && HF) {
+        /* 손: 사진이 가운데에 거의 다 왔을 때 출발해, 손가락이 살짝 펴진 채로 아래에서 거의 곧게 올라옴(1.3초, 끝으로 갈수록 느려지며 멈춤). 다 올라오기 조금 전부터 손가락을 오므리기 시작해(1.15초) 올라오는 동작과 쥐는 동작이 끊기지 않고 하나로 이어짐.
+           둘 다 스크롤이 아니라 시간으로 진행 → 스크롤을 빨리 하든 천천히 하든, 휠이 툭툭 끊기든 같은 빠르기로 매끄럽게 움직임 (전: 올라오는 것은 스크롤에 그대로 묶여 있어 스크롤이 끊기는 대로 손도 끊겨 움직였음).
+           위로 되돌리면 먼저 손을 펴고, 그다음 내려감 */
+        const up = q > 0.6, sn = !!window.__snap;
+        if (sn) { rl = up && q > 0.985 ? 1 : up ? rl : 0; gl = rl >= 1 ? 1 : 0; }
+        else { if (up) rl = clamp(rl + dt / 1.3); else if (gl < 0.35) rl = clamp(rl - dt / 0.8); gl = clamp(gl + (up && rl > 0.7 ? dt / 1.15 : -dt / 0.5)); }
+        const he = 1 - Math.pow(1 - rl, 3.4), d = (1 - he) * innerHeight * 0.95, ge = gl * gl * gl * (gl * (gl * 6 - 15) + 10);
+        const g = ge * (HN - 1), f0 = Math.min(HN - 2, Math.floor(g)), fr = g - f0;
+        const ho = placed && rl > 0 ? sm(clamp(rl / 0.08)).toFixed(3) : '0', ht = `rotate(${(END_R + 3.5 * (1 - he)).toFixed(2)}deg) translate3d(${(-0.16 * d).toFixed(1)}px, ${d.toFixed(1)}px, 0)`;   /* 올라오며 살짝 돌아 제 각도로 들어옴 */
+        if (hO !== ho) { hO = ho; HB.style.opacity = ho; HF.style.opacity = ho; }
+        if (hT !== ht) { hT = ht; HB.style.transform = ht; HF.style.transform = ht; }
+        const fk = f0 + ':' + fr.toFixed(3);
+        if (fk !== gKey) { gKey = fk; for (let i = 0; i < HN; i++) { const o = i === f0 ? '1' : i === f0 + 1 ? fr.toFixed(3) : '0'; if (hb[i] && hb[i].o !== o) { hb[i].o = o; hb[i].im.style.opacity = o; hf[i].im.style.opacity = o; } } }   /* 프레임 사이: 아래 프레임 위에 다음 프레임을 비율만큼 덮어 이어 줌 */
       }
       if (COPY2) {   /* 닫는 문구: 마지막 한 장이 자리를 잡을 무렵 흐릿하게 나타나 초점이 맞춰짐 */
         const cq = rg(0.82, 1, q), co = sm(clamp(cq / 0.6)).toFixed(3), cb = 14 * Math.pow(1 - sm(cq), 1.5);
