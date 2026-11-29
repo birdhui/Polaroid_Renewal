@@ -244,6 +244,7 @@
   [data-skip-intro][data-loader] #gl { display: block; z-index: 60; }
   [data-skip-intro][data-loader] .hud { display: block; z-index: 61; }
   [data-skip-intro][data-loader] .boot { display: block; z-index: 59; }
+  html[data-loader-wait] .boot { opacity: 1; transition: none; }   /* 카메라가 준비될 때까지는 검은 화면을 그대로 둠 (그 뒤 로딩 화면이 다 나타나면 걷힘) */
   html[data-loader] body.scrollable { overflow: hidden; }   /* 로딩 화면이 떠 있는 동안은 스크롤 잠금 */
   /* 플래시가 터질 때 화면 전체에 번지는 빛 */
   .flash-veil { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; opacity: 0; mix-blend-mode: screen; will-change: opacity; }   /* 플래시 위치에서 화면 전체로 번쩍 */

@@ -339,7 +339,7 @@ export function mountLandingUi(signal) {
   out vec4 o;
   // 프레임 금속에 맺혀 일렁이는 빛 (Kinoria 로딩 화면: 창 양옆 기둥과 위쪽 띠에서 따뜻한 빛이 번쩍이며 숨쉼)
   float glint(vec2 p, vec2 c, vec2 r){ vec2 d = (p - c) / r; return exp(-dot(d, d)); }
-  float flick(float t, float f, float ph){ float a = 0.5 + 0.5 * sin(t * f + ph), b = 0.5 + 0.5 * sin(t * f * 2.37 + ph * 1.7), fl = pow(max(0.0, sin(t * f * 0.43 + ph * 2.3)), 10.0); return 0.28 + 0.42 * a * b + 0.9 * fl; }
+  float flick(float t, float f, float ph){ float a = 0.5 + 0.5 * sin(t * f + ph), b = 0.5 + 0.5 * sin(t * f * 2.37 + ph * 1.7), fl = pow(max(0.0, sin(t * f * 0.43 + ph * 2.3)), 10.0); return 0.30 + 0.46 * a * b + 1.2 * fl; }   /* 번쩍임을 조금 더 세게 (전: 0.28 + 0.42ab + 0.9fl) */
   void lay(sampler2D s, float k, vec2 px, inout vec4 acc){
     vec2 pf = ((px - uWin) / k + uWin - uFrame.xy) / uFrame.zw;
     if (all(greaterThan(pf, vec2(0.0))) && all(lessThan(pf, vec2(1.0)))) { vec4 t = textureLod(s, pf, uLod); float a = t.a * uA; acc.rgb = acc.rgb * (1.0 - a) + t.rgb * a; acc.a = acc.a * (1.0 - a) + a; }
@@ -363,12 +363,13 @@ export function mountLandingUi(signal) {
       float sweep = exp(-pow((pm.x - (0.5 + 0.62 * sin(uT * 0.33))) / 0.07, 2.0));                        // 프레임 위를 천천히 훑는 빛
       float lum = dot(acc.rgb, vec3(0.3, 0.55, 0.15));
       vec3 warm = vec3(1.0, 0.80, 0.46), hot = vec3(1.0, 0.96, 0.84);
-      vec3 L = (mix(warm, hot, clamp(g * 0.75, 0.0, 1.0)) * g * (0.35 + 0.65 * bz) + warm * halo * 0.10 * (0.4 + 0.6 * bz) + warm * sweep * lum * 2.2 * bz) * uGl;
+      vec3 L = (mix(warm, hot, clamp(g * 0.75, 0.0, 1.0)) * g * 1.22 * (0.35 + 0.65 * bz) + warm * halo * 0.14 * (0.4 + 0.6 * bz) + warm * sweep * lum * 3.0 * bz) * uGl;   /* 조금 더 화려하게: 맺힌 빛 ×1.22, 번짐 0.10 → 0.14, 훑는 빛 2.2 → 3.0 */
       acc.rgb += L; acc.a = clamp(acc.a + max(L.r, max(L.g, L.b)) * 0.7, 0.0, 1.0);
     }
     // 프레임 그림 바깥(세로로 긴 화면의 위아래)은 프레임의 연장으로 보고 검게 채움 → 그림이 끝나는 자리에 네모난 경계가 보이지 않게
-    vec2 pr = ((px - uWin) / uScale.z + uWin - uFrame.xy) / uFrame.zw;
-    vec2 dq = max(-pr, pr - 1.0); float outK = smoothstep(-0.012, 0.0, max(dq.x, dq.y)) * uA;
+    // 기준은 가장 느리게 커지는 겹(벽) — 프레임을 줄인 뒤로는 그림의 끝이 화면 안에 들어오므로, 그 바깥이 비어 뒤의 히어로가 네모나게 비쳤음 (전: 가장 빨리 커지는 겹 기준)
+    vec2 pr = ((px - uWin) / uScale.x + uWin - uFrame.xy) / uFrame.zw;
+    vec2 dq = max(-pr, pr - 1.0); float outK = smoothstep(-0.03, -0.004, max(dq.x, dq.y)) * uA;
     acc = vec4(acc.rgb * (1.0 - outK), acc.a * (1.0 - outK) + outK);
     o = acc;
   }`;
@@ -448,7 +449,7 @@ export function mountLandingUi(signal) {
       const vw = innerWidth, vh = innerHeight, d = Math.min(2, devicePixelRatio || 1), cw = Math.round(vw * d), chh = Math.round(vh * d);
       if (hcv.width !== cw || hcv.height !== chh) { hcv.width = cw; hcv.height = chh; }
       hx.setTransform(d, 0, 0, d, 0, 0); hx.clearRect(0, 0, vw, vh); if (alpha <= 0.004) return;
-      const rw = Math.min(vw * 0.797, vh * 0.514), rh = rw * 592 / 961, cx = vw / 2, cy = vh * 0.525;
+      const land = vw / vh >= 1, rw = Math.min(vw * 0.797, vh * 0.514) * (land ? 0.82 : 1), rh = rw * 592 / 961, cx = vw / 2, cy = vh * (land ? 0.515 : 0.525);   // 가로 화면: 줄어든 뷰파인더 창에 맞춰 표시도 같은 비율로 줄이고 창 가운데에 둠
       const R = defocus * rw * 0.034, N = R < 0.5 ? 1 : 20;                               // 번짐 반경 (가장 흐릴 때 사각형 폭의 3.4%)
       const s = 1 + 0.03 * defocus, dx = Math.sin(t * 1.3) * rw * 0.004 * defocus, dy = Math.cos(t * 0.9 + 0.7) * rw * 0.003 * defocus;   // 초점이 나간 만큼 살짝 커지고 떠다님
       const pct = `${Math.round(shown * 100)}%`, needle = shown * 11;
@@ -483,26 +484,40 @@ export function mountLandingUi(signal) {
       }
     }
     function end() {
-      dead = true; window.__loaderHold = false; window.__ldBlur = 0; delete root.dataset.loader; hcv.remove(); hud.style.visibility = '';
+      dead = true; window.__loaderHold = false; window.__ldBlur = 0; delete root.dataset.loader; delete root.dataset.loaderWait; hcv.remove(); hud.style.visibility = '';
       try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {}   // 로딩 화면용 그래픽 메모리 반납 (휴대폰 대비)
       canvas.width = canvas.height = 1;
     }
+    // 카메라(3D 모델)가 창 너머에 이미 그려진 뒤에야 로딩 화면을 보여 줌 — 전에는 프레임이 먼저 뜨고 카메라가 뒤늦게 툭 나타났음.
+    //   기다리는 동안은 검은 화면(.boot), 준비되면 프레임·표시가 0.35초 동안 나타나고 그때 카메라는 이미 흐릿하게 자리 잡고 있음. 모델이 끝내 안 오면 아래 15초 안전장치로 넘어감
+    let shownAt = 0, visL = -1;
+    root.dataset.loaderWait = '';
+    const setVis = (v) => { if (v === visL) return; visL = v; canvas.style.opacity = hcv.style.opacity = v.toFixed(3); if (v >= 1) delete root.dataset.loaderWait; };
+    setVis(0);
     function frame(now) {
       if (dead) return;
+      if (!shownAt && parts.model >= 1 && parts.layers >= 1) shownAt = now + 120;   // 모델이 준비된 뒤 카메라가 한두 프레임 그려질 시간
+      if (!shownAt || now < shownAt) { last = now; requestAnimationFrame(frame); return; }                    // 그 전에는 진행 시계도 멈춰 둠
+      setVis(clamp((now - shownAt) / 350));
       const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt);
       if (phase === 'done') { end(); return; }
       window.__ldBlur = 1.5 * Math.abs(1 - focus);   // 창 너머 카메라의 흐림: 로딩 중엔 초점이 오락가락 → 당길 때 한 번 살짝 지나쳤다가(16%) 또렷하게
       const dpr = Math.min(devicePixelRatio || 1, 1.5), vw = innerWidth, vh = innerHeight, cw = Math.round(vw * dpr), ch = Math.round(vh * dpr);
       if (canvas.width !== cw || canvas.height !== ch) { canvas.width = cw; canvas.height = ch; }
-      const fw = vw / vh < 1 ? vw * (BEZEL.w / 814) * 0.94 : Math.max(vw, vh * BEZEL.w / BEZEL.h), fh = fw * BEZEL.h / BEZEL.w, k = fw / BEZEL.w, fx = (vw - fw) / 2, fy = (vh - fh) / 2;
+      // 뷰파인더 창 크기: 가로 화면에서는 창을 전보다 작게(가로 88.5% · 세로 77%) — 전에는 창이 화면 높이의 약 75%를 차지해 너무 컸음. 창의 중심은 화면 정중앙
+      const land = vw / vh >= 1, VSX = land ? 0.82 : 1, VSY = land ? 0.715 : 1;   /* 조금 더 줄임 (전: 0.885 · 0.77 → 약 7% 작게, 같은 비율) */
+      // 창이 열려 지나가는 동안에는 프레임이 원래 크기(화면을 다 덮는 크기)로 돌아오며 커짐 → 줄어든 프레임의 네모난 끝이 화면 안에 남지 않고, 전처럼 화면 전체에서 빠져나감
+      const ex = ss(clamp(exit / CFG.dollyEnd)), vsx = VSX + (1 - VSX) * ex, vsy = VSY + (1 - VSY) * ex;
+      const fw0 = land ? Math.max(vw, vh * BEZEL.w / BEZEL.h) : vw * (BEZEL.w / 814) * 0.94, fw = fw0 * vsx, fh = fw0 * BEZEL.h / BEZEL.w * vsy, kx = fw / BEZEL.w, ky = fh / BEZEL.h;
+      const fx = land ? vw / 2 - BEZEL.cx * kx : (vw - fw) / 2, fy = land ? vh / 2 - BEZEL.cy * ky : (vh - fh) / 2;
       const sc = CFG.depth.map((z) => z / Math.max(z - exit, 0.02));
       gl.viewport(0, 0, cw, ch); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(prog);
-      gl.uniform2f(U.uRes, vw, vh); gl.uniform1f(U.uDpr, dpr); gl.uniform4f(U.uFrame, fx, fy, fw, fh); gl.uniform2f(U.uWin, fx + BEZEL.cx * k, fy + BEZEL.cy * k);
+      gl.uniform2f(U.uRes, vw, vh); gl.uniform1f(U.uDpr, dpr); gl.uniform4f(U.uFrame, fx, fy, fw, fh); gl.uniform2f(U.uWin, fx + BEZEL.cx * kx, fy + BEZEL.cy * ky);
       gl.uniform3f(U.uScale, sc[0], sc[1], sc[2]);
       gl.uniform1f(U.uLod, 0.4 + 4.6 * clamp(1 - focus) + 2.5 * open);                      // 초점이 나가 있을수록 프레임이 흐림
       gl.uniform1f(U.uA, 1 - ss((exit / CFG.dollyEnd - 0.75) / 0.25));
       gl.uniform1f(U.uDim, 0.3 * (1 - ss(fk / 0.7)));
-      gl.uniform1f(U.uT, clock); gl.uniform1f(U.uGl, (1 - 0.55 * ss(fk)) * (1 - ss((exit / CFG.dollyEnd - 0.55) / 0.4)));   // 일렁이는 빛: 초점이 맞으면 조금 잦아들고, 프레임을 통과하며 사라짐   // HUD 가 읽히도록 로딩 중에만 살짝 어둡게
+      gl.uniform1f(U.uT, clock); gl.uniform1f(U.uGl, (1 - 0.45 * ss(fk)) * (1 - ss((exit / CFG.dollyEnd - 0.55) / 0.4)));   // 일렁이는 빛: 초점이 맞으면 조금 잦아들고, 프레임을 통과하며 사라짐   // HUD 가 읽히도록 로딩 중에만 살짝 어둡게
       [['uL0', 0], ['uL1', 1], ['uL2', 2]].forEach(([n, i]) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, texL[i]); gl.uniform1i(U[n], i); });
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       // HUD 의 초점: 처음엔 크게 나가 있다가 로딩이 진행될수록 서서히 맞음. 그 위에 초점이 오락가락하는 흔들림이 얹힘(진행될수록 잦아듦)
