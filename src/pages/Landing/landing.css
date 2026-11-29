@@ -391,6 +391,11 @@
   .sndfix i b { width: 1.5px; background: #fff; transform-origin: bottom; animation: eq 1.1s ease-in-out infinite alternate; }
   .sndfix i b:nth-child(1) { height: 45%; animation-delay: -.3s } .sndfix i b:nth-child(2) { height: 100%; animation-delay: -.7s } .sndfix i b:nth-child(3) { height: 65%; }
   html.kc-on .ui .meta .sound, html.kc-on .sndfix { cursor: none; }
+  /* 히어로에서 마우스 옆을 따라다니는 안내: 소리가 꺼져 있는 동안만 보이고, 아무 데나 누르면 소리가 켜지며 사라짐 (레퍼런스: immersive-g.com) */
+  .sndhint { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; white-space: nowrap; color: #fff; mix-blend-mode: difference; font: 400 max(11px, calc(15 * var(--u))) / 1 'Outfit', sans-serif; letter-spacing: .01em;   /* difference: 어두운 책상 위에서는 밝게, 흰 카메라 위에서는 어둡게 보여 어디서든 읽힘 */
+    opacity: 0; transition: opacity .45s ease; will-change: transform, opacity; }
+  .sndhint.show { opacity: .82; }
+  @media (hover: none) { .sndhint { display: none; } }
   /* 04-0. ZERO PRINTS (kinoria ZERO EXPOSURES 장면): 정면을 보며 떠 있는 블랙 카메라 앞뒤로 대형 타이포.
      앞(카메라를 살짝 가림): 숫자 + PRINTS, 아래 작은 설명 / 뒤(카메라에 가려짐): ONE PRESS · ONE PRINT, 아주 옅은 POLAROID */
   .zx { position: fixed; inset: 0; pointer-events: none; color: #fff; font-family: 'Outfit', sans-serif; visibility: hidden; }

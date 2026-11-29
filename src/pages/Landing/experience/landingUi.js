@@ -1359,7 +1359,23 @@ export function mountLandingUi(signal) {
     addEventListener('pl-flick', () => { if (!live()) return; burst(ac.currentTime + 0.005, 0.05, 'bandpass', 3200 + Math.random() * 900, 1.1, 0.12); });
     // 히어로가 지나가면 오른쪽 아래에 Sound 가 남음
     const fix = document.querySelector('.sndfix');
-    (function loop() { const sc = window.__scS || 0; const sh = sc > 0.6; if (fix.classList.contains('show') !== sh) fix.classList.toggle('show', sh); requestAnimationFrame(loop); })();
+    /* 히어로 안내 "Click to enable sound": 마우스 오른쪽 아래에서 조금 늦게 따라옴. 소리가 꺼져 있고 · 히어로이고 · 로딩이 끝났고 · 마우스가 움직인 뒤에만 보임. 버튼·링크 위에서는 숨김 */
+    const hint = document.querySelector('.sndhint'), R = document.documentElement;
+    let hx = 0, hy = 0, tx = 0, ty = 0, seen = false, overUi = false, hintOn = false, lastHT = 0;
+    addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; tx = e.clientX; ty = e.clientY; if (!seen) { seen = true; hx = tx; hy = ty; } overUi = !!(e.target && e.target.closest && e.target.closest('a, button, [role="button"], header, .wheel')); }, { passive: true });
+    addEventListener('mouseout', (e) => { if (!e.relatedTarget) seen = false; }, { passive: true });
+    addEventListener('click', (e) => { if (!hintOn || on) return; if (e.target && e.target.closest && e.target.closest('a, button, [role="button"], header, .wheel')) return; set(true); });   /* 안내가 보이는 동안 히어로 아무 데나 누르면 소리 켜짐 */
+    (function loop(now) {
+      const sc = window.__scS || 0; const sh = sc > 0.6; if (fix.classList.contains('show') !== sh) fix.classList.toggle('show', sh);
+      if (hint) {
+        const want = !on && seen && !overUi && sc < 0.45 && !('loader' in R.dataset) && !window.__loaderHold;
+        if (want !== hintOn) { hintOn = want; hint.classList.toggle('show', want); }
+        const dt = lastHT ? Math.min(0.05, ((now || 0) - lastHT) / 1000) : 0.016; lastHT = now || 0; const k = 1 - Math.exp(-dt * 9);
+        hx += (tx - hx) * k; hy += (ty - hy) * k;
+        hint.style.transform = `translate3d(${(hx + 22).toFixed(1)}px, ${(hy + 18).toFixed(1)}px, 0)`;
+      }
+      requestAnimationFrame(loop);
+    })();
   })();
 
   /* 04-0. ZERO PRINTS — kinoria ZERO EXPOSURES 실측 방식
