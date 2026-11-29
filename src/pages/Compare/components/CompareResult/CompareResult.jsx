@@ -81,7 +81,10 @@ const CompareResult = forwardRef(function CompareResult({ selection, onRetry }, 
   const recommendations = getRecommendations(selection);
 
   return (
-    <section ref={ref} className={styles.result} aria-label="카메라 추천 결과" tabIndex={-1}>
+    <section ref={ref} className={styles.result} aria-labelledby="compare-result-title" tabIndex={-1}>
+      <h2 id="compare-result-title" className={styles.heading}>
+        Best matches
+      </h2>
       <div className={styles.inner}>
         {recommendations.map(({ rank, product }) => (
           <ProductCard key={product.id} rank={rank} product={product} percent={getMatch(product.id, selection).percent} />
