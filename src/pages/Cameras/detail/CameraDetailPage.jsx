@@ -1,18 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useMatch } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
-import styles from './CameraNowPage.module.css';
-import coverImg from '@/assets/cameras/now/figma/cover.webp';
-import about1Img from '@/assets/cameras/now/figma/about-1.webp';
-import about2Img from '@/assets/cameras/now/figma/about-2.webp';
-import stack1Img from '@/assets/cameras/now/figma/stack-1.webp';
-import stack2Img from '@/assets/cameras/now/figma/stack-2.webp';
-import stack3Img from '@/assets/cameras/now/figma/stack-3.webp';
-import stack4Img from '@/assets/cameras/now/figma/stack-4.webp';
+import styles from './CameraDetailPage.module.css';
+import { CAMERA_DETAILS } from './cameraDetails.js';
 
 /**
- * Cameras › Polaroid Now Gen 3 상세 페이지 (담당: 임희지 · 브랜치: feat/cameras-now)
- * 디자인: Figma "Now Gen 3"(3472:5464). 좌표·글자 크기는 프레임 너비 1646 기준으로 두고 화면 너비에 비례해 변한다(--u).
+ * Cameras › 카메라 상세 페이지 공통 틀 (담당: 임희지 · 브랜치: feat/cameras-now)
+ * /cameras/now · now-plus · flip · i2 · mod · go 가 모두 이 컴포넌트를 쓰고, 문구는 cameraDetails.js 에서 카메라별로 받는다.
+ * 디자인: Figma "Now Gen 3"(3472:5464)와 같은 구조의 카메라 6종 프레임. 좌표·글자 크기는 프레임 너비 1646 기준으로 두고 화면 너비에 비례해 변한다(--u).
  * 화면 동작은 참고 사이트(telhaclarke.com.au/process)의 스크롤·텍스트 인터랙션을 같은 수치로 직접 구현했다.
  *  - 관성 스크롤: 휠 1회마다 1.2s, easing 1-(1-t)^5
  *  - 문구: 줄 단위로 감싸 아래에서 올라옴(expo.out 1.2s). 제목 stagger 0.1s · 본문 0.08s, 요소 상단이 화면 90% 지점에 닿을 때 한 번 실행
@@ -20,7 +15,26 @@ import stack4Img from '@/assets/cameras/now/figma/stack-4.webp';
  *  - 커버 이미지: 로더 뒤 가운데에서 열리며 등장 → 스크롤하면 좌우 여백이 사라지며 전체 폭으로 확장(scale 1.015→1)
  *  - 시차: 이미지 높이/5 만큼 위아래 이동 · 카드 목록: sticky 로 쌓이는 스택
  * 헤더는 이번 범위에서 제외. 이미지는 Figma 시안의 사진을 그대로 쓴다(.ph 안의 <img>).
+ * 이미지 자리: src/assets/cameras/<slug>/figma/{cover,about-1,about-2,stack-1~4}.(webp|png|jpg) — 파일이 없으면 회색 자리만 보인다.
  */
+
+/* 카메라별 Figma 사진: 폴더에 넣기만 하면 연결된다 */
+const FIGMA_IMAGES = import.meta.glob('../../../assets/cameras/*/figma/*.{webp,png,jpg,jpeg}', {
+  eager: true,
+  import: 'default',
+});
+
+function figmaImage(slug, name) {
+  const prefix = `../../../assets/cameras/${slug}/figma/${name}.`;
+  const key = Object.keys(FIGMA_IMAGES).find((path) => path.startsWith(prefix));
+  return key ? FIGMA_IMAGES[key] : null;
+}
+
+/* 사진이 아직 없으면 회색 자리만 남긴다 */
+function Photo({ src, alt, contain = false }) {
+  if (!src) return null;
+  return <img className={contain ? styles.imgContain : styles.img} src={src} alt={alt} />;
+}
 
 const FONT_STYLESHEETS = [
   'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css',
@@ -354,49 +368,29 @@ function SplitText({ as: Tag = 'p', className = '', children }) {
   );
 }
 
-const HIGHLIGHTS = [
-  {
-    id: 'autofocus',
-    image: stack1Img,
-    alt: 'Now Gen 3 렌즈 클로즈업',
-    title: '(01) Two-Lens Autofocus',
-    color: '#952c16',
-    left: 'Now Gen 3에는 두 개의 렌즈가 있습니다. 하나는 가까운 인물을, 다른 하나는 먼 풍경을 위한 렌즈입니다.',
-    right:
-      '셔터를 누르면 카메라가 피사체와의 거리를 읽고 알맞은 렌즈로 찍습니다. 초점을 신경 쓰지 않아도 얼굴은 또렷하게, 풍경은 깊게 담깁니다.',
-    tip: '가까이 찍을수록 뷰파인더로 본 구도와 실제 사진이 조금 달라질 수 있습니다.',
-  },
-  {
-    id: 'double-exposure',
-    image: stack2Img,
-    alt: '네온 간판 위에 겹쳐 찍은 인물 사진',
-    title: '(02) Double Exposure',
-    color: '#cacfcb',
-    left: '한 장의 필름 위에 두 장면을 겹쳐 찍는 기능입니다. 첫 장면을 찍으면 사진이 바로 나오지 않고, 두 번째 셔터를 기다립니다.',
-    right: '실루엣 위에 꽃을, 얼굴 위에 하늘을. 어두운 피사체와 밝은 배경을 조합하면 두 장면이 가장 선명하게 겹칩니다.',
-    tip: '가까이 찍을수록 뷰파인더로 본 구도와 실제 사진이 조금 달라질 수 있습니다.',
-  },
-  {
-    id: 'self-timer',
-    image: stack3Img,
-    alt: '셀프타이머로 함께 찍은 두 사람의 사진',
-    title: '(03) Self-Timer',
-    color: '#952c16',
-    left: '셀프타이머를 켜고 셔터를 누르면 잠시 뒤 자동으로 촬영됩니다. 찍는 사람도 함께 사진 안에 들어갈 수 있습니다.',
-    right: '바닥의 삼각대 마운트에 고정하면 단체 사진도, 여행지의 기념사진도 흔들림 없이 담깁니다.',
-  },
-  {
-    id: 'usb-c-battery',
-    image: stack4Img,
-    alt: 'USB-C 포트가 보이는 핑크색 Now Gen 3',
-    title: '(04) USB-C Battery',
-    color: '#cacfcb',
-    left: 'USB-C로 충전하는 내장 배터리를 사용합니다. 한 번 충전하면 필름 최대 15팩까지 찍을 수 있습니다.',
-    right: '여행 중에도 가지고 있는 USB-C 케이블로 바로 충전할 수 있어, 배터리 걱정 없이 오래 들고 다닐 수 있습니다.',
-  },
-];
+/* 커버 제목 한 줄: 'muted' 조각은 올라온 뒤 회색으로 바뀐다 */
+function CoverLine({ parts, order }) {
+  const muted = parts.length === 1 && parts[0][1] === 'muted';
+  return (
+    <span className={styles.lineW} data-reveal style={order ? { '--d': `${order * 125}ms` } : undefined}>
+      <span className={`${styles.line} ${muted ? styles.coverMuted : styles.coverStrong}`}>
+        {muted
+          ? parts[0][0]
+          : parts.map(([text, tone], i) =>
+              tone === 'muted' ? (
+                <span key={i} className={styles.coverMuted}>
+                  {text}
+                </span>
+              ) : (
+                text
+              ),
+            )}
+      </span>
+    </span>
+  );
+}
 
-export default function CameraNowPage() {
+function CameraDetail({ slug, camera }) {
   const rootRef = useRef(null);
   const coverRef = useRef(null);
   const coverInnerRef = useRef(null);
@@ -404,6 +398,7 @@ export default function CameraNowPage() {
   const appeared = useRef(false);
   const fxRef = useRef(null);
   const [done, setDone] = useState(() => prefersReducedMotion());
+  const { features } = camera;
 
   /* 로딩 없이 바로 시작한다. 첫 화면이 그려진 다음 프레임에 등장 효과를 켠다. */
   useEffect(() => {
@@ -441,23 +436,15 @@ export default function CameraNowPage() {
       {/* 커버 */}
       <section className={styles.cover}>
         <h1 className={styles.coverHeading}>
-          <span className={styles.lineW} data-reveal>
-            <span className={`${styles.line} ${styles.coverMuted}`}>가장 일상적인 폴라로이드는 네 가지로 완성됩니다.</span>
-          </span>
-          <span className={styles.lineW} data-reveal style={{ '--d': '125ms' }}>
-            <span className={`${styles.line} ${styles.coverStrong}`}>알아서 맞추는 초점, 두 장면을 겹치는 노출,</span>
-          </span>
-          <span className={styles.lineW} data-reveal style={{ '--d': '250ms' }}>
-            <span className={`${styles.line} ${styles.coverStrong}`}>
-              함께 찍는 셀프타이머<span className={styles.coverMuted}>, 그리고</span> 오래 가는 배터리.
-            </span>
-          </span>
+          {camera.cover.lines.map((parts, i) => (
+            <CoverLine key={i} parts={parts} order={i} />
+          ))}
         </h1>
         <div ref={coverRef} className={`${styles.coverImage} ${done ? styles.coverIn : ''}`}>
           <div ref={coverInnerRef} className={styles.coverInner}>
             <div className={styles.parBox} data-parallax>
               <div className={`${styles.ph} ${styles.parEl} ${styles.coverPh}`} data-parallax-el>
-                <img className={styles.img} src={coverImg} alt="올리브 가지 그림자 앞에 놓인 흰색 폴라로이드 Now Gen 3" />
+                <Photo src={figmaImage(slug, 'cover')} alt={camera.cover.alt} />
               </div>
             </div>
           </div>
@@ -469,30 +456,30 @@ export default function CameraNowPage() {
         <Brackets position="topLeft" />
         <Brackets position="topRight" />
         <h2 className={styles.aboutTitle}>
-          <Line>같은 순간은 두 번 오지 않으니까,</Line>
-          <Line order={1}>셔터를 누르는 일은 언제나 쉬워야 합니다.</Line>
+          {camera.quote.map((line, i) => (
+            <Line key={line} order={i}>
+              {line}
+            </Line>
+          ))}
         </h2>
         <div className={styles.aboutSubtitle}>
           <Subtitle index="01" label="About" />
         </div>
-        <SplitText className={styles.aboutText}>
-          Now Gen 3는 처음 폴라로이드를 손에 쥐는 사람을 위해 만들었습니다. 뷰파인더로 장면을 보고 셔터를 누르면, 초점과 노출은 카메라가 알아서
-          맞춥니다. i-Type 필름과 600 필름을 모두 쓸 수 있어, 원하는 필름을 골라 바로 시작할 수 있습니다.
-        </SplitText>
-        <div className={`${styles.aboutImage} ${styles.aboutImageLeft}`} data-reveal>
-          <div className={styles.parBox} data-parallax>
-            <div className={`${styles.ph} ${styles.parEl} ${styles.aboutPh}`} data-parallax-el>
-              <img className={styles.imgContain} src={about1Img} alt="정면에서 본 흰색 Now Gen 3" />
+        <SplitText className={styles.aboutText}>{camera.about}</SplitText>
+        {['about-1', 'about-2'].map((name, i) => (
+          <div
+            key={name}
+            className={`${styles.aboutImage} ${i ? styles.aboutImageRight : styles.aboutImageLeft}`}
+            data-reveal
+            style={i ? { '--d': '125ms' } : undefined}
+          >
+            <div className={styles.parBox} data-parallax>
+              <div className={`${styles.ph} ${styles.parEl} ${styles.aboutPh}`} data-parallax-el>
+                <Photo src={figmaImage(slug, name)} alt={camera.aboutAlts[i]} contain />
+              </div>
             </div>
           </div>
-        </div>
-        <div className={`${styles.aboutImage} ${styles.aboutImageRight}`} data-reveal style={{ '--d': '125ms' }}>
-          <div className={styles.parBox} data-parallax>
-            <div className={`${styles.ph} ${styles.parEl} ${styles.aboutPh}`} data-parallax-el>
-              <img className={styles.imgContain} src={about2Img} alt="비스듬히 본 흰색 Now Gen 3" />
-            </div>
-          </div>
-        </div>
+        ))}
       </section>
 
       {/* 02 Highlights */}
@@ -501,22 +488,23 @@ export default function CameraNowPage() {
           <Subtitle index="02" label="Highlights" />
         </div>
         <h2 className={styles.stackTitle}>
-          <Line>가볍게 들고, 쉽게 찍고,</Line>
-          <Line order={1}>오래 간직하세요.</Line>
+          {camera.highlights.title.map((line, i) => (
+            <Line key={line} order={i}>
+              {line}
+            </Line>
+          ))}
         </h2>
-        <SplitText className={styles.stackText}>
-          복잡한 설정 없이 셔터 하나로 시작하는 카메라. 매일 들고 다니며 찍을수록, 손에 남는 기록도 함께 쌓입니다.
-        </SplitText>
+        <SplitText className={styles.stackText}>{camera.highlights.text}</SplitText>
         <div ref={rowsRef} className={styles.rows}>
-          {HIGHLIGHTS.map((item, i) => (
-            <div key={item.id} className={styles.card} style={{ '--card-h': `calc(${(HIGHLIGHTS.length - i) * 504} * var(--u))`, '--i': i }}>
+          {features.map((item, i) => (
+            <div key={item.id} className={styles.card} style={{ '--card-h': `calc(${(features.length - i) * 504} * var(--u))`, '--i': i }}>
               <article data-row className={`${styles.row} ${styles[`row${i + 1}`]}`}>
                 <h3 className={styles.rowTitle}>
                   <Line>{item.title}</Line>
                 </h3>
                 <div className={styles.rowImage}>
                   <div className={styles.ph}>
-                    <img className={styles.img} src={item.image} alt={item.alt} />
+                    <Photo src={figmaImage(slug, `stack-${i + 1}`)} alt={item.alt} />
                   </div>
                 </div>
                 <SplitText className={`${styles.rowText} ${styles.rowTextLeft}`}>{item.left}</SplitText>
@@ -535,12 +523,12 @@ export default function CameraNowPage() {
         </div>
       </section>
 
-      {/* Now Gen 3 링크 */}
+      {/* 하단 링크 */}
       <section className={styles.links}>
         <Brackets position="bottomLeft" />
         <Brackets position="bottomRight" />
         <div className={styles.linksSubtitle}>
-          <Subtitle label="Now Gen 3" />
+          <Subtitle label={camera.name} />
         </div>
         <div className={styles.linksList}>
           <Link className={styles.link} to={ROUTES.film}>
@@ -548,7 +536,7 @@ export default function CameraNowPage() {
               <Line>Compatible Film →</Line>
             </span>
             <SplitText as="span" className={styles.linkText}>
-              i-Type Film · 600 Film | 정사각형 사진 약 7.9×7.9cm | 한 팩 8장
+              {camera.film}
             </SplitText>
           </Link>
           <Link className={styles.link} to={ROUTES.compare}>
@@ -556,11 +544,20 @@ export default function CameraNowPage() {
               <Line>Find &amp; Compare →</Line>
             </span>
             <SplitText as="span" className={styles.linkText}>
-              앱으로 직접 조작하고 싶다면 Now+, 더 강한 플래시가 필요하다면 Flip과 비교해 보세요.
+              {camera.compare}
             </SplitText>
           </Link>
         </div>
       </section>
     </main>
   );
+}
+
+/* 주소(/cameras/:camera)로 카메라를 고른다. 카메라가 바뀌면 key 로 새로 그려 등장 효과·스크롤 계산을 처음부터 다시 한다. */
+export default function CameraDetailPage() {
+  const match = useMatch(ROUTES.camerasDetail);
+  const slug = match?.params.camera;
+  const camera = slug ? CAMERA_DETAILS[slug] : null;
+  if (!camera) return null;
+  return <CameraDetail key={slug} slug={slug} camera={camera} />;
 }

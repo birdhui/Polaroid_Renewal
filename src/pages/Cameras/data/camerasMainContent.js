@@ -155,6 +155,7 @@ export const MODELS = [
     camera: { src: cameraFlip, alt: 'Polaroid Flip 즉석카메라, 화이트 바디에 오렌지 패널', box: [1107, 315, 448, 426] },
     card: { src: cardFlip, alt: 'Polaroid Flip 즉석카메라, 비스듬한 각도', box: [1047, 251, 626, 626], index: 3, bg: '#f5e0d7' },
     href: `${POLAROID_US}/cameras/flip-camera`,
+    to: ROUTES.camerasFlip,
   },
   {
     id: 'mod',
@@ -172,6 +173,7 @@ export const MODELS = [
     camera: { src: cameraMod, alt: 'Polaroid Mod 즉석카메라, 그래파이트 바디', box: [352, 307, 396, 449] },
     card: { src: cardMod, alt: '그래파이트 바디의 Polaroid Mod 즉석카메라, 비스듬한 각도', box: [262, 235, 626, 626], index: 4, bg: '#1d5462', tone: 'dark' },
     href: `${POLAROID_US}/cameras/mod-camera`,
+    to: ROUTES.camerasMod,
   },
   {
     id: 'i2',
@@ -190,6 +192,7 @@ export const MODELS = [
     camera: { src: cameraI2, alt: 'Polaroid I-2 즉석카메라, 블랙 바디', box: [1151, 355, 468, 377] },
     card: { src: cardI2, alt: '블랙 바디의 Polaroid I-2 즉석카메라, 비스듬한 각도', box: [1014, 235, 626, 626], index: 5, bg: '#6b2c3e', tone: 'dark' },
     href: `${POLAROID_US}/cameras/i2-camera`,
+    to: ROUTES.camerasI2,
   },
   {
     id: 'go',
@@ -208,6 +211,7 @@ export const MODELS = [
     camera: { src: cameraGo, alt: 'Polaroid Go 즉석카메라, 라이트 블루 바디', box: [383, 395, 415, 367] },
     card: { src: cardGo, alt: '케이스에 담긴 라이트 블루 Polaroid Go 즉석카메라', box: [277, 228, 626, 626], index: 6, bg: '#e9daa8' },
     href: `${POLAROID_US}/cameras/go-camera`,
+    to: ROUTES.camerasGo,
   },
 ];
 
