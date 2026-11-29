@@ -8,7 +8,8 @@ import styles from './CompareHero.module.css';
  *  - 안쪽 원은 조금 빠르게, 바깥쪽 원은 조금 느리게 돈다.
  *  - 두 원 모두 화면 높이보다 커서 위아래로는 화면 밖을 지나간다. 그래서 카메라가 양옆에 모이고 가운데가 넓게 빈다.
  *  - 처음엔 글만 작게 떠 있다가, 카메라가 연하게 보이며 돌면서 다가오고 글도 같이 커진다. 도는 빠르기는 처음부터 끝까지 같다. (CompareHero.module.css)
- * 반지름·크기·대수·시작 각도는 시안(1953 x 1080)에 놓인 카메라 자리를 재서 맞춘 값이고, 주기는 참고 영상(Vitra)에서 잰 회전 빠르기다.
+ *  - 같은 화면을 마지막 질문 뒤 로딩 화면(mode="loading")으로도 쓴다. 로딩에서는 원이 더 빠르게 돌고, 버튼 없이 안내 문구만 보인다.
+ * 반지름·크기·대수·시작 각도는 시안(1953 x 1080)에 놓인 카메라 자리를 재서 맞춘 값이다.
  * 반지름·크기는 1920 x 1080 화면 기준 px 이다.
  */
 const RING_LAYOUT = [
@@ -17,7 +18,7 @@ const RING_LAYOUT = [
     radius: 945,
     size: 158,
     count: 24, // 시안에서 이웃한 카메라가 약 15도 간격
-    period: 19, // 한 바퀴(초) — 참고 영상에서 잰 빠르기(약 19도/초). 안쪽보다 조금 느리게
+    period: { hero: 170, loading: 19 }, // 한 바퀴(초) — 히어로는 처음 속도처럼 천천히, 로딩은 참고 영상(Vitra)에서 잰 빠르기. 안쪽보다 조금 느리게
     startAngle: 63.6, // 시안 오른쪽 위 카메라 자리 (12시 방향에서 시계 방향으로 잰 각도)
     offset: 14, // 카메라 순서에서 몇 번째부터 쓸지 — 안쪽 원과 같은 카메라가 나란히 오지 않게 한다
   },
@@ -26,7 +27,7 @@ const RING_LAYOUT = [
     radius: 680,
     size: 150,
     count: 14, // 시안에서 이웃한 카메라가 약 25도 간격
-    period: 13, // 한 바퀴(초) — 참고 영상에서 잰 빠르기(약 28도/초). 바깥쪽보다 조금 빠르게
+    period: { hero: 100, loading: 13 }, // 한 바퀴(초) — 바깥쪽보다 조금 빠르게
     startAngle: 50, // 시안 오른쪽 위 검정 카메라 자리
     offset: 0,
   },
@@ -73,13 +74,21 @@ const RINGS = RING_LAYOUT.map((ring) => ({
  * Compare 히어로 — 가운데에 안내 문구와 "찾아보기" 버튼이 있고, 둘레에서 카메라 원 두 겹이 돈다. (로고는 사이트 헤더에 있다)
  * 카메라는 장식이라 스크린리더에서는 숨기고, 문구는 전부 텍스트로 올린다.
  * "찾아보기"를 누르면 ComparePage 가 (onStart) 히어로를 사라지게 하고 그 자리에 채팅 화면을 띄운다. 스크롤로 이동하지 않는다.
+ * mode="loading" 이면 같은 화면을 로딩 화면으로 쓴다 — 원이 더 빠르게 돌고, 버튼 대신 로딩 문구(로딩 시안 Figma 1583:303 의 문구)를 보여 준다.
  */
-export default function CompareHero({ onStart, leaving = false }) {
+export default function CompareHero({ onStart, leaving = false, mode = 'hero' }) {
+  const loading = mode === 'loading';
   return (
-    <header className={styles.hero} data-leaving={leaving}>
+    <header
+      className={styles.hero}
+      data-leaving={leaving}
+      data-mode={mode}
+      role={loading ? 'status' : undefined}
+      aria-label={loading ? '추천 카메라를 찾는 중' : undefined}
+    >
       <div className={styles.stage} aria-hidden="true">
         {RINGS.map((ring) => (
-          <div key={ring.name} className={styles.ring} style={{ '--period': `${ring.period}s` }}>
+          <div key={ring.name} className={styles.ring} style={{ '--period': `${ring.period[mode]}s` }}>
             {ring.cameras.map((camera) => (
               <div
                 key={camera.key}
@@ -97,14 +106,24 @@ export default function CompareHero({ onStart, leaving = false }) {
         ))}
       </div>
       <div className={styles.copy}>
-        <h1 className={styles.title}>
-          Which Polaroid camera is
-          <br />
-          right for you?
-        </h1>
-        <button type="button" className={styles.cta} onClick={onStart} disabled={leaving}>
-          찾아보기
-        </button>
+        {loading ? (
+          <p className={styles.title} aria-hidden="true">
+            Finding your
+            <br />
+            Polaroid...
+          </p>
+        ) : (
+          <>
+            <h1 className={styles.title}>
+              Which Polaroid camera is
+              <br />
+              right for you?
+            </h1>
+            <button type="button" className={styles.cta} onClick={onStart} disabled={leaving}>
+              찾아보기
+            </button>
+          </>
+        )}
       </div>
     </header>
   );

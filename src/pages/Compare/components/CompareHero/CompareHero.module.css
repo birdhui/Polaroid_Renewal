@@ -26,6 +26,12 @@
   opacity: 0;
 }
 
+/* 로딩 화면: 버튼이 없으니 문구를 화면 한가운데에 둔다 */
+.hero[data-mode='loading'] .copy {
+  top: 50%;
+  translate: 0 -50%;
+}
+
 /*
  * 처음 등장 (참고: Vitra Office Chair Finder 결과 준비 화면)
  *  1) 글이 먼저 작게 나타난다 (0초)
