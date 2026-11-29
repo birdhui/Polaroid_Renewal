@@ -7,7 +7,7 @@ const ADVANCE_DELAY = 300;
 /**
  * Compare 스텝 진행 상태.
  * - 카드를 누르면(choose) 선택이 표시된 뒤 잠깐 있다가 다음 스텝으로 자동 이동한다. NEXT/BACK 버튼도 쓸 수 있다.
- * - STEP 3 까지 모두 선택해 마치면 그때의 선택값이 `submitted` 에 담긴다. 추천 결과는 이 값으로만 보여 준다.
+ * - 마지막 STEP 까지 모두 선택해 마치면 그때의 선택값이 `submitted` 에 담긴다. 추천 결과는 이 값으로만 보여 준다.
  * - BACK 이나 다시 선택하기(reset)를 하면 `submitted` 가 비워져 결과가 사라지고, 다시 마치면 새 선택값으로 갱신된다.
  * - 이전 스텝으로 돌아가도 선택한 답은 유지된다.
  * - 채팅형 화면에서는 이미 지나온 스텝의 선택지를 다시 눌러 답만 바꿀 수 있다(choose 의 두 번째 인자).
@@ -34,8 +34,14 @@ export default function useCompareSteps(steps = COMPARE_STEPS) {
   const submit = useCallback(
     (nextAnswers) => {
       if (steps.every((item) => nextAnswers[item.id])) {
+        // 추천 규칙표는 선택지의 ruleId(없으면 id)로 찾는다.
         setSubmitted(
-          Object.fromEntries(steps.map((item) => [item.id, nextAnswers[item.id]])),
+          Object.fromEntries(
+            steps.map((item) => {
+              const option = item.options.find((candidate) => candidate.id === nextAnswers[item.id]);
+              return [item.id, option?.ruleId ?? nextAnswers[item.id]];
+            }),
+          ),
         );
       }
     },
@@ -107,6 +113,12 @@ export default function useCompareSteps(steps = COMPARE_STEPS) {
     setStepIndex((index) => index - 1);
   }, [cancelPending, stepIndex]);
 
+  /** 결과를 닫고 마지막 질문으로 돌아간다. (결과 화면 헤더의 ←) 고른 답은 그대로 남아 있다. */
+  const reopen = useCallback(() => {
+    cancelPending();
+    setSubmitted(null);
+  }, [cancelPending]);
+
   /** 결과를 닫고 STEP 1 로 돌아간다. 이전에 고른 답은 그대로 남아 있다. */
   const reset = useCallback(() => {
     cancelPending();
@@ -127,6 +139,7 @@ export default function useCompareSteps(steps = COMPARE_STEPS) {
     next,
     back,
     reset,
+    reopen,
     canGoBack: stepIndex > 0,
     canGoNext: Boolean(selectedId),
     isLast,

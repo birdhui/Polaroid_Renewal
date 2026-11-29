@@ -1,0 +1,679 @@
+/*
+ * 수치는 Figma 시안(3510:654, 1920×1080 기준) 값이다.
+ * 카메라는 가로 위치는 화면 너비(--kx), 세로 위치는 화면 높이(--ky)에 맞춰 늘어나고, 크기(--k)는 둘 중 작은 쪽을 따라 찌그러지지 않는다.
+ * 눈금 카드(--c)는 시안 비율 그대로 --k 를 따라 줄고, 좁은 화면에서는 화면 폭에 맞춘다.
+ */
+.questions {
+  --hero-h: max(100svh, 560px);
+  --kx: max(calc(100cqw / 1920), 0.5px);
+  --ky: max(calc(var(--hero-h) / 1080), 0.5px);
+  --k: min(var(--kx), var(--ky));
+  /*
+   * 질문 카드 배율 (시안 570 x 187 기준) — 카드 안의 글자·버튼·눈금도 같이 커지고 줄어든다. 모든 질문 카드가 같은 값을 쓴다.
+   * 화면 크기에 그대로 비례하면 큰 화면에서 카드가 너무 커지므로, 화면이 커질수록 덜 커지게 했다.
+   *   노트북(약 1525 x 690)  → 약 0.85배 (폭 약 485px) — 위쪽 카메라와 붙어 보이지 않게
+   *   1920 x 1080           → 약 1.08배 (폭 약 615px)
+   *   2560 x 1440           → 약 1.29배 (폭 약 735px)
+   */
+  --c: calc(0.44px + var(--k) * 0.64);
+
+  position: relative;
+  height: var(--hero-h);
+  overflow: hidden;
+  background: #fff;
+  color: #000;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.stage {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: max(100%, 960px);
+  height: 100%;
+  overflow: hidden;
+  transform: translateX(-50%);
+}
+
+/*
+ * 카메라 한 대. --cx --cy 는 중심 위치, --size 는 크기(시안 px), --op 는 투명도. 값은 CompareQuestions.jsx 가 프레임마다 넣는다.
+ * 기준 크기 220 으로 그려 두고 scale 로 키우고 줄인다.
+ */
+.camera {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(220 * var(--k));
+  height: calc(220 * var(--k));
+  object-fit: contain;
+  opacity: var(--op, 1);
+  translate: calc(var(--cx) * var(--kx) - 110 * var(--k)) calc(var(--cy) * var(--ky) - 110 * var(--k));
+  scale: calc(var(--size) / 220);
+  user-select: none;
+  will-change: translate, scale, opacity;
+  /* 처음 열릴 때 화면 바깥에서 들어온다 — 자리(translate)와 겹치지 않게 transform 으로 밀어 둔다 */
+  animation: camera-enter 950ms cubic-bezier(0.16, 1, 0.3, 1) var(--enter-delay, 0ms) backwards;
+}
+
+@keyframes camera-enter {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--ex, 0) * var(--kx)), calc(var(--ey, 0) * var(--ky)));
+  }
+}
+
+/*
+ * 가운데 큰 자리의 추천 카메라 3대 — 누르면 상세 창이 열린다.
+ * 바닥에 놓인 것처럼 아래로 부드러운 그림자를 깔고, 올리면 조금 떠오르듯 그림자가 넓고 연해진다.
+ * 그림자는 카메라 크기(scale)를 따라 같이 커진다. (수치는 시안이 없는 임시값)
+ */
+.cameraPick {
+  pointer-events: auto;
+  cursor: pointer;
+  filter: drop-shadow(0 calc(18 * var(--k)) calc(14 * var(--k)) rgb(0 0 0 / 0.16));
+  transition: filter 250ms ease;
+}
+
+.cameraPick:hover {
+  filter: drop-shadow(0 calc(26 * var(--k)) calc(22 * var(--k)) rgb(0 0 0 / 0.13));
+}
+
+/*
+ * 추천 카메라를 누른 순간 (참고: Vitra 추천 결과에서 의자를 누를 때)
+ * 누른 카메라만 그대로 두고 나머지는 색이 빠지며 연해진 뒤 상세 창이 뜬다. 창을 닫으면 색이 다시 돌아온다.
+ * 색은 다 빼지 않고 원래 채도의 약 35% 가 남게 한다 (grayscale 0.65).
+ * opacity 는 모션이 프레임마다 넣는 --op 에 곱해서 줄인다. 시간은 CompareQuestions.jsx 의 FOCUS_DIM 과 맞춘다.
+ */
+/* 투명도는 모션이 프레임마다 바꾸므로 평소에는 전환을 걸지 않고, 누른 동안에만 건다 */
+.camera {
+  transition: filter 500ms ease;
+}
+
+.stage[data-focus='true'] .camera:not([data-focused='true']) {
+  opacity: calc(var(--op, 1) * 0.45);
+  filter: grayscale(0.65);
+  transition:
+    filter 500ms ease,
+    opacity 500ms ease;
+}
+
+.stage[data-focus='true'] .cameraPick:not([data-focused='true']) {
+  filter: grayscale(0.65) drop-shadow(0 calc(18 * var(--k)) calc(14 * var(--k)) rgb(0 0 0 / 0.08));
+}
+
+.stage[data-focus='true'] .camera {
+  pointer-events: none; /* 바래는 동안 다른 카메라를 또 누르지 않게 */
+}
+
+/*
+ * 상세 창을 열고 닫을 때 옮겨 다니는 카메라 (참고: Vitra 추천 결과)
+ *  - 열 때: 나머지 카메라가 사라지고, 누른 카메라가 상세 창의 정면 사진 자리(왼쪽 가운데)로 커지며 옮겨 간다.
+ *  - 닫을 때: 정면 사진 자리에서 원래 자리로 줄어들며 돌아온다.
+ * 옮겨 다니는 동안 원래 카메라는 숨겨 둔다.
+ */
+.camera[data-flying='true'] {
+  visibility: hidden;
+}
+
+.stage[data-opening='true'] .camera:not([data-focused='true']) {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.flyer {
+  position: fixed;
+  z-index: 1001; /* 상세 창(1000) 위 */
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+/*
+ * 추천 카메라 3대에 마우스를 올리면 살짝 커져서 누를 수 있다는 걸 알려 준다.
+ * 크기(scale)·자리(translate)는 모션이 프레임마다 바꾸므로, 커지는 건 따로 transform 으로 더한다. (위의 .camera 전환보다 우선하도록 두 클래스로 고른다)
+ */
+.camera.cameraPick {
+  transition:
+    filter 250ms ease,
+    transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.camera.cameraPick:hover {
+  transform: scale(1.07);
+}
+
+.stage[data-focus='true'] .camera.cameraPick {
+  transition:
+    filter 500ms ease,
+    opacity 500ms ease,
+    transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* 화면에는 보이지 않고 스크린리더·키보드로만 쓰는 추천 카메라 버튼 — 포커스가 오면 왼쪽 위에 보인다 */
+.srOnly {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.srOnly button {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.srOnly button:focus-visible {
+  width: auto;
+  height: auto;
+  padding: 8px 12px;
+  clip-path: none;
+  background: #111;
+  color: #fff;
+  font-size: 14px;
+}
+
+/*
+ * ---- 질문 카드: 시안 폭 570 · 높이 187 (Figma 3655:1622) 을 1.5배(--c)로 키워 855 x 280 ----
+ * 키운 만큼 위로 올라오면 가운데 1순위 카메라에 닿아서, 화면 아래에서 40 에 둔다. (시안은 아래에서 89)
+ * 질문마다 답하는 방식에 따라 눈금 카드(RulerCard)나 버튼 카드(ChoiceCard)가 같은 자리에 놓인다.
+ * 안쪽 여백(--pad)은 위·아래·좌·우가 모두 같다.
+ */
+.card {
+  /*
+   * 카드 안쪽 여백 — 위(질문 제목 윗줄)·아래(버튼·눈금 아랫끝)·왼쪽·오른쪽(화살표 바깥끝)이 모두 같다. 모든 질문 카드가 같은 값을 쓴다.
+   * 아래 값들은 이 여백(--pad)과 카드 높이(187)에서 계산한다.
+   */
+  --pad: 34;
+  --title-top: var(--pad);
+
+  position: absolute;
+  bottom: calc(40 * var(--ky));
+  left: 50%;
+  width: calc(570 * var(--c));
+  height: calc(187 * var(--c));
+  background: #fff;
+  border: 1px solid #e7e7e7;
+  border-radius: calc(18 * var(--c));
+  box-shadow: 0 calc(12 * var(--c)) calc(26 * var(--c)) rgb(0 0 0 / 0.09);
+  transform: translateX(-50%);
+  font-family: var(--compare-font-ko);
+  animation: card-in 300ms ease backwards;
+}
+
+/*
+ * 맨 처음 질문("찾아보기" 바로 뒤): 카드가 화면 아래 바깥에서 위로 올라온다. (translate 는 transform 과 따로 적용된다)
+ * 투명하게 시작하면 다 올라온 뒤에야 보여서 올라오는 게 안 보이므로, 처음부터 선명한 채로 올라온다.
+ * 카메라가 바깥에서 들어오기 시작한 뒤(약 0.35초) 올라오기 시작한다.
+ */
+.cardRise {
+  animation: card-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) 350ms backwards;
+}
+
+@keyframes card-rise {
+  from {
+    translate: 0 calc(100% + 80 * var(--ky));
+  }
+
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+/*
+ * ---- 질문 번호 "2 / 5" (Figma 3537:838) ----
+ * 질문 카드와 같은 자리·크기(570 x 187)의 카드 가운데에 놓는다.
+ * 앞 번호 40 / 슬래시 40(연회색 #e0e0e0, 9.71° 기울임) / 전체 수 28, 모두 Pretendard SemiBold · 자간 -0.9
+ */
+.counterCard {
+  /* 질문 카드와 같은 자리·크기 */
+}
+
+.counterGroup {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(65 * var(--c));
+  height: calc(47 * var(--c));
+  transform: translate(-50%, -50%); /* 숫자 덩어리를 카드 정가운데에 */
+}
+
+.counterNow,
+.counterTotal,
+.counterSlashBox {
+  position: absolute;
+  margin: 0;
+  font-weight: 600;
+  line-height: normal;
+  letter-spacing: -0.9px;
+  white-space: nowrap;
+  color: #000;
+}
+
+/* 아래 좌표는 세 글자가 이루는 덩어리(폭 65 · 높이 47)의 왼쪽 위 기준 — 글자끼리의 간격은 시안 그대로, 덩어리 전체를 카드 정중앙에 둔다 */
+.counterNow {
+  top: calc(-8 * var(--c));
+  left: 0;
+  font-size: calc(40 * var(--c));
+}
+
+.counterSlashBox {
+  top: 0;
+  left: calc(26 * var(--c));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(19.223 * var(--c));
+  height: calc(39.648 * var(--c));
+  font-size: calc(40 * var(--c));
+  color: #e0e0e0;
+}
+
+.counterSlash {
+  display: block;
+  transform: rotate(9.71deg);
+}
+
+.counterTotal {
+  top: calc(20 * var(--c));
+  left: calc(46 * var(--c));
+  font-size: calc(28 * var(--c));
+}
+
+/* 시안: Pretendard SemiBold 18 / 자간 -0.9 / 검정 */
+.title {
+  position: absolute;
+  top: calc(var(--title-top) * var(--c));
+  right: calc(95 * var(--c));
+  left: calc(95 * var(--c));
+  margin: 0;
+  color: #000;
+  font-size: calc(18 * var(--c)); /* 카드와 같은 비율로 줄어야 시안의 여백이 유지된다 */
+  font-weight: 600;
+  line-height: calc(24 * var(--c));
+  letter-spacing: -0.05em;
+  text-align: center;
+  white-space: nowrap;
+  animation: title-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@keyframes title-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 시안: 화살표(8 × 18)는 질문 제목과 같은 줄, 카드 양쪽 안쪽에 있다 */
+.arrow {
+  position: absolute;
+  top: calc((var(--title-top) + 12) * var(--c) - 22px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #000;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: opacity 200ms ease;
+}
+
+/* 화살표(폭 8)의 바깥끝이 카드 끝에서 --pad 만큼 들어온 자리 — 누르는 영역(44px)의 가운데가 화살표 가운데 */
+.arrow[data-side='left'] {
+  left: calc((var(--pad) + 4) * var(--c) - 22px);
+}
+
+.arrow[data-side='right'] {
+  right: calc((var(--pad) + 4) * var(--c) - 22px);
+}
+
+.arrow:disabled {
+  opacity: 0.22;
+  cursor: default;
+}
+
+.arrow:not(:disabled):hover .chevron {
+  transform: scale(1.12);
+}
+
+.chevron {
+  width: max(calc(8 * var(--c)), 7px);
+  height: max(calc(18 * var(--c)), 15px);
+  overflow: visible;
+  transition: transform 160ms ease;
+}
+
+.chevron path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2; /* 시안 화살표 굵기 */
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---- 눈금 ---- */
+.ruler {
+  position: absolute;
+  top: calc((187 - var(--pad) - 96) * var(--c)); /* 눈금 아랫끝(눈금 줄 위에서 96)이 카드 아래에서 --pad */
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  outline: none;
+  /*
+   * 시안(3510:526 · 3655:1299): 눈금은 가운데 검은 선에서 좌우 두 칸(큰 눈금 5개, 폭 약 425)까지만 보이고 양끝으로 갈수록 연해진다.
+   * 문구 줄(위 40)은 잘리지 않게 폭 전체를 보이고, 눈금 줄(그 아래)만 가운데 425 폭으로 자른다. 두 층을 합쳐(add) 쓴다.
+   */
+  mask-image:
+    linear-gradient(#000, #000),
+    linear-gradient(
+      to right,
+      transparent calc(50% - 215 * var(--c)),
+      rgb(0 0 0 / 0.35) calc(50% - 213 * var(--c)),
+      #000 calc(50% - 120 * var(--c)),
+      #000 calc(50% + 120 * var(--c)),
+      rgb(0 0 0 / 0.35) calc(50% + 213 * var(--c)),
+      transparent calc(50% + 215 * var(--c))
+    );
+  mask-position:
+    top left,
+    bottom left;
+  mask-size:
+    100% calc(40 * var(--c)),
+    100% calc(100% - 40 * var(--c));
+  mask-repeat: no-repeat;
+}
+
+.ruler[data-dragging='true'] {
+  cursor: grabbing;
+}
+
+/* 포커스 테두리는 그리지 않는다 (시안에 없음) — 키보드로는 ← → 로 고를 수 있고, 고른 선택지는 가운데 검은 선 위 문구로 보인다 */
+.ruler:focus-visible {
+  outline: none;
+}
+
+/* 눈금판: 가운데(카드 폭의 절반)에 선택지 0 번이 놓이고, --pos 만큼 왼쪽으로 밀린다 */
+.track {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 0;
+  transform: translateX(calc(var(--pos) * -105 * var(--c)));
+  will-change: transform;
+}
+
+/* 시안(3510:526): 큰 눈금 높이 51(카드 위에서 115) · 작은 눈금 높이 25(위에서 141) · 큰 눈금 사이 105 */
+.major,
+.minor {
+  position: absolute;
+  left: calc(var(--at) * 105 * var(--c));
+  width: max(calc(1.5 * var(--c)), 1px);
+  background: #b4b4b4;
+  transform: translateX(-50%);
+}
+
+.major {
+  top: calc(45 * var(--c));
+  height: calc(51 * var(--c));
+}
+
+.minor {
+  /* --lift(0~1)는 눈금판이 움직일 때 검은 선 뒤쪽 눈금이 큰 눈금 높이(51)까지 솟는 정도. 아래쪽은 고정 */
+  top: calc((71 - 26 * var(--lift, 0)) * var(--c));
+  height: calc((25 + 26 * var(--lift, 0)) * var(--c));
+  background: #c0c0c0;
+}
+
+/* 가운데 검은 선: 눈금이 지나가도 항상 가운데에 있다 */
+.needle {
+  position: absolute;
+  top: calc(45 * var(--c));
+  left: 50%;
+  width: max(calc(2 * var(--c)), 1.5px);
+  height: calc(51 * var(--c));
+  background: #151515;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* 시안(3655:1340): 문구 Pretendard Medium 14 #858585 / 자간 -0.28 — 검은 선 위의 선택지는 16 #666. 멀수록 흐리고 번진다 */
+.label {
+  position: absolute;
+  top: calc(15 * var(--c));
+  left: calc(var(--at) * 105 * var(--c));
+  padding: 0;
+  font-family: inherit;
+  font-size: calc((14 + 2 * var(--near, 0)) * var(--c));
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: color-mix(in srgb, #666 calc(var(--near, 0) * 100%), #858585);
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition:
+    filter 250ms ease,
+    opacity 250ms ease;
+}
+
+.label[data-distance='2'] {
+  filter: blur(1px);
+  opacity: 0.8;
+}
+
+.card[data-locked='true'] {
+  pointer-events: none;
+}
+
+/*
+ * ---- 버튼 카드 (ChoiceCard) — Figma 3655:1622 ----
+ * 선택 카드(STEP 01): 117 x 45 · 간격 11 · 카드 위에서 99
+ * 버튼(STEP 03): 150 x 47 · 간격 9 · 위에서 99
+ * YES / NO(STEP 04): 150 x 61 · 간격 37 · 위에서 94
+ * 버튼: 흰 바탕 · 연회색 테두리 · 둥근 모서리, 글자 Pretendard Medium 16 #666 / 자간 -0.32
+ * 선택된 버튼: 주황 #e69213 바탕 · 흰 글자 · 흰 체크 박스 안에 주황 체크
+ */
+.choices {
+  --choice-w: 117;
+  --choice-h: 45;
+  --choice-gap: 11;
+
+  position: absolute;
+  top: calc((187 - var(--pad) - var(--choice-h)) * var(--c)); /* 버튼 아랫끝이 카드 아래에서 --pad */
+  left: 50%;
+  display: flex;
+  gap: calc(var(--choice-gap) * var(--c));
+  transform: translateX(-50%);
+}
+
+.choices[data-variant='buttons'] {
+  --choice-w: 150;
+  --choice-h: 47;
+  --choice-gap: 9;
+}
+
+.choices[data-variant='yesno'] {
+  /* 시안(150 x 61, 간격 37)보다 줄여 앞 질문(촬영 방식) 버튼 높이 47 에 맞춤 */
+  --choice-w: 124;
+  --choice-h: 47;
+  --choice-gap: 20;
+}
+
+.choice {
+  --choice-pad: 14;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: calc(var(--choice-w) * var(--c));
+  height: calc(var(--choice-h) * var(--c));
+  padding: 0 calc(var(--choice-pad) * var(--c));
+  border: 1px solid #e3e3e3;
+  border-radius: calc(10 * var(--c));
+  background: #fff;
+  box-shadow: 0 calc(2 * var(--c)) calc(8 * var(--c)) rgb(0 0 0 / 0.05);
+  color: #666;
+  font-family: inherit;
+  font-size: calc(16 * var(--c)); /* 버튼과 같은 비율로 줄어야 시안의 여백이 유지된다 */
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
+}
+
+.choice:hover {
+  border-color: #cfcfcf;
+}
+
+.choice[data-selected='true'] {
+  border-color: #e69213;
+  background: #e69213;
+  color: #fff;
+}
+
+/* 포커스 테두리는 그리지 않는다 (시안에 없음) — 고른 버튼은 주황 바탕으로 보인다 */
+.choice:focus-visible {
+  outline: none;
+}
+
+/*
+ * 체크 박스: 17 x 17 · 연회색 #e6e6e6 — 선택되면 흰 바탕에 주황 체크.
+ * 버튼 안쪽 여백(선택 카드 14 · 버튼 17) 다음에 놓이고, 글자는 그 오른쪽 남은 공간 가운데에 온다.
+ * (시안: 짧은 글자는 버튼 가운데보다 약 9 오른쪽, "다양하게"처럼 긴 글자는 박스가 왼쪽으로 붙는다)
+ */
+.choiceBox {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(17 * var(--c));
+  height: calc(17 * var(--c));
+  border-radius: calc(4 * var(--c));
+  background: #e6e6e6;
+  transition: background-color 200ms ease;
+}
+
+.choices[data-variant='buttons'] .choice {
+  --choice-pad: 17;
+}
+
+.choice[data-selected='true'] .choiceBox {
+  background: #fff;
+}
+
+.choiceCheck {
+  width: 100%;
+  height: 100%;
+}
+
+.choiceCheck path {
+  fill: none;
+  stroke: #e69213;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.choiceLabel {
+  flex: 1;
+  text-align: center;
+}
+
+/* YES / NO 아이콘 — 버튼 가운데. 선택 안 됨: 검정 / 선택됨: 흰색 */
+.answerIcon {
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.answerIcon[data-icon='check'] {
+  width: calc(20 * var(--c));
+  height: calc(16 * var(--c));
+}
+
+.answerIcon[data-icon='close'] {
+  width: calc(15 * var(--c));
+  height: calc(15 * var(--c));
+}
+
+.answerIcon path {
+  fill: none;
+  stroke: #111;
+  stroke-width: 2.4; /* 아이콘을 줄여도 선 굵기는 비슷하게 보이도록 */
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke 200ms ease;
+}
+
+.choice[data-selected='true'] .answerIcon path {
+  stroke: #fff;
+}
+
+/* 화면에는 안 보이고 스크린리더만 읽는 글자 */
+.srOnlyText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* 좁은 화면: 카드를 화면 폭에 맞춘다 */
+@media (max-width: 700px) {
+  .questions {
+    --c: calc((100cqw - 32px) / 570); /* 좁은 화면은 화면 폭에 맞춘다 */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .camera.cameraPick:hover {
+    transform: none;
+  }
+
+  .camera,
+  .title {
+    animation: none;
+  }
+
+  .track {
+    transition: none;
+  }
+}
