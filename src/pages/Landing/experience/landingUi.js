@@ -2444,4 +2444,24 @@ export function mountLandingUi(signal) {
     addEventListener('pointerover', set, { capture: true, passive: true });
     signal.addEventListener('abort', () => root.classList.remove('vf-in', 'lite'));
   })();
+
+  /* 공통 헤더 색: 랜딩 배경이 밝은 구간에서는 #151515 글자·로고로 자동 전환.
+     배경이 캔버스(WebGL)라 SiteHeader 의 자동 밝기 판별이 읽지 못함 → 헤더가 제공하는 고정 색 지정(data-history-theme)을 랜딩이 매 프레임 넣어 줌 (헤더 코드는 건드리지 않음).
+     밝은 구간: 히어로 뒤 ~ 컬러 black 전환(글자색 --ink 가 어두운 동안), 다시 오지 않는 날을(크림 바탕, data-light), SHOT 전환의 흰 화면 */
+  (() => {
+    const root = document.documentElement, W = document.querySelector('.shot-white');
+    let hdr = null, last = '';
+    const loop = () => {
+      if (!hdr || !hdr.isConnected) hdr = document.querySelector('header');
+      if (hdr) {
+        const ink = parseFloat(root.style.getPropertyValue('--ink')) || 255;
+        const lt = (ink < 128 && !root.hasAttribute('data-hl')) || root.hasAttribute('data-light') || (!!W && +(W.style.opacity || 0) > 0.5);
+        const v = lt ? 'light' : 'dark';
+        if (v !== last || hdr.dataset.historyTheme !== v) { last = v; hdr.dataset.historyTheme = v; }
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+    signal.addEventListener('abort', () => { if (hdr) delete hdr.dataset.historyTheme; });
+  })();
 }
