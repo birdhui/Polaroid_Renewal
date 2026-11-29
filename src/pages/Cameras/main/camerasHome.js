@@ -18,13 +18,12 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
   let alive = true;
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
   const U = () => innerWidth / 1920;
-  const US = 'https://www.polaroid.com/en_us';
 
   /* ───────── 데이터 ───────── */
   const WORKS = [
     { name: 'Now', type: 'Everyday', film: 'Beginner', href: links.now, img: asset('work-now') },
-    { name: 'Now+', type: 'App Control', film: 'Intermediate', href: `${US}/cameras/now-plus-camera`, img: asset('work-nowplus') },
-    { name: 'Flip', type: 'Point &amp; Shoot', film: 'Beginner', href: `${US}/cameras/flip-camera`, img: asset('work-flip') },
+    { name: 'Now+', type: 'App Control', film: 'Intermediate', href: links.nowPlus, img: asset('work-nowplus') },
+    { name: 'Flip', type: 'Point &amp; Shoot', film: 'Beginner', href: links.flip, img: asset('work-flip') },
   ];
   const PRINTS = [
     asset('p-mother'), asset('p-xmas'), asset('p-snowfall'), asset('p-bubble'), asset('p-grandma'), asset('p-melon'),
@@ -342,6 +341,8 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
       requestAnimationFrame(() => { nu.style.transform = ''; if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 450); } });
       pillLink.href = hit.id === 'lifestyle' ? '#all-cameras' : hit.dataset.href || (hit.id ? '#' + (hit.nextElementSibling?.id || hit.id) : '#works');
       if (hit.id === 'lifestyle') pillLink.dataset.go = 'works'; else delete pillLink.dataset.go;
+      // 사이트 안 주소(카메라 상세)는 새로고침 없이 React Router 로 이동
+      if (pillLink.getAttribute('href').startsWith('/')) pillLink.dataset.internal = ''; else delete pillLink.dataset.internal;
     }
   }
 
@@ -361,11 +362,11 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
   /* ───────── All Cameras 페이지 데이터 ───────── */
   const CAMS = [
     { id: 'now', name: 'Now', level: 'Beginner', film: 'i‑Type/600', tags: ['Beginner'], href: links.now, img: asset('cam-now'), alt: asset('cam3q-now'), size: ['60%', '57%'], cov: [0.863, 0.552] },
-    { id: 'now-plus', name: 'Now+', level: 'Beginner', film: 'i‑Type/600', tags: ['Beginner'], href: `${US}/cameras/now-plus-camera`, img: asset('cam-now-plus'), alt: asset('cam3q-now-plus'), cov: [0.874, 0.628] },
-    { id: 'go', name: 'Go', level: 'Beginner', film: 'Go Film', tags: ['Beginner'], href: `${US}/cameras/go-camera`, img: asset('cam-go'), alt: asset('cam3q-go'), capw: 440, cov: [0.89, 0.67] },
-    { id: 'mod', name: 'MOD', level: 'Beginner', film: 'i‑Type', tags: ['Beginner'], href: `${US}/cameras/mod-camera`, img: asset('cam-mod'), alt: asset('cam3q-mod'), cov: [0.867, 0.554] },
-    { id: 'flip', name: 'Flip', level: 'Intermediate', film: 'i‑Type/600', tags: ['Intermediate'], href: `${US}/cameras/flip-camera`, img: asset('cam-flip'), alt: asset('cam3q-flip'), cov: [0.896, 0.744] },
-    { id: 'i2', name: 'I-2', level: 'Advanced', film: 'i‑Type/600', tags: ['Advanced'], href: `${US}/cameras/i2-camera`, img: asset('cam-i2'), alt: asset('cam3q-i2'), size: ['70%', '50%'], cov: [0.866, 0.706] },
+    { id: 'now-plus', name: 'Now+', level: 'Beginner', film: 'i‑Type/600', tags: ['Beginner'], href: links.nowPlus, img: asset('cam-now-plus'), alt: asset('cam3q-now-plus'), cov: [0.874, 0.628] },
+    { id: 'go', name: 'Go', level: 'Beginner', film: 'Go Film', tags: ['Beginner'], href: links.go, img: asset('cam-go'), alt: asset('cam3q-go'), capw: 440, cov: [0.89, 0.67] },
+    { id: 'mod', name: 'MOD', level: 'Beginner', film: 'i‑Type', tags: ['Beginner'], href: links.mod, img: asset('cam-mod'), alt: asset('cam3q-mod'), cov: [0.867, 0.554] },
+    { id: 'flip', name: 'Flip', level: 'Intermediate', film: 'i‑Type/600', tags: ['Intermediate'], href: links.flip, img: asset('cam-flip'), alt: asset('cam3q-flip'), cov: [0.896, 0.744] },
+    { id: 'i2', name: 'I-2', level: 'Advanced', film: 'i‑Type/600', tags: ['Advanced'], href: links.i2, img: asset('cam-i2'), alt: asset('cam3q-i2'), size: ['70%', '50%'], cov: [0.866, 0.706] },
   ];
   const FILTERS = ['Beginner', 'Intermediate', 'Advanced'];
   // 레퍼런스 줄 구성: 2개(6+6) → 3개(4+4+4) → 1개(12) 반복. 2개 줄은 왼쪽 정사각, 오른쪽 가로형
