@@ -12,9 +12,9 @@ const HANDOFF_DELAY = 900;
 /**
  * Compare 섹션 — 눈금 카드형 질문(STEP 01~05, Figma 3510:654) → 로딩 → 추천 결과가 한 화면 크기의 같은 자리에서 차례로 바뀐다.
  * 마지막 질문까지 마치면 질문 화면이 그 자리에서 로딩 화면(히어로와 같은 카메라 원이 더 빠르게 도는 화면)으로, 로딩이 끝나면 그 자리에서 추천 결과로 바뀐다.
- * 결과의 "다시보기"를 누르면 onRestart 로 처음 질문부터 다시 시작한다. (화면을 스크롤해서 옮기지 않는다.) 지금 어느 화면인지는 onStageChange('chat' | 'loading' | 'result')로 알려 준다.
+ * 결과 화면 헤더의 ← 를 누르면 마지막 질문으로 돌아간다. 지금 어느 화면인지는 onStageChange('chat' | 'loading' | 'result')로 알려 준다.
  */
-export default function CompareFinder({ onStageChange, onRestart }) {
+export default function CompareFinder({ onStageChange }) {
   const { steps, answers, stepIndex, submitted, choose, back, reopen } = useCompareSteps();
   const resultRef = useRef(null);
   // 로딩 화면을 다 보여 준 뒤에만 결과를 보여 준다.
@@ -63,7 +63,7 @@ export default function CompareFinder({ onStageChange, onRestart }) {
       {stage === 'loading' ? <CompareRingLoading onDone={() => setLoaded(true)} /> : null}
       {/* 추천 결과 화면에서만 헤더 로고를 가운데로 옮기고 왼쪽에 ← 를 둔다 (Figma 3686:2104) */}
       {stage === 'result' ? <CompareBackButton onBack={backToLastQuestion} /> : null}
-      {stage === 'result' ? <CompareResult ref={resultRef} selection={submitted} onRetry={onRestart} /> : null}
+      {stage === 'result' ? <CompareResult ref={resultRef} selection={submitted} /> : null}
     </div>
   );
 }
