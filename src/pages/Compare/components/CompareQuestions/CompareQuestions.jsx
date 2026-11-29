@@ -29,8 +29,8 @@ const CLUSTER_RADIUS = [50, 170]; // 모이는 지점이 가운데에서 흩어�
 const SETTLE_DELAY = 160; // 눈금을 움직이다 멈춘 뒤 카메라가 반응하기까지 (드래그 중 계속 움직이는 것을 막는다)
 const COUNTER_HOLD = 1100; // 질문 번호(2 / 5 등)를 보여 주는 시간(ms) — 시안에 시간이 없는 임시값
 const CENTER = { x: 960, y: 500 }; // 카메라가 모이는 중심 (1920 x 1080 화면의 가운데 위쪽)
-const OPEN_FLIGHT = 380; // 누른 카메라가 상세 창 정면 사진 자리로 커지며 옮겨 가는 시간(ms) — 참고 영상에서 잰 값
-const OPEN_EASE = 'cubic-bezier(0.33, 0, 0.2, 1)';
+const OPEN_FLIGHT = 520; // 누른 카메라가 상세 창 정면 사진 자리로 커지며 옮겨 가는 시간(ms) — 참고 영상에서 잰 값
+const OPEN_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'; // 오른쪽 흰 칸이 열리는 것과 같은 곡선 (CameraDetail.module.css 의 panel-in)
 const RETURN_HOLD = 380; // 상세를 닫은 뒤 카메라가 큰 채로 머무는 시간(ms) — 참고 영상에서 잰 값
 const RETURN_SHRINK = 320; // 카메라가 원래 자리로 줄어들며 돌아가는 시간(ms)
 const RETURN_EASE = 'cubic-bezier(0.55, 0, 0.25, 1)'; // 천천히 출발해 빠르게 줄어들고 끝에서 부드럽게 멈춤
@@ -173,6 +173,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
     const from = containRect(el.getBoundingClientRect(), el.naturalWidth, el.naturalHeight);
     const to = detailFrontRect(el.naturalWidth, el.naturalHeight);
     setFlight({ kind: 'open', model, id: BIG_CAMERA[model], src: el.currentSrc || el.src, from, to });
+    setDetailId(model); // 상세 창은 카메라가 옮겨 가기 시작할 때 함께 열린다 — 회색 바탕 위로 카메라가 오고, 오른쪽 흰 칸이 오른쪽에서 왼쪽으로 넓어진다
   };
   // 상세 창을 닫으면 (참고: Vitra 제품 상세 닫기)
   //  1) 창이 사라지고, 상세의 정면 사진 자리에 카메라가 크게 남아 잠깐 머문다 (RETURN_HOLD)
@@ -207,7 +208,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
     });
     animation.onfinish = () => {
       if (opening) {
-        setDetailId(flight.model); // 상세 창의 정면 사진이 같은 자리에 그려지면 아래 효과가 옮겨 온 카메라를 치운다
+        setFlight(null); // 상세 창의 정면 사진이 같은 자리에 있으므로 옮겨 온 카메라를 치우고 사진을 보인다
         return;
       }
       setFlight(null);
@@ -215,12 +216,6 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
     };
     return () => animation.cancel();
   }, [flight]);
-  // 열기: 상세 창이 그려진 다음 프레임에 옮겨 온 카메라를 치운다 (같은 자리에 같은 사진이 있어 티 나지 않는다)
-  useEffect(() => {
-    if (!detailId || flight?.kind !== 'open') return undefined;
-    const frameId = requestAnimationFrame(() => requestAnimationFrame(() => setFlight(null)));
-    return () => cancelAnimationFrame(frameId);
-  }, [detailId, flight]);
   const focusCamera = focusId ? BIG_CAMERA[focusId] : null;
   const trioKey = trio ? trio.join('|') : 'grid';
 
