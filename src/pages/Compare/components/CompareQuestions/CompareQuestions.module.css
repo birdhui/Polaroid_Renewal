@@ -289,7 +289,7 @@
 .chevron path {
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 2; /* 시안 화살표 굵기 */
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -306,7 +306,28 @@
   touch-action: pan-y;
   user-select: none;
   outline: none;
-  mask-image: linear-gradient(to right, rgb(0 0 0 / 0.2), #000 17%, #000 83%, rgb(0 0 0 / 0.2));
+  /*
+   * 시안(3510:526 · 3655:1299): 눈금은 가운데 검은 선에서 좌우 두 칸(큰 눈금 5개, 폭 약 425)까지만 보이고 양끝으로 갈수록 연해진다.
+   * 문구 줄(위 40)은 잘리지 않게 폭 전체를 보이고, 눈금 줄(그 아래)만 가운데 425 폭으로 자른다. 두 층을 합쳐(add) 쓴다.
+   */
+  mask-image:
+    linear-gradient(#000, #000),
+    linear-gradient(
+      to right,
+      transparent calc(50% - 215 * var(--c)),
+      rgb(0 0 0 / 0.35) calc(50% - 213 * var(--c)),
+      #000 calc(50% - 120 * var(--c)),
+      #000 calc(50% + 120 * var(--c)),
+      rgb(0 0 0 / 0.35) calc(50% + 213 * var(--c)),
+      transparent calc(50% + 215 * var(--c))
+    );
+  mask-position:
+    top left,
+    bottom left;
+  mask-size:
+    100% calc(40 * var(--c)),
+    100% calc(100% - 40 * var(--c));
+  mask-repeat: no-repeat;
 }
 
 .ruler[data-dragging='true'] {
