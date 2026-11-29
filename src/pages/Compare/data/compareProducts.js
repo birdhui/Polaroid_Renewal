@@ -10,6 +10,11 @@
  * Go · Now · Flip 기본 이미지와 컬러칩은 Figma 시안 값이다.
  * imageSize 는 추천 카드에 표시되는 제품 이미지 크기(1920 기준 px)다. Go 165 · Now 159 · Flip 156 은 시안 값이고,
  * 시안에 없는 모델(Now+ · Mod · i-2)은 Now 와 같은 159 로 맞춰 두었다.
+ *
+ * specs 는 추천 점수 계산(휴대성·예산)에 쓰는 숫자 값이다. 화면에 보이는 문구(price, weight)와 같은 값이어야 한다.
+ * - weightGrams: 필름 팩을 뺀 본체 무게(g)
+ * - sizeMm: [길이, 너비, 높이] (mm) — Polaroid 공식 사양 기준. Go 는 Generation 2 공식 치수, Flip 은 뚜껑을 닫은 상태
+ * - priceKrw: 국내 판매가(원). 확인되지 않았으면 null — 예산 계산에서 "가격 미확정"으로 다룬다
  */
 import productGo from '@/assets/compare/product-go.webp';
 import productNow from '@/assets/compare/product-now.webp';
@@ -54,6 +59,7 @@ export const COMPARE_PRODUCTS = {
     film: 'Go 전용',
     feature: '간편한 자동 촬영',
     weight: '약 252g',
+    specs: { weightGrams: 252, sizeMm: [105, 84, 62], priceKrw: 159_000 },
     recommendReason: '작고 가벼운 휴대성',
     detailPath: null,
   },
@@ -63,6 +69,7 @@ export const COMPARE_PRODUCTS = {
     generation: 'Generation 3',
     price: '₩ 229,000',
     summary: '간편한 촬영으로 일상의 순간을 기록하는 기본 모델',
+    badge: '입문자용', // 카드 이미지 아래 주황 라벨 (Figma 2374:1505). 시안에 라벨이 있는 모델만 둔다
     image: productNow,
     imageSize: { width: 159, height: 159 },
     defaultColor: 'white',
@@ -79,6 +86,7 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600',
     feature: '2영역 자동 초점',
     weight: '약 448g',
+    specs: { weightGrams: 448, sizeMm: [150.2, 112.2, 94], priceKrw: 229_000 },
     recommendReason: '간편한 기본 촬영',
     detailPath: null,
   },
@@ -101,6 +109,7 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600',
     feature: '앱 연동 · 2영역 자동 초점 · 앱 수동 촬영',
     weight: '약 452g',
+    specs: { weightGrams: 452, sizeMm: [150.2, 112.2, 96], priceKrw: 259_000 },
     recommendReason: '다양한 촬영 설정',
     detailPath: null,
   },
@@ -110,6 +119,7 @@ export const COMPARE_PRODUCTS = {
     generation: null,
     price: '₩ 399,000',
     summary: '자동 초점과 노출 경고로 촬영을 도와주는 카메라',
+    badge: '전문가용', // Figma 2374:1507
     image: productFlip,
     imageSize: { width: 156, height: 156 },
     defaultColor: 'white',
@@ -120,6 +130,7 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600',
     feature: '초음파 자동 초점',
     weight: '약 648g',
+    specs: { weightGrams: 648, sizeMm: [163.5, 117.2, 89.7], priceKrw: 399_000 },
     recommendReason: '노출 경고 기능',
     detailPath: null,
   },
@@ -136,6 +147,7 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600',
     feature: '4가지 창작 모드 · 밝기 조절',
     weight: '약 520g',
+    specs: { weightGrams: 520, sizeMm: [162, 111, 98], priceKrw: null },
     recommendReason: '창의적인 촬영 효과',
     detailPath: null,
   },
@@ -152,6 +164,7 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600 / SX-70',
     feature: '연속 자동 초점 · 수동 제어',
     weight: '약 563g',
+    specs: { weightGrams: 563, sizeMm: [149.9, 119.3, 91.2], priceKrw: 1_090_000 },
     recommendReason: '전문적인 촬영 설정',
     detailPath: null,
   },

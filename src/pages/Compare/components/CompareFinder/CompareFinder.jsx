@@ -1,21 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import CompareChat from '@/pages/Compare/components/CompareChat/CompareChat.jsx';
-import CompareLoading from '@/pages/Compare/components/CompareLoading/CompareLoading.jsx';
+import CompareQuestions from '@/pages/Compare/components/CompareQuestions/CompareQuestions.jsx';
+import CompareRingLoading from '@/pages/Compare/components/CompareRingLoading/CompareRingLoading.jsx';
 import CompareResult from '@/pages/Compare/components/CompareResult/CompareResult.jsx';
 import useCompareSteps from '@/pages/Compare/hooks/useCompareSteps.js';
-import preloadLoadingImages from '@/pages/Compare/utils/preloadLoadingImages.js';
 import styles from './CompareFinder.module.css';
 
 /** 마지막 대답을 고른 뒤 로딩 화면으로 바뀌기까지 기다리는 시간(ms) — 고른 답이 잠깐 보이게 한다. 시안 값이 없는 임시값이다. */
 const HANDOFF_DELAY = 900;
 
 /**
- * Compare 섹션 — 채팅형 질문(STEP 1~3) → 로딩 → 추천 결과가 한 화면 크기의 같은 자리에서 차례로 바뀐다.
- * 마지막 질문까지 마치면 채팅 화면이 그 자리에서 로딩 화면으로, 로딩이 끝나면 그 자리에서 추천 결과로 바뀐다.
- * (화면을 스크롤해서 옮기지 않는다.) 지금 어느 화면인지는 onStageChange('chat' | 'loading' | 'result')로 알려 준다.
+ * Compare 섹션 — 눈금 카드형 질문(STEP 01~05, Figma 3510:654) → 로딩 → 추천 결과가 한 화면 크기의 같은 자리에서 차례로 바뀐다.
+ * 마지막 질문까지 마치면 질문 화면이 그 자리에서 로딩 화면(히어로와 같은 카메라 원이 더 빠르게 도는 화면)으로, 로딩이 끝나면 그 자리에서 추천 결과로 바뀐다.
+ * 결과 화면 제목 줄 왼쪽의 ← 를 누르면 마지막 질문으로 돌아간다. 지금 어느 화면인지는 onStageChange('chat' | 'loading' | 'result')로 알려 준다.
  */
 export default function CompareFinder({ onStageChange }) {
-  const { steps, answers, stepIndex, submitted, choose } = useCompareSteps();
+  const { steps, answers, stepIndex, submitted, choose, back, reopen } = useCompareSteps();
   const resultRef = useRef(null);
   // 로딩 화면을 다 보여 준 뒤에만 결과를 보여 준다.
   const [loaded, setLoaded] = useState(false);
@@ -31,11 +30,6 @@ export default function CompareFinder({ onStageChange }) {
     return () => clearTimeout(timer);
   }, [submitted]);
 
-  // 질문하는 동안 로딩 화면 이미지를 미리 불러와 둔다. (로딩이 시작될 때 멈칫하지 않게)
-  useEffect(() => {
-    preloadLoadingImages();
-  }, []);
-
   const stage = !submitted || !handedOff ? 'chat' : loaded ? 'result' : 'loading';
 
   useEffect(() => {
@@ -47,18 +41,26 @@ export default function CompareFinder({ onStageChange }) {
     if (stage === 'result') resultRef.current?.focus({ preventScroll: true });
   }, [stage]);
 
+  // 결과 화면의 ←: 바로 전 단계(마지막 질문)로 돌아간다. 고른 답은 그대로 보인다.
+  const backToLastQuestion = () => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    reopen();
+  };
+
   return (
     <div className={styles.stage} data-stage={stage}>
       {stage === 'chat' ? (
-        <CompareChat
+        <CompareQuestions
           steps={steps}
           answers={answers}
           stepIndex={stepIndex}
+          locked={Boolean(submitted)}
           onChoose={(stepId, optionId) => choose(optionId, stepId)}
+          onBack={back}
         />
       ) : null}
-      {stage === 'loading' ? <CompareLoading onDone={() => setLoaded(true)} /> : null}
-      {stage === 'result' ? <CompareResult ref={resultRef} selection={submitted} /> : null}
+      {stage === 'loading' ? <CompareRingLoading onDone={() => setLoaded(true)} /> : null}
+      {stage === 'result' ? <CompareResult ref={resultRef} selection={submitted} onBack={backToLastQuestion} /> : null}
     </div>
   );
 }

@@ -146,23 +146,5 @@
   display: none;
 }
 
-/* 히어로가 사라진 자리에 채팅 화면이 부드럽게 나타난다 */
-.finder {
-  animation: finder-in 500ms ease backwards;
-}
+/* 히어로가 사라진 흰 화면에 질문 화면이 바로 놓이고, 카메라가 바깥에서 들어온다 (CompareQuestions.module.css 의 camera-enter) */
 
-@keyframes finder-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .finder {
-    animation: none;
-  }
-}
