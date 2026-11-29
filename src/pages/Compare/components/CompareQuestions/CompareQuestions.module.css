@@ -476,10 +476,10 @@
 }
 
 .choices[data-variant='yesno'] {
-  --choice-w: 150;
-  --choice-h: 61;
-  --choice-gap: 37;
-  --choice-top: 94;
+  /* 시안(150 x 61, 간격 37)보다 줄여 앞 질문(촬영 방식) 버튼 높이 47 에 맞춤 */
+  --choice-w: 124;
+  --choice-h: 47;
+  --choice-gap: 20;
 }
 
 .choice {
@@ -573,19 +573,19 @@
 }
 
 .answerIcon[data-icon='check'] {
-  width: calc(31 * var(--c));
-  height: calc(25 * var(--c));
+  width: calc(20 * var(--c));
+  height: calc(16 * var(--c));
 }
 
 .answerIcon[data-icon='close'] {
-  width: calc(26 * var(--c));
-  height: calc(26 * var(--c));
+  width: calc(15 * var(--c));
+  height: calc(15 * var(--c));
 }
 
 .answerIcon path {
   fill: none;
   stroke: #111;
-  stroke-width: 1.8;
+  stroke-width: 2.4; /* 아이콘을 줄여도 선 굵기는 비슷하게 보이도록 */
   stroke-linecap: round;
   stroke-linejoin: round;
   transition: stroke 200ms ease;
