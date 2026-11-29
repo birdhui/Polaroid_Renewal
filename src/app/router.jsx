@@ -1,5 +1,5 @@
 import { Outlet, ScrollRestoration, createBrowserRouter } from 'react-router';
-import { ROUTES } from '@/app/routes.js';
+import { CAMERA_SLUGS, ROUTES } from '@/app/routes.js';
 import RootLayout from '@/shared/components/RootLayout/RootLayout.jsx';
 import SiteHeader from '@/shared/components/SiteHeader/SiteHeader.jsx';
 import SiteFooter from '@/shared/components/SiteFooter/SiteFooter.jsx';
@@ -42,7 +42,8 @@ const router = createBrowserRouter([
     children: [
       { index: true, element: <LandingPage /> },
       { path: ROUTES.history, lazy: lazyPage(ROUTES.history) },
-      { path: ROUTES.camerasNow, lazy: lazyPage(ROUTES.camerasNow) },
+      // 카메라 상세 6종: 주소는 따로, 페이지는 공통 틀 하나 (정해진 6개 외 주소는 아래 '*' 로 404)
+      ...CAMERA_SLUGS.map((slug) => ({ path: `${ROUTES.cameras}/${slug}`, lazy: lazyPage(ROUTES.camerasDetail) })),
       { path: ROUTES.compare, lazy: lazyPage(ROUTES.compare) },
       { path: ROUTES.film, lazy: lazyPage(ROUTES.film) },
       { path: '*', element: <NotFoundPage /> },
