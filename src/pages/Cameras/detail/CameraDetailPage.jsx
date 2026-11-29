@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Link, useMatch } from 'react-router';
+import { Link, useLocation, useMatch, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import styles from './CameraDetailPage.module.css';
 import { CAMERA_DETAILS } from './cameraDetails.js';
@@ -399,6 +399,14 @@ function CameraDetail({ slug, camera }) {
   const fxRef = useRef(null);
   const [done, setDone] = useState(() => prefersReducedMotion());
   const { features } = camera;
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  /* ← : 사이트 안에서 들어왔으면 이전 페이지로, 주소로 바로 들어왔으면 Cameras 메인으로 (All Cameras 의 화살표와 같은 규칙) */
+  const goBack = () => {
+    if (location.key !== 'default') navigate(-1);
+    else navigate(ROUTES.cameras);
+  };
 
   /* 로딩 없이 바로 시작한다. 첫 화면이 그려진 다음 프레임에 등장 효과를 켠다. */
   useEffect(() => {
@@ -432,6 +440,10 @@ function CameraDetail({ slug, camera }) {
       {FONT_STYLESHEETS.map((href) => (
         <link key={href} rel="stylesheet" href={href} precedence="default" />
       ))}
+
+      <button className={styles.back} type="button" aria-label="이전 페이지로" onClick={goBack}>
+        ←
+      </button>
 
       {/* 커버 */}
       <section className={styles.cover}>
