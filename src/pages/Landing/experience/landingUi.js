@@ -657,7 +657,8 @@ export function mountLandingUi(signal) {
         const e = t * t * (3 - 2 * t);
         l.words.forEach((w, i) => {
           const tw = Math.min(1, Math.max(0, e * 1.25 - (i / Math.max(1, l.words.length)) * 0.25));   // 줄 안에서도 살짝 흐름
-          w.style.opacity = a <= 0 ? '0' : (a * (0.34 + 0.66 * tw)).toFixed(3);
+          /* 사진이 가운데 있는 동안은 전혀 보이지 않음 — 사진을 줄인 뒤로는 타이틀이 사진 양옆으로 흐릿하게 삐져나와 보였음 (전: 0.34 로 미리 깔림). 사진 아래 가장자리가 지나간 줄부터 나타남 */
+          w.style.opacity = a <= 0 ? '0' : (a * tw).toFixed(3);
           window.__tb(w, a <= 0 ? 0 : 10 * (1 - tw));
           // 위치·크기는 고정 — 블러 → 초점만 (예전엔 단어마다 3.5% 확대됐다 줄어들어 글자가 움직여 보였음)
         });
