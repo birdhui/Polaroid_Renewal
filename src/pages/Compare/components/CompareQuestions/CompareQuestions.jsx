@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import CameraDetail from '@/pages/Compare/components/CameraDetail/CameraDetail.jsx';
+import CameraDetail, { containRect } from '@/pages/Compare/components/CameraDetail/CameraDetail.jsx';
 import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
 import {
   BIG_CAMERA,
@@ -29,6 +29,11 @@ const CLUSTER_RADIUS = [50, 170]; // 모이는 지점이 가운데에서 흩어�
 const SETTLE_DELAY = 160; // 눈금을 움직이다 멈춘 뒤 카메라가 반응하기까지 (드래그 중 계속 움직이는 것을 막는다)
 const COUNTER_HOLD = 1100; // 질문 번호(2 / 5 등)를 보여 주는 시간(ms) — 시안에 시간이 없는 임시값
 const CENTER = { x: 960, y: 500 }; // 카메라가 모이는 중심 (1920 x 1080 화면의 가운데 위쪽)
+const OPEN_FLIGHT = 380; // 누른 카메라가 상세 창 정면 사진 자리로 커지며 옮겨 가는 시간(ms) — 참고 영상에서 잰 값
+const OPEN_EASE = 'cubic-bezier(0.33, 0, 0.2, 1)';
+const RETURN_HOLD = 380; // 상세를 닫은 뒤 카메라가 큰 채로 머무는 시간(ms) — 참고 영상에서 잰 값
+const RETURN_SHRINK = 320; // 카메라가 원래 자리로 줄어들며 돌아가는 시간(ms)
+const RETURN_EASE = 'cubic-bezier(0.55, 0, 0.25, 1)'; // 천천히 출발해 빠르게 줄어들고 끝에서 부드럽게 멈춤
 const FOCUS_DIM = 550; // 추천 카메라를 누른 뒤 주변 카메라가 바래는 동안 기다렸다가 상세 창을 띄우는 시간(ms) — 시안 없는 임시값
 
 const easeIn = (t) => t * t * t;
@@ -62,6 +67,19 @@ function move(from, to, cluster, time) {
     op: lerp(from.op * GATHER_SCALE, to.op, Math.min(1, e * 2)), // 퍼지는 초반에 빠르게 나타난다
     z: to.z,
   };
+}
+
+/**
+ * 상세 창(CameraDetail)의 정면 사진이 그려질 자리 — CameraDetail.module.css 의 .overlay(왼쪽 66.5fr) · .slide(화면 높이) · .photo(min(56dvh, 70%)) 와 같은 계산.
+ * 넓은 화면(가로 배치)에서만 쓴다.
+ */
+function detailFrontRect(naturalWidth, naturalHeight) {
+  const viewW = window.innerWidth;
+  const viewH = window.innerHeight;
+  const columnW = (viewW * 66.5) / 100;
+  const boxW = Math.min(viewH * 0.56, columnW * 0.7);
+  const boxH = Math.min(viewH * 0.56, viewH * 0.7);
+  return containRect({ left: (columnW - boxW) / 2, top: (viewH - boxH) / 2, width: boxW, height: boxH }, naturalWidth, naturalHeight);
 }
 
 /** 질문마다 답하는 방식(step.ui)에 맞는 카드 — 눈금이면 RulerCard, 나머지는 버튼 카드(ChoiceCard) */
@@ -133,19 +151,76 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
   // 추천 카메라를 누르면 먼저 나머지 카메라들이 흑백으로 바래며 연해지고(focusId), FOCUS_DIM 뒤에 상세 창이 뜬다. (참고: Vitra 추천 결과)
   const [detailId, setDetailId] = useState(null);
   const [focusId, setFocusId] = useState(null);
+  const [detailSrc, setDetailSrc] = useState(null);
   const openTimer = useRef(0);
   useEffect(() => () => clearTimeout(openTimer.current), []);
   const openDetail = (model) => {
     if (focusId) return;
     setFocusId(model);
+    setDetailSrc(cameraRefs.current[BIG_CAMERA[model]]?.src ?? null); // 상세 창에서도 누른 카메라와 같은 색 사진을 보여 준다
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    openTimer.current = setTimeout(() => setDetailId(model), reduce ? 0 : FOCUS_DIM);
+    openTimer.current = setTimeout(() => startFlight(model), reduce ? 0 : FOCUS_DIM);
   };
-  const closeDetail = () => {
+  // 주변 카메라가 바랜 뒤: 나머지 카메라는 사라지고, 누른 카메라만 상세 창의 정면 사진 자리(왼쪽 가운데)로 커지며 옮겨 간 다음 상세 창이 열린다.
+  // (참고: Vitra 추천 결과에서 의자를 눌렀을 때) 좁은 화면(상세 창이 세로 배치)이나 동작 줄이기 설정이면 바로 연다.
+  const startFlight = (model) => {
+    const el = cameraRefs.current[BIG_CAMERA[model]];
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!el || !el.naturalWidth || reduce || window.innerWidth <= 900) {
+      setDetailId(model);
+      return;
+    }
+    const from = containRect(el.getBoundingClientRect(), el.naturalWidth, el.naturalHeight);
+    const to = detailFrontRect(el.naturalWidth, el.naturalHeight);
+    setFlight({ kind: 'open', model, id: BIG_CAMERA[model], src: el.currentSrc || el.src, from, to });
+  };
+  // 상세 창을 닫으면 (참고: Vitra 제품 상세 닫기)
+  //  1) 창이 사라지고, 상세의 정면 사진 자리에 카메라가 크게 남아 잠깐 머문다 (RETURN_HOLD)
+  //  2) 카메라가 원래 자리로 줄어들며 돌아간다 (RETURN_SHRINK)
+  //  3) 다 돌아오면 주변 카메라 색이 다시 돌아온다
+  // 정면 사진이 화면 밖으로 스크롤돼 있었거나 동작 줄이기 설정이면 바로 닫는다.
+  const [flight, setFlight] = useState(null); // 옮겨 가는 카메라 { kind: 'open' | 'close', model, id, src, from, to }
+  const flyerRef = useRef(null);
+  const closeDetail = (info) => {
     clearTimeout(openTimer.current);
+    const id = focusId ? BIG_CAMERA[focusId] : null;
+    const el = id ? cameraRefs.current[id] : null;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     setDetailId(null);
-    setFocusId(null); // 창이 닫히면 카메라 색이 다시 돌아온다
+    if (!info?.from || !el || !el.naturalWidth || reduce) {
+      setFocusId(null); // 창이 닫히면 카메라 색이 다시 돌아온다
+      return;
+    }
+    const to = containRect(el.getBoundingClientRect(), el.naturalWidth, el.naturalHeight);
+    setFlight({ kind: 'close', id, src: el.currentSrc || el.src, from: info.from, to });
   };
+  useEffect(() => {
+    const flyer = flyerRef.current;
+    if (!flight || !flyer) return undefined;
+    const box = (r) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
+    const opening = flight.kind === 'open';
+    const animation = flyer.animate([box(flight.from), box(flight.to)], {
+      duration: opening ? OPEN_FLIGHT : RETURN_SHRINK,
+      delay: opening ? 0 : RETURN_HOLD,
+      easing: opening ? OPEN_EASE : RETURN_EASE,
+      fill: 'both',
+    });
+    animation.onfinish = () => {
+      if (opening) {
+        setDetailId(flight.model); // 상세 창의 정면 사진이 같은 자리에 그려지면 아래 효과가 옮겨 온 카메라를 치운다
+        return;
+      }
+      setFlight(null);
+      setFocusId(null);
+    };
+    return () => animation.cancel();
+  }, [flight]);
+  // 열기: 상세 창이 그려진 다음 프레임에 옮겨 온 카메라를 치운다 (같은 자리에 같은 사진이 있어 티 나지 않는다)
+  useEffect(() => {
+    if (!detailId || flight?.kind !== 'open') return undefined;
+    const frameId = requestAnimationFrame(() => requestAnimationFrame(() => setFlight(null)));
+    return () => cancelAnimationFrame(frameId);
+  }, [detailId, flight]);
   const focusCamera = focusId ? BIG_CAMERA[focusId] : null;
   const trioKey = trio ? trio.join('|') : 'grid';
 
@@ -231,7 +306,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
   return (
     <section className={styles.questions} aria-label="카메라 찾기 질문">
       <div className={styles.scene} aria-hidden="true">
-        <div className={styles.stage} data-focus={Boolean(focusCamera)}>
+        <div className={styles.stage} data-focus={Boolean(focusCamera)} data-opening={flight?.kind === 'open' || Boolean(detailId)}>
           {FINDER_CAMERAS.map((camera) => (
             <img
               key={camera.id}
@@ -240,6 +315,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
               }}
               className={pickIds.includes(camera.id) ? `${styles.camera} ${styles.cameraPick}` : styles.camera}
               data-focused={camera.id === focusCamera}
+              data-flying={flight?.id === camera.id}
               onClick={pickIds.includes(camera.id) ? () => openDetail(CAMERA_MODEL[camera.id]) : undefined}
               src={camera.src}
               alt=""
@@ -269,7 +345,24 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         </ul>
       ) : null}
       {detailId ? (
-        <CameraDetail productId={detailId} answers={partial ?? {}} steps={steps} onClose={closeDetail} />
+        <CameraDetail
+          productId={detailId}
+          answers={partial ?? {}}
+          steps={steps}
+          onClose={closeDetail}
+          imageSrc={detailSrc}
+          flight={flight?.kind === 'open'}
+        />
+      ) : null}
+      {flight ? (
+        <img
+          ref={flyerRef}
+          className={styles.flyer}
+          src={flight.src}
+          alt=""
+          aria-hidden="true"
+          style={{ left: flight.from.left, top: flight.from.top, width: flight.from.width, height: flight.from.height }}
+        />
       ) : null}
       {counting ? (
         <div className={`${styles.card} ${styles.counterCard}`} key={`count-${step.id}`} role="status" aria-label={`질문 ${stepIndex + 1} / ${steps.length}`}>

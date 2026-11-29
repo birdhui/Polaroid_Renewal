@@ -5,6 +5,14 @@ import { getProductGallery } from '@/pages/Compare/data/compareProductGallery.js
 import { getMatch } from '@/pages/Compare/utils/getRecommendations.js';
 import styles from './CameraDetail.module.css';
 
+/** object-fit: contain 으로 그려진 사진이 상자 안에서 실제로 차지하는 사각형 */
+export function containRect(box, naturalWidth, naturalHeight) {
+  const scale = Math.min(box.width / naturalWidth, box.height / naturalHeight);
+  const width = naturalWidth * scale;
+  const height = naturalHeight * scale;
+  return { left: box.left + (box.width - width) / 2, top: box.top + (box.height - height) / 2, width, height };
+}
+
 const FIT_LABEL = (fit) => (fit >= 0.99 ? '잘 맞아요' : fit >= 0.6 ? '맞는 편이에요' : fit > 0 ? '조금 아쉬워요' : '맞지 않아요');
 
 /** 아래로 펼치는 항목 한 줄 (참고: Vitra 의 Chair match · Backrest · Armrest · Cover) — 펼칠 내용이 없으면 화살표 없이 보여 준다 */
@@ -42,33 +50,51 @@ function DetailRow({ title, value, accent = false, children }) {
  *  - 왼쪽과 오른쪽은 따로 스크롤된다. 오른쪽 위 ✕ 나 Esc 로 닫는다.
  * answers 는 지금까지의 답(일부)이며, 카메라 매치를 계산하는 데 쓴다.
  */
-export default function CameraDetail({ productId, answers, steps, onClose }) {
+export default function CameraDetail({ productId, answers, steps, onClose, imageSrc = null, flight = false }) {
   const product = COMPARE_PRODUCTS[productId];
-  const gallery = getProductGallery(productId);
+  const gallery = getProductGallery(productId, imageSrc);
+  const [openedByFlight] = useState(flight); // 열릴 때의 방식만 기억한다 (옮겨 온 카메라를 치운 뒤에도 등장 모션이 다시 돌지 않게)
   const match = getMatch(productId, answers);
   const closeRef = useRef(null);
   const lifestyleRef = useRef(null);
+  const frontRef = useRef(null); // 맨 위 정면 사진 — 닫을 때 이 자리에서 카메라가 제자리로 돌아간다
+
+  // 닫기: 정면 사진이 화면에 보이면 그 사진이 실제로 그려진 자리(여백 뺀 사각형)를 함께 알려 준다.
+  // 질문 화면은 이 자리에서 카메라를 원래 자리로 줄여 돌려보낸다. (참고: Vitra 제품 상세 닫기)
+  const close = () => {
+    const img = frontRef.current;
+    let from = null;
+    if (img && img.naturalWidth) {
+      const box = img.getBoundingClientRect();
+      if (box.bottom > 0 && box.top < window.innerHeight) from = containRect(box, img.naturalWidth, img.naturalHeight);
+    }
+    onClose(from ? { from, src: img.currentSrc || img.src } : null);
+  };
+  const closeLatest = useRef(close);
+  useEffect(() => {
+    closeLatest.current = close;
+  });
 
   // 열리면 닫기 버튼에 포커스를 두고, 닫히면 열기 전에 있던 곳으로 돌려준다. Esc 로 닫는다.
   useEffect(() => {
     const before = document.activeElement;
     closeRef.current?.focus({ preventScroll: true });
     const onKey = (event) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') closeLatest.current();
     };
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
       before?.focus?.({ preventScroll: true });
     };
-  }, [onClose]);
+  }, []);
 
   const [length, width, height] = product.specs.sizeMm;
   const stepOf = (stepId) => steps.find((step) => step.id === stepId);
   const answerLabel = (stepId) => stepOf(stepId)?.options.find((option) => option.id === answers[stepId])?.label;
 
   return (
-    <div className={styles.overlay} role="dialog" aria-modal="true" aria-labelledby="camera-detail-title">
+    <div className={styles.overlay} data-flight={openedByFlight} role="dialog" aria-modal="true" aria-labelledby="camera-detail-title">
       <div className={styles.media}>
         <div className={styles.gallery}>
           {gallery.map((item) => (
@@ -78,7 +104,13 @@ export default function CameraDetail({ productId, answers, steps, onClose }) {
               className={item.kind === 'lifestyle' ? `${styles.slide} ${styles.lifestyle}` : styles.slide}
             >
               {item.src ? (
-                <img className={styles.photo} src={item.src} alt={`${product.name} ${item.label}`} draggable="false" />
+                <img
+                  ref={item.view === 'front' ? frontRef : null}
+                  className={styles.photo}
+                  src={item.src}
+                  alt={`${product.name} ${item.label}`}
+                  draggable="false"
+                />
               ) : (
                 <div className={styles.pending}>
                   <span>
@@ -105,7 +137,7 @@ export default function CameraDetail({ productId, answers, steps, onClose }) {
       </div>
 
       <aside className={styles.info}>
-        <button ref={closeRef} type="button" className={styles.close} onClick={onClose} aria-label="상세 닫기">
+        <button ref={closeRef} type="button" className={styles.close} onClick={close} aria-label="상세 닫기">
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M4 4l12 12M16 4L4 16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>

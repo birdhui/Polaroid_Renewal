@@ -28,6 +28,28 @@
   }
 }
 
+/*
+ * 질문 화면에서 누른 카메라가 정면 사진 자리로 옮겨 온 뒤 열릴 때 (flight)
+ * 사진은 이미 그 자리에 있으므로 움직이지 않고 바로 보이고, 오른쪽 정보만 서서히 나타난다. (참고: Vitra 제품 상세)
+ */
+.overlay[data-flight='true'] {
+  animation: none;
+}
+
+.overlay[data-flight='true'] .photo {
+  animation: none;
+}
+
+.overlay[data-flight='true'] .info {
+  animation: info-in 260ms ease both;
+}
+
+@keyframes info-in {
+  from {
+    opacity: 0;
+  }
+}
+
 /* ---- 왼쪽: 사진 ---- */
 .media {
   position: relative;
