@@ -31,7 +31,7 @@ const PHOTOS = {
 };
 
 /**
- * 모델의 상세 사진 목록 [{ view, label, kind, src }] (frontSrc 를 주면 정면 사진을 그 사진으로 바꾼다) — src 가 null 이면 "준비 중"
+ * 모델의 상세 사진 목록 [{ view, label, kind, src, front }] — front: 정면 사진(임시로 넣은 자리 포함)인지 (frontSrc 를 주면 정면 사진을 그 사진으로 바꾼다) — src 가 null 이면 "준비 중"
  * 사선·측면·후면 사진을 받기 전까지는 그 자리에 정면 사진을 임시로 넣는다. (이때 label 은 실제 사진에 맞게 '정면'으로 둔다)
  * 일상 사진은 정면 사진으로 대신할 수 없어 "준비 중" 그대로 둔다.
  */
@@ -40,8 +40,8 @@ export function getProductGallery(productId, frontSrc = null) {
   // frontSrc: 질문 화면에서 누른 카메라의 사진(색상) — 상세 창에서도 같은 색 카메라가 보이게 정면 사진을 바꿔 쓴다
   const photos = frontSrc ? { ...base, front: frontSrc } : base;
   return VIEWS.map((item) => {
-    if (photos[item.view]) return { ...item, src: photos[item.view] };
-    if (item.kind === 'product' && photos.front) return { ...item, label: '정면', src: photos.front };
+    if (photos[item.view]) return { ...item, src: photos[item.view], front: item.view === 'front' };
+    if (item.kind === 'product' && photos.front) return { ...item, label: '정면', src: photos.front, front: true };
     return { ...item, src: null };
   });
 }

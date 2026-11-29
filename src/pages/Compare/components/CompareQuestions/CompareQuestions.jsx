@@ -70,15 +70,15 @@ function move(from, to, cluster, time) {
 }
 
 /**
- * 상세 창(CameraDetail)의 정면 사진이 그려질 자리 — CameraDetail.module.css 의 .overlay(왼쪽 66.5fr) · .slide(화면 높이) · .photo(min(56dvh, 70%)) 와 같은 계산.
+ * 상세 창(CameraDetail)의 정면 사진이 그려질 자리 — CameraDetail.module.css 의 .overlay(왼쪽 66.5fr) · .slide(화면 높이) · .photo[data-front](min(46dvh, 57%)) 와 같은 계산.
  * 넓은 화면(가로 배치)에서만 쓴다.
  */
 function detailFrontRect(naturalWidth, naturalHeight) {
   const viewW = window.innerWidth;
   const viewH = window.innerHeight;
   const columnW = (viewW * 66.5) / 100;
-  const boxW = Math.min(viewH * 0.56, columnW * 0.7);
-  const boxH = Math.min(viewH * 0.56, viewH * 0.7);
+  const boxW = Math.min(viewH * 0.46, columnW * 0.57);
+  const boxH = Math.min(viewH * 0.46, viewH * 0.57);
   return containRect({ left: (columnW - boxW) / 2, top: (viewH - boxH) / 2, width: boxW, height: boxH }, naturalWidth, naturalHeight);
 }
 

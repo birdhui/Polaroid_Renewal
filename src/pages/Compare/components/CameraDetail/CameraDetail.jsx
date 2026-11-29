@@ -107,6 +107,7 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
                 <img
                   ref={item.view === 'front' ? frontRef : null}
                   className={styles.photo}
+                  data-front={item.front || undefined}
                   src={item.src}
                   alt={`${product.name} ${item.label}`}
                   draggable="false"

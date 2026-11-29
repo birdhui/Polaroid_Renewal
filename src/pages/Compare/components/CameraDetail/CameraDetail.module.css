@@ -123,6 +123,15 @@
   background: #e9e6e1;
 }
 
+/*
+ * 정면 사진은 카메라가 상자를 꽉 채운 사진이라, 여백이 있는 사선·측면·후면 사진과 크기가 맞게 조금 작게(약 82%) 둔다.
+ * 질문 화면에서 카메라가 옮겨 오는 자리도 이 크기로 계산한다 (CompareQuestions.jsx 의 detailFrontRect)
+ */
+.photo[data-front] {
+  width: min(46dvh, 57%);
+  height: min(46dvh, 57%);
+}
+
 .lifestyle .photo {
   width: 100%;
   height: 100%;
