@@ -23,8 +23,8 @@ const MODEL = {
   flipOrange: 'flip', flipBlack: 'flip', modA: 'mod', modB: 'mod', i2: 'i2',
 };
 
-/** 모델마다 큰 자리에 올릴 대표 카메라 */
-export const BIG_CAMERA = { go: 'goPurple', now: 'nowYellowA', nowPlus: 'nowPlusWhite', flip: 'flipOrange', mod: 'modA', i2: 'i2' };
+/** 모델마다 큰 자리에 올릴 대표 카메라 — 상세 사진(사선·측면·후면)과 같은 색: Go 보라 · Now 화이트 · Now+ 화이트 · Flip 화이트(주황) · Mod · I-2 블랙 */
+export const BIG_CAMERA = { go: 'goPurple', now: 'nowCream', nowPlus: 'nowPlusWhite', flip: 'flipOrange', mod: 'modA', i2: 'i2' };
 
 /** 큰 자리 3곳 (Frame 294). 1순위는 가운데 가장 큰 자리, 2·3순위는 위쪽 양옆 */
 const BIG_SLOTS = [
