@@ -105,9 +105,12 @@
 }
 
 .info {
+  --info-gap: calc(18 * var(--u)); /* 매치 · 이름 · 컬러칩 · 호환 필름 · 무게 · 추천 이유 사이 — 모두 같은 간격 */
+
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: var(--info-gap);
   padding-top: calc(28 * var(--u));
 }
 
@@ -120,7 +123,7 @@
 }
 
 .name {
-  margin: calc(8 * var(--u)) 0 0;
+  margin: 0;
   font-family: var(--compare-font-en);
   font-size: max(calc(22 * var(--u)), 17px);
   font-weight: 400;
@@ -133,7 +136,7 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: calc(10 * var(--u));
-  margin: calc(22 * var(--u)) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -170,11 +173,11 @@
 .specs {
   display: flex;
   flex-direction: column;
-  gap: calc(12 * var(--u));
-  margin: calc(40 * var(--u)) 0 0; /* 컬러칩과 설명 사이 */
+  gap: var(--info-gap);
+  margin: 0;
   font-family: var(--compare-font-ko);
   font-size: max(calc(15 * var(--u)), 13px);
-  line-height: 1.5;
+  line-height: 1.3; /* 매치·이름과 같은 줄 높이 — 간격이 똑같아 보이게 */
   letter-spacing: 0;
 }
 
