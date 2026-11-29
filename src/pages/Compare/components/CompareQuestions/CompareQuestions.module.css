@@ -15,17 +15,6 @@
   overflow: hidden;
   background: #fff;
   color: #000;
-  animation: questions-in 500ms ease backwards;
-}
-
-@keyframes questions-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
 }
 
 .scene {
@@ -60,6 +49,15 @@
   scale: calc(var(--size) / 220);
   user-select: none;
   will-change: translate, scale, opacity;
+  /* 처음 열릴 때 화면 바깥에서 들어온다 — 자리(translate)와 겹치지 않게 transform 으로 밀어 둔다 */
+  animation: camera-enter 950ms cubic-bezier(0.16, 1, 0.3, 1) var(--enter-delay, 0ms) backwards;
+}
+
+@keyframes camera-enter {
+  from {
+    opacity: 0;
+    transform: translate(calc(var(--ex, 0) * var(--kx)), calc(var(--ey, 0) * var(--ky)));
+  }
 }
 
 /*
@@ -613,7 +611,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .questions,
+  .camera,
   .title {
     animation: none;
   }

@@ -18,13 +18,14 @@ import styles from './CompareQuestions.module.css';
  * 선택이 바뀌면 ① 카메라들이 아주 빠르게 가운데로 모이고 ② 새 자리로 퍼지며 감속해서 자리 잡는다. 돌지 않는다.
  * 어울리는 카메라 3대는 큰 자리로 퍼진다.
  */
+const ENTER_PUSH = 620; // 카메라가 들어오기 시작하는 거리 (1920 x 1080 기준 px)
+const ENTER_STAGGER = 160; // 가운데 카메라와 가장 바깥 카메라의 출발 시간 차(ms)
 const GATHER_DURATION = 170; // ① 가운데로 모이는 시간(ms) — 빠르다
 const SPREAD_DURATION = 720; // ② 새 자리로 퍼지는 시간(ms) — 처음엔 빠르고 끝으로 갈수록 느려진다
 const STAGGER = 110; // 카메라마다 퍼지기 시작하는 시간이 어긋나는 최대 시간(ms)
 const GATHER_SCALE = 0.5; // 가운데로 모였을 때의 크기 비율
 const SPREAD_FROM_SCALE = 0.45; // 가운데에서 퍼지기 시작할 때의 크기 비율
 const CLUSTER_RADIUS = [50, 170]; // 모이는 지점이 가운데에서 흩어지는 거리(시안 px) — 한 점이 아니라 뭉치로 모인다
-const ENTRY_DELAY = 500; // 질문 화면이 열리고 첫 모션이 시작하기까지
 const SETTLE_DELAY = 160; // 눈금을 움직이다 멈춘 뒤 카메라가 반응하기까지 (드래그 중 계속 움직이는 것을 막는다)
 const COUNTER_HOLD = 1100; // 질문 번호(2 / 5 등)를 보여 주는 시간(ms) — 시안에 시간이 없는 임시값
 const CENTER = { x: 960, y: 500 }; // 카메라가 모이는 중심 (1920 x 1080 화면의 가운데 위쪽)
@@ -153,6 +154,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
   const current = useRef(getGridState()); // 지금 화면에 그려진 각 카메라의 상태
   const frame = useRef(0);
   const started = useRef(false);
+  const shownKey = useRef(null); // 지금 화면에 그려진 배치(trioKey). 같은 배치로 다시 불리면(개발 모드의 두 번 실행 등) 모션 없이 그대로 둔다
 
   const paint = (id, state) => {
     const el = cameraRefs.current[id];
@@ -168,17 +170,19 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
     const targets = trio ? getComposition(trio) : getGridState();
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     cancelAnimationFrame(frame.current);
-    if (reduce) {
+    // 처음 열릴 때는 모였다 퍼지는 모션 없이 바로 제자리에 둔다 — 대신 CSS(camera-enter)로 화면 바깥에서 들어온다.
+    if (reduce || !started.current || shownKey.current === trioKey) {
       FINDER_CAMERAS.forEach((camera) => {
         current.current[camera.id] = targets[camera.id];
         paint(camera.id, targets[camera.id]);
       });
       started.current = true;
+      shownKey.current = trioKey;
       return undefined;
     }
+    shownKey.current = trioKey;
     const from = Object.fromEntries(FINDER_CAMERAS.map((camera) => [camera.id, { ...current.current[camera.id] }]));
-    const delay = started.current ? 0 : ENTRY_DELAY;
-    const t0 = performance.now() + delay;
+    const t0 = performance.now();
     const clusters = FINDER_CAMERAS.map((camera, order) => clusterPoint(order));
     started.current = true;
     const tick = (now) => {
@@ -202,6 +206,27 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
   }, [trioKey]);
 
   const grid = useMemo(() => getGridState(), []);
+  // 질문 화면이 처음 열릴 때 카메라가 화면 바깥에서 들어와 자리를 잡는다. (CompareQuestions.module.css 의 camera-enter)
+  // 화면 가운데(960, 540)에서 카메라 쪽으로 뻗은 방향으로, 화면 밖까지 밀어낸 자리에서 출발한다. 가운데에 가까운 카메라부터 조금씩 먼저 움직인다.
+  const enter = useMemo(() => {
+    const far = Math.hypot(960, 540);
+    return Object.fromEntries(
+      FINDER_CAMERAS.map((camera) => {
+        const dx = grid[camera.id].cx - 960;
+        const dy = grid[camera.id].cy - 540;
+        const dist = Math.hypot(dx, dy) || 1;
+        const push = ENTER_PUSH + dist * 0.35; // 바깥 카메라일수록 조금 더 멀리서
+        return [
+          camera.id,
+          {
+            ex: dist > 1 ? (dx / dist) * push : 0,
+            ey: dist > 1 ? (dy / dist) * push : -push,
+            delay: Math.round((dist / far) * ENTER_STAGGER),
+          },
+        ];
+      }),
+    );
+  }, [grid]);
 
   return (
     <section className={styles.questions} aria-label="카메라 찾기 질문">
@@ -224,6 +249,9 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
                 '--cy': grid[camera.id].cy,
                 '--size': grid[camera.id].size,
                 '--op': grid[camera.id].op,
+                '--ex': enter[camera.id].ex.toFixed(1),
+                '--ey': enter[camera.id].ey.toFixed(1),
+                '--enter-delay': `${enter[camera.id].delay}ms`,
               }}
             />
           ))}
