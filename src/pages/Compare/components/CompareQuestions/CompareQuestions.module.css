@@ -8,7 +8,7 @@
   --kx: max(calc(100cqw / 1920), 0.5px);
   --ky: max(calc(var(--hero-h) / 1080), 0.5px);
   --k: min(var(--kx), var(--ky));
-  --c: var(--k);
+  --c: calc(var(--k) * 1.5); /* 질문 카드는 시안(570 x 187)의 1.5배로 키워 쓴다 — 카드 안의 글자·버튼·눈금도 같이 커진다 */
 
   position: relative;
   height: var(--hero-h);
@@ -135,7 +135,8 @@
 }
 
 /*
- * ---- 질문 카드: 폭 570 · 높이 187 · 위에서 804 (아래에서 89) — Figma 3655:1622 ----
+ * ---- 질문 카드: 시안 폭 570 · 높이 187 (Figma 3655:1622) 을 1.5배(--c)로 키워 855 x 280 ----
+ * 키운 만큼 위로 올라오면 가운데 1순위 카메라에 닿아서, 화면 아래에서 40 에 둔다. (시안은 아래에서 89)
  * 질문마다 답하는 방식에 따라 눈금 카드(RulerCard)나 버튼 카드(ChoiceCard)가 같은 자리에 놓인다.
  * --title-top 은 카드 위에서 질문 제목까지 — 눈금 카드 22, 버튼 카드 30
  */
@@ -143,7 +144,7 @@
   --title-top: 22;
 
   position: absolute;
-  bottom: calc(89 * var(--ky));
+  bottom: calc(40 * var(--ky));
   left: 50%;
   width: calc(570 * var(--c));
   height: calc(187 * var(--c));
@@ -607,7 +608,7 @@
 /* 좁은 화면: 카드를 화면 폭에 맞춘다 */
 @media (max-width: 700px) {
   .questions {
-    --c: calc((100cqw - 32px) / 570);
+    --c: calc((100cqw - 32px) / 570); /* 좁은 화면은 화면 폭에 맞춘다 */
   }
 }
 
