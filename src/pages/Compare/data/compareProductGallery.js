@@ -2,6 +2,7 @@ import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
 import nowAngle from '@/assets/compare/detail/now-angle.webp';
 import nowSide from '@/assets/compare/detail/now-side.webp';
 import nowBack from '@/assets/compare/detail/now-back.webp';
+import nowLifestyle from '@/assets/compare/detail/now-lifestyle.webp';
 import i2Angle from '@/assets/compare/detail/i2-angle.webp';
 import i2Side from '@/assets/compare/detail/i2-side.webp';
 import i2Back from '@/assets/compare/detail/i2-back.webp';
@@ -35,7 +36,7 @@ const VIEWS = [
 /** 모델별로 채워 둔 사진 (없는 각도는 적지 않는다) */
 const PHOTOS = {
   go: { front: COMPARE_PRODUCTS.go.image, angle: goAngle, side: goSide, back: goBack },
-  now: { front: COMPARE_PRODUCTS.now.image, angle: nowAngle, side: nowSide, back: nowBack }, // 사선·측면·후면은 화이트 색상 사진
+  now: { front: COMPARE_PRODUCTS.now.image, angle: nowAngle, side: nowSide, back: nowBack, lifestyle: nowLifestyle }, // 사선·측면·후면은 화이트 색상 사진
   nowPlus: { front: COMPARE_PRODUCTS.nowPlus.image, angle: nowPlusAngle, side: nowPlusSide, back: nowPlusBack },
   flip: { front: COMPARE_PRODUCTS.flip.image, angle: flipAngle, side: flipSide, back: flipBack },
   mod: { front: COMPARE_PRODUCTS.mod.image, angle: modAngle, side: modSide, back: modBack },
