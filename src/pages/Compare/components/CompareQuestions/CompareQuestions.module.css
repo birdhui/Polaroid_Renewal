@@ -62,15 +62,20 @@
   will-change: translate, scale, opacity;
 }
 
-/* 가운데 큰 자리의 추천 카메라 3대 — 누르면 상세 창이 열린다 */
+/*
+ * 가운데 큰 자리의 추천 카메라 3대 — 누르면 상세 창이 열린다.
+ * 바닥에 놓인 것처럼 아래로 부드러운 그림자를 깔고, 올리면 조금 떠오르듯 그림자가 넓고 연해진다.
+ * 그림자는 카메라 크기(scale)를 따라 같이 커진다. (수치는 시안이 없는 임시값)
+ */
 .cameraPick {
   pointer-events: auto;
   cursor: pointer;
-  transition: filter 200ms ease;
+  filter: drop-shadow(0 calc(18 * var(--k)) calc(14 * var(--k)) rgb(0 0 0 / 0.16));
+  transition: filter 250ms ease;
 }
 
 .cameraPick:hover {
-  filter: drop-shadow(0 calc(10 * var(--k)) calc(18 * var(--k)) rgb(0 0 0 / 0.18));
+  filter: drop-shadow(0 calc(26 * var(--k)) calc(22 * var(--k)) rgb(0 0 0 / 0.13));
 }
 
 /* 화면에는 보이지 않고 스크린리더·키보드로만 쓰는 추천 카메라 버튼 — 포커스가 오면 왼쪽 위에 보인다 */

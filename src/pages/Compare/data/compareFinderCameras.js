@@ -33,6 +33,8 @@ const BIG_SLOTS = [
   toSlot({ x: 1070, y: 218, w: 196, h: 213 }),
 ];
 const DEFAULT_BIG = ['nowPlusWhite', 'nowYellowA', 'goLightBlue'];
+/** 추천 3대가 큰 자리에 올라갈 때 시안 크기보다 키우는 비율 (중심 위치는 그대로) — 시안 수치가 아닌 임시값 */
+const BIG_SCALE = 1.18;
 
 /** 작게 흩어졌을 때의 자리 (Frame 294) */
 const SMALL_SLOT = {
@@ -101,7 +103,7 @@ export function getComposition(trio) {
   const bigIds = trio.map((model) => BIG_CAMERA[model]);
   const assigned = {};
   bigIds.forEach((id, index) => {
-    assigned[id] = { ...BIG_SLOTS[index], z: 2 };
+    assigned[id] = { ...BIG_SLOTS[index], size: BIG_SLOTS[index].size * BIG_SCALE, z: 2 };
   });
   const vacated = bigIds.filter((id) => !DEFAULT_BIG.includes(id)).map((id) => SMALL_SLOT[id]);
   const displaced = DEFAULT_BIG.filter((id) => !bigIds.includes(id));
