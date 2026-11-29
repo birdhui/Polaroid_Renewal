@@ -110,6 +110,27 @@
   pointer-events: none; /* 바래는 동안 다른 카메라를 또 누르지 않게 */
 }
 
+/*
+ * 추천 카메라 3대에 마우스를 올리면 살짝 커져서 누를 수 있다는 걸 알려 준다.
+ * 크기(scale)·자리(translate)는 모션이 프레임마다 바꾸므로, 커지는 건 따로 transform 으로 더한다. (위의 .camera 전환보다 우선하도록 두 클래스로 고른다)
+ */
+.camera.cameraPick {
+  transition:
+    filter 250ms ease,
+    transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.camera.cameraPick:hover {
+  transform: scale(1.07);
+}
+
+.stage[data-focus='true'] .camera.cameraPick {
+  transition:
+    filter 500ms ease,
+    opacity 500ms ease,
+    transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* 화면에는 보이지 않고 스크린리더·키보드로만 쓰는 추천 카메라 버튼 — 포커스가 오면 왼쪽 위에 보인다 */
 .srOnly {
   position: absolute;
@@ -620,6 +641,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .camera.cameraPick:hover {
+    transform: none;
+  }
+
   .camera,
   .title {
     animation: none;
