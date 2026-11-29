@@ -113,6 +113,12 @@ export default function useCompareSteps(steps = COMPARE_STEPS) {
     setStepIndex((index) => index - 1);
   }, [cancelPending, stepIndex]);
 
+  /** 결과를 닫고 마지막 질문으로 돌아간다. (결과 화면 헤더의 ←) 고른 답은 그대로 남아 있다. */
+  const reopen = useCallback(() => {
+    cancelPending();
+    setSubmitted(null);
+  }, [cancelPending]);
+
   /** 결과를 닫고 STEP 1 로 돌아간다. 이전에 고른 답은 그대로 남아 있다. */
   const reset = useCallback(() => {
     cancelPending();
@@ -133,6 +139,7 @@ export default function useCompareSteps(steps = COMPARE_STEPS) {
     next,
     back,
     reset,
+    reopen,
     canGoBack: stepIndex > 0,
     canGoNext: Boolean(selectedId),
     isLast,

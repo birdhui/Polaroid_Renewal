@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import CompareQuestions from '@/pages/Compare/components/CompareQuestions/CompareQuestions.jsx';
 import CompareRingLoading from '@/pages/Compare/components/CompareRingLoading/CompareRingLoading.jsx';
+import CompareBackButton from '@/pages/Compare/components/CompareBackButton/CompareBackButton.jsx';
 import CompareResult from '@/pages/Compare/components/CompareResult/CompareResult.jsx';
 import useCompareSteps from '@/pages/Compare/hooks/useCompareSteps.js';
 import styles from './CompareFinder.module.css';
@@ -14,7 +15,7 @@ const HANDOFF_DELAY = 900;
  * 결과의 "다시보기"를 누르면 onRestart 로 처음 질문부터 다시 시작한다. (화면을 스크롤해서 옮기지 않는다.) 지금 어느 화면인지는 onStageChange('chat' | 'loading' | 'result')로 알려 준다.
  */
 export default function CompareFinder({ onStageChange, onRestart }) {
-  const { steps, answers, stepIndex, submitted, choose, back } = useCompareSteps();
+  const { steps, answers, stepIndex, submitted, choose, back, reopen } = useCompareSteps();
   const resultRef = useRef(null);
   // 로딩 화면을 다 보여 준 뒤에만 결과를 보여 준다.
   const [loaded, setLoaded] = useState(false);
@@ -41,6 +42,12 @@ export default function CompareFinder({ onStageChange, onRestart }) {
     if (stage === 'result') resultRef.current?.focus({ preventScroll: true });
   }, [stage]);
 
+  // 결과 화면 헤더의 ←: 바로 전 단계(마지막 질문)로 돌아간다. 고른 답은 그대로 보인다.
+  const backToLastQuestion = () => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    reopen();
+  };
+
   return (
     <div className={styles.stage} data-stage={stage}>
       {stage === 'chat' ? (
@@ -54,6 +61,8 @@ export default function CompareFinder({ onStageChange, onRestart }) {
         />
       ) : null}
       {stage === 'loading' ? <CompareRingLoading onDone={() => setLoaded(true)} /> : null}
+      {/* 추천 결과 화면에서만 헤더 로고를 가운데로 옮기고 왼쪽에 ← 를 둔다 (Figma 3686:2104) */}
+      {stage === 'result' ? <CompareBackButton onBack={backToLastQuestion} /> : null}
       {stage === 'result' ? <CompareResult ref={resultRef} selection={submitted} onRetry={onRestart} /> : null}
     </div>
   );
