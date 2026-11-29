@@ -460,25 +460,40 @@
   /* 필름 사진 갤러리 (마지막): 한 장 뒤에 겹쳐 있던 사진들이 스크롤에 따라 펼쳐지고, 마우스를 움직이면 살짝 따라 움직임 */
   .gal { position: fixed; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; }
   .gal.on { visibility: visible; }
-  /* 성장 타임라인 갤러리 — betteroff THE LOOKBACK 의 Timeline 보기를 분석해 같은 구조로 만듦
-     위: 타이틀 2줄 · 가운데: 사진 한 줄(같은 폭, 사이 간격 일정, 크기·밝기 차이 없음) · 아래: 눈금 다이얼(사진 1장 = 눈금 9칸, 사진이 시작되는 칸은 긴 눈금 + 연도)
-     사진 줄은 목표 위치를 조금 늦게 따라가고, 그 차이만큼 사진이 세로축으로 살짝 돌아감(빠르게 넘길수록 더 기움). 화면 가운데를 지나는 눈금은 길고 진해짐 */
-  .tl-head { position: absolute; left: 50%; top: 13.5vh; transform: translateX(-50%); width: 92vw; margin: 0; text-align: center; color: #fff; will-change: opacity; }
-  .tl-head .ey { display: block; margin-bottom: calc(18 * var(--u)); font: 400 max(11px, calc(15 * var(--u))) / 1 'Outfit', sans-serif; letter-spacing: .32em; color: rgba(255, 255, 255, .55); font-variant-numeric: tabular-nums; }
-  .tl-head .tt { display: block; font: 600 max(17px, calc(40 * var(--u))) / 1.34 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', sans-serif; letter-spacing: -.02em; word-break: keep-all; }   /* 다른 한글 타이틀('이어온 시간을 지나…')과 같은 글꼴, 굵기는 600 */
-  .tl-head .tt span { display: block; }
-  .tl-row { position: absolute; left: 0; top: 56%; display: flex; align-items: center; gap: var(--tg, 20px); will-change: transform; }
-  .tl-it { position: relative; flex: none; width: var(--tw, 281px); margin: 0; will-change: transform; }
-  .tl-it img { display: block; width: 100%; height: auto; border-radius: 1.7% / 1.4%; user-select: none; -webkit-user-drag: none;
-    box-shadow: 0 calc(var(--tw, 281px) * .05) calc(var(--tw, 281px) * .11) rgba(0, 0, 0, .45), 0 2px 4px rgba(0, 0, 0, .3); }
-  .tl-it .lb { position: absolute; left: 0; overflow: hidden; font: 400 max(10px, calc(12 * var(--u))) / 1.2 'Outfit', sans-serif; letter-spacing: .14em; color: rgba(255, 255, 255, .8); font-variant-numeric: tabular-nums; }
-  .tl-it .lb.n { bottom: 100%; margin-bottom: 12px; } .tl-it .lb.y { top: 100%; margin-top: 12px; }
-  .tl-it .lb b { display: block; font-weight: 400; transition: transform .7s cubic-bezier(.19, 1, .22, 1); }
-  .tl-it .lb.n b { transform: translateY(105%); } .tl-it .lb.y b { transform: translateY(-105%); }
-  .tl-it.show .lb b { transform: none; }
-  .tl-dial { position: absolute; left: 0; right: 0; bottom: 10.5vh; height: 92px; }   /* Sound 버튼보다 위 */
-  .tl-dial canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
-  @media (max-aspect-ratio: 4/5) { .tl-head { top: 15vh; } .tl-head .ey { margin-bottom: 12px; } .tl-head .tt { font-size: 4.7vw; line-height: 1.45; } .tl-row { top: 52%; } .tl-dial { bottom: 11.5vh; } }
+  /* 마지막 장면: 폴라로이드 사진 더미가 나선으로 돌며 앞으로 지나감 (Codrops 3D Stack Motion 방식) — 카드는 필름 사진 그대로, 외곽선 없이 부드러운 그림자만 */
+  .stk { position: fixed; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; overflow: hidden; }
+  .stk.on { visibility: visible; }
+  .stk-p { position: absolute; inset: 0; perspective: 1000px; display: grid; place-items: center; }
+  .stk-c { grid-area: 1 / 1; width: 100%; height: 100%; display: grid; place-items: center; transform-style: preserve-3d; }   /* 기울기는 스크립트가 넣음 (마지막 한 장이 같은 각도에서 풀려나와야 해서 값을 한 곳에서 관리) */
+  .stk-card { grid-area: 1 / 1; position: relative; width: clamp(150px, 15vw, 270px); opacity: 0; will-change: transform, opacity; transform-style: preserve-3d; }
+  /* 카드 = 자리를 지키는 겉틀 + 그 안에서 움직이는 사진. 마우스를 올리면 사진만 빠져나오고 겉틀은 제자리에 남아 계속 마우스를 받음
+     (전: 카드 전체가 움직여 마우스 밑에서 빠져나갔다가 돌아오기를 되풀이 → 버벅임) */
+  .stk-in { position: relative; will-change: transform; box-shadow: 0 calc(16 * var(--u)) calc(40 * var(--u)) rgba(70, 52, 34, .22), 0 2px 6px rgba(70, 52, 34, .16); }   /* 밝은 바탕에 맞춘 따뜻하고 옅은 그림자 */
+  .stk-in img { display: block; width: 100%; height: auto; }
+  .stk-in i { position: absolute; inset: 0; background: #fdfcf8; opacity: 0; pointer-events: none; }   /* 멀리 있는 카드는 바탕색으로 뿌옇게 */
+  .stk-end { grid-area: 1 / 1; }
+  /* 닫는 문구: 마지막 한 장이 앞을 보고 놓인 뒤 그 아래에 */
+  .stk-copy { position: absolute; left: 50%; top: 76%; transform: translateX(-50%); width: 92vw; margin: 0; text-align: center; color: #1b1a18; opacity: 0; will-change: opacity;
+    font: 600 calc(40 * var(--u)) / 1.32 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; letter-spacing: -.02em; word-break: keep-all; }
+  .stk-copy span { display: block; }
+  @media (max-aspect-ratio: 4/5) { .stk-copy { top: 68%; font-size: 6vw; } }
+  /* 마지막 섹션: 떠 있는 사진들(캔버스) 위에 문구 2줄 — 스크롤하면 사진 사이로 들어가고, 끝에서 사진들이 89 를 이룸 */
+  .fl-bg { position: absolute; inset: 0; background: #fdfcf8; pointer-events: auto; }   /* 이 섹션만 밝은 바탕 (레퍼런스의 크림빛 흰색) — 아래에서 위로 덮으며 들어옴 */
+  .fl-cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  html[data-light] .sndfix, html[data-light] .wheel { filter: invert(1); }   /* 밝은 바탕 위에서는 Sound 를 어둡게 */
+  .fl-copy { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 92vw; margin: 0; text-align: center; color: #1b1a18; opacity: 0; will-change: opacity;
+    font: 600 calc(58 * var(--u)) / 1.3 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', sans-serif; letter-spacing: -.02em; word-break: keep-all; text-shadow: 0 0 calc(22 * var(--u)) rgba(253, 252, 248, .95), 0 0 calc(8 * var(--u)) rgba(253, 252, 248, .8); }
+  .fl-copy span { display: block; }
+  /* 가운데 아래: 스크롤 화살표 + 설명 문구 2줄 (레퍼런스의 화살표·문구 자리) */
+  .fl-foot { position: absolute; left: 50%; bottom: calc(58 * var(--u)); transform: translateX(-50%); width: 92vw; display: flex; flex-direction: column; align-items: center; gap: calc(26 * var(--u)); color: #1b1a18; opacity: 0; will-change: opacity; }
+  .fl-arrow { width: calc(26 * var(--u)); min-width: 18px; height: auto; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; animation: flArrow 2.2s ease-in-out infinite; }
+  @keyframes flArrow { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
+  .fl-foot p { margin: 0; text-align: center; font: 400 max(13px, calc(22 * var(--u))) / 1.55 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; letter-spacing: -.01em; word-break: keep-all;
+    text-shadow: 0 0 calc(16 * var(--u)) rgba(253, 252, 248, .95), 0 0 calc(6 * var(--u)) rgba(253, 252, 248, .9); }
+  .fl-foot p span { display: block; }
+  @media (max-aspect-ratio: 4/5) { .fl-foot { bottom: 104px; gap: 16px; } .fl-foot p { font-size: 14px; } }
+  @media (prefers-reduced-motion: reduce) { .fl-arrow { animation: none; } }
+  @media (max-aspect-ratio: 4/5) { .fl-copy { font-size: 7vw; line-height: 1.4; } }
   /* 마지막 카메라 장면: 카메라 위 핵심 문구 · 왼쪽 소개 문장 · 오른쪽 세 줄 */
   /* 마지막 섹션의 바탕: 푸터와 같은 색(#151515), 오로라 없음. 위쪽 경계는 직선 — 갤러리 아래에서 그대로 밀고 올라옴 (카메라 캔버스보다 아래 층) */
   .finbg { position: fixed; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; background: rgb(21 21 21 / .999); will-change: transform; }   /* #151515 — 푸터와 같은 이유로 아주 살짝만 투명하게 (완전 불투명이면 테스트 환경에서 위쪽 오로라가 검게 나옴) */

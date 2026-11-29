@@ -134,12 +134,14 @@ export const LANDING_MARKUP = String.raw`
   <div class="ys-prints" aria-hidden="true"></div>
   <div class="ys-copy"><h2>Your Style, Your Film</h2><p class="ys-sub">같은 순간도 저마다 다른 모습으로 남습니다.<br>폴라로이드는 그 기억을 당신의 취향으로 담습니다.</p></div>
 </section>
-<section class="gal"><h2 class="tl-head"><span class="ey" lang="en">1990 — 2026</span><span class="tt"><span>다시 오지 않는 날을,</span><span>다시 꺼내 볼 수 있도록.</span></span></h2><div class="tl-row" aria-hidden="true"></div><div class="tl-dial" aria-hidden="true"><canvas></canvas></div></section>
+<section class="gal"><div class="fl-bg" aria-hidden="true"></div><canvas class="fl-cv" aria-hidden="true"></canvas><h2 class="fl-copy"><span>다시 오지 않는 날을,</span><span>다시 꺼내 볼 수 있도록.</span></h2><div class="fl-foot"><svg class="fl-arrow" viewBox="0 0 28 44" aria-hidden="true"><path d="M14 1v41M2 27.5c7.5 1.2 11.2 6 12 14.5 .8-8.500 4.500-13.300 12-14.500"/></svg><p><span>흐려지는 건 기억이고,</span><span>선명해지는 건 사진입니다.</span></p></div></section>
+<section class="stk"><div class="stk-p"><div class="stk-c"></div></div><p class="stk-copy"><span>지나가는 순간을,</span><span>손에 남는 기록으로.</span></p></section>
 <div class="finbg" aria-hidden="true"></div>
 <section class="fin" aria-label="지나가는 순간을, 손에 남는 한 장으로.">
   <h2 class="fin-t">지나가는 순간을, 손에 남는 한 장으로.</h2>
   <p class="fin-l">Some moments are too precious to fade. <br>Polaroid turns fleeting memories into timeless <br>stories we hold close forever.</p>
   <ul class="fin-r"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.6"/></svg>Capture the Moment</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.6"/></svg>Feel the Emotion</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.6"/></svg>Make Memories Last</li></ul>
 </section>
+<div class="sndhint" aria-hidden="true" lang="en">Click to enable sound</div>
 <button class="sndfix off" type="button" aria-pressed="false" aria-label="Sound"><span class="snd-in">Sound <i aria-hidden="true"><b></b><b></b><b></b></i></span></button>
 `;
