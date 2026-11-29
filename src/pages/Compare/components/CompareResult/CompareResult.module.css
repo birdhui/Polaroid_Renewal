@@ -171,7 +171,7 @@
   display: flex;
   flex-direction: column;
   gap: calc(12 * var(--u));
-  margin: calc(28 * var(--u)) 0 0;
+  margin: calc(40 * var(--u)) 0 0; /* 컬러칩과 설명 사이 */
   font-family: var(--compare-font-ko);
   font-size: max(calc(15 * var(--u)), 13px);
   line-height: 1.5;
