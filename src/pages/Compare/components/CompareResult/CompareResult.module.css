@@ -21,11 +21,11 @@
 .inner {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: calc(96 * var(--u));
+  gap: calc(64 * var(--u));
   width: 100%;
   max-width: calc(1680 * var(--u));
   margin: 0 auto;
-  padding: calc(88 * var(--u)) 0 0;
+  padding: calc(88 * var(--u)) 0 calc(140 * var(--u));
 }
 
 /* "Best matches" — 헤더 가운데 로고 바로 아래 (참고: Vitra 결과 화면 제목 자리·크기) */
@@ -55,7 +55,37 @@
   place-items: center;
   width: 100%;
   aspect-ratio: 453 / 546;
+  margin: 0;
+  padding: 0;
+  border: 0;
   background: var(--box-bg);
+  cursor: pointer;
+}
+
+/* 누를 수 있다는 걸 알 수 있게 카메라가 살짝 커진다 */
+.imageBox .image {
+  transition: scale 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.imageBox:hover .image {
+  scale: 1.04;
+}
+
+.imageBox:focus-visible,
+.nameButton:focus-visible {
+  outline: 2px solid #111;
+  outline-offset: 3px;
+}
+
+.nameButton {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
 }
 
 .image {
@@ -90,7 +120,7 @@
 }
 
 .name {
-  margin: calc(2 * var(--u)) 0 0;
+  margin: calc(8 * var(--u)) 0 0;
   font-family: var(--compare-font-en);
   font-size: max(calc(22 * var(--u)), 17px);
   font-weight: 400;
@@ -102,8 +132,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: calc(8 * var(--u));
-  margin: calc(16 * var(--u)) 0 0;
+  gap: calc(10 * var(--u));
+  margin: calc(22 * var(--u)) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -114,8 +144,8 @@
 
 .color {
   display: block;
-  width: max(calc(18 * var(--u)), 14px);
-  height: max(calc(18 * var(--u)), 14px);
+  width: max(calc(22 * var(--u)), 17px);
+  height: max(calc(22 * var(--u)), 17px);
   border: 1px solid rgb(0 0 0 / 12%);
   border-radius: 50%;
   padding: 0;
@@ -140,18 +170,18 @@
 .specs {
   display: flex;
   flex-direction: column;
-  gap: calc(6 * var(--u));
-  margin: calc(20 * var(--u)) 0 0;
+  gap: calc(12 * var(--u));
+  margin: calc(28 * var(--u)) 0 0;
   font-family: var(--compare-font-ko);
   font-size: max(calc(15 * var(--u)), 13px);
-  line-height: 1.45;
-  letter-spacing: -0.02em;
+  line-height: 1.5;
+  letter-spacing: 0;
 }
 
 .spec {
   display: flex;
   justify-content: center;
-  gap: calc(10 * var(--u));
+  gap: calc(16 * var(--u));
 }
 
 .spec dt {
@@ -161,34 +191,6 @@
 .spec dd {
   margin: 0;
   color: #222;
-}
-
-.actions {
-  display: flex;
-  justify-content: center;
-  margin-top: auto;
-  padding: calc(72 * var(--u)) 0 calc(104 * var(--u));
-}
-
-/* "다시보기" — 이전 결과 화면과 같은 주황 버튼 */
-.retry {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: max(calc(137 * var(--u)), 112px);
-  height: max(calc(41 * var(--u)), 36px);
-  background: var(--compare-orange);
-  color: #fff;
-  font-family: var(--compare-font-ko);
-  font-size: max(calc(14 * var(--u)), 12px);
-  font-weight: 500;
-  letter-spacing: -0.07em;
-  cursor: pointer;
-}
-
-.retry:focus-visible {
-  outline: 2px solid #000;
-  outline-offset: 3px;
 }
 
 .srOnly {
@@ -202,19 +204,21 @@
 }
 
 /* 좁은 화면: 한 줄에 한 대씩 */
+@media (prefers-reduced-motion: reduce) {
+  .imageBox .image {
+    transition: none;
+  }
+}
+
 @media (max-width: 760px) {
   .inner {
     grid-template-columns: minmax(0, 1fr);
     gap: 64px;
     max-width: 460px;
-    padding: 40px 20px 0;
+    padding: 40px 20px 72px;
   }
 
   .heading {
     padding-top: 96px;
-  }
-
-  .actions {
-    padding: 48px 0 64px;
   }
 }

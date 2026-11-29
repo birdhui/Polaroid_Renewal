@@ -1,33 +1,36 @@
 import { forwardRef, useState } from 'react';
 import getRecommendations, { getMatch } from '@/pages/Compare/utils/getRecommendations.js';
+import { COMPARE_STEPS } from '@/pages/Compare/data/compareSteps.js';
+import CameraDetail from '@/pages/Compare/components/CameraDetail/CameraDetail.jsx';
 import styles from './CompareResult.module.css';
 
 /**
  * 추천 카드 1개 — 밝은 회색 상자 가운데에 카메라를 놓고, 그 아래에 매치 % · 카메라 이름 · 컬러칩 · 호환 필름 · 무게 · 추천 이유를 가운데 정렬로 보여 준다.
  * (참고: Vitra Office Chair Finder 결과 화면의 3열 카드)
  * 컬러칩 중 제품 사진이 있는 색은 누르면 그 색의 사진으로 바뀐다.
+ * 회색 상자(카메라 사진)나 카메라 이름을 누르면 카메라 상세 창(CameraDetail)이 열린다.
  */
-function ProductCard({ rank, product, percent }) {
+function ProductCard({ rank, product, percent, onOpen }) {
   const [colorId, setColorId] = useState(product.defaultColor);
   const selectedColor = product.colors.find((color) => color.id === colorId);
   const currentImage = selectedColor?.image ?? product.image;
 
   return (
     <article className={styles.product} data-product={product.id} aria-label={`${rank}순위 ${product.name}`}>
-      <div className={styles.imageBox}>
+      <button type="button" className={styles.imageBox} onClick={onOpen} aria-label={`${product.name} 자세히 보기`}>
         {currentImage ? (
           <img className={styles.image} src={currentImage} alt="" draggable="false" decoding="async" />
         ) : (
-          <div className={styles.imageEmpty} role="img" aria-label={`${product.name} 제품 이미지 준비 중`}>
-            이미지 준비 중
-          </div>
+          <span className={styles.imageEmpty}>이미지 준비 중</span>
         )}
-      </div>
+      </button>
 
       <div className={styles.info}>
         <p className={styles.match}>{percent ?? 0}% Match</p>
         <h3 className={styles.name}>
-          {product.name}
+          <button type="button" className={styles.nameButton} onClick={onOpen}>
+            {product.name}
+          </button>
           {product.generation ? <span className={styles.srOnly}> {product.generation}</span> : null}
         </h3>
 
@@ -75,10 +78,11 @@ function ProductCard({ rank, product, percent }) {
  * 추천 결과 — STEP 01~05 를 모두 마친 뒤 나타난다. 추천 카메라 3대를 점수가 높은 순서대로 3열로 보여 준다.
  * 매치 %는 카메라 상세 창과 같은 계산(getMatch)이다.
  * 순위는 점수표(data/compareRecommendations.js)로 계산하며, 공식 폴라로이드 추천이 아닌 프로젝트의 초기 추천안이다.
- * 카드 아래의 "다시보기"(onRetry)를 누르면 처음 질문으로 돌아간다.
+ * 다시 고르려면 헤더 왼쪽의 ← 로 마지막 질문에 돌아간다. (CompareBackButton)
  */
-const CompareResult = forwardRef(function CompareResult({ selection, onRetry }, ref) {
+const CompareResult = forwardRef(function CompareResult({ selection }, ref) {
   const recommendations = getRecommendations(selection);
+  const [detailId, setDetailId] = useState(null);
 
   return (
     <section ref={ref} className={styles.result} aria-labelledby="compare-result-title" tabIndex={-1}>
@@ -87,15 +91,17 @@ const CompareResult = forwardRef(function CompareResult({ selection, onRetry }, 
       </h2>
       <div className={styles.inner}>
         {recommendations.map(({ rank, product }) => (
-          <ProductCard key={product.id} rank={rank} product={product} percent={getMatch(product.id, selection).percent} />
+          <ProductCard
+            key={product.id}
+            rank={rank}
+            product={product}
+            percent={getMatch(product.id, selection).percent}
+            onOpen={() => setDetailId(product.id)}
+          />
         ))}
       </div>
-      {onRetry ? (
-        <div className={styles.actions}>
-          <button type="button" className={styles.retry} onClick={onRetry}>
-            다시보기
-          </button>
-        </div>
+      {detailId ? (
+        <CameraDetail productId={detailId} answers={selection} steps={COMPARE_STEPS} onClose={() => setDetailId(null)} />
       ) : null}
     </section>
   );

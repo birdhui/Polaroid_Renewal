@@ -38,18 +38,12 @@ export default function ComparePage() {
     setPhase('finder');
   }, []);
 
-  // 결과의 "다시보기": 결과를 아래로 스크롤해 둔 상태여도 처음 질문이 맨 위에서 보이게 한다.
-  const restartFinder = useCallback(() => {
-    window.scrollTo({ top: 0, behavior: 'instant' });
-    setFinderRun((run) => run + 1);
-  }, []);
-
   return (
     <div ref={pageRef} className={styles.page}>
       {phase !== 'finder' ? <CompareHero onStart={startFinder} /> : null}
       {phase === 'finder' ? (
         <div className={styles.finder}>
-          <CompareFinder key={finderRun} onStageChange={setStage} onRestart={restartFinder} />
+          <CompareFinder key={finderRun} onStageChange={setStage} />
         </div>
       ) : null}
     </div>
