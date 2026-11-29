@@ -2,7 +2,7 @@ import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
 
 /**
  * 카메라 상세 창(CameraDetail) 왼쪽에 세로로 이어지는 사진 순서 — 참고: Vitra 제품 상세 (흰 배경 제품 사진 여러 각도 → 마지막에 일상 공간 사진)
- * 지금 프로젝트에 있는 사진은 모델마다 정면 누끼 한 장뿐이라, 나머지 각도와 일상 사진은 src 를 null 로 두고 "준비 중" 자리로 보여 준다.
+ * 지금 프로젝트에 있는 사진은 모델마다 정면 누끼 한 장뿐이라, 나머지 각도는 정면 사진을 임시로 넣고 일상 사진은 "준비 중" 자리로 보여 준다.
  * 사진을 받으면 assets/compare/detail/ 에 넣고(예: now-side.webp) 아래 표의 null 자리에 import 해서 채우면 된다.
  * kind: 'product' 는 연회색 배경 위 제품 사진, 'lifestyle' 은 화면을 꽉 채우는 일상 사진이다.
  */
@@ -24,8 +24,16 @@ const PHOTOS = {
   i2: { front: COMPARE_PRODUCTS.i2.image },
 };
 
-/** 모델의 상세 사진 목록 [{ view, label, kind, src }] — src 가 null 이면 "준비 중" */
+/**
+ * 모델의 상세 사진 목록 [{ view, label, kind, src }] — src 가 null 이면 "준비 중"
+ * 사선·측면·후면 사진을 받기 전까지는 그 자리에 정면 사진을 임시로 넣는다. (이때 label 은 실제 사진에 맞게 '정면'으로 둔다)
+ * 일상 사진은 정면 사진으로 대신할 수 없어 "준비 중" 그대로 둔다.
+ */
 export function getProductGallery(productId) {
   const photos = PHOTOS[productId] ?? {};
-  return VIEWS.map((item) => ({ ...item, src: photos[item.view] ?? null }));
+  return VIEWS.map((item) => {
+    if (photos[item.view]) return { ...item, src: photos[item.view] };
+    if (item.kind === 'product' && photos.front) return { ...item, label: '정면', src: photos.front };
+    return { ...item, src: null };
+  });
 }
