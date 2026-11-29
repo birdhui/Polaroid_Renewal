@@ -46,21 +46,6 @@
   mask: var(--logo) 0 0 / 100% 100% no-repeat;
 }
 
-/*
- * 페이지가 헤더에 data-logo="center" 를 달면 로고를 가운데로 옮긴다. 왼쪽 자리는 그 페이지가 직접 채운다.
- * (지금은 Compare 추천 결과 화면만 사용 — Figma 3686:2104 의 ← 버튼을 왼쪽에 둔다)
- */
-.header[data-logo='center'] .logo {
-  position: absolute;
-  left: 50%;
-  translate: -50% 0;
-}
-
-/* 로고가 흐름에서 빠져도 메뉴는 오른쪽 자리를 지킨다 */
-.header[data-logo='center'] > nav {
-  margin-left: auto;
-}
-
 .list {
   display: flex;
   justify-content: flex-end;
@@ -129,14 +114,5 @@
 
   .list {
     gap: 16px;
-  }
-}
-
-/* 좁은 화면에서는 가운데 로고가 메뉴와 겹치므로, 로고는 왼쪽에 두고 페이지가 채우는 왼쪽 자리(← 버튼)만큼 오른쪽으로 비켜 둔다 */
-@media (max-width: 640px) {
-  .header[data-logo='center'] .logo {
-    position: static;
-    translate: none;
-    margin-left: 32px;
   }
 }

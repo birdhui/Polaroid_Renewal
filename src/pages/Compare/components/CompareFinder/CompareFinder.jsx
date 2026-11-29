@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import CompareQuestions from '@/pages/Compare/components/CompareQuestions/CompareQuestions.jsx';
 import CompareRingLoading from '@/pages/Compare/components/CompareRingLoading/CompareRingLoading.jsx';
-import CompareBackButton from '@/pages/Compare/components/CompareBackButton/CompareBackButton.jsx';
 import CompareResult from '@/pages/Compare/components/CompareResult/CompareResult.jsx';
 import useCompareSteps from '@/pages/Compare/hooks/useCompareSteps.js';
 import styles from './CompareFinder.module.css';
@@ -12,7 +11,7 @@ const HANDOFF_DELAY = 900;
 /**
  * Compare 섹션 — 눈금 카드형 질문(STEP 01~05, Figma 3510:654) → 로딩 → 추천 결과가 한 화면 크기의 같은 자리에서 차례로 바뀐다.
  * 마지막 질문까지 마치면 질문 화면이 그 자리에서 로딩 화면(히어로와 같은 카메라 원이 더 빠르게 도는 화면)으로, 로딩이 끝나면 그 자리에서 추천 결과로 바뀐다.
- * 결과 화면 헤더의 ← 를 누르면 마지막 질문으로 돌아간다. 지금 어느 화면인지는 onStageChange('chat' | 'loading' | 'result')로 알려 준다.
+ * 결과 화면 제목 줄 왼쪽의 ← 를 누르면 마지막 질문으로 돌아간다. 지금 어느 화면인지는 onStageChange('chat' | 'loading' | 'result')로 알려 준다.
  */
 export default function CompareFinder({ onStageChange }) {
   const { steps, answers, stepIndex, submitted, choose, back, reopen } = useCompareSteps();
@@ -42,7 +41,7 @@ export default function CompareFinder({ onStageChange }) {
     if (stage === 'result') resultRef.current?.focus({ preventScroll: true });
   }, [stage]);
 
-  // 결과 화면 헤더의 ←: 바로 전 단계(마지막 질문)로 돌아간다. 고른 답은 그대로 보인다.
+  // 결과 화면의 ←: 바로 전 단계(마지막 질문)로 돌아간다. 고른 답은 그대로 보인다.
   const backToLastQuestion = () => {
     window.scrollTo({ top: 0, behavior: 'instant' });
     reopen();
@@ -61,9 +60,7 @@ export default function CompareFinder({ onStageChange }) {
         />
       ) : null}
       {stage === 'loading' ? <CompareRingLoading onDone={() => setLoaded(true)} /> : null}
-      {/* 추천 결과 화면에서만 헤더 로고를 가운데로 옮기고 왼쪽에 ← 를 둔다 (Figma 3686:2104) */}
-      {stage === 'result' ? <CompareBackButton onBack={backToLastQuestion} /> : null}
-      {stage === 'result' ? <CompareResult ref={resultRef} selection={submitted} /> : null}
+      {stage === 'result' ? <CompareResult ref={resultRef} selection={submitted} onBack={backToLastQuestion} /> : null}
     </div>
   );
 }

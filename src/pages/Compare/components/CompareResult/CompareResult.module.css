@@ -28,10 +28,49 @@
   padding: calc(88 * var(--u)) 0 calc(140 * var(--u));
 }
 
-/* "Best matches" — 헤더 가운데 로고 바로 아래 (참고: Vitra 결과 화면 제목 자리·크기) */
+/* 제목 줄: 가운데 "Best matches", 왼쪽 끝(카드 왼쪽 끝과 같은 선)에 ← */
+.headingRow {
+  position: relative;
+  width: 100%;
+  max-width: calc(1680 * var(--u));
+  margin: 0 auto;
+  padding-top: calc(150 * var(--u));
+}
+
+/* ← (Figma 3686:2104: Pretendard Regular 40) — 누르면 마지막 질문으로 돌아간다 */
+.back {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  height: max(calc(70 * var(--u)), 40px);
+  margin: 0;
+  padding: 0 4px;
+  translate: -4px 0;
+  background: none;
+  border: 0;
+  color: #151515;
+  font-family: var(--compare-font-ko);
+  font-size: max(calc(40 * var(--u)), 28px);
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+  transition: translate 0.25s ease;
+}
+
+.back:hover {
+  translate: -10px 0;
+}
+
+.back:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 4px;
+}
+
+/* "Best matches" (참고: Vitra 결과 화면 제목 자리·크기) */
 .heading {
   margin: 0;
-  padding-top: calc(150 * var(--u));
   font-family: var(--compare-font-en); /* Outfit */
   font-size: max(calc(64 * var(--u)), 36px);
   font-weight: 400;
@@ -221,7 +260,7 @@
     padding: 40px 20px 72px;
   }
 
-  .heading {
-    padding-top: 96px;
+  .headingRow {
+    padding: 96px 20px 0;
   }
 }
