@@ -255,8 +255,7 @@
   left: 50%;
   width: calc(65 * var(--c));
   height: calc(47 * var(--c));
-  /* 카드 정중앙에서 오른쪽으로 20 더 — 큰 "2"가 왼쪽에 몰려 있어 가운데 정렬만으로는 왼쪽으로 치우쳐 보인다 */
-  transform: translate(calc(-50% + 20 * var(--c)), -50%);
+  transform: translate(-50%, -50%); /* 숫자 덩어리를 카드 정가운데에 */
 }
 
 .counterNow,
