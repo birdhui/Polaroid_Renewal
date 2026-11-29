@@ -1,0 +1,97 @@
+import { useRef } from 'react';
+import styles from './CompareQuestions.module.css';
+
+function Chevron({ direction }) {
+  return (
+    <svg className={styles.chevron} viewBox="0 0 12 22" focusable="false" aria-hidden="true">
+      <path d={direction === 'left' ? 'M10 1.5 1.5 11 10 20.5' : 'M2 1.5 10.5 11 2 20.5'} />
+    </svg>
+  );
+}
+
+/* 선택된 버튼의 체크 표시 (시안: akar-icons:check) */
+function Check() {
+  return (
+    <svg className={styles.choiceCheck} viewBox="0 0 18 18" focusable="false" aria-hidden="true">
+      <path d="M4.2 9.4 7.4 12.4 13.8 5.6" />
+    </svg>
+  );
+}
+
+/**
+ * 버튼 카드 — 좌우 화살표 + 질문 제목 + 선택지 버튼 (Figma 3655:1622)
+ *  - variant 'cards'   : STEP 01 선택 카드 — 117 x 45 버튼 4개, 왼쪽에 체크 박스
+ *  - variant 'buttons' : STEP 03 버튼 — 150 x 47 버튼 3개, 왼쪽에 체크 박스
+ *  - variant 'yesno'   : STEP 04 YES / NO — 150 x 61 버튼 2개, 체크 박스 없음
+ * 버튼을 누르면 그 선택지가 골라지고(주황 배경 · 흰 체크), 선택은 ">" 로 확정한다. (눈금 카드와 같은 방식)
+ * 키보드는 버튼 묶음(radiogroup) 안에서 ← → 로 고른다.
+ */
+export default function ChoiceCard({ variant, title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, rise = false }) {
+  const buttons = useRef([]);
+  const last = options.length - 1;
+
+  const choose = (next) => {
+    const clamped = Math.min(last, Math.max(0, next));
+    if (locked) return;
+    if (clamped !== index) onIndexChange(clamped);
+    buttons.current[clamped]?.focus();
+  };
+
+  const onKeyDown = (event) => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') choose(index - 1);
+    else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') choose(index + 1);
+    else if (event.key === 'Home') choose(0);
+    else if (event.key === 'End') choose(last);
+    else return;
+    event.preventDefault();
+  };
+
+  return (
+    <div className={`${styles.card} ${rise ? styles.cardRise : ''}`} data-kind="choice" data-locked={locked}>
+      <button type="button" className={styles.arrow} data-side="left" onClick={onBack} disabled={!canGoBack || locked} aria-label="이전 질문">
+        <Chevron direction="left" />
+      </button>
+      <h2 className={styles.title} key={title}>
+        {title}
+      </h2>
+      <button
+        type="button"
+        className={styles.arrow}
+        data-side="right"
+        onClick={onConfirm}
+        disabled={locked}
+        aria-label={isLast ? '선택 완료하고 결과 보기' : '선택하고 다음 질문'}
+      >
+        <Chevron direction="right" />
+      </button>
+
+      <div className={styles.choices} data-variant={variant} role="radiogroup" aria-label={title} onKeyDown={onKeyDown}>
+        {options.map((option, optionIndex) => {
+          const selected = optionIndex === index;
+          return (
+            <button
+              key={option.id}
+              ref={(el) => {
+                buttons.current[optionIndex] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              tabIndex={selected ? 0 : -1}
+              className={styles.choice}
+              data-selected={selected}
+              onClick={() => choose(optionIndex)}
+            >
+              {variant !== 'yesno' ? (
+                <span className={styles.choiceBox} aria-hidden="true">
+                  {selected ? <Check /> : null}
+                </span>
+              ) : null}
+              <span className={styles.choiceLabel}>{option.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

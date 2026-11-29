@@ -5,8 +5,8 @@ import { getProductGallery } from '@/pages/Compare/data/compareProductGallery.js
 import { getMatch } from '@/pages/Compare/utils/getRecommendations.js';
 import styles from './CameraDetail.module.css';
 
-/** 가격대 표시(₩ 네 칸) — 구매 예산 질문의 단계와 같다: 20만 원 이하 · 30만 원 이하 · 50만 원 이하 · 그 이상 */
-const PRICE_TIERS = [200_000, 300_000, 500_000];
+/** 가격대 표시(₩ 다섯 칸) — 구매 예산 질문의 단계와 같다: 20만 · 30만 · 40만 · 50만 원 이하 · 그 이상 */
+const PRICE_TIERS = [200_000, 300_000, 400_000, 500_000];
 const priceTier = (price) => (price == null ? 0 : PRICE_TIERS.filter((limit) => price > limit).length + 1);
 
 const FIT_LABEL = (fit) => (fit >= 0.99 ? '잘 맞아요' : fit >= 0.6 ? '맞는 편이에요' : fit > 0 ? '조금 아쉬워요' : '맞지 않아요');
@@ -142,8 +142,8 @@ export default function CameraDetail({ productId, answers, steps, onClose }) {
                 i
               </span>
             </p>
-            <p className={styles.priceTier} aria-label={tier ? `가격대 4단계 중 ${tier}단계` : '가격대 확인 중'}>
-              {[1, 2, 3, 4].map((step) => (
+            <p className={styles.priceTier} aria-label={tier ? `가격대 5단계 중 ${tier}단계` : '가격대 확인 중'}>
+              {[1, 2, 3, 4, 5].map((step) => (
                 <span key={step} data-on={step <= tier} aria-hidden="true">
                   ₩
                 </span>

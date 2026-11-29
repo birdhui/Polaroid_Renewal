@@ -9,6 +9,7 @@ import {
   getGridState,
   getTrio,
 } from '@/pages/Compare/data/compareFinderCameras.js';
+import ChoiceCard from './ChoiceCard.jsx';
 import RulerCard from './RulerCard.jsx';
 import styles from './CompareQuestions.module.css';
 
@@ -61,8 +62,13 @@ function move(from, to, cluster, time) {
   };
 }
 
+/** 질문마다 답하는 방식(step.ui)에 맞는 카드 — 눈금이면 RulerCard, 나머지는 버튼 카드(ChoiceCard) */
+function QuestionCard({ variant, ...props }) {
+  return variant === 'ruler' || !variant ? <RulerCard {...props} /> : <ChoiceCard variant={variant} {...props} />;
+}
+
 /**
- * Compare 질문 화면 (Figma 3510:654) — 카메라가 배경에 깔리고 아래에 눈금 카드가 있다.
+ * Compare 질문 화면 (Figma 3510:654) — 카메라가 배경에 깔리고 아래에 질문 카드가 있다. 카드는 질문마다 답하는 방식에 맞춰 눈금 카드나 버튼 카드가 된다(Figma 3655:1622).
  * 눈금을 좌우로 끌면 가운데 검은 선 위의 문구가 선택지로 바뀌고, 그 선택에 어울리는 카메라 3대가 가운데에 크게 모인다. (카메라는 가운데로 확 모였다가 새 자리로 퍼진다)
  * 단, 첫 질문에 답하기 전까지는 카메라가 격자로 그대로 멈춰 있고, 첫 질문에 답한 뒤부터 3대 추천 모양으로 바뀐다.
  * 질문이 열릴 때마다(맨 처음 질문 제외 — 첫 질문은 번호 없이 눈금 카드가 아래에서 올라온다) 먼저 눈금 카드 자리에 질문 번호 "2 / 5" 같은 번호가 잠깐 나온다 (Figma 3537:838). 그동안 카메라는 그 질문에 어울리는 배치로 모여 있고, 번호가 사라지면 눈금 카드가 나타난다.
@@ -230,8 +236,9 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
           </div>
         </div>
       ) : (
-      <RulerCard
+      <QuestionCard
         key={step.id}
+        variant={step.ui}
         title={step.question}
         options={step.options}
         index={index}

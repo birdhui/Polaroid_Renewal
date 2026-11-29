@@ -107,13 +107,19 @@
   font-size: 14px;
 }
 
-/* ---- 눈금 카드: 폭 693 · 높이 241 · 아래에서 49 ---- */
+/*
+ * ---- 질문 카드: 폭 570 · 높이 187 · 위에서 804 (아래에서 89) — Figma 3655:1622 ----
+ * 질문마다 답하는 방식에 따라 눈금 카드(RulerCard)나 버튼 카드(ChoiceCard)가 같은 자리에 놓인다.
+ * --title-top 은 카드 위에서 질문 제목까지 — 눈금 카드 22, 버튼 카드 30
+ */
 .card {
+  --title-top: 22;
+
   position: absolute;
-  bottom: calc(49 * var(--ky));
+  bottom: calc(89 * var(--ky));
   left: 50%;
-  width: calc(693 * var(--c));
-  height: calc(241 * var(--c));
+  width: calc(570 * var(--c));
+  height: calc(187 * var(--c));
   background: #fff;
   border: 1px solid #e7e7e7;
   border-radius: calc(18 * var(--c));
@@ -151,16 +157,12 @@
 }
 
 /*
- * ---- 질문 번호 "1 / 3" (Figma 3537:838) — 시안 좌표 그대로 ----
- * 카드: 왼쪽 647 · 위 753 · 폭 693 · 높이 273 (눈금 카드와 같은 테두리·그림자). 카드 안 좌표 = 시안 좌표 − (647, 753)
+ * ---- 질문 번호 "2 / 5" (Figma 3537:838) ----
+ * 질문 카드와 같은 자리·크기(570 x 187)의 카드 가운데에 놓는다.
  * 앞 번호 40 / 슬래시 40(연회색 #e0e0e0, 9.71° 기울임) / 전체 수 28, 모두 Pretendard SemiBold · 자간 -0.9
  */
 .counterCard {
-  right: auto;
-  bottom: calc(54 * var(--ky)); /* 1080 − (753 + 273) */
-  left: calc(647 * var(--kx));
-  height: calc(273 * var(--c));
-  transform: none;
+  /* 질문 카드와 같은 자리·크기 */
 }
 
 .counterGroup {
@@ -215,17 +217,18 @@
   font-size: calc(28 * var(--c));
 }
 
-/* 시안: Pretendard SemiBold 20 / 자간 -0.9 / 카드 위에서 28 */
+/* 시안: Pretendard SemiBold 18 / 자간 -0.9 / 검정 */
 .title {
   position: absolute;
-  top: calc(28 * var(--c));
-  right: calc(120 * var(--c));
-  left: calc(120 * var(--c));
+  top: calc(var(--title-top) * var(--c));
+  right: calc(95 * var(--c));
+  left: calc(95 * var(--c));
   margin: 0;
-  font-size: max(calc(20 * var(--c)), 15px);
+  color: #000;
+  font-size: max(calc(18 * var(--c)), 14px);
   font-weight: 600;
   line-height: 24px;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.05em;
   text-align: center;
   white-space: nowrap;
   animation: title-in 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
@@ -243,10 +246,10 @@
   }
 }
 
-/* 시안: 화살표는 카드 안쪽에서 59, 위에서 29 (11 × 21) */
+/* 시안: 화살표(8 × 18)는 질문 제목과 같은 줄, 카드 양쪽 안쪽에 있다 */
 .arrow {
   position: absolute;
-  top: calc(40 * var(--c) - 22px);
+  top: calc((var(--title-top) + 12) * var(--c) - 22px);
   display: grid;
   place-items: center;
   width: 44px;
@@ -260,11 +263,11 @@
 }
 
 .arrow[data-side='left'] {
-  left: calc(65 * var(--c) - 22px);
+  left: calc(72 * var(--c) - 22px);
 }
 
 .arrow[data-side='right'] {
-  right: calc(65 * var(--c) - 22px);
+  right: calc(60 * var(--c) - 22px);
 }
 
 .arrow:disabled {
@@ -277,8 +280,8 @@
 }
 
 .chevron {
-  width: max(calc(11 * var(--c)), 9px);
-  height: max(calc(21 * var(--c)), 17px);
+  width: max(calc(8 * var(--c)), 7px);
+  height: max(calc(18 * var(--c)), 15px);
   overflow: visible;
   transition: transform 160ms ease;
 }
@@ -323,56 +326,56 @@
   bottom: 0;
   left: 50%;
   width: 0;
-  transform: translateX(calc(var(--pos) * -128 * var(--c)));
+  transform: translateX(calc(var(--pos) * -105 * var(--c)));
   will-change: transform;
 }
 
-/* 시안: 큰 눈금 높이 66(카드 위에서 122) · 작은 눈금 높이 32(위에서 156) · 선 굵기 약 1.5 */
+/* 시안(3510:526): 큰 눈금 높이 51(카드 위에서 115) · 작은 눈금 높이 25(위에서 141) · 큰 눈금 사이 105 */
 .major,
 .minor {
   position: absolute;
-  left: calc(var(--at) * 128 * var(--c));
+  left: calc(var(--at) * 105 * var(--c));
   width: max(calc(1.5 * var(--c)), 1px);
   background: #b4b4b4;
   transform: translateX(-50%);
 }
 
 .major {
-  top: calc(52 * var(--c));
-  height: calc(66 * var(--c));
+  top: calc(45 * var(--c));
+  height: calc(51 * var(--c));
 }
 
 .minor {
-  /* --lift(0~1)는 눈금판이 움직일 때 검은 선 뒤쪽 눈금이 큰 눈금 높이(66)까지 솟는 정도. 아래쪽은 고정 */
-  top: calc((86 - 34 * var(--lift, 0)) * var(--c));
-  height: calc((32 + 34 * var(--lift, 0)) * var(--c));
+  /* --lift(0~1)는 눈금판이 움직일 때 검은 선 뒤쪽 눈금이 큰 눈금 높이(51)까지 솟는 정도. 아래쪽은 고정 */
+  top: calc((71 - 26 * var(--lift, 0)) * var(--c));
+  height: calc((25 + 26 * var(--lift, 0)) * var(--c));
   background: #c0c0c0;
 }
 
 /* 가운데 검은 선: 눈금이 지나가도 항상 가운데에 있다 */
 .needle {
   position: absolute;
-  top: calc(52 * var(--c));
+  top: calc(45 * var(--c));
   left: 50%;
   width: max(calc(2 * var(--c)), 1.5px);
-  height: calc(66 * var(--c));
+  height: calc(51 * var(--c));
   background: #151515;
   transform: translateX(-50%);
   pointer-events: none;
 }
 
-/* 시안: 문구 Pretendard Medium 14 / 자간 -0.28 — 검은 선에 가까워질수록(--near 0~1) 18 까지 커지고 진해진다. 멀수록 흐리고 번진다 */
+/* 시안(3655:1340): 문구 Pretendard Medium 14 #858585 / 자간 -0.28 — 검은 선 위의 선택지는 16 #666. 멀수록 흐리고 번진다 */
 .label {
   position: absolute;
-  top: calc(16 * var(--c));
-  left: calc(var(--at) * 128 * var(--c));
+  top: calc(15 * var(--c));
+  left: calc(var(--at) * 105 * var(--c));
   padding: 0;
   font-family: inherit;
-  font-size: max(calc((14 + 4 * var(--near, 0)) * var(--c)), calc(12px + 4px * var(--near, 0)));
+  font-size: max(calc((14 + 2 * var(--near, 0)) * var(--c)), calc(12px + 2px * var(--near, 0)));
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.02em;
-  color: color-mix(in srgb, #151515 calc(var(--near, 0) * 100%), #858585);
+  color: color-mix(in srgb, #666 calc(var(--near, 0) * 100%), #858585);
   white-space: nowrap;
   background: none;
   border: 0;
@@ -381,10 +384,6 @@
   transition:
     filter 250ms ease,
     opacity 250ms ease;
-}
-
-.label[data-distance='0'] {
-  font-weight: 600;
 }
 
 .label[data-distance='2'] {
@@ -396,10 +395,133 @@
   pointer-events: none;
 }
 
+/*
+ * ---- 버튼 카드 (ChoiceCard) — Figma 3655:1622 ----
+ * 선택 카드(STEP 01): 117 x 45 · 간격 11 · 카드 위에서 99
+ * 버튼(STEP 03): 150 x 47 · 간격 9 · 위에서 99
+ * YES / NO(STEP 04): 150 x 61 · 간격 37 · 위에서 94
+ * 버튼: 흰 바탕 · 연회색 테두리 · 둥근 모서리, 글자 Pretendard Medium 16 #666 / 자간 -0.32
+ * 선택된 버튼: 주황 #e69213 바탕 · 흰 글자 · 흰 체크 박스 안에 주황 체크
+ */
+.card[data-kind='choice'] {
+  --title-top: 30;
+}
+
+.choices {
+  --choice-w: 117;
+  --choice-h: 45;
+  --choice-gap: 11;
+  --choice-top: 99;
+
+  position: absolute;
+  top: calc(var(--choice-top) * var(--c));
+  left: 50%;
+  display: flex;
+  gap: calc(var(--choice-gap) * var(--c));
+  transform: translateX(-50%);
+}
+
+.choices[data-variant='buttons'] {
+  --choice-w: 150;
+  --choice-h: 47;
+  --choice-gap: 9;
+}
+
+.choices[data-variant='yesno'] {
+  --choice-w: 150;
+  --choice-h: 61;
+  --choice-gap: 37;
+  --choice-top: 94;
+}
+
+.choice {
+  --choice-pad: 14;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: calc(var(--choice-w) * var(--c));
+  height: calc(var(--choice-h) * var(--c));
+  padding: 0 calc(var(--choice-pad) * var(--c));
+  border: 1px solid #e3e3e3;
+  border-radius: calc(10 * var(--c));
+  background: #fff;
+  box-shadow: 0 calc(2 * var(--c)) calc(8 * var(--c)) rgb(0 0 0 / 0.05);
+  color: #666;
+  font-family: inherit;
+  font-size: max(calc(16 * var(--c)), 13px);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease;
+}
+
+.choice:hover {
+  border-color: #cfcfcf;
+}
+
+.choice[data-selected='true'] {
+  border-color: #e69213;
+  background: #e69213;
+  color: #fff;
+}
+
+.choice:focus-visible {
+  outline: 2px solid #151515;
+  outline-offset: 2px;
+}
+
+/*
+ * 체크 박스: 17 x 17 · 연회색 #e6e6e6 — 선택되면 흰 바탕에 주황 체크.
+ * 버튼 안쪽 여백(선택 카드 14 · 버튼 17) 다음에 놓이고, 글자는 그 오른쪽 남은 공간 가운데에 온다.
+ * (시안: 짧은 글자는 버튼 가운데보다 약 9 오른쪽, "다양하게"처럼 긴 글자는 박스가 왼쪽으로 붙는다)
+ */
+.choiceBox {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(17 * var(--c));
+  height: calc(17 * var(--c));
+  border-radius: calc(4 * var(--c));
+  background: #e6e6e6;
+  transition: background-color 200ms ease;
+}
+
+.choices[data-variant='buttons'] .choice {
+  --choice-pad: 17;
+}
+
+.choice[data-selected='true'] .choiceBox {
+  background: #fff;
+}
+
+.choiceCheck {
+  width: 100%;
+  height: 100%;
+}
+
+.choiceCheck path {
+  fill: none;
+  stroke: #e69213;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.choiceLabel {
+  flex: 1;
+  text-align: center;
+}
+
 /* 좁은 화면: 카드를 화면 폭에 맞춘다 */
 @media (max-width: 700px) {
   .questions {
-    --c: calc((100cqw - 32px) / 693);
+    --c: calc((100cqw - 32px) / 570);
   }
 }
 

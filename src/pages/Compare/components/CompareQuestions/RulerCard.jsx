@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import styles from './CompareQuestions.module.css';
 
-/* 눈금 카드 치수(Figma 3510:654, 시안 px) */
-const CARD_WIDTH = 693;
-const STEP_SPACING = 128; // 선택지 사이 간격 (큰 눈금 사이)
+/* 눈금 카드 치수(Figma 3655:1622 질문 카드, 시안 px) */
+const CARD_WIDTH = 570;
+const STEP_SPACING = 105; // 선택지 사이 간격 (큰 눈금 사이)
 const MINOR_PER_STEP = 9; // 큰 눈금 사이를 나누는 칸 수
 const EDGE_STEPS = 2; // 첫·마지막 선택지 바깥으로 눈금을 이어 그리는 간격 수
 const DRAG_THRESHOLD = 4; // 이만큼(px) 이상 움직여야 드래그로 본다
@@ -153,7 +153,7 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
   for (let step = -EDGE_STEPS; step <= last + EDGE_STEPS; step += 1) majorTicks.push(step);
 
   return (
-    <div className={`${styles.card} ${rise ? styles.cardRise : ''}`} data-locked={locked}>
+    <div className={`${styles.card} ${rise ? styles.cardRise : ''}`} data-kind="ruler" data-locked={locked}>
       <button type="button" className={styles.arrow} data-side="left" onClick={onBack} disabled={!canGoBack || locked} aria-label="이전 질문">
         <Chevron direction="left" />
       </button>
