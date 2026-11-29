@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import CompareFinder from '@/pages/Compare/components/CompareFinder/CompareFinder.jsx';
 import CompareHero from '@/pages/Compare/components/CompareHero/CompareHero.jsx';
-import CompareIntro from '@/pages/Compare/components/CompareIntro/CompareIntro.jsx';
 import useScrollLock from '@/pages/Compare/hooks/useScrollLock.js';
 import styles from './ComparePage.module.css';
 
 /**
  * Compare — 나에게 맞는 카메라 찾기 (feat/compare)
- * 순서는 Figma 흐름(3542:2020)을 따른다: 히어로(카메라가 나열·흩어짐·모이며 문구가 나타남) → "찾아보기" → 카메라 선 드로잉 화면 → 찰칵 플래시 → 질문(STEP 01~05) → 로딩 → 추천 결과.
- * "찾아보기"를 누르면 스크롤로 내려가지 않고 드로잉 화면이 히어로 위로 덮인다. 드로잉이 끝나 플래시로 화면이 하얗게 덮이는 순간 질문 화면으로 바꾸고, 하얀 빛이 가시면서 질문 화면이 드러난다.
+ * 순서: 히어로(카메라 원 두 겹이 돌며 문구가 나타남) → "찾아보기" → 질문(STEP 01~05) → 로딩 → 추천 결과.
+ * "찾아보기"를 누르면 스크롤로 내려가지 않고 그 자리에서 바로 질문 화면으로 바뀐다. (카메라 선 드로잉 화면은 뺐다)
  * 질문을 마치면 같은 자리에서 로딩 화면 → 추천 결과로 바뀐다. (스크롤은 히어로와 질문하는 동안 잠그고, 결과가 나오면 푼다)
  * 결과가 나오면 히어로가 결과 위에 다시 붙고 화면은 결과 자리에 그대로 둔다. 그래서 위로 스크롤하면 히어로로, 아래로 스크롤하면 푸터로 갈 수 있다.
  * 이 페이지에서는 스크롤바를 보이지 않게 한다. (스크롤 자체는 휠·터치로 가능)
@@ -20,7 +19,6 @@ export default function ComparePage() {
   const finderRef = useRef(null);
   const [phase, setPhase] = useState('hero'); // hero | finder
   const [stage, setStage] = useState('chat'); // chat | loading | result
-  const [intro, setIntro] = useState(false); // "찾아보기"를 누르면 카메라 선이 그려지는 드로잉 화면을 히어로 위에 보여 준다
   const [finderRun, setFinderRun] = useState(0); // 결과의 "다시보기" — 값이 바뀌면 질문 화면을 처음 상태로 새로 시작한다
 
   // 히어로와 질문하는 동안(채팅·로딩)에는 한 화면에 고정해 둔다. 히어로를 스크롤해도 아래 푸터만 올라오는 일이 없게 하려는 것이다.
@@ -54,29 +52,14 @@ export default function ComparePage() {
     finderRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }, []);
 
-  // 질문 화면으로 바꾼다. (스크롤 이동 없음)
-  const showFinder = useCallback(() => {
+  // "찾아보기": 그 자리에서 바로 질문 화면으로 바꾼다. (스크롤 이동 없음)
+  const startFinder = useCallback(() => {
     window.scrollTo(0, 0); // 히어로를 조금 스크롤해 둔 상태였어도 질문 화면이 맨 위에 오게 한다
     setPhase('finder');
   }, []);
 
-  // "찾아보기": 드로잉 화면을 히어로 위에 덮는다. 플래시로 하얗게 덮이는 순간(onExit) 질문 화면으로 바꾸고, 드로잉 화면이 다 사라지면(onDone) 치운다.
-  const startFinder = useCallback(() => {
-    if (intro || phase !== 'hero') return;
-    setIntro(true);
-  }, [intro, phase]);
-
-  const finishIntro = useCallback(() => {
-    setIntro(false);
-    setPhase((current) => {
-      if (current !== 'finder') window.scrollTo(0, 0); // 모션 감소 설정처럼 플래시를 거치지 않았을 때도 질문 화면으로 간다
-      return 'finder';
-    });
-  }, []);
-
   return (
     <div ref={pageRef} className={styles.page}>
-      {intro ? <CompareIntro onExit={showFinder} onDone={finishIntro} /> : null}
       {phase !== 'finder' || heroAbove ? (
         <div ref={heroRef}>
           <CompareHero
