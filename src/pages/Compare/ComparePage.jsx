@@ -13,6 +13,9 @@ import styles from './ComparePage.module.css';
  * 이 페이지에서는 스크롤바를 보이지 않게 한다. (스크롤 자체는 휠·터치로 가능)
  * 페이지 전용 컴포넌트는 ./components/, 훅은 ./hooks/, 데이터는 ./data/ 에 둔다.
  */
+const HERO_EXIT = 700; // 카메라 원이 퍼지며 사라지는 시간 (CompareHero.module.css 의 --exit 과 같게)
+const HERO_GAP = 180; // 다 사라진 뒤 흰 화면으로 머무는 시간
+
 export default function ComparePage() {
   const pageRef = useRef(null);
   const [phase, setPhase] = useState('hero'); // hero | finder
@@ -32,17 +35,29 @@ export default function ComparePage() {
     return () => cancelAnimationFrame(frame);
   }, []);
 
-  // "찾아보기": 그 자리에서 바로 질문 화면으로 바꾼다. (스크롤 이동 없음)
+  // "찾아보기": 카메라 원이 바깥으로 퍼지며 사라지고(HERO_EXIT) → 흰 화면이 잠깐(HERO_GAP) → 질문 화면에서 카메라가 바깥에서 들어와 자리를 잡는다.
+  // (참고: Vitra Office Chair Finder 시작 전환. 질문 화면의 들어오기 모션은 CompareQuestions.module.css 의 camera-enter)
+  const [leaving, setLeaving] = useState(false);
+  const leaveTimer = useRef(0);
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
   const startFinder = useCallback(() => {
-    window.scrollTo(0, 0); // 히어로를 조금 스크롤해 둔 상태였어도 질문 화면이 맨 위에 오게 한다
-    setPhase('finder');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setLeaving(true);
+    leaveTimer.current = setTimeout(
+      () => {
+        window.scrollTo(0, 0); // 히어로를 조금 스크롤해 둔 상태였어도 질문 화면이 맨 위에 오게 한다
+        setPhase('finder');
+        setLeaving(false);
+      },
+      reduce ? 0 : HERO_EXIT + HERO_GAP,
+    );
   }, []);
 
   return (
     <div ref={pageRef} className={styles.page}>
-      {phase !== 'finder' ? <CompareHero onStart={startFinder} /> : null}
+      {phase !== 'finder' ? <CompareHero onStart={startFinder} leaving={leaving} /> : null}
       {phase === 'finder' ? (
-        <div className={styles.finder}>
+        <div>
           <CompareFinder key={finderRun} onStageChange={setStage} />
         </div>
       ) : null}

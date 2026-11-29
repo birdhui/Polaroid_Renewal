@@ -26,6 +26,41 @@
   opacity: 0;
 }
 
+/*
+ * 히어로에서 "찾아보기"를 누르면 (참고: Vitra Office Chair Finder 시작 전환)
+ * 카메라 원 전체가 화면 바깥쪽으로 부드럽게 퍼지며 흐려지고, 문구도 같이 사라진다. 그 뒤 잠깐 흰 화면이 된다.
+ * 시간은 ComparePage.jsx 의 HERO_EXIT 와 같게 둔다.
+ */
+.hero[data-mode='hero'] {
+  --exit: 700ms;
+
+  transition: none; /* 히어로 바탕(흰색)은 그대로 두고 안의 카메라·문구만 사라진다 — 뒤의 어두운 페이지 바탕이 비치지 않게 */
+}
+
+.hero[data-mode='hero'][data-leaving='true'] {
+  opacity: 1;
+}
+
+/* 카메라 원: 천천히 출발해 점점 빨리 바깥으로 퍼지며 흐려진다. (.stage 의 opacity 는 등장 애니메이션이 잡고 있어 filter 로 흐리게 한다) */
+.hero[data-mode='hero'] .stage {
+  transition:
+    scale var(--exit) cubic-bezier(0.55, 0, 0.75, 0.3),
+    filter var(--exit) cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+.hero[data-mode='hero'][data-leaving='true'] .stage {
+  scale: 1.45;
+  filter: opacity(0);
+}
+
+.hero[data-mode='hero'] .copy {
+  transition: filter calc(var(--exit) * 0.6) ease;
+}
+
+.hero[data-mode='hero'][data-leaving='true'] .copy {
+  filter: opacity(0);
+}
+
 /* 로딩 화면: 버튼이 없으니 문구를 화면 한가운데에 둔다 */
 .hero[data-mode='loading'] .copy {
   top: 50%;
@@ -198,6 +233,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero[data-mode='hero'][data-leaving='true'] .stage {
+    scale: 1;
+  }
+
   .cta,
   .copy {
     transition: none;
