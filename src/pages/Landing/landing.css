@@ -252,7 +252,7 @@
   /* 피그마 print_2 카피 — 사진이 말려 올라가며 뒤에서 블러 → 초점 (사진보다 뒤: z-index 1) */
   .story { position: fixed; z-index: 1; left: 50%; top: 50%; width: calc(778 * var(--u)); transform: translate(-50%, -50%);
     display: flex; flex-direction: column; align-items: center; gap: calc(39 * var(--u)); text-align: center; color: #fff; pointer-events: none; }
-  .story h3 { margin: 0; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: calc(45 * var(--u)); line-height: calc(55 / 45); letter-spacing: -.02em; }
+  .story h3 { margin: 0; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: calc(58 * var(--u)); line-height: calc(55 / 45); letter-spacing: -.02em; }
   .story p { margin: 0; font-family: 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif;  /* Pretendard 는 외부 CSS 차단 → 설치돼 있으면 사용, 없으면 Noto Sans KR */ font-weight: 300; font-size: max(13px, calc(18 * var(--u))); line-height: calc(26 / 18); letter-spacing: -.03em; }
   .story .sw { display: inline-block; white-space: pre; opacity: 0; }
   .story br.mb { display: none; }   /* 모바일에서만 쉼표 뒤 줄바꿈 */
@@ -283,7 +283,7 @@
   .hist .tblk { position: absolute; left: 50%; top: var(--tb, 22%); transform: translate(-50%, -100%); text-align: center; }
   .hist .hlw .hl { position: static; display: block; line-height: 1.3; }
   .hist .cname { margin: 0 0 calc(26 * var(--u)); font-family: 'Outfit', sans-serif; font-weight: 400; font-size: max(13px, calc(18 * var(--u))); letter-spacing: .01em; opacity: 0; }
-  .hist .ctitle { margin: 0; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: calc(54 * var(--u)); line-height: 1.12; letter-spacing: -.012em; }
+  .hist .ctitle { margin: 0; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: calc(58 * var(--u)); line-height: 1.12; letter-spacing: -.012em; }
   .hist .ctitle .sw { display: inline-block; white-space: pre; opacity: 0; }
 
   /* 05. Make a Moment Last (피그마 최신 시안 · kinoria 사진 연속 넘김) */
@@ -503,7 +503,7 @@
   .ys-p i.crop { background-size: 110.1% auto; background-position: 50% 23.3%; }   /* 흰 테두리까지 있는 필름 사진(480×582)에서 사진 부분만 */
   /* 타이틀·설명글은 'From Moment to Memory' 스토리 장면(.story)과 같은 서체·크기·간격 */
   .ys-copy { position: absolute; left: 50%; top: 50%; width: calc(778 * var(--u)); transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: calc(39 * var(--u)); text-align: center; color: #fff; }
-  .ys-copy h2 { margin: 0; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: calc(45 * var(--u)); line-height: calc(55 / 45); letter-spacing: -.02em; white-space: nowrap; }
+  .ys-copy h2 { margin: 0; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: calc(58 * var(--u)); line-height: calc(55 / 45); letter-spacing: -.02em; white-space: nowrap; }
   .ys-sub { margin: 0; font-family: 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-weight: 300;
     font-size: max(13px, calc(18 * var(--u))); line-height: calc(26 / 18); letter-spacing: -.03em; white-space: nowrap; }
   .ys-sub:empty { display: none; }
