@@ -13,6 +13,12 @@
  */
 export const LANDING_UI_GLOBALS = ['__LITE', '__LOADER', '__SHOT', '__afterReady', '__colorIn', '__desk', '__deskOp', '__dvfx', '__fTop', '__film', '__fin', '__fl', '__fontsOk', '__fontsReady', '__gal', '__galDbg', '__heroExit', '__hist', '__introDone', '__introDone2', '__ldBlur', '__loaderHold', '__parts', '__rolls', '__rollsV', '__setSection', '__shIn', '__shot', '__stk', '__storyIn', '__tb', '__tick', '__whenReady', '__ysf', '__zx'];
 
+// 시작 로딩 화면은 사이트에 처음 들어왔을 때(새로고침 포함) 메인으로 들어온 경우 한 번만 보여 준다.
+//   loaderDone: 이번 접속에서 이미 끝까지 보여 줬는지 (모듈 범위라 페이지를 옮겨 다녀도 유지, 새로고침·새 접속이면 다시 처음부터)
+//   ENTRY_PATH: 처음 들어온 주소 — 서브페이지로 들어왔다가 로고로 메인에 오면 로딩 화면 없이 바로 히어로
+let loaderDone = false;
+const ENTRY_PATH = typeof location !== 'undefined' ? location.pathname : '';
+
 export function mountLandingUi(signal) {
   // ── 프로토타입(아티팩트) 코드를 그대로 옮기기 위한 범위 한정 ──
   // 창(window)·문서(document)에 다는 이벤트는 페이지를 떠날 때 signal 로 한 번에 해제되고, 애니메이션 루프·타이머도 함께 멈춘다.
@@ -53,7 +59,8 @@ export function mountLandingUi(signal) {
     s.textShadow = `0 0 ${px.toFixed(2)}px rgba(${r},${g},${b},${(a * (0.45 + 0.55 * k)).toFixed(3)})` + (extra ? ', ' + extra : ''); };
 
   // [임시] 인트로(로딩 → 영상 → 뷰파인더 빠져나오기) 숨김 — 히어로부터 개발. 되살리려면 SKIP_INTRO = false
-  window.__LOADER = !/[?&]noload=1/.test(location.search) && window.__S == null;   // 시작 로딩 화면(프레임만) 사용. 테스트용 고정 장면(__S)·?noload=1 에서는 끔
+  if (location.pathname !== ENTRY_PATH) loaderDone = true;   // 다른 페이지에서 넘어옴
+  window.__LOADER = !loaderDone && !/[?&]noload=1/.test(location.search) && window.__S == null;   // 이번 접속에서 로딩 화면을 이미 끝까지 보여 줬으면(loaderDone) 다시 띄우지 않음   // 시작 로딩 화면(프레임만) 사용. 테스트용 고정 장면(__S)·?noload=1 에서는 끔
   // 숨김일 때는 인트로 코드를 아예 실행하지 않음 → 인트로용 WebGL 캔버스·셰이더·레이어 이미지·영상을 만들거나 받지 않음
   const SKIP_INTRO = true;
   // 새로고침 시 브라우저가 이전 스크롤 위치를 복원하면 히어로가 '스크롤됨' 상태로 시작해 텍스트가 안 보임 → 항상 맨 위에서 시작
@@ -571,6 +578,7 @@ export function mountLandingUi(signal) {
       }
     }
     function end() {
+      loaderDone = true;   // 한 번 끝까지 보여 줌 → 이후 랜딩 재진입은 로딩 화면 없이
       dead = true; window.__loaderHold = false; window.__ldBlur = 0; delete root.dataset.loader; delete root.dataset.loaderWait; hcv.remove(); hud.style.visibility = '';
       try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {}   // 로딩 화면용 그래픽 메모리 반납 (휴대폰 대비)
       canvas.width = canvas.height = 1;
@@ -2435,5 +2443,25 @@ export function mountLandingUi(signal) {
     addEventListener('pointermove', set, { capture: true, passive: true });
     addEventListener('pointerover', set, { capture: true, passive: true });
     signal.addEventListener('abort', () => root.classList.remove('vf-in', 'lite'));
+  })();
+
+  /* 공통 헤더 색: 랜딩 배경이 밝은 구간에서는 #151515 글자·로고로 자동 전환.
+     배경이 캔버스(WebGL)라 SiteHeader 의 자동 밝기 판별이 읽지 못함 → 헤더가 제공하는 고정 색 지정(data-history-theme)을 랜딩이 매 프레임 넣어 줌 (헤더 코드는 건드리지 않음).
+     밝은 구간: 히어로 뒤 ~ 컬러 black 전환(글자색 --ink 가 어두운 동안), 다시 오지 않는 날을(크림 바탕, data-light), SHOT 전환의 흰 화면 */
+  (() => {
+    const root = document.documentElement, W = document.querySelector('.shot-white');
+    let hdr = null, last = '';
+    const loop = () => {
+      if (!hdr || !hdr.isConnected) hdr = document.querySelector('header');
+      if (hdr) {
+        const ink = parseFloat(root.style.getPropertyValue('--ink')) || 255;
+        const lt = (ink < 128 && !root.hasAttribute('data-hl')) || root.hasAttribute('data-light') || (!!W && +(W.style.opacity || 0) > 0.5);
+        const v = lt ? 'light' : 'dark';
+        if (v !== last || hdr.dataset.historyTheme !== v) { last = v; hdr.dataset.historyTheme = v; }
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+    signal.addEventListener('abort', () => { if (hdr) delete hdr.dataset.historyTheme; });
   })();
 }

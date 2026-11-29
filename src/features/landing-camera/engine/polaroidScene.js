@@ -834,14 +834,15 @@ export function mountPolaroidScene(signal) {
     cv.transition = 'none'; cv.opacity = Math.min(1, fade * 1.6).toFixed(3);
     // 도면이 완성된 뒤 카메라 가운데에서부터 바깥으로 번지듯 진해짐: 가운데가 먼저 채워지고 가장자리는 나중에 (원형 마스크가 점점 커짐)
     if (fade > 0 && fade < 1) {
-      const pj = window.__nowProj, r0 = (2.3 * fade - 0.5) * pj.ppu, r1 = r0 + 1.0 * pj.ppu;
+      const pj = window.__nowProj, r0 = (2.3 * fade - 0.5) * pj.ppu, r1 = r0 + 1.4 * pj.ppu;   // 번지는 가장자리를 조금 더 넓고 부드럽게
       const m = `radial-gradient(circle at ${pj.ox.toFixed(1)}px ${(pj.oy + 0.05 * pj.ppu).toFixed(1)}px, #000 ${Math.max(0, r0).toFixed(1)}px, transparent ${r1.toFixed(1)}px)`;
       cv.webkitMaskImage = m; cv.maskImage = m; NOW.masked = true;
     } else if (NOW.masked) { cv.webkitMaskImage = ''; cv.maskImage = ''; NOW.masked = false; }
-    const fill = eio(range(sc, 7.6, 8.1));     // 엑스레이(반투명 회색) → 실제 재질
-    NOW.x.value = 1 - fill;
-    NOW.edgeMat.opacity = 0.5 * (1 - fill);
-    NOW.edges.forEach((l) => (l.visible = fill < 1));
+    // 엑스레이(회색 반투명 + 흰 윤곽선) 단계는 뺌: 도면 위로 처음부터 실제 재질(pebble white)의 카메라가 번지듯 나타남
+    //   (전: 회색 엑스레이 → 실제 재질로 바뀌는 중간에 카메라가 검게 보여 어색했음)
+    NOW.x.value = 0;
+    NOW.edgeMat.opacity = 0;
+    NOW.edges.forEach((l) => (l.visible = false));
     // 180° 회전하면서 바디 컬러가 부드럽게 바뀜
     const { i: ci, e: ce } = colorPhase(sc), c0 = NOW_COLS[ci], c1 = NOW_COLS[ci + 1];   // 블랙이 된 뒤로는 끝까지 블랙 (뷰파인더에서 빠져나올 때 보이는 뒷면도 블랙 — 앞 장면들과 같은 카메라)
     NOW.body.forEach((m) => { colA.copy(c0.bc || m.userData.base); colB.copy(c1.bc || m.userData.base); m.color.copy(colA).lerp(colB, ce); });
