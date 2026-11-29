@@ -5,10 +5,11 @@
  */
 export const LANDING_MARKUP = String.raw`
 <canvas id="bg"></canvas>
-<div class="desk" aria-hidden="true"><i class="dk-img"></i><i class="dk-blur"></i><i class="dk-dim"></i><i class="dk-win"></i><canvas class="dk-cam"></canvas><i class="dk-vig"></i></div>
+<div class="desk" aria-hidden="true"><i class="dk-img"></i><i class="dk-blur"></i><i class="dk-soft"></i><i class="dk-dim"></i><i class="dk-win"></i><i class="dk-dawn"></i><canvas class="dk-cam"></canvas><img class="dk-poster-bg" src="/assets/landing-camera/grass-poster-l.webp" alt="" decoding="async"><picture class="dk-poster"><source media="(max-aspect-ratio: 4/5)" srcset="/assets/landing-camera/grass-poster-p.webp"><img src="/assets/landing-camera/grass-poster-l.webp" alt="" decoding="async" fetchpriority="high"></picture><canvas class="dk-grass"></canvas><i class="dk-toc"></i><i class="dk-vig"></i></div>
 <div class="dkfx dkfx-a" aria-hidden="true"><i></i></div>
 <div class="wordmark" aria-hidden="true"><img src="/assets/landing/polaroid-wordmark-1824.webp" srcset="/assets/landing/polaroid-wordmark-912.webp 912w, /assets/landing/polaroid-wordmark-1824.webp 1824w, /assets/landing/polaroid-wordmark-2736.webp 2736w" sizes="(max-width: 768px) 86vw, 47.5vw" alt="" width="912" height="250" decoding="async" fetchpriority="high"></div>
 <canvas id="three"></canvas>
+<canvas class="dk-grass-top" aria-hidden="true"></canvas>
 <canvas id="gl"></canvas>
 <div class="ui" lang="en">
   <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Polaroid Now Gen 3 — There is only one</h1>
@@ -134,12 +135,14 @@ export const LANDING_MARKUP = String.raw`
   <div class="ys-prints" aria-hidden="true"></div>
   <div class="ys-copy"><h2>Your Style, Your Film</h2><p class="ys-sub">같은 순간도 저마다 다른 모습으로 남습니다.<br>폴라로이드는 그 기억을 당신의 취향으로 담습니다.</p></div>
 </section>
-<section class="gal"><h2 class="tl-head"><span class="ey" lang="en">1990 — 2026</span><span class="tt"><span>다시 오지 않는 날을,</span><span>다시 꺼내 볼 수 있도록.</span></span></h2><div class="tl-row" aria-hidden="true"></div><div class="tl-dial" aria-hidden="true"><canvas></canvas></div></section>
+<section class="gal"><div class="fl-bg" aria-hidden="true"></div><canvas class="fl-cv" aria-hidden="true"></canvas><h2 class="fl-copy"><span>다시 오지 않는 날을,</span><span>다시 꺼내 볼 수 있도록.</span></h2><div class="fl-foot"><p class="fl-cue">SCROLL</p></div></section>
+<section class="stk"><div class="stk-hand stk-hb"></div><div class="stk-p"><div class="stk-c"></div></div><div class="stk-hand stk-hf"></div><p class="stk-copy"><span>지나가는 순간을,</span><span>손에 남는 한 장으로.</span></p></section>
 <div class="finbg" aria-hidden="true"></div>
 <section class="fin" aria-label="지나가는 순간을, 손에 남는 한 장으로.">
   <h2 class="fin-t">지나가는 순간을, 손에 남는 한 장으로.</h2>
   <p class="fin-l">Some moments are too precious to fade. <br>Polaroid turns fleeting memories into timeless <br>stories we hold close forever.</p>
   <ul class="fin-r"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.6"/></svg>Capture the Moment</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.6"/></svg>Feel the Emotion</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.6"/></svg>Make Memories Last</li></ul>
 </section>
+<div class="sndhint" aria-hidden="true" lang="en">Click to enable sound</div>
 <button class="sndfix off" type="button" aria-pressed="false" aria-label="Sound"><span class="snd-in">Sound <i aria-hidden="true"><b></b><b></b><b></b></i></span></button>
 `;
