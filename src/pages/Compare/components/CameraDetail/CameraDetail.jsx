@@ -5,10 +5,6 @@ import { getProductGallery } from '@/pages/Compare/data/compareProductGallery.js
 import { getMatch } from '@/pages/Compare/utils/getRecommendations.js';
 import styles from './CameraDetail.module.css';
 
-/** 가격대 표시(₩ 다섯 칸) — 구매 예산 질문의 단계와 같다: 20만 · 30만 · 40만 · 50만 원 이하 · 그 이상 */
-const PRICE_TIERS = [200_000, 300_000, 400_000, 500_000];
-const priceTier = (price) => (price == null ? 0 : PRICE_TIERS.filter((limit) => price > limit).length + 1);
-
 const FIT_LABEL = (fit) => (fit >= 0.99 ? '잘 맞아요' : fit >= 0.6 ? '맞는 편이에요' : fit > 0 ? '조금 아쉬워요' : '맞지 않아요');
 
 /** 아래로 펼치는 항목 한 줄 (참고: Vitra 의 Chair match · Backrest · Armrest · Cover) — 펼칠 내용이 없으면 화살표 없이 보여 준다 */
@@ -42,7 +38,7 @@ function DetailRow({ title, value, accent = false, children }) {
  * 카메라 상세 창 — 질문 화면 가운데에 크게 모인 추천 카메라를 누르면 화면을 덮으며 열린다. (참고: Vitra Office Chair Finder 제품 상세)
  *  - 왼쪽: 연회색 배경의 제품 사진이 화면 높이로 세로로 이어지고(정면 · 사선 · 측면 · 후면), 마지막에 일상 사진이 온다.
  *          아래 가운데의 "일상에서 보기" 버튼은 같은 자리에 떠 있고, 누르면 일상 사진으로 내려간다.
- *  - 오른쪽: 이름 · 세대 · 설명 → 제품 보러가기 → 가격대 → 카메라 매치 · 호환 필름 · 촬영 특징 · 크기와 무게 · 색상
+ *  - 오른쪽: 이름 · 세대 · 설명 → 제품 보러가기 → 가격 → 카메라 매치 · 호환 필름 · 촬영 특징 · 크기와 무게 · 색상
  *  - 왼쪽과 오른쪽은 따로 스크롤된다. 오른쪽 위 ✕ 나 Esc 로 닫는다.
  * answers 는 지금까지의 답(일부)이며, 카메라 매치를 계산하는 데 쓴다.
  */
@@ -67,7 +63,6 @@ export default function CameraDetail({ productId, answers, steps, onClose }) {
     };
   }, [onClose]);
 
-  const tier = priceTier(product.specs.priceKrw);
   const [length, width, height] = product.specs.sizeMm;
   const stepOf = (stepId) => steps.find((step) => step.id === stepId);
   const answerLabel = (stepId) => stepOf(stepId)?.options.find((option) => option.id === answers[stepId])?.label;
@@ -135,22 +130,7 @@ export default function CameraDetail({ productId, answers, steps, onClose }) {
             )}
           </div>
 
-          <div className={styles.price}>
-            <p className={styles.priceTitle}>
-              가격
-              <span className={styles.infoIcon} title="국내 판매가 기준, 카메라 본체 가격입니다." aria-label="국내 판매가 기준, 카메라 본체 가격">
-                i
-              </span>
-            </p>
-            <p className={styles.priceTier} aria-label={tier ? `가격대 5단계 중 ${tier}단계` : '가격대 확인 중'}>
-              {[1, 2, 3, 4, 5].map((step) => (
-                <span key={step} data-on={step <= tier} aria-hidden="true">
-                  ₩
-                </span>
-              ))}
-            </p>
-            <p className={styles.priceValue}>{product.price ?? '국내 판매가 확인 중'}</p>
-          </div>
+          <p className={styles.price}>{product.price ?? '국내 판매가 확인 중'}</p>
 
           <div className={styles.rows}>
             <DetailRow

@@ -231,49 +231,7 @@
 }
 
 .price {
-  margin-top: 64px;
-}
-
-.price p {
-  margin: 0;
-}
-
-.priceTitle {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.infoIcon {
-  display: inline-grid;
-  place-items: center;
-  width: 18px;
-  height: 18px;
-  border: 1px solid #555;
-  border-radius: 50%;
-  font-size: 11px;
-  font-weight: 400;
-  cursor: help;
-}
-
-.priceTier {
-  margin-top: 8px !important;
-  font-size: 15px;
-  letter-spacing: 0.04em;
-}
-
-.priceTier span {
-  color: #c4c4c4;
-}
-
-.priceTier span[data-on='true'] {
-  color: #444;
-}
-
-.priceValue {
-  margin-top: 4px !important;
+  margin: 64px 0 0;
   color: #6b6b6b;
   font-size: 13px;
 }
