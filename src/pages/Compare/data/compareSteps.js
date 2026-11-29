@@ -1,41 +1,70 @@
 /**
- * Compare 페이지 스텝 데이터 — 선택지 id 는 compareRecommendations.js 의 규칙표 키와 같아야 한다.
- * 문구와 순서는 최종 Figma 시안(채팅형) 기준이다. 표시 문구·순서만 바꿔도 id 가 같으면 추천 규칙은 그대로 동작한다.
- * ruleId = 추천 규칙표가 아는 값(beginner / expert). 눈금에서 고르는 선택지가 규칙표보다 더 잘게 나뉜 STEP 1 에서만 쓰고, 없으면 id 를 그대로 쓴다.
- * 선택지: id = 추천 규칙에 쓰는 내부 값(바꾸지 않는다) / rulerLabel = 눈금 카드(질문 화면)에 쓰는 문구, 없으면 label / label = 짧은 이름(챗봇 되묻기·직접 입력 분류에서 쓴다) / answer = 화면에 보이는 문장형 답변
+ * Compare 페이지 스텝 데이터 — 질문 5개(STEP 01~05). 문구·선택지·답변 방식은 Figma "Frame 299" 질문표 기준이다.
+ * 선택지 id 는 compareRecommendations.js 의 점수표 키와 같아야 한다. 표시 문구만 바꿀 때는 id 를 그대로 둔다.
+ * 선택지: id = 추천 점수 계산에 쓰는 내부 값 / label = 눈금 카드(질문 화면)에 보이는 문구 / answer = 문장형 답변
+ * 답변 방식(answerType)은 질문표의 구분을 적어 둔 것이다. 화면은 모든 질문을 같은 눈금 카드(RulerCard)로 보여 주며,
+ * 선택지는 왼쪽부터 순서대로 놓인다. (휴대성은 왼쪽에서 오른쪽으로 갈수록 중요도가 높아지고, 예산은 금액이 커진다)
  */
 export const COMPARE_STEPS = [
   {
-    id: 'experience',
-    label: 'STEP 1',
-    question: '즉석카메라 사용 경험은 어느 정도인가요?',
+    id: 'subject',
+    label: 'STEP 01',
+    title: '촬영 대상',
+    question: '어떤 순간을 폴라로이드로 남기고 싶나요?',
+    answerType: '선택 카드 (1개)',
     options: [
-      { id: 'first', ruleId: 'beginner', label: '처음', answer: '즉석카메라는 처음 사용해 봐요.' },
-      { id: 'novice', ruleId: 'beginner', label: '초보', answer: '몇 번 써 봤지만 아직 서툴러요.' },
-      { id: 'familiar', ruleId: 'expert', label: '익숙', answer: '사용 경험이 있어서 익숙해요.' },
-      { id: 'expert', ruleId: 'expert', label: '전문가', answer: '다양하게 다뤄 봐서 능숙해요.' },
+      { id: 'people', label: '인물', answer: '사람을 찍고 싶어요.' },
+      { id: 'landscape', label: '풍경', answer: '풍경을 찍고 싶어요.' },
+      { id: 'objects', label: '소품', answer: '소품을 찍고 싶어요.' },
+      { id: 'variety', label: '다양하게', answer: '여러 가지를 다양하게 찍고 싶어요.' },
     ],
   },
   {
-    id: 'concern',
-    label: 'STEP 2',
-    question: '구매 전 가장 고민되는 점은 무엇인가요?',
+    id: 'portability',
+    label: 'STEP 02',
+    title: '휴대성',
+    question: '카메라를 고를 때 휴대성이 얼마나 중요한가요?',
+    answerType: '3단계 눈금 슬라이더 (왼쪽 → 오른쪽으로 중요도가 높아짐)',
     options: [
-      { id: 'cost', label: '비용', answer: '카메라와 필름 가격이 걱정돼요.' },
-      { id: 'result', label: '촬영 결과', answer: '사진이 잘 나올지 궁금해요.' },
-      { id: 'features', label: '기능', answer: '모델별 기능 차이를 알고 싶어요.' },
-      { id: 'usage', label: '활용도', answer: '구매 후 자주 사용할지 고민돼요.' },
+      { id: 'none', label: '중요하지 않음', answer: '휴대성은 중요하지 않아요.' },
+      { id: 'important', label: '중요', answer: '휴대성이 중요해요.' },
+      { id: 'critical', label: '매우 중요', answer: '휴대성이 매우 중요해요.' },
     ],
   },
   {
-    id: 'shooting',
-    label: 'STEP 3',
-    question: '어떤 촬영 경험을 원하나요?',
+    id: 'method',
+    label: 'STEP 03',
+    title: '촬영 방식',
+    question: '어떤 방식으로 사진을 찍고 싶나요?',
+    answerType: '버튼 (1개)',
     options: [
-      { id: 'easy', label: '편리성', rulerLabel: '간편한 촬영', answer: '간편하게 사진을 찍고 싶어요.' },
-      { id: 'portable', label: '휴대성', answer: '가볍게 들고 다니고 싶어요.' },
-      { id: 'effects', label: '효과', rulerLabel: '다양한 촬영 효과', answer: '다양한 촬영 효과를 사용하고 싶어요.' },
-      { id: 'control', label: '조작성', rulerLabel: '세밀한 조정', answer: '직접 세밀하게 조작하고 싶어요.' },
+      { id: 'easy', label: '간편하게', answer: '간편하게 찍고 싶어요.' },
+      { id: 'creative', label: '다양하게 연출', answer: '다양하게 연출해서 찍고 싶어요.' },
+      { id: 'manual', label: '직접 조절', answer: '직접 조절하며 찍고 싶어요.' },
+    ],
+  },
+  {
+    id: 'assist',
+    label: 'STEP 04',
+    title: '촬영 보조',
+    question: '촬영 전에 초점이나 밝기 문제를 알려주면 좋겠나요?',
+    answerType: 'YES / NO',
+    options: [
+      { id: 'yes', label: '필요해요', answer: '촬영 전에 알려 주면 좋겠어요.' },
+      { id: 'no', label: '없어도 괜찮아요', answer: '알려 주지 않아도 괜찮아요.' },
+    ],
+  },
+  {
+    id: 'budget',
+    label: 'STEP 05',
+    title: '구매 예산',
+    question: '카메라 본체 예산은 어느 정도인가요?',
+    answerType: '4단계 눈금 선택',
+    options: [
+      { id: 'under200k', label: '20만 원 이하', answer: '20만 원 이하로 생각하고 있어요.' },
+      { id: 'under300k', label: '30만 원 이하', answer: '30만 원 이하로 생각하고 있어요.' },
+      { id: 'under500k', label: '50만 원 이하', answer: '50만 원 이하로 생각하고 있어요.' },
+      { id: 'unlimited', label: '제한 없음', answer: '예산 제한은 없어요.' },
     ],
   },
 ];

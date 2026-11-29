@@ -98,9 +98,9 @@ function ProductCard({ rank, product }) {
 }
 
 /**
- * 추천 결과 — STEP 1~3 을 모두 마친 뒤 나타난다.
- * 추천 카메라 3개를 규칙표 순서대로 보여 준다.
- * 순위는 규칙표(data/compareRecommendations.js)를 그대로 따르며, 공식 폴라로이드 추천이 아닌 프로젝트의 초기 추천안이다.
+ * 추천 결과 — STEP 01~05 를 모두 마친 뒤 나타난다.
+ * 추천 카메라 3개를 점수가 높은 순서대로 보여 준다.
+ * 순위는 점수표(data/compareRecommendations.js)로 계산하며, 공식 폴라로이드 추천이 아닌 프로젝트의 초기 추천안이다.
  * 카드 아래의 "다시보기"(onRetry)를 누르면 처음 질문으로 돌아간다.
  * 제품 상세페이지가 정해지지 않은 카메라(detailPath 가 null)의 버튼은 연결 전 상태로 둔다.
  */
