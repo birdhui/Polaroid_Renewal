@@ -45,7 +45,6 @@ function DetailRow({ title, value, accent = false, children }) {
 /**
  * 카메라 상세 창 — 질문 화면 가운데에 크게 모인 추천 카메라를 누르면 화면을 덮으며 열린다. (참고: Vitra Office Chair Finder 제품 상세)
  *  - 왼쪽: 연회색 배경의 제품 사진이 화면 높이로 세로로 이어지고(정면 · 사선 · 측면 · 후면), 마지막에 일상 사진이 온다.
- *          아래 가운데의 "일상에서 보기" 버튼은 같은 자리에 떠 있고, 누르면 일상 사진으로 내려간다.
  *  - 오른쪽: 이름 · 세대 · 설명 → 제품 보러가기 → 가격 → 카메라 매치 · 호환 필름 · 촬영 특징 · 크기와 무게 · 색상
  *  - 왼쪽과 오른쪽은 따로 스크롤된다. 오른쪽 위 ✕ 나 Esc 로 닫는다.
  * answers 는 지금까지의 답(일부)이며, 카메라 매치를 계산하는 데 쓴다.
@@ -56,7 +55,6 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
   const [openedByFlight] = useState(flight); // 열릴 때의 방식만 기억한다 (옮겨 온 카메라를 치운 뒤에도 등장 모션이 다시 돌지 않게)
   const match = getMatch(productId, answers);
   const closeRef = useRef(null);
-  const lifestyleRef = useRef(null);
   const frontRef = useRef(null); // 맨 위 정면 사진 — 닫을 때 이 자리에서 카메라가 제자리로 돌아간다
 
   // 닫기: 정면 사진이 화면에 보이면 그 사진이 실제로 그려진 자리(여백 뺀 사각형)를 함께 알려 준다.
@@ -100,7 +98,6 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
           {gallery.map((item) => (
             <figure
               key={item.view}
-              ref={item.kind === 'lifestyle' ? lifestyleRef : null}
               className={item.kind === 'lifestyle' ? `${styles.slide} ${styles.lifestyle}` : styles.slide}
             >
               {item.src ? (
@@ -123,18 +120,6 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
             </figure>
           ))}
         </div>
-        <button
-          type="button"
-          className={styles.inRoom}
-          onClick={() => lifestyleRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-        >
-          <svg className={styles.inRoomIcon} viewBox="0 0 20 20" aria-hidden="true">
-            <rect x="2.5" y="4.5" width="15" height="11" rx="1.5" fill="none" stroke="currentColor" />
-            <circle cx="7" cy="8.5" r="1.5" fill="none" stroke="currentColor" />
-            <path d="M3 14l4.5-3.5 3 2.5 3-2.5 3.5 3" fill="none" stroke="currentColor" strokeLinejoin="round" />
-          </svg>
-          일상에서 보기
-        </button>
       </div>
 
       <aside className={styles.info}>
