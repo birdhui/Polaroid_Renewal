@@ -80,7 +80,8 @@
 
 /*
  * 추천 카메라를 누른 순간 (참고: Vitra 추천 결과에서 의자를 누를 때)
- * 누른 카메라만 그대로 두고 나머지는 색이 빠지며(흑백) 연해진 뒤 상세 창이 뜬다. 창을 닫으면 색이 다시 돌아온다.
+ * 누른 카메라만 그대로 두고 나머지는 색이 빠지며 연해진 뒤 상세 창이 뜬다. 창을 닫으면 색이 다시 돌아온다.
+ * 색은 다 빼지 않고 원래 채도의 약 35% 가 남게 한다 (grayscale 0.65).
  * opacity 는 모션이 프레임마다 넣는 --op 에 곱해서 줄인다. 시간은 CompareQuestions.jsx 의 FOCUS_DIM 과 맞춘다.
  */
 /* 투명도는 모션이 프레임마다 바꾸므로 평소에는 전환을 걸지 않고, 누른 동안에만 건다 */
@@ -90,14 +91,14 @@
 
 .stage[data-focus='true'] .camera:not([data-focused='true']) {
   opacity: calc(var(--op, 1) * 0.45);
-  filter: grayscale(1);
+  filter: grayscale(0.65);
   transition:
     filter 500ms ease,
     opacity 500ms ease;
 }
 
 .stage[data-focus='true'] .cameraPick:not([data-focused='true']) {
-  filter: grayscale(1) drop-shadow(0 calc(18 * var(--k)) calc(14 * var(--k)) rgb(0 0 0 / 0.08));
+  filter: grayscale(0.65) drop-shadow(0 calc(18 * var(--k)) calc(14 * var(--k)) rgb(0 0 0 / 0.08));
 }
 
 .stage[data-focus='true'] .camera {
