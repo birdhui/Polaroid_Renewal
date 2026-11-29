@@ -66,6 +66,6 @@ export const PORTABILITY_MIX = { weight: 0.6, volume: 0.4 };
  * 넘는 금액이 클수록 10만 원마다 OVER_BUDGET_STEP 만큼 더 깎는다.
  * 국내 판매가가 확인되지 않은 카메라(priceKrw 가 null)는 예산을 정했을 때 예산 안이라고 보지 않는다.
  */
-export const BUDGET_LIMITS = { under200k: 200_000, under300k: 300_000, under500k: 500_000, unlimited: null };
+export const BUDGET_LIMITS = { under200k: 200_000, under300k: 300_000, under400k: 400_000, under500k: 500_000, unlimited: null };
 export const OVER_BUDGET_PENALTY = 8;
 export const OVER_BUDGET_STEP = 0.5;
