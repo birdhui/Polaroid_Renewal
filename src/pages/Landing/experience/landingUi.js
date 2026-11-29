@@ -531,23 +531,36 @@ export function mountLandingUi(signal) {
   /* 히어로 책상 배경: 보일 때만 켜 두고, 3D 카메라가 책상에 드리우는 그림자를 그리며, 마우스에 따라 사진을 아주 조금 움직여 깊이감을 줌 (scene.js 가 매 프레임 부름) */
   (() => {
     const D = document.querySelector('.desk'); if (!D) return;
-    const IMG = D.querySelector('.dk-img'), BL = D.querySelector('.dk-blur'), CAM = D.querySelector('.dk-cam'), FX = [...document.querySelectorAll('.dkfx')], cx = CAM.getContext('2d');
+    const IMG = D.querySelector('.dk-img'), BL = D.querySelector('.dk-blur'), SOFT = D.querySelector('.dk-soft'), CAM = D.querySelector('.dk-cam'), FX = [...document.querySelectorAll('.dkfx')], cx = CAM.getContext('2d');
     const ss = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
     const Q = 5;                                                             // 그림자는 화면의 1/5 크기로 그려 늘림 → 가장자리가 저절로 부드러워지고 가벼움
     let vis = null, lastOp = '', mx = 0, my = 0, px = 0, py = 0, lastT = 0, lastImg = '', lastBl = '', lastSh = '';
     addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; mx = e.clientX / innerWidth - 0.5; my = e.clientY / innerHeight - 0.5; }, { passive: true });
-    const poly = (pts, ox, oy) => { cx.beginPath(); pts.forEach((p, i) => { const x = p[0] / Q + ox, y = p[1] / Q + oy; i ? cx.lineTo(x, y) : cx.moveTo(x, y); }); cx.closePath(); cx.fill(); cx.stroke(); };   // 굵은 둥근 테두리까지 칠해 모서리를 둥글게
+    /* 그림자 = 속이 꽉 찬 도형을 여러 겹으로 겹쳐 그림: 바깥 겹일수록 테두리를 굵게, 아주 옅게 → 가운데가 가장 짙고 가장자리로 갈수록 풀리는 진짜 그림자 모양.
+       (전: 도형을 화면 밖에 그리고 번진 그림자만 끌어오는 방식 — 속이 칠해지지 않고 테두리만 남아 가운데가 빈 고리처럼 보였음) */
+    /* 한 겹 = '속을 칠한 도형 + 굵은 테두리'를 따로 둔 작은 캔버스에 불투명하게 그려 한 덩어리로 만든 뒤, 그 덩어리를 옅게 얹음.
+       (직전: 같은 캔버스에 반투명으로 칠하기와 테두리 긋기를 차례로 함 → 테두리의 안쪽 절반이 칠한 곳과 겹쳐 두 번 어두워져, 가장자리 안쪽에 짙은 띠가 생기고 가운데는 상대적으로 비어 보였음) */
+    const TMP = document.createElement('canvas'), tx = TMP.getContext('2d');
+    function soft(pts, alpha, feather, steps) {
+      const a = 1 - Math.pow(1 - alpha, 1 / steps);
+      if (TMP.width !== CAM.width || TMP.height !== CAM.height) { TMP.width = CAM.width; TMP.height = CAM.height; }
+      tx.fillStyle = tx.strokeStyle = 'rgb(13, 7, 3)'; tx.lineJoin = 'round';
+      for (let i = 0; i < steps; i++) {
+        tx.clearRect(0, 0, TMP.width, TMP.height);
+        tx.beginPath(); pts.forEach((p, j) => { const x = p[0] / Q, y = p[1] / Q; j ? tx.lineTo(x, y) : tx.moveTo(x, y); }); tx.closePath(); tx.fill();
+        const lw = feather * (1 - i / steps); if (lw > 0.05) { tx.lineWidth = lw; tx.stroke(); }
+        cx.globalAlpha = a; cx.drawImage(TMP, 0, 0);
+      }
+      cx.globalAlpha = 1;
+    }
     function shadow(S, k) {
       const W = innerWidth, H = innerHeight, cw = Math.ceil(W / Q), ch = Math.ceil(H / Q);
       const key = S ? S.hull.map((p) => p[0].toFixed(0) + ',' + p[1].toFixed(0)).join(' ') + '|' + k.toFixed(2) + '|' + cw : '';
       if (key === lastSh) return; lastSh = key;
       if (CAM.width !== cw || CAM.height !== ch) { CAM.width = cw; CAM.height = ch; }
       cx.setTransform(1, 0, 0, 1, 0, 0); cx.clearRect(0, 0, cw, ch); if (!S || k <= 0.01) return;
-      // 도형 자체는 화면 밖에 그리고 그 그림자(번진 모양)만 화면에 들어오게 함 — 흐림 필터 없이 부드러운 가장자리를 얻는 방법
-      const OFF = cw * 3; cx.fillStyle = cx.strokeStyle = '#000'; cx.lineJoin = 'round'; cx.shadowOffsetX = OFF;
-      cx.shadowColor = `rgba(14, 7, 2, ${(0.62 * k).toFixed(3)})`; cx.shadowBlur = Math.max(1.5, W / Q * 0.011); cx.lineWidth = W / Q * 0.022; poly(S.hull, -OFF, 0);     // 드리운 그림자: 가장자리가 조금만 번짐
-      cx.shadowColor = `rgba(10, 5, 2, ${(0.5 * k).toFixed(3)})`; cx.shadowBlur = Math.max(0.8, W / Q * 0.004); cx.lineWidth = W / Q * 0.006; poly(S.foot, -OFF, 0);      // 바닥에 닿은 자리: 더 짙고 또렷함
-      cx.shadowColor = 'transparent';
+      soft(S.hull, 0.5 * k, W / Q * 0.06, 12);       // 드리운 그림자: 넓게 번지며 옅음
+      soft(S.foot, 0.42 * k, W / Q * 0.014, 5);      // 바닥에 닿은 자리: 더 짙고 또렷함
     }
     window.__desk = (sc) => {
       const op = 1 - ss((sc - 0.08) / 0.54), on = op > 0.003;               // 스크롤을 시작하면 천천히 옅어지며 뒤의 오로라 배경으로 넘어감 (플래시가 터지는 0.72 전에 다 사라짐)
@@ -557,7 +570,7 @@ export function mountLandingUi(signal) {
       const os = op.toFixed(3); if (os !== lastOp) { lastOp = os; D.style.opacity = os; FX.forEach((f) => { f.style.opacity = os; }); }
       const now = performance.now(), dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016; lastT = now;
       px += (mx - px) * (1 - Math.exp(-dt * 3.5)); py += (my - py) * (1 - Math.exp(-dt * 3.5));
-      const ti = `translate3d(${(-px * 14).toFixed(2)}px, ${(-py * 9).toFixed(2)}px, 0)`; if (ti !== lastImg) { lastImg = ti; IMG.style.transform = ti; BL.style.transform = ti; }
+      const ti = `translate3d(${(-px * 14).toFixed(2)}px, ${(-py * 9).toFixed(2)}px, 0)`; if (ti !== lastImg) { lastImg = ti; IMG.style.transform = ti; BL.style.transform = ti; if (SOFT) SOFT.style.transform = ti; }
       const ld = Math.min(1, (window.__ldBlur || 0)), bl = Math.min(1, ld / 0.9).toFixed(2); if (bl !== lastBl) { lastBl = bl; BL.style.opacity = bl; }   // 시작 로딩 화면이 초점을 맞추는 동안: 흐린 사진 → 또렷한 사진
       { const S = window.__camSh; shadow(S, (1 - 0.7 * ld) * (S && S.k != null ? S.k : 1)); }
     };

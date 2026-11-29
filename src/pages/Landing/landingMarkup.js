@@ -5,7 +5,7 @@
  */
 export const LANDING_MARKUP = String.raw`
 <canvas id="bg"></canvas>
-<div class="desk" aria-hidden="true"><i class="dk-img"></i><i class="dk-blur"></i><i class="dk-dim"></i><i class="dk-win"></i><canvas class="dk-cam"></canvas><i class="dk-vig"></i></div>
+<div class="desk" aria-hidden="true"><i class="dk-img"></i><i class="dk-blur"></i><i class="dk-soft"></i><i class="dk-dim"></i><i class="dk-win"></i><i class="dk-dawn"></i><canvas class="dk-cam"></canvas><i class="dk-toc"></i><i class="dk-vig"></i></div>
 <div class="dkfx dkfx-a" aria-hidden="true"><i></i></div>
 <div class="wordmark" aria-hidden="true"><img src="/assets/landing/polaroid-wordmark-1824.webp" srcset="/assets/landing/polaroid-wordmark-912.webp 912w, /assets/landing/polaroid-wordmark-1824.webp 1824w, /assets/landing/polaroid-wordmark-2736.webp 2736w" sizes="(max-width: 768px) 86vw, 47.5vw" alt="" width="912" height="250" decoding="async" fetchpriority="high"></div>
 <canvas id="three"></canvas>
