@@ -59,6 +59,8 @@ export const COMPARE_PRODUCTS = {
     film: 'Go 전용',
     feature: '간편한 자동 촬영',
     weight: '약 252g',
+    focusType: '고정초점', // 결과 카드 '초점 방식'
+    shootingFeatures: '셀카 거울 · 셀프타이머 · 이중 노출', // 결과 카드 '촬영 기능'
     specs: { weightGrams: 252, sizeMm: [105, 84, 62], priceKrw: 159_000 },
     recommendReason: '작고 가벼운 휴대성',
     detailPath: null,
@@ -86,6 +88,8 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600',
     feature: '2영역 자동 초점',
     weight: '약 448g',
+    focusType: '이중초점', // 결과 카드 '초점 방식'
+    shootingFeatures: '셀프타이머 · 이중 노출', // 결과 카드 '촬영 기능'
     specs: { weightGrams: 448, sizeMm: [150.2, 112.2, 94], priceKrw: 229_000 },
     recommendReason: '간편한 기본 촬영',
     detailPath: null,
@@ -109,6 +113,8 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600',
     feature: '앱 연동 · 2영역 자동 초점 · 앱 수동 촬영',
     weight: '약 452g',
+    focusType: '이중초점', // 결과 카드 '초점 방식'
+    shootingFeatures: '앱 촬영 설정 · 원격 촬영 · 이중 노출', // 결과 카드 '촬영 기능'
     specs: { weightGrams: 452, sizeMm: [150.2, 112.2, 96], priceKrw: 259_000 },
     recommendReason: '다양한 촬영 설정',
     detailPath: null,
@@ -130,6 +136,8 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600',
     feature: '초음파 자동 초점',
     weight: '약 648g',
+    focusType: '거리 감지 자동초점', // 결과 카드 '초점 방식'
+    shootingFeatures: '촬영 전 경고 · 셀프타이머 · 이중 노출', // 결과 카드 '촬영 기능'
     specs: { weightGrams: 648, sizeMm: [163.5, 117.2, 89.7], priceKrw: 399_000 },
     recommendReason: '노출 경고 기능',
     detailPath: null,
@@ -147,6 +155,8 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600',
     feature: '4가지 창작 모드 · 밝기 조절',
     weight: '약 520g',
+    focusType: '이중초점', // 결과 카드 '초점 방식'
+    shootingFeatures: '이중 노출 · 분할 촬영 · 라이트 페인팅', // 결과 카드 '촬영 기능'
     specs: { weightGrams: 520, sizeMm: [162, 111, 98], priceKrw: null },
     recommendReason: '창의적인 촬영 효과',
     detailPath: null,
@@ -164,6 +174,8 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600 / SX-70',
     feature: '연속 자동 초점 · 수동 제어',
     weight: '약 563g',
+    focusType: '정밀 거리 감지 자동초점', // 결과 카드 '초점 방식'
+    shootingFeatures: '자동·수동 촬영 · 조리개·셔터 조절 · 이중 노출', // 결과 카드 '촬영 기능'
     specs: { weightGrams: 563, sizeMm: [149.9, 119.3, 91.2], priceKrw: 1_090_000 },
     recommendReason: '전문적인 촬영 설정',
     detailPath: null,
