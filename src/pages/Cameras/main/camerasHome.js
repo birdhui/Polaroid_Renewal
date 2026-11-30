@@ -47,7 +47,7 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
     { word: 'Playful', text: '폴라로이드에는 정해진 정답이 없어요. 한 장에 두 장면을 겹치는 더블 노출, 빛으로 그림을 그리는 라이트 페인팅, 렌즈 앞에 씌우는 컬러 필터까지. 설정이 조금 어긋나도, 빛이 예상보다 강해도, 그 결과가 오히려 가장 마음에 드는 한 장이 되곤 해요. 다이얼 하나로 모드를 바꾸는 Mod처럼, 실험을 위해 만든 카메라도 있어요. 실수마저 작품이 되니까 찍을수록 더 재밌어져요.' },
     { word: 'Analog', text: '폴라로이드 사진은 화면이 아니라 빛과 화학이 만들어요. 필름 안의 현상액이 퍼지며 색이 자리 잡는 동안, 그날의 날씨와 온도에 따라 색감이 조금씩 달라져요. 따뜻한 날엔 따뜻하게, 추운 날엔 푸르스름하게. 같은 장면을 찍어도 똑같은 사진은 두 번 나오지 않아요. 필터로는 흉내 낼 수 없는 이 불완전함이 폴라로이드다움이에요.' },
   ];
-  // 카테고리별 캡션(라벨 + 모델)과 설명: Figma 카테고리 프레임(purpose~Budget) 문구·줄바꿈 그대로. <b> = Pretendard Medium, ls = 자간(u)
+  // 카테고리별 캡션(라벨 + 모델)과 설명: Figma 카테고리 프레임(purpose~Budget) 문구·줄바꿈 그대로. <b> = 강조 표시(굵기는 Regular로 통일), ls = 자간(u)
   const COMPARE = links.compare;
   const STEPS = [
     { t: 'Purpose', img: asset('p-bubble'), cap: [['기록용', 'Now|Go|Flip'], ['작품용', 'Mod|I-2|Now+']],
