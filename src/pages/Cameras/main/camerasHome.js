@@ -187,8 +187,6 @@ export function initCamerasHome(root, { asset, links, nav }) {
   /* ───────── 스크롤 연동 장면 ───────── */
   const heroMedia = $('heroMedia');
   const heroClip = $('heroClip');
-  const aboutImg = $('aboutImg');
-  const aboutTrack = $('aboutTrack');
   const works = [...root.querySelectorAll('.work')].map((a) => ({ a, wrap: a.querySelector('.work-wrap'), title: a.querySelector('.work-title'), h3: a.querySelector('h3'), l: a.querySelector('.bk.l'), r: a.querySelector('.bk.r'), media: a.querySelector('.work-media'), fig: a.querySelector('.work-fig') }));
   const gridSec = $('lifestyle');
   const gridBtn = $('gridBtn');
@@ -218,11 +216,6 @@ export function initCamerasHome(root, { asset, links, nav }) {
     // Hero: 영상 자리가 스크롤보다 느리게 움직인다
     heroMedia.style.transform = `translate3d(0, ${(Math.min(y, vh) * 0.25).toFixed(1)}px, 0)`;
 
-    // About 사진 안쪽 패럴랙스 (사진은 큰 카피 첫 줄 윗선까지만 내려온다)
-    const bigL = root.querySelector('.big .rv-line');
-    if (bigL) { const th = Math.round(bigL.getBoundingClientRect().top - aboutTrack.getBoundingClientRect().top); if (th > 0 && aboutTrack._th !== th) { aboutTrack._th = th; aboutTrack.style.height = th + 'px'; } }
-    const ar = aboutImg.parentElement.getBoundingClientRect();
-    aboutImg.style.transform = `translate3d(0, ${-clamp01((vh - ar.top) / (vh + ar.height)) * 15}%, 0)`;
 
     // Works (레퍼런스 물결형): 제목이 아래에서 올라오면 대괄호가 벌어지고 사진이 커진다.
     // 제목이 화면 위쪽(20%)에 닿는 순간이 최대이고, 계속 내리면 대괄호가 다시 모이고 사진도 다시 작아진다
