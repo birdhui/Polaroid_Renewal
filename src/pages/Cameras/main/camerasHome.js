@@ -218,9 +218,9 @@ export function initCamerasHome(root, { asset, links, nav }) {
     // Hero: 영상 자리가 스크롤보다 느리게 움직인다
     heroMedia.style.transform = `translate3d(0, ${(Math.min(y, vh) * 0.25).toFixed(1)}px, 0)`;
 
-    // About 사진 안쪽 패럴랙스
+    // About 사진 안쪽 패럴랙스 (사진은 큰 카피 첫 줄 윗선까지만 내려온다)
     const bigL = root.querySelector('.big .rv-line');
-    if (bigL) { const th = Math.round(bigL.getBoundingClientRect().bottom - aboutTrack.getBoundingClientRect().top); if (th > 0 && aboutTrack._th !== th) { aboutTrack._th = th; aboutTrack.style.height = th + 'px'; } }
+    if (bigL) { const th = Math.round(bigL.getBoundingClientRect().top - aboutTrack.getBoundingClientRect().top); if (th > 0 && aboutTrack._th !== th) { aboutTrack._th = th; aboutTrack.style.height = th + 'px'; } }
     const ar = aboutImg.parentElement.getBoundingClientRect();
     aboutImg.style.transform = `translate3d(0, ${-clamp01((vh - ar.top) / (vh + ar.height)) * 15}%, 0)`;
 
