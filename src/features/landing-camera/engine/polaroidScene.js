@@ -451,7 +451,7 @@ export function mountPolaroidScene(signal) {
     window.__T = { THREE, model, pivot, camera, scene, print };
     window.__dbgP = () => [renderer.info.programs.length, renderer.info.memory.textures, BL.allocs || 0];
     mark('setup');
-    if (GRASS_HERO) try { const gc = document.querySelector('.dk-grass'); if (gc) { grassHero = startGrassHero({ signal, canvas: gc, top: document.querySelector('.dk-grass-top'), model, pivot, camera, LITE, yaw: -0.5 }); root.dataset.grass = ''; { const gh = grassHero; gh.ready.then(() => { gh.__rdy = true; }); } } } catch (e) { console.error('[grass]', e); grassHero = null; delete root.dataset.grass; if (/[#&]g=/.test(location.hash)) { const d = document.createElement('pre'); d.style.cssText = 'position:fixed;left:8px;top:60px;z-index:9999;color:#f44;background:#000;font:11px monospace'; d.textContent = 'grass init ERR ' + (e && e.message); document.body.appendChild(d); } }
+    if (GRASS_HERO) try { const gc = document.querySelector('.dk-grass'); if (gc) { grassHero = startGrassHero({ signal, canvas: gc, top: document.querySelector(".dk-grass-top"), model, pivot, camera, LITE: false, yaw: -0.5 }); root.dataset.grass = ''; { const gh = grassHero; gh.ready.then(() => { gh.__rdy = true; }); } } } catch (e) { console.error('[grass]', e); grassHero = null; delete root.dataset.grass; if (/[#&]g=/.test(location.hash)) { const d = document.createElement('pre'); d.style.cssText = 'position:fixed;left:8px;top:60px;z-index:9999;color:#f44;background:#000;font:11px monospace'; d.textContent = 'grass init ERR ' + (e && e.message); document.body.appendChild(d); } }
     return prewarm().then(() => {
       if (signal.aborted) return;
       mark('prewarm');
