@@ -175,9 +175,10 @@ function paintPush(dt) {
 }
 
 /* ---------- 잔디 ---------- */
+const DQ = typeof location !== 'undefined' ? location.search : '';   // [진단용] ?gseg= · ?gn= · ?gpush=all
 const U = { uTime: { value: 0 }, uPush: { value: pushTex }, uField: { value: new THREE.Vector4(FIELD.x0, FIELD.z0, FIELD.sx, FIELD.sz) } };
 function bladeGeo() {
-  const SEG = 7, pos = [], idx = [];
+  const SEG = +(DQ.match(/[?&]gseg=(\d+)/) || [])[1] || 7, pos = [], idx = [];
   for (let i = 0; i < SEG; i++) { const t = i / SEG; pos.push(-0.5, t, 0, 0.5, t, 0); }
   pos.push(0, 1, 0);
   for (let i = 0; i < SEG - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
@@ -188,6 +189,7 @@ function grassMat() {
   const m = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.78, metalness: 0 });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
+    sh.vertexShader = '#define PUSHALL ' + (/gpush=all/.test(DQ) ? 'true' : 'false') + '\n' + sh.vertexShader;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
       attribute vec4 aBlade; attribute vec4 aVar; attribute vec4 aHair;
       uniform float uTime; uniform sampler2D uPush; uniform vec4 uField;
@@ -210,8 +212,11 @@ function grassMat() {
         float wAmt = (0.12 + 0.75 * gust * gust) * (reed ? 0.75 : kind > 0.5 ? 1.35 : 1.0) + flut * (reed ? 0.07 : kind > 0.5 ? 0.09 : 0.05);
         vec2 uv = (root - uField.xy) / uField.zw; float e = 1.5 / 256.0;
         float p = texture2D(uPush, uv).r;
-        vec2 gr = vec2(texture2D(uPush, uv + vec2(e, 0)).r - texture2D(uPush, uv - vec2(e, 0)).r, texture2D(uPush, uv + vec2(0, e)).r - texture2D(uPush, uv - vec2(0, e)).r);
-        float gl = length(gr); vec2 away = gl > 1e-5 ? -gr / gl : fd;
+        vec2 away = fd;
+        if (p > 0.0 || PUSHALL) {   // 마우스가 민 자리에서만 기울기(4번 더 읽기)를 구함 — p 가 0 이면 away 는 결과에 쓰이지 않으므로 그림은 같음. 풀잎 하나의 정점들은 같은 길로 가서 분기 비용 없음
+          vec2 gr = vec2(texture2D(uPush, uv + vec2(e, 0)).r - texture2D(uPush, uv - vec2(e, 0)).r, texture2D(uPush, uv + vec2(0, e)).r - texture2D(uPush, uv - vec2(0, e)).r);
+          float gl = length(gr); away = gl > 1e-5 ? -gr / gl : fd;
+        }
         vec2 lean = fd * aVar.w + wd * wAmt + away * p * (reed ? 0.9 : 2.4);
         float A = clamp(length(lean), 0.02, 1.55);
         vec2 ld = normalize(lean + 1e-5);
@@ -269,7 +274,7 @@ function grassMat() {
 
 let grassMesh = null;
 function buildGrass(inCam) {
-  const N = LITE ? 100000 : 240000, NW = LITE ? 350 : 700, NR = LITE ? 110 : 220, HR = 26;
+  const N = Math.round((LITE ? 100000 : 240000) * (+(DQ.match(/[?&]gn=([\d.]+)/) || [])[1] || 1)), NW = LITE ? 350 : 700, NR = LITE ? 110 : 220, HR = 26;
   const tot = N + NW + NR * (1 + HR) + 14000;
   const geo = bladeGeo(), B = new Float32Array(tot * 4), V = new Float32Array(tot * 4), Hh = new Float32Array(tot * 4);
   let n = 0, s = 12345; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -304,8 +309,10 @@ function buildGrass(inCam) {
       n++;
     }
   }
-  // 풀밭을 2×2 칸으로 나눠 칸마다 따로 그림 → 화면 밖 칸은 three.js 가 통째로 건너뜀(frustum culling). 풀 모양·배치·순서는 그대로 (불투명이라 그리는 순서와 무관)
-  const CS = 2.0, buckets = new Map();
+  // 풀밭을 1×1 칸으로 나눠 칸마다 따로 그림 → 화면 밖 칸은 three.js 가 통째로 건너뜀(frustum culling). 풀 모양·배치는 그대로
+  // 전: 2×2 칸 + 넉넉한 여백(±1.2, 높이 3.4) → 화면에 보이는 풀은 39% 인데 96% 를 그렸음 (노트북 GPU 에서 히어로가 30fps 로 떨어진 원인)
+  // 지금: 칸마다 실제 풀잎으로 경계를 잼. 풀잎의 어느 점도 뿌리에서 잎 길이(갈대는 이삭 털 포함)보다 멀어질 수 없으므로, 그 길이만큼 둘러싼 상자는 바람·마우스에 휘어도 정확함
+  const CS = /[?&]gcs=2/.test(location.search) ? 2.0 : 1.0, buckets = new Map();
   for (let i = 0; i < n; i++) { const key = Math.floor(B[i * 4] / CS) + ',' + Math.floor(B[i * 4 + 1] / CS); let b = buckets.get(key); if (!b) buckets.set(key, (b = [])); b.push(i); }
   const mat = grassMat(), group = new THREE.Group();
   for (const [key, ids] of buckets) {
@@ -313,7 +320,13 @@ function buildGrass(inCam) {
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', geo.getAttribute('position')); g.setIndex(geo.getIndex());
     const pick = (src) => { const a = new Float32Array(ids.length * 4); ids.forEach((id, j) => a.set(src.subarray(id * 4, id * 4 + 4), j * 4)); return new THREE.InstancedBufferAttribute(a, 4); };
     g.setAttribute('aBlade', pick(B)); g.setAttribute('aVar', pick(V)); g.setAttribute('aHair', pick(Hh)); g.instanceCount = ids.length;
-    g.boundingBox = new THREE.Box3(new THREE.Vector3(cx * CS - 1.2, -0.4, cz * CS - 1.2), new THREE.Vector3((cx + 1) * CS + 1.2, 3.4, (cz + 1) * CS + 1.2));   // 기울기·바람·갈대 높이 여유
+    if (CS === 2.0) g.boundingBox = new THREE.Box3(new THREE.Vector3(cx * CS - 1.2, -0.4, cz * CS - 1.2), new THREE.Vector3((cx + 1) * CS + 1.2, 3.4, (cz + 1) * CS + 1.2));   // 비교용(?gcs=2): 예전 경계
+    else {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, L = 0;
+      for (const id of ids) { const x = B[id * 4], z = B[id * 4 + 1], kind = V[id * 4 + 2], len = B[id * 4 + 3] + (kind > 1.5 ? 0.4 : 0) + 0.02;   // 잎 길이 (+갈대 이삭 털 · 잎 폭 여유)
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; if (len > L) L = len; }
+      g.boundingBox = new THREE.Box3(new THREE.Vector3(x0 - L, -L, z0 - L), new THREE.Vector3(x1 + L, L, z1 + L));
+    }
     g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
     const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = true; mesh.receiveShadow = true; mesh.castShadow = false; group.add(mesh);
   }
