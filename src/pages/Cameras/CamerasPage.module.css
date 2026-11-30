@@ -15,7 +15,7 @@
 .root :global(.rv), .root :global(.v-text) { word-break: keep-all; }
 .root :global(.rv .w), .root :global(.v-text .w) { white-space: nowrap; }
 .root :global(.rv-line) { display: block; clip-path: inset(-.04em -100vw 0 -100vw); padding-bottom: .08em; margin-bottom: -.08em; white-space: nowrap; text-indent: 0; }
-.root :global(.big .rv-line:first-child) { padding-left: calc(471 * var(--u)); }
+.root :global(.big .rv-line:first-child) { padding-left: calc(754 * var(--u)); }
 .root :global(.rv-line > span) { display: block; transform: translateY(105%); transition: transform .9s cubic-bezier(.23, 1, .32, 1) var(--d, 0ms); }
 .root :global(.rv-line.is-in > span), .root :global(.v-text.in .rv-line > span) { transform: none; }
 .root :global(.v-text .rv-line > span) { transition-delay: calc(var(--i, 0) * 80ms); }
@@ -51,11 +51,11 @@
 .root :global(.label) { display: flex; gap: calc(14 * var(--u)); margin: 0; font: 500 calc(20 * var(--u)) / 1.2 var(--f-out); letter-spacing: .01em; text-transform: uppercase; }
 .root :global(.label b) { font-weight: 400; color: #b5ae9f; }
 .root :global(.about-copy) { padding-top: calc(0 * var(--u)); }
-.root :global(.about-text) { margin: calc(230 * var(--u)) 0 0; width: calc(600 * var(--u)); font: 500 calc(24 * var(--u)) / 1.5 var(--f-pre); letter-spacing: -.03em; }
-.root :global(.big) { margin: calc(140 * var(--u)) 0 0; font: 500 calc(100 * var(--u)) / 1.02 var(--f-out); letter-spacing: -.04em; text-indent: calc(471 * var(--u)); }
+.root :global(.about-text) { margin: calc(230 * var(--u)) 0 0; width: max-content; font: 500 calc(24 * var(--u)) / 1.5 var(--f-pre); letter-spacing: -.03em; }
+.root :global(.big) { margin: calc(140 * var(--u)) 0 0; font: 600 calc(60 * var(--u)) / 1.3 var(--f-out); letter-spacing: -.02em; text-indent: calc(754 * var(--u)); white-space: nowrap; } /* 시안처럼 <br> 기준 3줄 고정 (줄 안에서 다시 접히지 않게) */
 .root :global(.about-foot) { display: grid; grid-template-columns: calc(471 * var(--u)) calc(469 * var(--u)) 1fr; margin-top: calc(150 * var(--u)); }
 .root :global(.about-foot .lead) { grid-column: 2; margin: 0; font: 500 calc(24 * var(--u)) / 1.2 var(--f-out); letter-spacing: -.02em; }
-.root :global(.about-foot .desc) { grid-column: 3; margin: 0; width: calc(600 * var(--u)); font: 500 calc(24 * var(--u)) / 1.5 var(--f-pre); letter-spacing: -.03em; }
+.root :global(.about-foot .desc) { grid-column: 3; margin: 0; width: max-content; font: 500 calc(24 * var(--u)) / 1.5 var(--f-pre); letter-spacing: -.03em; }
 .root :global(.works) { position: relative; background: var(--cream); padding-bottom: 0; }
 .root :global(.works-head) { position: relative; z-index: 3; display: flex; justify-content: space-between; padding: 0 var(--m) calc(150 * var(--u)); font: 500 calc(20 * var(--u)) / 1 var(--f-out); text-transform: uppercase; pointer-events: none; }
 .root :global(.works-head b) { font-weight: 400; color: #b5ae9f; }

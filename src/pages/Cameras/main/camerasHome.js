@@ -470,6 +470,8 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
     if (busy || next === view) return;
     busy = true;
     const toWorks = next === 'works';
+    const hd = REDUCE ? null : header();
+    let hdHide = null;
     const incoming = toWorks ? wv : mainEl;
     const outgoing = toWorks ? mainEl : wv;
     smoothing = false;
@@ -488,7 +490,12 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
       if (!toWorks) { splitAll(); measure(); } // 메인으로 돌아오면 줄 나눔과 단어 위치를 다시 잰다
       scrollTo(0, backY); cur = target = lastSet = backY;
       vt.classList.remove('gone'); vt.classList.toggle('on', toWorks);
-      if (toWorks && !REDUCE) header()?.animate([{ opacity: 0, transform: 'translate3d(0, -100%, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }], { duration: 900, easing: 'cubic-bezier(.23, 1, .32, 1)' });
+      // 헤더: 전환 동안 감춰 둔 상태에서 끊김 없이 위에서 아래로 내려오며 나타난다
+      if (toWorks && hd && !REDUCE) {
+        const show = hd.animate([{ opacity: 0, transform: 'translate3d(0, -100%, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }], { duration: 900, easing: 'cubic-bezier(.23, 1, .32, 1)' });
+        hdHide?.cancel();
+        show.onfinish = show.oncancel = () => { delete hd.dataset.historyTheme; }; // 색 고정을 풀어 다시 배경을 보고 정하게
+      }
       busy = false;
     };
     if (REDUCE) { incoming.hidden = false; wvGrid.querySelectorAll('.wc-zoom').forEach((z) => z._fit && z._fit()); finish(); return; }
@@ -519,13 +526,19 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
       return;
     }
     pill.classList.add('gone'); pill.classList.remove('on');   // 메인 버튼은 그 자리에서 바로 감춘다
+    // 헤더: 화면이 어두워지는 동안 같이 서서히 감춘다 (전환 중 색이 흰색↔검정으로 바뀌다가 툭 사라지던 것 방지)
+    if (hd) hdHide = hd.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'ease', fill: 'forwards' });
     pt.classList.add('run');
     incoming.classList.add('view-in');   // 화면 아래(시작 위치)에 먼저 둔 뒤에 보이게 한다
     incoming.hidden = false;
     wvGrid.querySelectorAll('.wc-zoom').forEach((z) => z._fit && z._fit());
     void incoming.offsetWidth;
     setTimeout(() => { incoming.classList.add('up'); outgoing.classList.add('view-old'); }, 260);
-    setTimeout(() => incoming.classList.add('full'), 1150);
+    setTimeout(() => {
+      incoming.classList.add('full');
+      // 새 화면(밝은 배경)이 다 덮은 뒤, 헤더가 보이기 전에 미리 검정 글자로 바꿔 둔다 (공통 헤더의 색 지정 속성 사용)
+      if (alive && hd) hd.dataset.historyTheme = 'light';
+    }, 1150);
     setTimeout(finish, 1500);
   }
   const goWorks = () => { if (busy || view !== 'home') return; homeY = scrollY; nav.toWorks(); };
