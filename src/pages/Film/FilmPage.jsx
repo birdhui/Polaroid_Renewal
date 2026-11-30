@@ -4,12 +4,12 @@ import film600Lettering from '@/assets/film/studio/600-lettering.png';
 import sx70Lettering from '@/assets/film/studio/sx-70-lettering.png';
 import film600Print from '@/assets/film/studio/600-print.png';
 import sx70Print from '@/assets/film/studio/sx-70-print.png';
-import goGuide from '@/assets/film/go/go-desk-prints.png';
+import goGuide from '@/assets/film/studio/go-guide.png';
 import goPrint from '@/assets/film/go/go-santa-dog-print.png';
 import filmPrint from '@/assets/film/studio/film-print.png';
-import film600Guide from '@/assets/film/studio/600-bench.jpg';
-import sx70Guide from '@/assets/film/studio/sx-70-bench.jpg';
-import developmentPhoto from '@/assets/film/studio/development-film.jpg';
+import film600Guide from '@/assets/film/studio/600-guide.png';
+import sx70Guide from '@/assets/film/studio/sx-70-guide.png';
+import developmentPhoto from '@/assets/film/studio/development-film-desk.png';
 import building from '@/assets/film/studio/guide-building.png';
 import { go } from './components/FilmGoSection.jsx';
 import { iType } from './components/FilmITypeSection.jsx';
@@ -21,6 +21,7 @@ import styles from './FilmPage.module.css';
 const films = [
   {
     name: 'i-Type',
+    guidePhoto: { src: developmentPhoto, alt: '책상 위 i-Type 필름 상자와 인화 사진' },
     label: 'For Modern Cameras',
     description: 'i-Type 필름은 지금의 폴라로이드 카메라를 위해 만든 기본 필름입니다. 카메라에 배터리가 들어 있어 필름 팩에는 배터리를 넣지 않았고, 그만큼 600 필름보다 가격 부담이 적습니다. 감도 ISO 640으로 실내와 야외 어디서나 무난하고, 컬러는 10~15분, 흑백은 5~10분이면 현상이 끝납니다. 클래식 화이트 외에 블랙 프레임, 컬러 프레임 에디션도 고를 수 있습니다. Now, Now+, Flip, Mod를 쓴다면 가장 먼저 고르면 되는 필름입니다.',
     cameras: 'Now, Now+, Flip, Mod, I-2',
@@ -33,7 +34,7 @@ const films = [
     signature: { id: '600', src: film600Lettering, width: 1340, height: 520, strokeTransform: 'translate(-300 -110)',
       clip: 'M0 0H1255V315 Q1285 314 1310 302 Q1291 335 1255 351V520H0Z' },
     previewPhoto: { src: film600Print, alt: '나란히 앉은 두 아이' },
-    guidePhoto: { src: film600Guide, alt: '벤치 위의 흰색 폴라로이드 카메라와 600 필름 상자' },
+    guidePhoto: { src: film600Guide, alt: '천 위에 놓인 600 필름 상자와 인화 사진' },
     label: 'For 600 Cameras',
     description: '600 필름은 1981년 Polaroid 600 카메라와 함께 나온 필름입니다. 필름 팩 안에 작은 배터리가 들어 있어, 배터리가 없는 빈티지 600 카메라에 전원을 공급합니다. 지금의 폴라로이드 카메라에서도 그대로 쓸 수 있고, 감도와 사진 크기는 i-Type과 같습니다. 빈티지 카메라와 새 카메라를 함께 쓰거나, 라운드 프레임처럼 600으로만 나오는 에디션을 써 보고 싶을 때 고르세요.',
     cameras: 'Now, Now+, Flip, Mod, I-2',
@@ -45,7 +46,7 @@ const films = [
     name: 'SX-70',
     signature: { id: 'sx-70', src: sx70Lettering, width: 1210, height: 350 },
     previewPhoto: { src: sx70Print, alt: '보드게임이 놓인 테이블 앞의 아이' },
-    guidePhoto: { src: sx70Guide, alt: '낙엽이 놓인 벤치 위의 SX-70 필름 상자와 인화 사진 두 장' },
+    guidePhoto: { src: sx70Guide, alt: '나무 표면 위 SX-70 필름 상자와 인화 사진 두 장' },
     label: 'For SX-70 Cameras',
     description: 'SX-70 필름은 1972년 SX-70 카메라와 함께 태어난 폴라로이드의 첫 일체형 필름 규격입니다. 감도가 ISO 160으로 600 필름의 약 4분의 1이라, 더 밝은 빛이나 긴 노출이 필요합니다. 그래서 노출을 직접 다룰 수 있는 카메라에 잘 맞고, 우리 라인업에서는 셔터와 조리개를 직접 정하는 I-2만 쓸 수 있습니다. 햇빛이 충분한 야외나, 삼각대를 세운 긴 노출 촬영에서 써 보세요.',
     cameras: 'I-2',
@@ -56,7 +57,7 @@ const films = [
   {
     name: 'Go',
     previewPhoto: { src: goPrint, alt: '산타 모자를 쓴 강아지' },
-    guidePhoto: { src: goGuide, alt: '나무 책상 위에 세운 Go 필름 상자와 인화 사진 두 장' },
+    guidePhoto: { src: goGuide, alt: '천 위에 놓인 Go 필름 상자와 여러 장의 인화 사진' },
     label: 'For Go Cameras',
     description: 'Go 필름은 폴라로이드 필름을 손바닥 크기로 줄인 필름입니다. 사진 영역은 47×46mm로 가로세로 모두 i-Type의 60% 정도지만, 같은 ISO 640 감도와 10~15분의 현상 과정을 그대로 거칩니다. 작아서 지갑이나 휴대폰 케이스에 꽂아 다니기 좋고, 클래식 화이트와 블랙 프레임 에디션이 있습니다. Go 카메라 전용이라 다른 카메라에는 쓸 수 없습니다.',
     cameras: 'Go',

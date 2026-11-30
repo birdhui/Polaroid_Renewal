@@ -128,7 +128,7 @@
 }
 
 .value {
-  font: 500 max(9px, 1em) / 1.5 'Film Stock Outfit', var(--font-sans);
+  font: 500 max(9px, 1em) / 1.5 var(--film-measurement-font, 'Film Stock Outfit'), var(--font-sans);
   letter-spacing: -0.01em;
 }
 
