@@ -4,6 +4,7 @@ import { ROUTES } from '@/app/routes.js';
 import { initCamerasHome } from './main/camerasHome.js';
 import heroVideo from '@/assets/cameras/home/hero.mp4';
 import aboutPhoto from '@/assets/cameras/home/about-photo.webp';
+import aboutPrint from '@/assets/cameras/home/about-print.webp';
 import visionPhoto from '@/assets/cameras/home/vision-photo.webp';
 import styles from './CamerasPage.module.css';
 
@@ -150,16 +151,14 @@ export default function CamerasPage() {
             다시 돌아오지 않을 찰나의 순간들을 한장의 사진으로 남겨보세요.
           </h2>
           <div className="about-foot">
-            <p className="lead rv" data-rv="">
-              Instant
-              <br />
-              Analog Cameras
-            </p>
             <p className="desc rv" data-rv="">
               누구나 자신만의 방식으로 순간을 기록할 수 있도록, 다양한 폴라로이드 카메라를 준비했습니다.
               <br />
               각 카메라의 특징을 살펴보고, 당신의 일상과 촬영 스타일에 가장 잘 어울리는 제품을 찾아보세요
             </p>
+            <div className="about-print">
+              <img src={aboutPrint} alt="언덕에서 아이를 들어 올린 가족을 담은 폴라로이드 사진" />
+            </div>
           </div>
         </section>
 
