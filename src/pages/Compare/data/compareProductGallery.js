@@ -1,0 +1,71 @@
+import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
+import nowAngle from '@/assets/compare/detail/now-angle.webp';
+import nowSide from '@/assets/compare/detail/now-side.webp';
+import nowBack from '@/assets/compare/detail/now-back.webp';
+import nowLifestyle from '@/assets/compare/detail/now-lifestyle.webp';
+import i2Angle from '@/assets/compare/detail/i2-angle.webp';
+import i2Side from '@/assets/compare/detail/i2-side.webp';
+import i2Back from '@/assets/compare/detail/i2-back.webp';
+import i2Lifestyle from '@/assets/compare/detail/i2-lifestyle.webp';
+import modAngle from '@/assets/compare/detail/mod-angle.webp';
+import modSide from '@/assets/compare/detail/mod-side.webp';
+import modBack from '@/assets/compare/detail/mod-back.webp';
+import modLifestyle from '@/assets/compare/detail/mod-lifestyle.webp';
+import flipAngle from '@/assets/compare/detail/flip-angle.webp';
+import flipSide from '@/assets/compare/detail/flip-side.webp';
+import flipBack from '@/assets/compare/detail/flip-back.webp';
+import flipLifestyle from '@/assets/compare/detail/flip-lifestyle.webp';
+import nowPlusAngle from '@/assets/compare/detail/now-plus-angle.webp';
+import nowPlusSide from '@/assets/compare/detail/now-plus-side.webp';
+import nowPlusBack from '@/assets/compare/detail/now-plus-back.webp';
+import nowPlusLifestyle from '@/assets/compare/detail/now-plus-lifestyle.webp';
+import goAngle from '@/assets/compare/detail/go-angle.webp';
+import goSide from '@/assets/compare/detail/go-side.webp';
+import goBack from '@/assets/compare/detail/go-back.webp';
+import goLifestyle from '@/assets/compare/detail/go-lifestyle.webp';
+
+/**
+ * 카메라 상세 창(CameraDetail) 왼쪽에 세로로 이어지는 사진 순서 — 참고: Vitra 제품 상세 (흰 배경 제품 사진 여러 각도 → 마지막에 일상 공간 사진)
+ * 지금 프로젝트에 있는 사진은 모델마다 정면 누끼 한 장뿐이라, 나머지 각도는 정면 사진을 임시로 넣고 일상 사진은 "준비 중" 자리로 보여 준다.
+ * 사진을 받으면 assets/compare/detail/ 에 넣고(예: now-side.webp) 아래 표의 null 자리에 import 해서 채우면 된다.
+ * kind: 'product' 는 연회색 배경 위 제품 사진, 'lifestyle' 은 화면을 꽉 채우는 일상 사진이다.
+ */
+const VIEWS = [
+  { view: 'front', label: '정면', kind: 'product' },
+  { view: 'angle', label: '사선', kind: 'product' },
+  { view: 'side', label: '측면', kind: 'product' },
+  { view: 'back', label: '후면', kind: 'product' },
+  { view: 'lifestyle', label: '일상 사진', kind: 'lifestyle' },
+];
+
+/** 모델별로 채워 둔 사진 (없는 각도는 적지 않는다) */
+const PHOTOS = {
+  go: { front: COMPARE_PRODUCTS.go.image, angle: goAngle, side: goSide, back: goBack, lifestyle: goLifestyle },
+  now: { front: COMPARE_PRODUCTS.now.image, angle: nowAngle, side: nowSide, back: nowBack, lifestyle: nowLifestyle }, // 사선·측면·후면은 화이트 색상 사진
+  nowPlus: {
+    front: COMPARE_PRODUCTS.nowPlus.image,
+    angle: nowPlusAngle,
+    side: nowPlusSide,
+    back: nowPlusBack,
+    lifestyle: nowPlusLifestyle,
+  },
+  flip: { front: COMPARE_PRODUCTS.flip.image, angle: flipAngle, side: flipSide, back: flipBack, lifestyle: flipLifestyle },
+  mod: { front: COMPARE_PRODUCTS.mod.image, angle: modAngle, side: modSide, back: modBack, lifestyle: modLifestyle },
+  i2: { front: COMPARE_PRODUCTS.i2.image, angle: i2Angle, side: i2Side, back: i2Back, lifestyle: i2Lifestyle },
+};
+
+/**
+ * 모델의 상세 사진 목록 [{ view, label, kind, src, front }] — front: 정면 사진(임시로 넣은 자리 포함)인지 (frontSrc 를 주면 정면 사진을 그 사진으로 바꾼다) — src 가 null 이면 "준비 중"
+ * 사선·측면·후면 사진을 받기 전까지는 그 자리에 정면 사진을 임시로 넣는다. (이때 label 은 실제 사진에 맞게 '정면'으로 둔다)
+ * 일상 사진은 정면 사진으로 대신할 수 없어 "준비 중" 그대로 둔다.
+ */
+export function getProductGallery(productId, frontSrc = null) {
+  const base = PHOTOS[productId] ?? {};
+  // frontSrc: 질문 화면에서 누른 카메라의 사진(색상) — 상세 창에서도 같은 색 카메라가 보이게 정면 사진을 바꿔 쓴다
+  const photos = frontSrc ? { ...base, front: frontSrc } : base;
+  return VIEWS.map((item) => {
+    if (photos[item.view]) return { ...item, src: photos[item.view], front: item.view === 'front' };
+    if (item.kind === 'product' && photos.front) return { ...item, label: '정면', src: photos.front, front: true };
+    return { ...item, src: null };
+  });
+}
