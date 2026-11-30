@@ -12,6 +12,7 @@ import modAngle from '@/assets/compare/detail/mod-angle.webp';
 import modSide from '@/assets/compare/detail/mod-side.webp';
 import modBack from '@/assets/compare/detail/mod-back.webp';
 import modLifestyle from '@/assets/compare/detail/mod-lifestyle.webp';
+import modFront from '@/assets/compare/detail/mod-front.webp';
 import flipAngle from '@/assets/compare/detail/flip-angle.webp';
 import flipSide from '@/assets/compare/detail/flip-side.webp';
 import flipBack from '@/assets/compare/detail/flip-back.webp';
@@ -51,7 +52,7 @@ const PHOTOS = {
     lifestyle: nowPlusLifestyle,
   },
   flip: { front: COMPARE_PRODUCTS.flip.image, angle: flipAngle, side: flipSide, back: flipBack, lifestyle: flipLifestyle },
-  mod: { front: COMPARE_PRODUCTS.mod.image, angle: modAngle, side: modSide, back: modBack, lifestyle: modLifestyle },
+  mod: { front: modFront, angle: modAngle, side: modSide, back: modBack, lifestyle: modLifestyle },
   i2: { front: COMPARE_PRODUCTS.i2.image, angle: i2Angle, side: i2Side, back: i2Back, lifestyle: i2Lifestyle },
 };
 
