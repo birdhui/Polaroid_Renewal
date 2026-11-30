@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import divider from '@/assets/film/faq-divider.svg';
 import openDivider from '@/assets/film/faq-open-divider.svg';
 import styles from './FilmFaqSection.module.css';
@@ -32,19 +33,36 @@ const questions = [
 ];
 
 export default function FilmFaqSection({ revealLine: RevealLine }) {
+  const [openQuestions, setOpenQuestions] = useState(() => new Set());
+
+  function toggleQuestion(index) {
+    setOpenQuestions(current => {
+      const next = new Set(current);
+      if (next.has(index)) next.delete(index);
+      else next.add(index);
+      return next;
+    });
+  }
+
   return (
     <section className={styles.section} id="film-faq" aria-labelledby="film-faq-title">
       <div className={styles.stage}>
         <div>
-          <h2 className={styles.title} id="film-faq-title" lang="en">
-            <span>Any questions?</span><br />
-            <span>We got you.</span>
-          </h2>
-          <p className={styles.intro} data-film-reveal={RevealLine ? true : undefined}>
-            {introLines.map((line, index) => RevealLine
-              ? <RevealLine key={line} delay={index * 72}>{line}</RevealLine>
-              : <span key={line}>{line}</span>)}
-          </p>
+          <div data-film-reveal={RevealLine ? true : undefined}>
+            <h2 className={styles.title} id="film-faq-title" lang="en">
+              {RevealLine ? (
+                <>
+                  <RevealLine>Any questions?</RevealLine>
+                  <RevealLine delay={85}>We got you.</RevealLine>
+                </>
+              ) : <>Any questions?<br />We got you.</>}
+            </h2>
+            <p className={styles.intro} lang="ko">
+              {introLines.map((line, index) => RevealLine
+                ? <RevealLine key={line} delay={170 + index * 72}>{line}</RevealLine>
+                : <span key={line}>{line}</span>)}
+            </p>
+          </div>
           <a
             className={styles.more}
             href="https://support.polaroid.com/hc/en-us/sections/115003366847-Troubleshooting"
@@ -55,23 +73,30 @@ export default function FilmFaqSection({ revealLine: RevealLine }) {
         </div>
 
         <div className={styles.questions}>
-          {questions.map(({ question, answer }) => (
-            <div className={styles.item} key={question}>
-              <details name="film-faq">
-                <summary className={styles.question}>
+          {questions.map(({ question, answer }, index) => {
+            const isOpen = openQuestions.has(index);
+            const answerId = `film-faq-answer-${index}`;
+            return (
+              <div className={styles.item} data-open={isOpen} key={question}>
+                <button className={styles.question} type="button" aria-expanded={isOpen}
+                  aria-controls={answerId} onClick={() => toggleQuestion(index)}>
                   {question}
-                  <span className={styles.icon} aria-hidden="true" />
-                </summary>
-                <p className={styles.answer}>
-                  {answer.map(line => <span key={line}>{line}</span>)}
-                </p>
-              </details>
-              <div className={styles.divider} aria-hidden="true">
-                <img className={styles.closedDivider} src={divider} alt="" width={637} height={1} />
-                <img className={styles.openDivider} src={openDivider} alt="" width={637} height={1} />
+                  <span className={styles.icon} aria-hidden="true">
+                    <svg viewBox="0 0 14 14"><path d="M1 7h12M7 1v12" /></svg>
+                  </span>
+                </button>
+                <div className={styles.panel} id={answerId} aria-hidden={!isOpen}>
+                  <div className={styles.panelInner}>
+                    <p className={styles.answer}>{answer.map(line => <span key={line}>{line}</span>)}</p>
+                  </div>
+                </div>
+                <div className={styles.divider} aria-hidden="true">
+                  <img className={styles.closedDivider} src={divider} alt="" width={637} height={1} />
+                  <img className={styles.openDivider} src={openDivider} alt="" width={637} height={1} />
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

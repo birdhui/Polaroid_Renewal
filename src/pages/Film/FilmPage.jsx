@@ -1,6 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import introImage from '@/assets/film/studio/intro-interior.png';
+import film600Lettering from '@/assets/film/studio/600-lettering.png';
+import sx70Lettering from '@/assets/film/studio/sx-70-lettering.png';
+import film600Print from '@/assets/film/studio/600-print.png';
+import sx70Print from '@/assets/film/studio/sx-70-print.png';
+import goGuide from '@/assets/film/go/go-desk-prints.png';
+import goPrint from '@/assets/film/go/go-santa-dog-print.png';
 import filmPrint from '@/assets/film/studio/film-print.png';
+import film600Guide from '@/assets/film/studio/600-bench.jpg';
+import sx70Guide from '@/assets/film/studio/sx-70-bench.jpg';
+import developmentPhoto from '@/assets/film/studio/development-film.jpg';
 import building from '@/assets/film/studio/guide-building.png';
 import { go } from './components/FilmGoSection.jsx';
 import { iType } from './components/FilmITypeSection.jsx';
@@ -16,10 +25,15 @@ const films = [
     description: 'i-Type 필름은 지금의 폴라로이드 카메라를 위해 만든 기본 필름입니다. 카메라에 배터리가 들어 있어 필름 팩에는 배터리를 넣지 않았고, 그만큼 600 필름보다 가격 부담이 적습니다. 감도 ISO 640으로 실내와 야외 어디서나 무난하고, 컬러는 10~15분, 흑백은 5~10분이면 현상이 끝납니다. 클래식 화이트 외에 블랙 프레임, 컬러 프레임 에디션도 고를 수 있습니다. Now, Now+, Flip, Mod를 쓴다면 가장 먼저 고르면 되는 필름입니다.',
     cameras: 'Now, Now+, Flip, Mod, I-2',
     kind: 'Color, B&W',
+    frames: 'White, Black, Color',
     url: 'https://www.polaroid.com/en_us/film/itype-film',
   },
   {
     name: '600',
+    signature: { id: '600', src: film600Lettering, width: 1340, height: 520, strokeTransform: 'translate(-300 -110)',
+      clip: 'M0 0H1255V315 Q1285 314 1310 302 Q1291 335 1255 351V520H0Z' },
+    previewPhoto: { src: film600Print, alt: '나란히 앉은 두 아이' },
+    guidePhoto: { src: film600Guide, alt: '벤치 위의 흰색 폴라로이드 카메라와 600 필름 상자' },
     label: 'For 600 Cameras',
     description: '600 필름은 1981년 Polaroid 600 카메라와 함께 나온 필름입니다. 필름 팩 안에 작은 배터리가 들어 있어, 배터리가 없는 빈티지 600 카메라에 전원을 공급합니다. 지금의 폴라로이드 카메라에서도 그대로 쓸 수 있고, 감도와 사진 크기는 i-Type과 같습니다. 빈티지 카메라와 새 카메라를 함께 쓰거나, 라운드 프레임처럼 600으로만 나오는 에디션을 써 보고 싶을 때 고르세요.',
     cameras: 'Now, Now+, Flip, Mod, I-2',
@@ -29,6 +43,9 @@ const films = [
   },
   {
     name: 'SX-70',
+    signature: { id: 'sx-70', src: sx70Lettering, width: 1210, height: 350 },
+    previewPhoto: { src: sx70Print, alt: '보드게임이 놓인 테이블 앞의 아이' },
+    guidePhoto: { src: sx70Guide, alt: '낙엽이 놓인 벤치 위의 SX-70 필름 상자와 인화 사진 두 장' },
     label: 'For SX-70 Cameras',
     description: 'SX-70 필름은 1972년 SX-70 카메라와 함께 태어난 폴라로이드의 첫 일체형 필름 규격입니다. 감도가 ISO 160으로 600 필름의 약 4분의 1이라, 더 밝은 빛이나 긴 노출이 필요합니다. 그래서 노출을 직접 다룰 수 있는 카메라에 잘 맞고, 우리 라인업에서는 셔터와 조리개를 직접 정하는 I-2만 쓸 수 있습니다. 햇빛이 충분한 야외나, 삼각대를 세운 긴 노출 촬영에서 써 보세요.',
     cameras: 'I-2',
@@ -38,6 +55,8 @@ const films = [
   },
   {
     name: 'Go',
+    previewPhoto: { src: goPrint, alt: '산타 모자를 쓴 강아지' },
+    guidePhoto: { src: goGuide, alt: '나무 책상 위에 세운 Go 필름 상자와 인화 사진 두 장' },
     label: 'For Go Cameras',
     description: 'Go 필름은 폴라로이드 필름을 손바닥 크기로 줄인 필름입니다. 사진 영역은 47×46mm로 가로세로 모두 i-Type의 60% 정도지만, 같은 ISO 640 감도와 10~15분의 현상 과정을 그대로 거칩니다. 작아서 지갑이나 휴대폰 케이스에 꽂아 다니기 좋고, 클래식 화이트와 블랙 프레임 에디션이 있습니다. Go 카메라 전용이라 다른 카메라에는 쓸 수 없습니다.',
     cameras: 'Go',
@@ -103,12 +122,14 @@ function RevealParagraph({ children, observe = true, delay = 0 }) {
 }
 
 function FilmIndex({ onSelect }) {
-  const listRef = useRef(null);
+  const sectionRef = useRef(null);
+  const stageRef = useRef(null);
   const [{ active, revision }, setPreview] = useState({ active: films[0], revision: 0 });
 
   useEffect(() => {
-    const list = listRef.current;
-    const motion = window.matchMedia('(min-width: 761px) and (prefers-reduced-motion: no-preference)');
+    const section = sectionRef.current;
+    const stage = stageRef.current;
+    const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
     let previousIndex;
     let frame;
 
@@ -119,10 +140,10 @@ function FilmIndex({ onSelect }) {
         return;
       }
 
-      // Change selection when a row reaches the sticky preview.
-      const previewTop = window.innerHeight * 0.23;
-      const index = films.findLastIndex((_, i) => list.children[i].getBoundingClientRect().top <= previewTop);
-      const nextIndex = Math.max(0, index);
+      const { top, height } = section.getBoundingClientRect();
+      const travel = height - stage.getBoundingClientRect().height;
+      const progress = travel > 0 ? Math.max(0, Math.min(1, -top / travel)) : 0;
+      const nextIndex = Math.min(films.length - 1, Math.floor(progress * films.length));
       if (nextIndex === previousIndex) return;
       previousIndex = nextIndex;
       setPreview(current => current.active === films[nextIndex] ? current
@@ -145,40 +166,46 @@ function FilmIndex({ onSelect }) {
     };
   }, []);
   const stock = active.name === 'Go' ? go : iType;
-  const handwritten = active.name === 'i-Type' || active.name === 'Go';
+  const photo = active.previewPhoto ?? { src: filmPrint, alt: '두 사람이 담긴 폴라로이드 인화 사진' };
+  const signature = active.signature ?? stock.lettering;
 
   return (
-    <section className={styles.index} id="film-types" aria-labelledby="film-types-title">
-      <h2 className={styles.label} id="film-types-title" lang="en" data-film-reveal><RevealLine>01 &nbsp; The Films</RevealLine></h2>
-      <ul ref={listRef} className={styles.filmList} lang="en">
-        {films.map(film => (
-          <li key={film.name} data-film-reveal>
-            <button type="button" aria-pressed={active === film} aria-controls="film-type-preview film-guide"
-              onPointerEnter={event => {
-                if (event.pointerType !== 'mouse') return;
-                setPreview(current => current.active === film ? current
-                  : { active: film, revision: current.revision + 1 });
-              }}
-              onClick={event => {
-                if (event.nativeEvent.pointerType === 'mouse') return;
-                setPreview(current => ({ active: film, revision: current.revision + 1 }));
-                onSelect(film);
-              }}>
-              <RevealLine>{film.name}</RevealLine>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className={styles.filmExample} id="film-type-preview" aria-live="polite">
-        <figure className={styles.filmFigure} key={revision}>
-          <div className={styles.sample}>
-            {handwritten && <FilmStockLettering stockId={stock.id} lettering={stock.lettering} />}
-            <div className={styles.sampleCrop}><img src={filmPrint} alt="두 사람이 담긴 폴라로이드 인화 사진" /></div>
-            <Dimensions dimensions={stock.vertical} vertical />
-            <Dimensions dimensions={stock.horizontal} />
-          </div>
-          <figcaption lang="en">[ <span>{active.label}</span> ]</figcaption>
-        </figure>
+    <section className={styles.index} id="film-types" aria-labelledby="film-types-title" ref={sectionRef}>
+      <div className={styles.indexStage} ref={stageRef}>
+        <h2 className={styles.label} id="film-types-title" lang="en" data-film-reveal><RevealLine>01 &nbsp; The Films</RevealLine></h2>
+        <ul className={styles.filmList} lang="en">
+          {films.map(film => (
+            <li key={film.name} data-film-reveal>
+              <button type="button" aria-pressed={active === film} aria-controls="film-type-preview film-guide"
+                onPointerEnter={event => {
+                  if (event.pointerType !== 'mouse') return;
+                  setPreview(current => current.active === film ? current
+                    : { active: film, revision: current.revision + 1 });
+                }}
+                onClick={event => {
+                  if (event.nativeEvent.pointerType === 'mouse') return;
+                  setPreview(current => current.active === film ? current
+                    : { active: film, revision: current.revision + 1 });
+                  onSelect(film);
+                }}>
+                <RevealLine>{film.name}</RevealLine>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className={styles.filmExample} id="film-type-preview" aria-live="polite">
+          <figure className={styles.filmFigure} key={revision}>
+            <div className={styles.sample} data-stock={stock.id}>
+              <FilmStockLettering stockId={active.signature?.id ?? stock.id} lettering={signature} />
+              <div className={styles.sampleCrop} data-full-print={Boolean(active.previewPhoto)}>
+                <img src={photo.src} alt={photo.alt} />
+              </div>
+              <Dimensions dimensions={stock.vertical} vertical />
+              <Dimensions dimensions={stock.horizontal} />
+            </div>
+            <figcaption lang="en">[ <span>{active.label}</span> ]</figcaption>
+          </figure>
+        </div>
       </div>
     </section>
   );
@@ -197,6 +224,11 @@ function GuideCard({ film, pinned, active }) {
         {film.frames && <><dt lang="ko">프레임</dt><dd lang="en">{film.frames}</dd></>}
       </dl>
       <a href={film.url} className={styles.buy}><span lang="en">{film.name} Film</span> 구매 ↗</a>
+      {!pinned && film.guidePhoto && (
+        <figure className={styles.guideCardPhoto}>
+          <img src={film.guidePhoto.src} alt={film.guidePhoto.alt} loading="lazy" />
+        </figure>
+      )}
     </article>
   );
 }
@@ -256,7 +288,7 @@ function FilmGuideSequence({ firstFilm }) {
       <div className={styles.guideStage} ref={stageRef}>
         <section className={styles.development} aria-label="필름 현상 과정">
           <figure className={styles.developmentImage}>
-            <img src={building} alt="" loading="lazy" />
+            <img src={developmentPhoto} alt="" loading="lazy" />
           </figure>
           <div className={styles.developmentCopy} data-film-caption lang="ko" inert={pinned && step >= 0 ? true : undefined}>
             <RevealParagraph>셔터를 누른 뒤 몇 분, 한 장의 필름 안에서 사진이 완성됩니다.</RevealParagraph>
@@ -265,12 +297,16 @@ function FilmGuideSequence({ firstFilm }) {
         </section>
         {pinned && (
           <div className={styles.guideImageStack} aria-hidden="true">
+            {firstFilm.guidePhoto && (
+              <img className={styles.guideFirstPhoto} src={firstFilm.guidePhoto.src} alt="" loading="lazy" />
+            )}
             {guideFilms.slice(1).map((film, index) => (
               <div className={styles.guideImageLayer} key={film.name} style={{ '--guide-layer': index }}>
                 <div className={styles.guideImageShade} />
                 <div className={styles.guideImageSlide}>
                   <div className={styles.guideImageCounter}>
-                    <img src={building} alt="" loading="lazy" />
+                    <img src={film.guidePhoto?.src ?? building} alt="" loading="lazy"
+                      className={film.guidePhoto ? styles.guideStockPhoto : undefined} />
                   </div>
                 </div>
               </div>
