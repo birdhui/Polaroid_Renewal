@@ -62,7 +62,7 @@
 .root :global(.works-list) { display: flex; flex-direction: column; gap: calc(70 * var(--u)); }
 .root :global(.work) { display: block; position: relative; }
 .root :global(.work-wrap) { display: flex; flex-direction: column; align-items: center; gap: calc(70 * var(--u)); will-change: transform; }
-.root :global(.work-title) { position: relative; width: 100%; display: flex; justify-content: center; align-items: center; padding: 0 var(--m); font: 500 calc(140 * var(--u)) / 1 var(--f-out); letter-spacing: -.03em; }
+.root :global(.work-title) { position: relative; width: 100%; display: flex; justify-content: center; align-items: center; padding: 0 var(--m); font: 500 calc(128 * var(--u)) / 1 var(--f-out); letter-spacing: -.03em; } /* 보조카피 한 줄: 가장 긴 Flip 문구가 괄호 안에 여유 있게 들어가도록 140u → 128u */
 .root :global(.work-title h3) { margin: 0; font: inherit; text-align: center; white-space: nowrap; height: 1em; display: flex; align-items: center; justify-content: center; }
 .root :global(.work-title .bk) { flex: 1; display: flex; will-change: transform; }
 .root :global(.work-title .bk.l) { justify-content: flex-end; }
