@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import CameraDetail, { containRect } from '@/pages/Compare/components/CameraDetail/CameraDetail.jsx';
+import CameraDetail, { containRect, detailFrontRect } from '@/pages/Compare/components/CameraDetail/CameraDetail.jsx';
 import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
 import {
   BIG_CAMERA,
@@ -72,19 +72,6 @@ function move(from, to, cluster, time) {
     op: lerp(from.op * GATHER_SCALE, to.op, Math.min(1, e * 2)), // 퍼지는 초반에 빠르게 나타난다
     z: to.z,
   };
-}
-
-/**
- * 상세 창(CameraDetail)의 정면 사진이 그려질 자리 — CameraDetail.module.css 의 .overlay(왼쪽 66.5fr) · .slide(화면 높이) · .photo[data-front](min(46dvh, 57%)) 와 같은 계산.
- * 넓은 화면(가로 배치)에서만 쓴다.
- */
-function detailFrontRect(naturalWidth, naturalHeight) {
-  const viewW = window.innerWidth;
-  const viewH = window.innerHeight;
-  const columnW = (viewW * 66.5) / 100;
-  const boxW = Math.min(viewH * 0.46, columnW * 0.57);
-  const boxH = Math.min(viewH * 0.46, viewH * 0.57);
-  return containRect({ left: (columnW - boxW) / 2, top: (viewH - boxH) / 2, width: boxW, height: boxH }, naturalWidth, naturalHeight);
 }
 
 /** 질문마다 답하는 방식(step.ui)에 맞는 카드 — 눈금이면 RulerCard, 나머지는 버튼 카드(ChoiceCard) */
