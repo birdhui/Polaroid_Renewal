@@ -47,80 +47,51 @@ function loadGlbBytes() {
   }
   return glbBytes;
 }
-/** 메인 스레드를 잠깐 양보 (긴 계산을 조각내 화면이 멈추지 않게) */
-const yieldFrame = () => new Promise((res) => setTimeout(res, 0));
-/** rows 줄을 몇 줄씩 나눠 계산 — 한 조각이 약 8ms 를 넘지 않게 */
-async function forRowsChunked(rows, fn) {
-  let t = performance.now();
-  for (let j = 0; j < rows; j++) {
-    fn(j);
-    if (performance.now() - t > 8) {
-      await yieldFrame();
-      t = performance.now();
-    }
-  }
-}
-
-/* 정면 플래시: 프레넬 렌즈(동심원 홈) 텍스처 — 블렌더 절차적 셰이더를 구운 것. 세션 동안 한 번만 만든다 */
+/* 정면 플래시: 프레넬 렌즈(동심원 홈) 텍스처 — 블렌더 절차적 셰이더를 구운 것.
+   전: 접속할 때마다 1024×1024 픽셀을 자바스크립트로 계산(8ms 조각으로 나눠도 2~3초 동안 메인 스레드를 차지 → 마우스 커서가 끊김).
+   지금: 같은 계산 결과를 파일로 구워 둠(public/assets/landing-camera/flash-*.webp, 무손실) → 받기만 하고 브라우저가 다른 스레드에서 디코딩 */
+const loadImg = (src) => new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => rej(new Error('image ' + src)); im.src = src; });
 let flashCanvases = null;
 function getFlashCanvases() {
-  if (flashCanvases) return flashCanvases;
-  flashCanvases = (async () => {
-    const N = 1024, R = 34; // R: 동심원 개수
-    const mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return [c, c.getContext('2d')]; };
-    const [cc, cx] = mk(), [nc, nx] = mk(), [mc, mx] = mk();
-    const col = cx.createImageData(N, N), nor = nx.createImageData(N, N), mr = mx.createImageData(N, N);
-    const H = (x, y) => { const r = Math.hypot(x, y); return (r * R) % 1; }; // 프레넬 톱니 높이
-    await forRowsChunked(N, (j) => {
-      for (let i = 0; i < N; i++) {
-        const x = (i + 0.5) / N * 2 - 1, y = 1 - (j + 0.5) / N * 2, r = Math.hypot(x, y), k = (j * N + i) * 4;
-        const strip = Math.abs(y) < 0.27 && Math.abs(x) < 0.86; // 가로 반사판이 비치는 띠
-        const ring = 0.5 + 0.5 * Math.cos(r * R * Math.PI * 2);
-        let c;
-        if (strip) { const g = 0.46 + 0.14 * ring + 0.2 * Math.exp(-r * r * 9) - 0.12 * Math.abs(x); c = [g * 0.97, g * 0.98, g]; }
-        else { const g = 0.66 + 0.06 * ring - 0.05 * r; c = [g * 0.97, g * 0.99, g * 1.02]; }
-        col.data[k] = c[0] * 255; col.data[k + 1] = c[1] * 255; col.data[k + 2] = c[2] * 255; col.data[k + 3] = 255;
-        // 노멀: 동심원 톱니의 반경 방향 기울기
-        const e = 1.5 / N; const dx = (H(x + e, y) - H(x - e, y)), dy = (H(x, y + e) - H(x, y - e));
-        const gx = Math.abs(dx) > 0.5 ? 0 : dx / (2 * e) * 0.012, gy = Math.abs(dy) > 0.5 ? 0 : dy / (2 * e) * 0.012;
-        const l = Math.hypot(gx, gy, 1);
-        nor.data[k] = (-gx / l * 0.5 + 0.5) * 255; nor.data[k + 1] = (-gy / l * 0.5 + 0.5) * 255; nor.data[k + 2] = (1 / l * 0.5 + 0.5) * 255; nor.data[k + 3] = 255;
-        // metalness(B) / roughness(G)
-        mr.data[k] = 0; mr.data[k + 1] = (strip ? 0.3 : 0.42) * 255; mr.data[k + 2] = (strip ? 0.55 : 0.08) * 255; mr.data[k + 3] = 255;
-      }
-    });
-    cx.putImageData(col, 0, 0); nx.putImageData(nor, 0, 0); mx.putImageData(mr, 0, 0);
-    return { map: cc, normalMap: nc, mr: mc };
-  })();
+  if (!flashCanvases) flashCanvases = Promise.all(['map', 'normal', 'mr'].map((k) => loadImg(`/assets/landing-camera/flash-${k}.webp`)))
+    .then(([map, normalMap, mr]) => ({ map, normalMap, mr })).catch((e) => { flashCanvases = null; throw e; });
   return flashCanvases;
 }
 
-/* 바디 질감: 절차적 그레인 노멀맵 (블렌더 노이즈 범프 대체). 세션 동안 한 번만 만든다 */
+/* 바디 질감: 절차적 그레인 노멀맵 (블렌더 노이즈 범프 대체). 세션 동안 한 번만 만든다
+   전: 메인 스레드에서 조각내어 계산. 지금: Web Worker 에서 계산 (메인 스레드는 그동안 자유 → 글자 등장·커서가 끊기지 않음). 워커를 못 쓰는 환경은 메인 스레드에서 */
+function grainPixels(N) {
+  const hgt = new Float32Array(N * N), img = new Uint8ClampedArray(N * N * 4);
+  for (let i = 0; i < N * N; i++) hgt[i] = Math.random();
+  for (let k = 0; k < 2; k++) {
+    const t = hgt.slice();
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let a = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) a += t[((y + dy + N) % N) * N + ((x + dx + N) % N)]; hgt[y * N + x] = a / 9;
+    }
+  }
+  const h = (xx, yy) => hgt[((yy + N) % N) * N + ((xx + N) % N)];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const nx = (h(x - 1, y) - h(x + 1, y)) * 6, ny = (h(x, y - 1) - h(x, y + 1)) * 6, l = Math.hypot(nx, ny, 1), i = (y * N + x) * 4;
+    img[i] = (nx / l * 0.5 + 0.5) * 255; img[i + 1] = (ny / l * 0.5 + 0.5) * 255; img[i + 2] = (1 / l * 0.5 + 0.5) * 255; img[i + 3] = 255;
+  }
+  return img;
+}
 let grainCanvas = null;
 function getGrainCanvas() {
   if (grainCanvas) return grainCanvas;
-  grainCanvas = (async () => {
-    const N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N;
-    const cx = cv.getContext('2d'), img = cx.createImageData(N, N), hgt = new Float32Array(N * N);
-    for (let i = 0; i < N * N; i++) hgt[i] = Math.random();
-    for (let k = 0; k < 2; k++) {
-      const t = hgt.slice();
-      await forRowsChunked(N, (y) => {
-        for (let x = 0; x < N; x++) {
-          let a = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) a += t[((y + dy + N) % N) * N + ((x + dx + N) % N)]; hgt[y * N + x] = a / 9;
-        }
-      });
-    }
-    const h = (xx, yy) => hgt[((yy + N) % N) * N + ((xx + N) % N)];
-    await forRowsChunked(N, (y) => {
-      for (let x = 0; x < N; x++) {
-        const nx = (h(x - 1, y) - h(x + 1, y)) * 6, ny = (h(x, y - 1) - h(x, y + 1)) * 6, l = Math.hypot(nx, ny, 1), i = (y * N + x) * 4;
-        img.data[i] = (nx / l * 0.5 + 0.5) * 255; img.data[i + 1] = (ny / l * 0.5 + 0.5) * 255; img.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
-      }
-    });
-    cx.putImageData(img, 0, 0);
+  const N = 512;
+  const inWorker = () => new Promise((res, rej) => {
+    const src = `${grainPixels.toString()}\nonmessage=(e)=>{const N=e.data,p=grainPixels(N);postMessage({N,p},[p.buffer]);};`;
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url);
+    w.onmessage = (e) => { URL.revokeObjectURL(url); w.terminate(); res(e.data.p); };
+    w.onerror = (e) => { URL.revokeObjectURL(url); w.terminate(); rej(e); };
+    w.postMessage(N);
+  });
+  grainCanvas = (typeof Worker === 'function' ? inWorker().catch(() => grainPixels(N)) : Promise.resolve(grainPixels(N))).then((px) => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = N;
+    cv.getContext('2d').putImageData(new ImageData(px, N, N), 0, 0);
     return cv;
-  })();
+  });
   return grainCanvas;
 }
 
@@ -319,6 +290,7 @@ export function mountPolaroidScene(signal) {
   const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, alpha: true, antialias: true });
   // 휴대폰(터치·작은 화면): GPU 메모리·셰이더 한도가 작아 가벼운 설정으로
   const LITE = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
+  renderer.debug.checkShaderErrors = false;   // 셰이더 오류 로그 조회 끔: 프로그램을 처음 쓸 때마다 GPU 드라이버와 동기 왕복(컴파일이 끝날 때까지 메인 스레드가 멈춤) → 프로덕션에서는 끄는 게 three.js 권장
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LITE ? 1.5 : 2));   // 휴대폰 1.75 → 1.5: 그리는 픽셀 수 약 27% 감소 (아이폰 13 등 메모리가 작은 기기 대비)   // 실제 픽셀 밀도로 렌더 + MSAA → 모델·사진 가장자리 계단현상 제거
   // 3D 오류를 화면에 표시 (휴대폰에서 카메라가 안 보일 때 원인 확인용)
   const report = (msg) => { console.error('[now]', msg); window.dispatchEvent(new ErrorEvent('error', { message: '[3D] ' + msg })); };
@@ -1213,11 +1185,12 @@ export function mountPolaroidScene(signal) {
       mark('compiled');
     } catch (e) { /* 미리 준비 실패해도 정상 동작에는 지장 없음 */ }
     if (dummy) dummy.removeFromParent();
-    try {
-      if (ph) ph.visible = true;
-      renderCamBlurred(2); renderCamBlurred(12);      // 전체·반 해상도 블러 경로 둘 다 (셰이더는 이미 준비됨 → 텍스처 올리기·렌더 타깃 만들기만)
-      renderer.render(scene, camera);
-    } catch (e) { /* 위와 같음 */ }
+    // 첫 그리기는 셰이더가 준비됐어도 GPU 드라이버가 파이프라인을 만드느라 한 번씩 길게 멈춤 → 한 프레임에 하나씩, 사이사이 화면을 그릴 틈을 줌
+    const nf = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+    for (const step of [() => renderCamBlurred(2), () => renderCamBlurred(12), () => renderer.render(scene, camera)]) {
+      try { if (ph) ph.visible = true; step(); } catch (e) { /* 위와 같음 */ }
+      await nf();
+    }
     if (ph) ph.visible = pv;
     renderer.setRenderTarget(null);
   }
