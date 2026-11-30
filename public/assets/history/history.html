@@ -24,7 +24,7 @@ html.lenis,html.lenis body{height:auto}
 body{background:var(--bg);color:var(--ink);font-family:var(--pre);-webkit-font-smoothing:antialiased}
 body.is-loading{overflow:hidden}
 
-.scene{position:relative;height:820vh}
+.scene{position:relative;height:360vh}   /* 인트로 → 가운데 제목 → (Our story 가 겹쳐 나타남) */
 .pin{position:sticky;top:0;height:100vh;overflow:hidden;perspective:1200px}
 
 /* ---------- 원형 갤러리 (레퍼런스 구조: 사진 1장 = 세로 조각 10개, 조각마다 각도를 달리해 휘어 보이게) ---------- */
@@ -298,6 +298,12 @@ html{background:#fffffd;color-scheme:light}body{background:#fffffd}.scene,.pin{b
 .qt-pin { background:#FFFFFD; opacity:1; }
 .qt-big,.qt-en,.qt-ko,.ed-txt { color:#151515; }
 .qt-en,.qt-ko { text-shadow:0 0 5px rgba(255,255,253,.8); }
+
+/* 가운데 제목만 단독으로 (사진 줄 · 다이얼 없음) */
+.archive-title{top:50%;transform:translate(-50%,-50%);will-change:opacity,filter}
+.archive-title .range,.archive-title h2 .t1,.archive-title h2 .t2{display:block;opacity:0;will-change:opacity,filter,transform}
+.archive-title h2 .t1{color:#151515}
+.archive-track,.archive-ruler{display:none!important}
 </style>
 </head>
 <body class="is-loading">
@@ -320,7 +326,7 @@ html{background:#fffffd;color-scheme:light}body{background:#fffffd}.scene,.pin{b
       <p class="scroll">SCROLL</p>
     </div>
 
-    <div class="archive-title"><p class="range">1937 — 2026</p><h2>순간을 손에 남기기까지<span>폴라로이드가 이어온 여정</span></h2></div>
+    <div class="archive-title"><p class="range">1937 — 2026</p><h2><span class="t1">순간을 손에 남기기까지</span><span class="t2">폴라로이드가 이어온 여정</span></h2></div>
     <div class="archive-ruler"><canvas></canvas></div>
   </div>
 </section>
@@ -436,33 +442,19 @@ const GALLERY_FILMS = ["data:image/webp;base64,UklGRmjZAQBXRUJQVlA4IFzZAQBQhwedA
     if(parens) parens.forEach(pr => {pr.el.style.transform='none';pr.el.style.opacity=1;});
     film.style.opacity=0;
     film.style.visibility='hidden';
-    const travel=seg(fr,0,.64), exit=1-ease(seg(fr,.66,.78));
-    const index=travel*(items.length-1);                        // 사진 줄 · 다이얼 모두 이 값 하나로 움직임
-    const active=Math.min(items.length-1,Math.round(index));
-    const lo=Math.floor(index), hi=Math.min(lo+1,YEARS.length-1);
-    const year=lerp(YEARS[lo],YEARS[hi],index-lo);
-    // Title and ruler first; the photo row appears afterwards.
-    track.style.opacity=ease(seg(p,.105,.205))*exit;
-    items.forEach((el,k)=>{
-      // Each print has its own visual weight, like a row of physical photographs.
-      const rhythm=[1.02,1.09,.91,.98,1.07,.94,1.04];
-      const offsets=[0,-.027,.033,.012,-.025,.022,-.012];
-      const distance=k-index;
-      const focus=Math.exp(-Math.pow(distance/.95,2));
-      const scale=rhythm[k%rhythm.length]*(.97+.045*focus);
-      const x=centers[k]-lerp(centers[lo],centers[hi],index-lo);
-      const alpha=ease(seg(p,.105+k*.004,.185+k*.004));
-      const dy=w*offsets[k%offsets.length]+(1-alpha)*w*.045;
-      el.style.transform=`translate(-50%,-50%) translate3d(${x}px,${dy}px,0) scale(${scale})`;
-      el.style.opacity=alpha;
-      const tag=clamp((focus-.8)/.2);
-      el.querySelector('.archive-index').style.opacity=tag;
-      el.querySelector('.archive-year').style.opacity=tag;
+    /* 인트로 문구가 사라진 뒤(p .008–.075) → 가운데에 제목이 줄마다 차례로 흐림 → 선명 (p .14–.34)
+       → 잠시 머문 뒤 서서히 사라짐 (p .48–.6) → 같은 자리에서 Our story 가 나타남 */
+    const tl = [title.querySelector('.range'), title.querySelector('.t1'), title.querySelector('.t2')];
+    const out = ease(seg(p, .48, .6));
+    tl.forEach((el, i) => {
+      const t = 1 - Math.pow(1 - seg(p, .14 + i * .05, .26 + i * .05), 3);
+      el.style.opacity = t * (1 - out);
+      el.style.filter = `blur(${((1 - t) * 10 + out * 6).toFixed(2)}px)`;
+      el.style.transform = `translateY(${((1 - t) * 18 - out * 14).toFixed(1)}px)`;
     });
-    const ui=ease(seg(p,.065,.145))*exit;
-    title.style.opacity=ui;
-    DIAL.e=index; DIAL.alpha=ui;                                  // 다이얼은 아래 rAF 루프에서 그림
-    document.body.classList.toggle('gallery',fr>0&&fr<.78);
+    title.style.opacity = 1;
+    DIAL.alpha = 0;
+    document.body.classList.remove('gallery');
   }
 
 
