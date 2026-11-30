@@ -65,10 +65,8 @@ const PHOTOS = {
 export function getProductGallery(productId, frontSrc = null) {
   const base = PHOTOS[productId] ?? {};
   // frontSrc: 질문 화면에서 누른 카메라의 사진(색상) — 상세 창에서도 같은 색 카메라가 보이게 정면 사진을 바꿔 쓴다
-  // 단, 누른 카메라가 기본 색(제품 대표 사진)이면 상세 전용 정면 사진이 있을 때 그걸 쓴다
-  const sameImage = (a, b) => Boolean(a && b) && new URL(a, window.location.href).href === new URL(b, window.location.href).href;
-  const isDefault = sameImage(frontSrc, COMPARE_PRODUCTS[productId]?.image);
-  const photos = frontSrc && !(isDefault && base.front) ? { ...base, front: frontSrc } : base;
+  // 정면은 항상 누른 카메라 사진과 같게 한다 (질문 화면 카메라 · 결과 카드 사진 그대로). 상세 전용 정면 사진은 frontSrc 가 없을 때만 쓴다.
+  const photos = frontSrc ? { ...base, front: frontSrc } : base;
   return VIEWS.map((item) => {
     if (photos[item.view]) return { ...item, src: photos[item.view], front: item.view === 'front' };
     if (item.kind === 'product' && photos.front) return { ...item, label: '정면', src: photos.front, front: true };
