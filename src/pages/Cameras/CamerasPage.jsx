@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initCamerasHome } from './main/camerasHome.js';
-import SCRIPT from './data/homeScriptStrokes.json';
 import heroVideo from '@/assets/cameras/home/hero.mp4';
 import aboutPhoto from '@/assets/cameras/home/about-photo.webp';
 import visionPhoto from '@/assets/cameras/home/vision-photo.webp';
@@ -60,7 +59,6 @@ export default function CamerasPage() {
   useLayoutEffect(() => {
     const api = initCamerasHome(rootRef.current, {
       asset,
-      SCRIPT,
       // 카메라 6종은 모두 사이트 안 상세 페이지로 이동 (/cameras/now · now-plus · flip · i2 · mod · go)
       links: {
         now: ROUTES.camerasNow,
@@ -101,8 +99,7 @@ export default function CamerasPage() {
             <div className="hero-ui dark">
               <span className="hero-scroll ht">[Scroll down]</span>
               <p className="hero-tag">
-                <span className="ht">Built for the Moment,</span>
-                <span className="ht">Developed by Light,</span>
+                <span className="ht">Built for the Moment, Developed by Light,</span>
                 <span className="ht">Made to Be Kept</span>
               </p>
             </div>
@@ -116,8 +113,7 @@ export default function CamerasPage() {
               <div className="hero-ui light" aria-hidden="true">
                 <span className="hero-scroll ht">[Scroll down]</span>
                 <p className="hero-tag">
-                  <span className="ht">Built for the Moment,</span>
-                  <span className="ht">Developed by Light,</span>
+                  <span className="ht">Built for the Moment, Developed by Light,</span>
                   <span className="ht">Made to Be Kept</span>
                 </p>
               </div>

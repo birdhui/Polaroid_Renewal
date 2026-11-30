@@ -39,7 +39,7 @@
 .root :global(.hero-ui.light .hero-scroll) { color: rgb(255 255 255 / .75); }
 .root :global(.hero-tag .ht) { display: block; }
 .root :global(.hero-clip) { z-index: 1; }
-.root :global(.hero-tag) { position: absolute; left: calc(1437 * var(--u)); bottom: calc(27 * var(--u)); margin: 0; font: 400 calc(26.67 * var(--u)) / 1.3 var(--f-out); letter-spacing: -.02em; }
+.root :global(.hero-tag) { position: absolute; right: var(--m); bottom: calc(27 * var(--u)); margin: 0; font: 400 calc(26.67 * var(--u)) / 1.3 var(--f-out); white-space: nowrap; letter-spacing: -.02em; }
 .root:global(.opened .hero-ui) { opacity: 1; }
 .root :global(.about) { position: relative; background: var(--cream); padding: var(--m) var(--m) calc(200 * var(--u)); }
 .root :global(.about-top) { position: relative; display: grid; grid-template-columns: calc(940 * var(--u)) 1fr; min-height: calc(473 * var(--u)); }
@@ -64,10 +64,6 @@
 .root :global(.work-wrap) { display: flex; flex-direction: column; align-items: center; gap: calc(70 * var(--u)); will-change: transform; }
 .root :global(.work-title) { position: relative; width: 100%; display: flex; justify-content: center; align-items: center; padding: 0 var(--m); font: 500 calc(140 * var(--u)) / 1 var(--f-out); letter-spacing: -.03em; }
 .root :global(.work-title h3) { margin: 0; font: inherit; text-align: center; white-space: nowrap; height: 1em; display: flex; align-items: center; justify-content: center; }
-.root :global(.work-title .ws) { flex: none; display: block; overflow: visible; width: calc(480 * var(--u)); height: calc(160 * var(--u)); }
-.root :global(.work-title .ws-ink) { fill: var(--ink); }
-.root :global(.ws-mask) { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; }
-.root :global(.sr) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .root :global(.work-title .bk) { flex: 1; display: flex; will-change: transform; }
 .root :global(.work-title .bk.l) { justify-content: flex-end; }
 .root :global(.work-title::before), .root :global(.work-title::after) { content: ''; position: absolute; top: 50%; width: calc(14 * var(--u)); border-top: 1px solid var(--ink); }
