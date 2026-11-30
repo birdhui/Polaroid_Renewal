@@ -152,9 +152,9 @@ export default function CamerasPage() {
           </h2>
           <div className="about-foot">
             <p className="desc rv" data-rv="">
-              누구나 자신만의 방식으로 순간을 기록할 수 있도록, 다양한 폴라로이드 카메라를 준비했습니다.
+              다양한 폴라로이드 카메라는 저마다의 방식으로 순간을 기록합니다.
               <br />
-              각 카메라의 특징을 살펴보고, 당신의 일상과 촬영 스타일에 가장 잘 어울리는 제품을 찾아보세요
+              각 카메라의 특징을 살펴보고, 당신에게 어울리는 제품을 만나보세요.
             </p>
             <div className="about-print">
               <img src={aboutPrint} alt="언덕에서 아이를 들어 올린 가족을 담은 폴라로이드 사진" />

@@ -72,6 +72,14 @@
 .root :global(.work-media) { width: 100%; aspect-ratio: 900 / 600; background: #cfcabd; display: grid; place-items: center; will-change: clip-path; }
 .root :global(.work-media) { overflow: hidden; }
 .root :global(.work-media img) { width: 100%; height: 100%; object-fit: cover; }
+.root :global(.work-media) { position: relative; }
+/* 호버 패널: 반투명 박스가 가는 띠로 나타났다가 위아래로 펼쳐지고, 호버를 풀면 다시 띠로 접혀 사라진다 */
+.root :global(.work-hover) { position: absolute; inset: 7%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(24 * var(--u)); padding: 0 calc(40 * var(--u)); background: rgb(196 18 24 / .86); color: #fff; text-align: center; pointer-events: none; opacity: 0; transform: scaleY(.035); transition: transform .32s cubic-bezier(.55, 0, .7, .3), opacity .12s linear .32s; }
+.root :global(.work-hover strong) { font: 600 calc(64 * var(--u)) / 1 var(--f-out); letter-spacing: -.02em; }
+.root :global(.work-hover p) { margin: 0; font: 400 calc(22 * var(--u)) / 1.5 var(--f-pre); letter-spacing: -.02em; word-break: keep-all; opacity: 0; transition: opacity .15s ease; }
+.root :global(.work-hover strong) { opacity: 0; transition: opacity .15s ease; }
+.root :global(.work-media:hover .work-hover) { opacity: 1; transform: none; transition: opacity .08s linear, transform .55s cubic-bezier(.2, .8, .2, 1) .1s; }
+.root :global(.work-media:hover .work-hover strong), .root :global(.work-media:hover .work-hover p) { opacity: 1; transition: opacity .35s ease .4s; }
 .root :global(.work-media span) { color: #8f897b; font: 400 calc(15 * var(--u)) / 1 var(--f-out); letter-spacing: .3em; }
 .root :global(.work-cap) { width: 100%; display: flex; justify-content: space-between; margin-top: calc(16 * var(--u)); font: 500 calc(20 * var(--u)) / 1 var(--f-pre); letter-spacing: -.02em; }
 .root :global(.grid-sec) { position: relative; z-index: 1; margin-top: calc(-220 * var(--u)); }
