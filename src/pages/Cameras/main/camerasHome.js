@@ -9,7 +9,7 @@
  * 페이지를 떠나면 destroy() 로 창에 단 이벤트·관찰자·애니메이션 루프를 모두 걷는다.
  */
 
-export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
+export function initCamerasHome(root, { asset, links, nav }) {
   const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (id) => root.querySelector('#' + id);
   // 정리용: 창에 단 이벤트·타이머·관찰자를 모아 두었다가 페이지를 떠날 때 한 번에 걷는다
@@ -66,23 +66,6 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
       ls: -1, desc: '카메라 값만큼 중요한 건 계속 드는 <b>필름 값</b>이에요.한 팩 8장 기준 장당<br>비용과, 카메라와 필름으로 처음 시작하는 데드는 <b>총 비용</b>을 <b>비교</b>해 보세요.' },
   ];
 
-  /* ───────── 손글씨 모델명 (보내준 손글씨 이미지를 벡터로 따고, 쓰는 순서대로 획을 정리한 데이터) ───────── */
-  const SCRIPT_KEY = { 'Now': 'now', 'Now+': 'nowplus', 'Flip': 'flip' };
-  let wsId = 0;
-  function scriptSVG(name) {
-    const k = SCRIPT_KEY[name]; const g = SCRIPT[k];
-    if (!g) return name;
-    const id = `ws${wsId++}`;
-    // 획마다 자기 몫의 잉크만 드러낸다 → 굵은 펜 마스크가 이웃 글자(예: N 옆의 o)를 미리 비추지 않는다
-    let defs = '', inks = '';
-    g.strokes.forEach((st, i) => {
-      if (st.fast || !st.fill) return;
-      defs += `<mask id="${id}-${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="${g.w}" height="${g.h}"><path class="ws-mask" data-i="${i}" d="${st.d}" pathLength="1" stroke-width="${g.sw}" /></mask>`;
-      inks += `<path class="ws-ink" d="${st.fill}" fill-rule="evenodd" mask="url(#${id}-${i})" />`;
-    });
-    return `<span class="sr">${name}</span><svg class="ws" data-ws="${k}" viewBox="0 0 ${g.w} ${g.h}" aria-hidden="true"><defs>${defs}</defs>${inks}</svg>`;
-  }
-
   // 사이트 안 주소('/'로 시작)는 새로고침 없이 이동, 바깥 주소는 새 창
   const ext = (h) => (h.startsWith('/') ? ' data-internal' : ' target="_blank" rel="noopener"');
 
@@ -93,7 +76,7 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
     worksList.insertAdjacentHTML('beforeend', `
       <a class="work" href="${w.href}" data-pill="${w.name}" data-href="${w.href}"${ext(w.href)}>
         <div class="work-wrap">
-          <div class="work-title"><span class="bk l">[</span><h3>${scriptSVG(w.name)}</h3><span class="bk r">]</span></div>
+          <div class="work-title"><span class="bk l">[</span><h3>${w.name}</h3><span class="bk r">]</span></div>
           <div class="work-fig"><div class="work-media">${w.img ? `<img src="${w.img}" alt="Polaroid ${w.name}" />` : '<span>IMAGE</span>'}</div>
           <div class="work-cap"><span>${w.type}</span><span>${w.film}</span></div></div>
         </div>
@@ -574,32 +557,6 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
   const setStep = (i) => { [pItems, pImgs, pSteps].forEach((g) => g.forEach((el, k) => el.classList.toggle('on', k === i))); };
   pItems.forEach((p, i) => { on(p, 'pointerenter', () => setStep(i)); on(p, 'click', () => setStep(i)); on(p, 'focus', () => setStep(i)); });
   setStep(0);
-
-  /* ───────── Works: 손글씨 모델명 드로잉 ───────── */
-  root.querySelectorAll('.work-title .ws').forEach((svg) => {
-    const g = SCRIPT[svg.dataset.ws];
-    const ps = [...svg.querySelectorAll('.ws-mask')];
-    const WRITE = 950, RETRACE = 6, LIFT = 0;
-    const total = g.strokes.reduce((a, st) => a + (st.fast ? st.len / RETRACE : st.len), 0);
-    let anims = [], drawn = false;
-    const reset = () => { anims.forEach((a) => a.cancel()); anims = []; ps.forEach((p) => { p.style.strokeDashoffset = '1'; p.style.strokeDasharray = ''; }); };
-    const play = () => { reset(); let t = 120;
-      g.strokes.forEach((st, i) => { if (st.lift) t += LIFT;
-        const dur = Math.max(16, (WRITE * (st.fast ? st.len / RETRACE : st.len)) / total);
-        const pth = svg.querySelector(`.ws-mask[data-i="${i}"]`);
-        if (!pth) { t += dur; return; } // 되짚는 획은 시간만 흐른다
-        // 획 길이에 비례한 시간 + 선형 → 단어 전체가 일정한 속도로 써진다
-        const an = pth.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: dur, delay: t, easing: 'linear', fill: 'both' });
-        an.onfinish = () => { pth.style.strokeDasharray = 'none'; }; // 다 쓴 획은 점선 처리를 풀어 외곽을 매끈하게
-        anims.push(an); t += dur; }); };
-    if (REDUCE) { ps.forEach((p) => (p.style.strokeDashoffset = '0')); return; }
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && e.intersectionRatio >= 0.6 && !drawn) { drawn = true; play(); }
-      else if (!e.isIntersecting && drawn) { drawn = false; reset(); }
-    }, { threshold: [0, 0.6] });
-    io.observe(svg);
-    offs.push(() => { io.disconnect(); reset(); });
-  });
 
   return {
     swapTo,
