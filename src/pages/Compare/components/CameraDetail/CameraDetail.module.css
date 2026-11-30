@@ -257,9 +257,9 @@
   min-width: 198px;
   height: 45px;
   padding: 0 24px;
-  border: 1px solid #333; /* 마우스를 올려 흰 바탕이 되어도 버튼 모양이 보이게 */
+  border: 1px solid #151515; /* 마우스를 올려 흰 바탕이 되어도 버튼 모양이 보이게 */
   border-radius: 0;
-  background: #333;
+  background: #151515;
   color: #fff;
   font: inherit;
   font-size: 15px;
@@ -274,7 +274,7 @@
 /* 마우스를 올리면 바탕색과 글자색이 서로 바뀐다 */
 .primary:hover {
   background: #fff;
-  color: #333;
+  color: #151515;
 }
 
 .primary[aria-disabled='true'] {
