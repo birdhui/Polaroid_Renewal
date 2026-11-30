@@ -1564,7 +1564,8 @@ export function mountPolaroidScene(signal) {
       scene.updateMatrixWorld(); let h = 0, k = 0;
       scene.traverseVisible((o) => { if (o.castShadow && o.isMesh) { const e = o.matrixWorld.elements; k++; const w = (k % 13) + 1; for (let i = 0; i < 16; i++) h += e[i] * (i + 1) * w; } });
       const sc2 = key.shadow.camera; h += key.position.x * 91 + key.position.y * 93 + key.position.z * 97 + sc2.left * 101 + sc2.top * 103;
-      if (h !== tick.shH || k !== tick.shK) { tick.shH = h; tick.shK = k; renderer.shadowMap.needsUpdate = true; } }
+      if (gDrew && grassHero.cover) tick.shH = NaN;   // 잔디 장면의 카메라(위 겹)가 이 카메라를 완전히 덮고 있는 동안엔 그림자 지도(4096²)를 다시 그리지 않음 — 화면에 보이지 않는 작업 (노트북 GPU 에서 매 프레임 4.5ms). 덮개가 걷히는 첫 프레임에 바로 다시 그림
+      else if (h !== tick.shH || k !== tick.shK) { tick.shH = h; tick.shK = k; renderer.shadowMap.needsUpdate = true; } }
     const cold = GRASS_HERO && grassHero && root.dataset.model !== 'ready';   // 셰이더를 백그라운드로 준비하는 동안엔 카메라를 그리지 않음 — 준비 전에 그리면 그 자리에서 셰이더를 한꺼번에 컴파일하느라 화면이 멈춤(로딩이 길어지던 주원인). 그동안은 잔디 포스터(카메라 포함)가 보임
     const cbl = Math.max(camBlur, model ? (window.__ldBlur || 0) : 0); if (cold) { /* 준비 중 */ } else if (cbl > 0.004) renderCamBlurred(18 * renderer.getPixelRatio() * cbl);   /* __ldBlur: 시작 로딩 화면이 정하는 흐림 */ else renderer.render(scene, camera); if (hideM) model.visible = true; } catch (e) { if (model) model.visible = true; if (!tick.err) { tick.err = 1; report('render: ' + (e && e.message || e)); } }
 
