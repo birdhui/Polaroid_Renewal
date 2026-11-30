@@ -152,11 +152,8 @@ export default function CamerasPage() {
           <h2 className="big rv" data-rv="">
             모든 순간은 저마다의 특별한 의미를 지닙니다.
             <br />
-            익숙한 일상 속에서 발견하는 새로운 풍경과 감정,
-            <br />
-            다시 돌아오지 않을 찰나의 순간들을
-            <br />
-            한 장의 폴라로이드 사진으로 남겨보세요.
+            익숙한 일상 속에서 발견하는 새로운 풍경과 감정, 다시 돌아오지 않을 찰나의 순간들을 한 장의 폴라로이드
+            사진으로 남겨보세요.
           </h2>
           <div className="about-foot">
             <p className="lead rv" data-rv="">
@@ -165,13 +162,8 @@ export default function CamerasPage() {
               Analog Cameras
             </p>
             <p className="desc rv" data-rv="">
-              누구나 자신만의 방식으로 순간을 기록할 수 있도록,
-              <br />
-              다양한 폴라로이드 카메라를 준비했습니다.
-              <br />
-              각 카메라의 특징을 살펴보고, 당신의 일상과
-              <br />
-              촬영 스타일에 가장 잘 어울리는 제품을 찾아보세요.
+              누구나 자신만의 방식으로 순간을 기록할 수 있도록, 다양한 폴라로이드 카메라를 준비했습니다. 각 카메라의
+              특징을 살펴보고, 당신의 일상과 촬영 스타일에 가장 잘 어울리는 제품을 찾아보세요
             </p>
           </div>
         </section>
