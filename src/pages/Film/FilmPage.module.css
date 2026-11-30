@@ -554,7 +554,7 @@
   display: grid;
   grid-template-columns: max-content 1fr;
   gap: 0.6em 2em;
-  margin-block: 2.2em 1em;
+  margin-block: 1.2em 2em;
 }
 
 .specs dd {
@@ -576,8 +576,20 @@
 
 .buy {
   display: inline-block;
-  color: inherit;
-  text-underline-offset: 0.2em;
+  padding: 9px 30px;
+  background: #151515;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-decoration: none;
+}
+
+.buy:hover,
+.buy:focus-visible {
+  background: #fff;
+  color: #151515;
+  box-shadow: inset 0 0 0 1px #151515;
 }
 
 .faq {
