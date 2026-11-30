@@ -15,7 +15,6 @@
 .root :global(.rv), .root :global(.v-text) { word-break: keep-all; }
 .root :global(.rv .w), .root :global(.v-text .w) { white-space: nowrap; }
 .root :global(.rv-line) { display: block; clip-path: inset(-.04em -100vw 0 -100vw); padding-bottom: .08em; margin-bottom: -.08em; white-space: nowrap; text-indent: 0; }
-.root :global(.big .rv-line:first-child) { padding-left: calc(754 * var(--u)); }
 .root :global(.rv-line > span) { display: block; transform: translateY(105%); transition: transform .9s cubic-bezier(.23, 1, .32, 1) var(--d, 0ms); }
 .root :global(.rv-line.is-in > span), .root :global(.v-text.in .rv-line > span) { transform: none; }
 .root :global(.v-text .rv-line > span) { transition-delay: calc(var(--i, 0) * 80ms); }
@@ -38,24 +37,23 @@
 .root :global(.hero-ui.light) { color: #fff; z-index: 2; }
 .root :global(.hero-ui.light .hero-scroll) { color: rgb(255 255 255 / .75); }
 .root :global(.hero-tag .ht) { display: block; }
+.root :global(.hero-title) { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; font: 500 calc(140 * var(--u)) / 1 'Outfit', sans-serif; letter-spacing: -.03em; white-space: nowrap; }
 .root :global(.hero-clip) { z-index: 1; }
 .root :global(.hero-tag) { position: absolute; right: var(--m); bottom: calc(27 * var(--u)); margin: 0; font: 400 calc(26.67 * var(--u)) / 1.3 var(--f-out); white-space: nowrap; letter-spacing: -.02em; }
 .root:global(.opened .hero-ui) { opacity: 1; }
-.root :global(.about) { position: relative; background: var(--cream); padding: var(--m) var(--m) calc(200 * var(--u)); }
-.root :global(.about-top) { position: relative; display: grid; grid-template-columns: calc(940 * var(--u)) 1fr; min-height: calc(473 * var(--u)); }
-.root :global(.about-track) { position: absolute; left: 0; top: 0; width: calc(300 * var(--u)); height: calc(760 * var(--u)); pointer-events: none; }
-.root :global(.about-img) { position: sticky; top: calc(40 * var(--u)); width: calc(300 * var(--u)); aspect-ratio: 300 / 360; overflow: hidden; }
-.root :global(.about-ph) { width: 100%; height: 118%; background: #d9d6cf; display: grid; place-items: center; will-change: transform; }
-.root :global(.about-ph img) { width: 100%; height: 100%; object-fit: cover; }
-.root :global(.about-ph span) { color: #9c978b; font: 400 calc(13 * var(--u)) / 1 var(--f-out); letter-spacing: .3em; }
+.root :global(.about) { position: relative; background: var(--cream); padding: var(--m) calc(64 * var(--u)) calc(200 * var(--u)); } /* 좌우 여백 64 */
+.root :global(.about-top) { position: relative; display: grid; grid-template-columns: calc(903 * var(--u)) 1fr; min-height: calc(473 * var(--u)); }
 .root :global(.label) { display: flex; gap: calc(14 * var(--u)); margin: 0; font: 500 calc(20 * var(--u)) / 1.2 var(--f-out); letter-spacing: .01em; text-transform: uppercase; }
 .root :global(.label b) { font-weight: 400; color: #b5ae9f; }
 .root :global(.about-copy) { padding-top: calc(0 * var(--u)); }
 .root :global(.about-text) { margin: calc(230 * var(--u)) 0 0; width: max-content; font: 500 calc(24 * var(--u)) / 1.5 var(--f-pre); letter-spacing: -.03em; }
-.root :global(.big) { margin: calc(140 * var(--u)) 0 0; font: 600 calc(60 * var(--u)) / 1.3 var(--f-out); letter-spacing: -.02em; text-indent: calc(754 * var(--u)); white-space: nowrap; } /* 시안처럼 <br> 기준 3줄 고정 (줄 안에서 다시 접히지 않게) */
-.root :global(.about-foot) { display: grid; grid-template-columns: calc(471 * var(--u)) calc(469 * var(--u)) 1fr; margin-top: calc(150 * var(--u)); }
-.root :global(.about-foot .lead) { grid-column: 2; margin: 0; font: 500 calc(24 * var(--u)) / 1.2 var(--f-out); letter-spacing: -.02em; }
-.root :global(.about-foot .desc) { grid-column: 3; margin: 0; width: max-content; font: 500 calc(24 * var(--u)) / 1.5 var(--f-pre); letter-spacing: -.03em; }
+.root :global(.big) { margin: calc(140 * var(--u)) 0 0; font: 600 calc(48 * var(--u)) / 1.3 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif; letter-spacing: -.02em; color: #000; white-space: nowrap; text-align: center; } /* Figma Cameras › c-title: Pretendard SemiBold 48, #000 / 가운데 정렬 */
+.root :global(.about-foot) { position: relative; margin-top: calc(289 * var(--u)); padding-left: calc(370 * var(--u)); min-height: calc(328 * var(--u)); } /* 위쪽(사진 왼쪽·본문 오른쪽)과 대칭: 본문 왼쪽, 사진 오른쪽 아래. 큰 카피 ↔ 본문 간격 285u */
+.root :global(.about-print) { position: absolute; right: 0; top: 0; height: calc(328 * var(--u)); aspect-ratio: 867 / 1127; } /* Figma image 478. 윗선을 본문 첫 줄 윗선에 맞추고, 높이는 위 사진과 같게(328u) */
+.root :global(.about-print img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.root :global(.about-img) { position: relative; height: calc(328 * var(--u)); aspect-ratio: 300 / 360; overflow: hidden; background: #d9d6cf; } /* 고정 이미지 (모션 없음). 아랫선을 오른쪽 본문 마지막 줄 아랫선(328u)에 맞춤 */
+.root :global(.about-img img) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.root :global(.about-foot .desc) { margin: 0; width: max-content; word-break: keep-all; font: 500 calc(24 * var(--u)) / 1.5 var(--f-pre); letter-spacing: -.03em; }
 .root :global(.works) { position: relative; background: var(--cream); padding-bottom: 0; }
 .root :global(.works-head) { position: relative; z-index: 3; display: flex; justify-content: space-between; padding: 0 var(--m) calc(150 * var(--u)); font: 500 calc(20 * var(--u)) / 1 var(--f-out); text-transform: uppercase; pointer-events: none; }
 .root :global(.works-head b) { font-weight: 400; color: #b5ae9f; }
@@ -74,6 +72,14 @@
 .root :global(.work-media) { width: 100%; aspect-ratio: 900 / 600; background: #cfcabd; display: grid; place-items: center; will-change: clip-path; }
 .root :global(.work-media) { overflow: hidden; }
 .root :global(.work-media img) { width: 100%; height: 100%; object-fit: cover; }
+.root :global(.work-media) { position: relative; }
+/* 호버 패널: 반투명 박스가 가는 띠로 나타났다가 위아래로 펼쳐지고, 호버를 풀면 다시 띠로 접혀 사라진다 */
+.root :global(.work-hover) { position: absolute; inset: 7%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(24 * var(--u)); padding: 0 calc(40 * var(--u)); background: rgb(196 18 24 / .86); color: #fff; text-align: center; pointer-events: none; opacity: 0; transform: scaleY(.035); transition: transform .32s cubic-bezier(.55, 0, .7, .3), opacity .12s linear .32s; }
+.root :global(.work-hover strong) { font: 600 calc(64 * var(--u)) / 1 var(--f-out); letter-spacing: -.02em; }
+.root :global(.work-hover p) { margin: 0; font: 400 calc(22 * var(--u)) / 1.5 var(--f-pre); letter-spacing: -.02em; word-break: keep-all; opacity: 0; transition: opacity .15s ease; }
+.root :global(.work-hover strong) { opacity: 0; transition: opacity .15s ease; }
+.root :global(.work-media:hover .work-hover) { opacity: 1; transform: none; transition: opacity .08s linear, transform .55s cubic-bezier(.2, .8, .2, 1) .1s; }
+.root :global(.work-media:hover .work-hover strong), .root :global(.work-media:hover .work-hover p) { opacity: 1; transition: opacity .35s ease .4s; }
 .root :global(.work-media span) { color: #8f897b; font: 400 calc(15 * var(--u)) / 1 var(--f-out); letter-spacing: .3em; }
 .root :global(.work-cap) { width: 100%; display: flex; justify-content: space-between; margin-top: calc(16 * var(--u)); font: 500 calc(20 * var(--u)) / 1 var(--f-pre); letter-spacing: -.02em; }
 .root :global(.grid-sec) { position: relative; z-index: 1; margin-top: calc(-220 * var(--u)); }

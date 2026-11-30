@@ -4,6 +4,7 @@ import { ROUTES } from '@/app/routes.js';
 import { initCamerasHome } from './main/camerasHome.js';
 import heroVideo from '@/assets/cameras/home/hero.mp4';
 import aboutPhoto from '@/assets/cameras/home/about-photo.webp';
+import aboutPrint from '@/assets/cameras/home/about-print.webp';
 import visionPhoto from '@/assets/cameras/home/vision-photo.webp';
 import styles from './CamerasPage.module.css';
 
@@ -97,6 +98,7 @@ export default function CamerasPage() {
         <section className="hero" data-pill="" aria-label="Polaroid Cameras">
           <div className="hero-stick">
             <div className="hero-ui dark">
+              <h1 className="hero-title">Instant Camera</h1>
               <span className="hero-scroll ht">[Scroll down]</span>
               <p className="hero-tag">
                 <span className="ht">Built for the Moment, Developed by Light,</span>
@@ -111,6 +113,7 @@ export default function CamerasPage() {
                 <div className="hero-shade" />
               </div>
               <div className="hero-ui light" aria-hidden="true">
+                <p className="hero-title">Instant Camera</p>
                 <span className="hero-scroll ht">[Scroll down]</span>
                 <p className="hero-tag">
                   <span className="ht">Built for the Moment, Developed by Light,</span>
@@ -128,49 +131,34 @@ export default function CamerasPage() {
             <i />
           </div>
           <div className="about-top">
-            <div aria-hidden="true" />
-            <div className="about-track" id="aboutTrack">
-              <div className="about-img">
-                <div className="about-ph" id="aboutImg">
-                  <img src={aboutPhoto} alt="잔디 위에 펼쳐 둔 폴라로이드 사진과 카메라" />
-                </div>
-              </div>
+            <div className="about-img">
+              <img src={aboutPhoto} alt="잔디 위에 펼쳐 둔 폴라로이드 사진과 카메라" />
             </div>
             <div className="about-copy">
               <p className="label rv" data-rv="">
                 <b>06</b>Cameras
               </p>
               <p className="about-text rv" data-rv="">
-                1948년, 폴라로이드는 카메라에서 처음 사진을 꺼냈습니다.
+                1948년, 폴라로이드는 순간을 사진으로 남기는 방식을 바꾸었습니다.
                 <br />
-                그리고 70년이 넘도록 한 번도 바꾸지 않은 것이 있습니다.
-                <br />
-                셔터를 누르고 몇 분 뒤, 방금 본 장면이 종이 위로 떠오른다는 것.
+                그 혁신은 오늘날에도 우리의 일상을 특별한 기록으로 만들어갑니다.
               </p>
             </div>
           </div>
           <h2 className="big rv" data-rv="">
-            카메라는 달라도, 약속은 하나입니다 —
+            모든 순간은 저마다의 특별한 의미를 지닙니다. 익숙한 일상 속에서 발견하는
             <br />
-            누구와 어디서 무엇을 찍든, 한 번 지나가면 다시 오지 않을 그 순간은
-            <br />
-            한 장의 사진이 됩니다.
+            다시 돌아오지 않을 찰나의 순간들을 한장의 사진으로 남겨보세요.
           </h2>
           <div className="about-foot">
-            <p className="lead rv" data-rv="">
-              Instant
-              <br />
-              Analog Cameras
-            </p>
             <p className="desc rv" data-rv="">
-              처음 셔터를 누르는 사람부터 모든 걸 직접 다루는 사람까지,
+              다양한 폴라로이드 카메라는 저마다의 방식으로 순간을 기록합니다.
               <br />
-              누구에게나 꼭 맞는 한 대가 있도록 골랐습니다.
-              <br />
-              마음이 가는 카메라를 눌러 가까이 들여다보고,
-              <br />
-              둘 사이에서 고민된다면 Find &amp; Compare에서 비교해 보세요.
+              각 카메라의 특징을 살펴보고, 당신에게 어울리는 제품을 만나보세요.
             </p>
+            <div className="about-print">
+              <img src={aboutPrint} alt="언덕에서 아이를 들어 올린 가족을 담은 폴라로이드 사진" />
+            </div>
           </div>
         </section>
 

@@ -21,9 +21,9 @@ export function initCamerasHome(root, { asset, links, nav }) {
 
   /* ───────── 데이터 ───────── */
   const WORKS = [
-    { name: 'Now', type: 'Everyday', film: 'Beginner', href: links.now, img: asset('work-now') },
-    { name: 'Now+', type: 'App Control', film: 'Intermediate', href: links.nowPlus, img: asset('work-nowplus') },
-    { name: 'Flip', type: 'Point &amp; Shoot', film: 'Beginner', href: links.flip, img: asset('work-flip') },
+    { name: 'Now', type: 'Everyday', film: 'Beginner', desc: '셔터만 누르면 초점을 알아서 맞춰 주는 자동 카메라.<br>가장 쉽게 일상의 순간을 남겨 보세요.', href: links.now, img: asset('work-now') },
+    { name: 'Now+', type: 'App Control', film: 'Intermediate', desc: '앱으로 노출·셔터를 조절하고 렌즈 필터를 더해,<br>나만의 감각으로 사진을 완성하는 카메라.', href: links.nowPlus, img: asset('work-nowplus') },
+    { name: 'Flip', type: 'Point &amp; Shoot', film: 'Beginner', desc: '4개의 렌즈와 거리 측정 센서로 더 선명하게.<br>접이식 커버로 렌즈를 지키며 어디든 함께해요.', href: links.flip, img: asset('work-flip') },
   ];
   const PRINTS = [
     asset('p-mother'), asset('p-xmas'), asset('p-snowfall'), asset('p-bubble'), asset('p-grandma'), asset('p-melon'),
@@ -77,7 +77,7 @@ export function initCamerasHome(root, { asset, links, nav }) {
       <a class="work" href="${w.href}" data-pill="${w.name}" data-href="${w.href}"${ext(w.href)}>
         <div class="work-wrap">
           <div class="work-title"><span class="bk l">[</span><h3>${w.name}</h3><span class="bk r">]</span></div>
-          <div class="work-fig"><div class="work-media">${w.img ? `<img src="${w.img}" alt="Polaroid ${w.name}" />` : '<span>IMAGE</span>'}</div>
+          <div class="work-fig"><div class="work-media">${w.img ? `<img src="${w.img}" alt="Polaroid ${w.name}" />` : '<span>IMAGE</span>'}<div class="work-hover" aria-hidden="true"><strong>${w.name}</strong><p>${w.desc}</p></div></div>
           <div class="work-cap"><span>${w.type}</span><span>${w.film}</span></div></div>
         </div>
       </a>`);
@@ -187,8 +187,6 @@ export function initCamerasHome(root, { asset, links, nav }) {
   /* ───────── 스크롤 연동 장면 ───────── */
   const heroMedia = $('heroMedia');
   const heroClip = $('heroClip');
-  const aboutImg = $('aboutImg');
-  const aboutTrack = $('aboutTrack');
   const works = [...root.querySelectorAll('.work')].map((a) => ({ a, wrap: a.querySelector('.work-wrap'), title: a.querySelector('.work-title'), h3: a.querySelector('h3'), l: a.querySelector('.bk.l'), r: a.querySelector('.bk.r'), media: a.querySelector('.work-media'), fig: a.querySelector('.work-fig') }));
   const gridSec = $('lifestyle');
   const gridBtn = $('gridBtn');
@@ -218,11 +216,6 @@ export function initCamerasHome(root, { asset, links, nav }) {
     // Hero: 영상 자리가 스크롤보다 느리게 움직인다
     heroMedia.style.transform = `translate3d(0, ${(Math.min(y, vh) * 0.25).toFixed(1)}px, 0)`;
 
-    // About 사진 안쪽 패럴랙스
-    const bigL = root.querySelector('.big .rv-line');
-    if (bigL) { const th = Math.round(bigL.getBoundingClientRect().bottom - aboutTrack.getBoundingClientRect().top); if (th > 0 && aboutTrack._th !== th) { aboutTrack._th = th; aboutTrack.style.height = th + 'px'; } }
-    const ar = aboutImg.parentElement.getBoundingClientRect();
-    aboutImg.style.transform = `translate3d(0, ${-clamp01((vh - ar.top) / (vh + ar.height)) * 15}%, 0)`;
 
     // Works (레퍼런스 물결형): 제목이 아래에서 올라오면 대괄호가 벌어지고 사진이 커진다.
     // 제목이 화면 위쪽(20%)에 닿는 순간이 최대이고, 계속 내리면 대괄호가 다시 모이고 사진도 다시 작아진다
@@ -234,9 +227,9 @@ export function initCamerasHome(root, { asset, links, nav }) {
       const dnB = sstep((0.2 - tt) / 1.6);     // 대괄호는 사진과 따로, 훨씬 긴 거리(160%)에 걸쳐 천천히 다시 모인다
       const dnI = sstep((0.2 - tt) / 0.9);     // 사진은 화면에 더 오래 남으니 더 길게 줄어든다
       const e = up * (1 - dnB);
-      const spread = (r.width - w.h3.offsetWidth) / 2 - 60 * u;
-      w.l.style.transform = `translate3d(${(-e * spread * 0.92).toFixed(1)}px,0,0)`;
-      w.r.style.transform = `translate3d(${(e * spread * 0.92).toFixed(1)}px,0,0)`;
+      const spread = Math.min(255 * u, (r.width - w.h3.offsetWidth) / 2 - 60 * u); // 최대로 벌어졌을 때 글자와 괄호 사이 255u
+      w.l.style.transform = `translate3d(${(-e * spread).toFixed(1)}px,0,0)`;
+      w.r.style.transform = `translate3d(${(e * spread).toFixed(1)}px,0,0)`;
       w.h3.style.letterSpacing = `${(-0.03 + e * 0.03).toFixed(4)}em`;
       w.wrap.style.transform = `translate3d(0, ${((1 - up) * 90 * u).toFixed(1)}px, 0)`;
       // 사진 크기: 55% ↔ 100% 사이를 제목 위치에 따라 쉬지 않고 오간다 (머무는 구간 없음)
