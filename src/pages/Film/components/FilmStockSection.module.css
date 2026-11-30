@@ -106,16 +106,16 @@
 }
 
 .track {
-  --dash: calc(var(--film-unit) * 2);
+  --dash: max(2px, calc(var(--film-unit) * 2));
 
   flex: none;
   inline-size: calc(var(--film-unit) * var(--line-length));
-  block-size: calc(var(--film-unit) * 0.5);
+  block-size: max(1px, calc(var(--film-unit) * 0.5));
   background: repeating-linear-gradient(to right, var(--film-measurement-ink, #fff) 0 var(--dash), transparent var(--dash) calc(2 * var(--dash)));
 }
 
 .vertical .track {
-  inline-size: calc(var(--film-unit) * 0.5);
+  inline-size: max(1px, calc(var(--film-unit) * 0.5));
   block-size: calc(var(--film-unit) * var(--line-length));
   background: repeating-linear-gradient(to bottom, var(--film-measurement-ink, #fff) 0 var(--dash), transparent var(--dash) calc(2 * var(--dash)));
 }
@@ -327,9 +327,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .lettering[data-writing='waiting'] .finishedInk,
-  .lettering[data-writing='writing'] .finishedInk {
+  .lettering[data-writing='waiting'] .finishedInk {
     visibility: hidden;
+  }
+
+  .lettering[data-writing='writing'] .finishedInk {
+    animation: finishWriting 320ms ease-in-out var(--writing-end) both;
   }
 
   .lettering[data-writing='writing'] .maskedInk {
@@ -341,6 +344,26 @@
     animation-timing-function: linear;
     animation-fill-mode: forwards;
   }
+
+  .lettering[data-lettering-stock='600'] .stroke {
+    visibility: hidden;
+    animation-name: writeNumericStroke;
+    animation-timing-function: cubic-bezier(0.3, 0.1, 0.65, 1);
+  }
+
+}
+
+@keyframes finishWriting {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes writeNumericStroke {
+  from { visibility: visible; }
+  to {
+    visibility: visible;
+    stroke-dashoffset: 0;
+  }
 }
 
 @keyframes writeStroke {
@@ -350,21 +373,21 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .horizontal .mark {
-    --track-start-scale: 0 1;
+    --track-start-scale: calc(1 - var(--dimension-arrow-travel, 1)) 1;
     --arrow-start-offset: var(--arrow-distance) 0;
   }
 
   .vertical .mark {
-    --track-start-scale: 1 0;
+    --track-start-scale: 1 calc(1 - var(--dimension-arrow-travel, 1));
     --arrow-start-offset: 0 var(--arrow-distance);
   }
 
   .mark:first-child {
-    --arrow-distance: calc(var(--film-unit) * var(--line-length));
+    --arrow-distance: calc(var(--film-unit) * var(--line-length) * var(--dimension-arrow-travel, 1));
   }
 
   .mark:last-child {
-    --arrow-distance: calc(-1 * var(--film-unit) * var(--line-length));
+    --arrow-distance: calc(-1 * var(--film-unit) * var(--line-length) * var(--dimension-arrow-travel, 1));
   }
 
   .horizontal .mark:first-child .track {
@@ -388,22 +411,36 @@
   }
 
   [data-dimensions-visible='true'] .track {
-    animation: extendDimension 620ms cubic-bezier(0.22, 0.75, 0.25, 1) both;
+    animation: extendDimension var(--dimension-motion-duration, 760ms)
+      var(--dimension-motion-easing, cubic-bezier(0.22, 0.75, 0.25, 1)) both;
   }
 
   [data-dimensions-visible='true'] .mark img {
-    animation: moveDimensionArrow 620ms cubic-bezier(0.22, 0.75, 0.25, 1) both;
+    animation: moveDimensionArrow var(--dimension-motion-duration, 760ms)
+      var(--dimension-motion-easing, cubic-bezier(0.22, 0.75, 0.25, 1)) both;
   }
 }
 
 @keyframes extendDimension {
-  from { scale: var(--track-start-scale); }
-  to { scale: 1; }
+  from {
+    scale: var(--track-start-scale);
+    opacity: var(--dimension-arrow-start-opacity, 1);
+  }
+  to {
+    scale: 1 1;
+    opacity: 1;
+  }
 }
 
 @keyframes moveDimensionArrow {
-  from { translate: var(--arrow-start-offset); }
-  to { translate: 0 0; }
+  from {
+    translate: var(--arrow-start-offset);
+    opacity: var(--dimension-arrow-start-opacity, 1);
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
 }
 @media (min-width: 960px) {
   .section[data-film-stock='go'] .lettering {
