@@ -213,6 +213,8 @@
   margin-top: calc(74 * var(--u));
   width: max(calc(137 * var(--u)), 120px);
   height: max(calc(41 * var(--u)), 38px);
+  border: 1px solid #151515; /* 마우스를 올려 흰 바탕이 되어도 버튼 모양이 보이게 */
+  border-radius: 0;
   background: #151515;
   color: #fff;
   font-family: var(--compare-font-ko);
@@ -220,11 +222,15 @@
   font-weight: 500;
   letter-spacing: -0.07em;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
 }
 
+/* 마우스를 올리면 바탕색과 글자색이 서로 바뀐다 */
 .cta:hover {
-  background: #333;
+  background: #fff;
+  color: #151515;
 }
 
 .cta:focus-visible {
