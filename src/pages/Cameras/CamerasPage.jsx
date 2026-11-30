@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initCamerasHome } from './main/camerasHome.js';
 import heroVideo from '@/assets/cameras/home/hero.mp4';
-import aboutPhoto from '@/assets/cameras/home/about-photo.webp';
 import visionPhoto from '@/assets/cameras/home/vision-photo.webp';
 import styles from './CamerasPage.module.css';
 
@@ -130,13 +129,12 @@ export default function CamerasPage() {
             <i />
           </div>
           <div className="about-top">
-            <div aria-hidden="true" />
-            <div className="about-track" id="aboutTrack">
-              <div className="about-img">
-                <div className="about-ph" id="aboutImg">
-                  <img src={aboutPhoto} alt="잔디 위에 펼쳐 둔 폴라로이드 사진과 카메라" />
-                </div>
-              </div>
+            <div className="about-side">
+              <p className="lead about-hist rv" data-rv="">
+                History
+                <br />
+                Polaroid Camera
+              </p>
             </div>
             <div className="about-copy">
               <p className="label rv" data-rv="">
@@ -161,8 +159,9 @@ export default function CamerasPage() {
               Analog Cameras
             </p>
             <p className="desc rv" data-rv="">
-              누구나 자신만의 방식으로 순간을 기록할 수 있도록, 다양한 폴라로이드 카메라를 준비했습니다. 각 카메라의
-              특징을 살펴보고, 당신의 일상과 촬영 스타일에 가장 잘 어울리는 제품을 찾아보세요
+              누구나 자신만의 방식으로 순간을 기록할 수 있도록, 다양한 폴라로이드 카메라를 준비했습니다.
+              <br />
+              각 카메라의 특징을 살펴보고, 당신의 일상과 촬영 스타일에 가장 잘 어울리는 제품을 찾아보세요
             </p>
           </div>
         </section>
