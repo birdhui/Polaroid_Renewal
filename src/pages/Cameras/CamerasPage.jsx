@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initCamerasHome } from './main/camerasHome.js';
-import SCRIPT from './data/homeScriptStrokes.json';
 import heroVideo from '@/assets/cameras/home/hero.mp4';
 import aboutPhoto from '@/assets/cameras/home/about-photo.webp';
 import visionPhoto from '@/assets/cameras/home/vision-photo.webp';
@@ -60,7 +59,6 @@ export default function CamerasPage() {
   useLayoutEffect(() => {
     const api = initCamerasHome(rootRef.current, {
       asset,
-      SCRIPT,
       // 카메라 6종은 모두 사이트 안 상세 페이지로 이동 (/cameras/now · now-plus · flip · i2 · mod · go)
       links: {
         now: ROUTES.camerasNow,
@@ -101,8 +99,7 @@ export default function CamerasPage() {
             <div className="hero-ui dark">
               <span className="hero-scroll ht">[Scroll down]</span>
               <p className="hero-tag">
-                <span className="ht">Built for the Moment,</span>
-                <span className="ht">Developed by Light,</span>
+                <span className="ht">Built for the Moment, Developed by Light,</span>
                 <span className="ht">Made to Be Kept</span>
               </p>
             </div>
@@ -116,8 +113,7 @@ export default function CamerasPage() {
               <div className="hero-ui light" aria-hidden="true">
                 <span className="hero-scroll ht">[Scroll down]</span>
                 <p className="hero-tag">
-                  <span className="ht">Built for the Moment,</span>
-                  <span className="ht">Developed by Light,</span>
+                  <span className="ht">Built for the Moment, Developed by Light,</span>
                   <span className="ht">Made to Be Kept</span>
                 </p>
               </div>
@@ -145,13 +141,20 @@ export default function CamerasPage() {
                 <b>06</b>Cameras
               </p>
               <p className="about-text rv" data-rv="">
-                Since the first instant camera in 1948, Polaroid has kept one quiet kind of magic alive — press the
-                shutter, and minutes later the moment is in your hands.
+                1948년, 폴라로이드는 카메라에서 처음 사진을 꺼냈습니다.
+                <br />
+                그리고 70년이 넘도록 한 번도 바꾸지 않은 것이 있습니다.
+                <br />
+                셔터를 누르고 몇 분 뒤, 방금 본 장면이 종이 위로 떠오른다는 것.
               </p>
             </div>
           </div>
           <h2 className="big rv" data-rv="">
-            Six cameras, one promise — whatever you shoot ends up in your hands, as a photo you can keep.
+            카메라는 달라도, 약속은 하나입니다 —
+            <br />
+            누구와 어디서 무엇을 찍든, 한 번 지나가면 다시 오지 않을 그 순간은
+            <br />
+            한 장의 사진이 됩니다.
           </h2>
           <div className="about-foot">
             <p className="lead rv" data-rv="">
@@ -160,9 +163,13 @@ export default function CamerasPage() {
               Analog Cameras
             </p>
             <p className="desc rv" data-rv="">
-              Chosen for every kind of photographer, from the first-timer who just wants to press a button to the maker
-              who wants full manual control. Open any camera to see it up close, or head to Find &amp; Compare when
-              you&apos;re torn between two.
+              처음 셔터를 누르는 사람부터 모든 걸 직접 다루는 사람까지,
+              <br />
+              누구에게나 꼭 맞는 한 대가 있도록 골랐습니다.
+              <br />
+              마음이 가는 카메라를 눌러 가까이 들여다보고,
+              <br />
+              둘 사이에서 고민된다면 Find &amp; Compare에서 비교해 보세요.
             </p>
           </div>
         </section>
@@ -171,7 +178,7 @@ export default function CamerasPage() {
         <section className="works" id="works" aria-label="The Lineup">
           <div className="works-head">
             <span>The Lineup</span>
-            <b>02</b>
+            <b>03</b>
             <span>2026</span>
           </div>
           <div className="works-list" id="worksList" />
