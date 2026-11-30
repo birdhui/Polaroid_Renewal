@@ -52,7 +52,10 @@
   height: calc(220 * var(--k));
   object-fit: contain;
   opacity: var(--op, 1);
-  translate: calc(var(--cx) * var(--kx) - 110 * var(--k)) calc(var(--cy) * var(--ky) - 110 * var(--k));
+  /* --mx · --my: 마우스를 따라 움직이는 양(무대에 넣는다), --depth: 카메라마다 다른 깊이 — 히어로에 썼던 패럴랙스와 같은 방식 */
+  translate:
+    calc(var(--cx) * var(--kx) - 110 * var(--k) + var(--mx, 0px) * var(--depth, 1))
+    calc(var(--cy) * var(--ky) - 110 * var(--k) + var(--my, 0px) * var(--depth, 1));
   scale: calc(var(--size) / 220);
   user-select: none;
   will-change: translate, scale, opacity;
