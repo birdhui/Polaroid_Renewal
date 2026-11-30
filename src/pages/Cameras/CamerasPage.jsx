@@ -150,9 +150,13 @@ export default function CamerasPage() {
             </div>
           </div>
           <h2 className="big rv" data-rv="">
-            일상의 모든 순간에는 저마다의 이야기가 담겨 있습니다.
+            모든 순간은 저마다의 특별한 의미를 지닙니다.
             <br />
-            다시 돌아오지 않을 찰나를, 오래도록 간직할 한 장의 사진으로 남겨보세요
+            익숙한 일상 속에서 발견하는 새로운 풍경과 감정,
+            <br />
+            다시 돌아오지 않을 찰나의 순간들을
+            <br />
+            한 장의 폴라로이드 사진으로 남겨보세요.
           </h2>
           <div className="about-foot">
             <p className="lead rv" data-rv="">
@@ -161,13 +165,13 @@ export default function CamerasPage() {
               Analog Cameras
             </p>
             <p className="desc rv" data-rv="">
-              처음 셔터를 누르는 사람부터 모든 걸 직접 다루는 사람까지,
+              누구나 자신만의 방식으로 순간을 기록할 수 있도록,
               <br />
-              누구에게나 꼭 맞는 한 대가 있도록 골랐습니다.
+              다양한 폴라로이드 카메라를 준비했습니다.
               <br />
-              마음이 가는 카메라를 눌러 가까이 들여다보고,
+              각 카메라의 특징을 살펴보고, 당신의 일상과
               <br />
-              둘 사이에서 고민된다면 Find &amp; Compare에서 비교해 보세요.
+              촬영 스타일에 가장 잘 어울리는 제품을 찾아보세요.
             </p>
           </div>
         </section>
