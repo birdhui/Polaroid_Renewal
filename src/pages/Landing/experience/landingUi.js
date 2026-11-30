@@ -219,12 +219,19 @@ export function mountLandingUi(signal) {
     o = acc;
   }
   #endif`;
-    let prog, U = {}, texL;
+    let prog, U = {}, texL, linkReady = () => true;
     try {
-      const comp = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+      // 셰이더 컴파일 결과는 바로 묻지 않음 — 묻는 순간 컴파일이 끝날 때까지 메인 스레드가 멈춤(노트북 첫 접속 때 약 0.6초, 그동안 3D 준비도 같이 멈췄음)
+      //   KHR_parallel_shader_compile 이 있으면 다른 스레드에서 끝날 때까지 기다렸다가(linkReady) 그때 이름표(uniform)를 읽음
+      const comp = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
       prog = gl.createProgram(); gl.attachShader(prog, comp(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, FS)); gl.bindAttribLocation(prog, 0, 'aPos'); gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-      for (let i = 0, n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS); i < n; i++) { const u = gl.getActiveUniform(prog, i); U[u.name] = gl.getUniformLocation(prog, u.name); }
+      const kpc = gl.getExtension('KHR_parallel_shader_compile');
+      linkReady = () => {
+        if (kpc && !gl.getProgramParameter(prog, kpc.COMPLETION_STATUS_KHR)) return false;
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { console.error('[loader]', gl.getProgramInfoLog(prog)); linkReady = null; delete root.dataset.loader; delete root.dataset.loaderWait; window.__loaderHold = false; window.__LOADER = false; window.__ldBlur = 0; hcv && hcv.remove(); hud.style.visibility = ''; return false; }
+        for (let i = 0, n = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS); i < n; i++) { const u = gl.getActiveUniform(prog, i); U[u.name] = gl.getUniformLocation(prog, u.name); }
+        linkReady = () => true; return true;
+      };
       const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,3,-1,-1,3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
       const mk = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
@@ -346,6 +353,8 @@ export function mountLandingUi(signal) {
     setVis(0);
     function frame(now) {
       if (dead) return;
+      if (!linkReady) return;                                                      // 로딩 화면 셰이더가 실패하면 로딩 화면 없이 넘어감 (위 linkReady)
+      if (!linkReady()) { last = now; requestAnimationFrame(frame); return; }       // 셰이더가 다 될 때까지는 검은 화면 그대로, 진행 시계도 멈춤
       if (!shownAt && parts.layers >= 1 && (parts.model >= 1 || document.documentElement.hasAttribute('data-grass'))) shownAt = now + 60;   // 잔디 히어로는 포스터가 창 너머에 바로 비치므로 모델을 기다리지 않고 로딩 화면을 곧장 띄움 (전: 모델이 다 준비될 때까지 검은 화면)
       if (!shownAt || now < shownAt) { last = now; requestAnimationFrame(frame); return; }                    // 그 전에는 진행 시계도 멈춰 둠
       setVis(clamp((now - shownAt) / 350));

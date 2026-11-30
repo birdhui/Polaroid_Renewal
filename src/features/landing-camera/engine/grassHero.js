@@ -454,7 +454,10 @@ let cover = false;
 const TOP = opt.top || null, tctx = TOP && TOP.getContext('2d'), MK = document.createElement('canvas'), mctx = MK.getContext('2d');
 const maskMat = new THREE.MeshBasicMaterial({ color: 0xffffff }); let maskHide = null;
 // 위 겹 마스크(카메라 모양)의 셰이더도 미리 준비 — 처음 그릴 때 그 자리에서 컴파일하며 멈추지 않게
-const maskWarm = () => { let m = null; camHolder && camHolder.traverse((o) => { if (!m && o.isMesh) m = o; }); if (!m) return null; const sc = new THREE.Scene(); sc.add(new THREE.Mesh(m.geometry, maskMat)); return renderer.compileAsync(sc, camera); };
+//   실제 마스크 그리기와 같은 조건(화면에 직접 · 톤 매핑 없음 · 안개 없음 · 이 장면의 빛)으로 준비해야 같은 셰이더가 됨 — 조건이 다르면 three.js 는 다른 셰이더로 보고 첫 프레임에 다시 컴파일함
+const maskWarm = () => { let m = null; camHolder && camHolder.traverse((o) => { if (!m && o.isMesh) m = o; }); if (!m) return null; const sc = new THREE.Scene(); sc.add(new THREE.Mesh(m.geometry, maskMat));
+  const fg = scene.fog, tm = renderer.toneMapping; scene.fog = null; renderer.toneMapping = THREE.NoToneMapping; renderer.setRenderTarget(null);
+  const p = renderer.compileAsync(sc, camera, scene); scene.fog = fg; renderer.toneMapping = tm; return p; };
 const camBoxL = new THREE.Box3(), _cv = new THREE.Vector3(); let camBoxOk = false;
 function camRect(pr) {   // 카메라(위 겹에 옮길 부분)의 화면 사각형 — 캔버스 픽셀 단위, 넉넉한 여백 포함
   if (!camHolder) return { x: 0, y: 0, w: canvas.width, h: canvas.height };
@@ -534,7 +537,12 @@ const ready = (async () => {
     opt.pivot.updateMatrixWorld(true); opt.camera.updateMatrixWorld();
     camera.projectionMatrix.copy(opt.camera.projectionMatrix); camera.projectionMatrixInverse.copy(opt.camera.projectionMatrixInverse);
     camera.matrix.copy(opt.camera.matrixWorld); camera.matrixWorldNeedsUpdate = true; camera.updateMatrixWorld(true);
-    await Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(sH, fsCam), renderer.compileAsync(sV, fsCam), renderer.compileAsync(pBright.sc, fsCam), renderer.compileAsync(pBH.sc, fsCam), renderer.compileAsync(pBV.sc, fsCam), maskWarm()]);
+    // 각 단계를 실제로 그리는 곳(렌더 타깃)을 맞춰 준비 — three.js 는 화면에 그릴 때와 렌더 타깃에 그릴 때(톤 매핑·색 공간)를 다른 셰이더로 만듦
+    //   전: 전부 화면 기준으로 준비 → 잔디 장면(렌더 타깃 rtA 에 그림)의 셰이더를 첫 프레임에 전부 다시 컴파일 (노트북 첫 접속 때 약 2.5초 멈춤)
+    const at = (rt, sc, cam) => { renderer.setRenderTarget(rt); return renderer.compileAsync(sc, cam); };
+    const ps = [at(rtA, scene, camera), at(rtQ1, pBright.sc, fsCam), at(rtQ2, pBH.sc, fsCam), at(rtQ1, pBV.sc, fsCam), at(rtB, sH, fsCam), at(null, sV, fsCam), maskWarm()];
+    renderer.setRenderTarget(null);
+    await Promise.all(ps);
   } catch (e) {}
 })();
 if (signal) signal.addEventListener('abort', () => { ok = false; try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) { /* 이미 정리됨 */ } const R = document.documentElement; delete R.dataset.grass; delete R.dataset.grassLive; delete window.__GDBG; });
