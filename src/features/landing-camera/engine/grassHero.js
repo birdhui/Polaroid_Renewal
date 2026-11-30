@@ -450,6 +450,7 @@ addEventListener('keydown', (e) => {
   let info = ''; try { const gl = renderer.getContext(), di = gl.getExtension('WEBGL_debug_renderer_info'); info = (di ? gl.getParameter(di.UNMASKED_RENDERER_WEBGL) : '?') + '\ncbf ' + !!gl.getExtension('EXT_color_buffer_float') + ' hfl ' + !!gl.getExtension('OES_texture_half_float_linear') + ' ffl ' + !!gl.getExtension('OES_texture_float_linear') + ' ok ' + ok; } catch (er) {}
   dbgEl.textContent = info + '\nON: ' + Object.keys(D).filter((x) => D[x]).join(',');
 });
+let cover = false;
 const TOP = opt.top || null, tctx = TOP && TOP.getContext('2d'), MK = document.createElement('canvas'), mctx = MK.getContext('2d');
 const maskMat = new THREE.MeshBasicMaterial({ color: 0xffffff }); let maskHide = null;
 // 위 겹 마스크(카메라 모양)의 셰이더도 미리 준비 — 처음 그릴 때 그 자리에서 컴파일하며 멈추지 않게
@@ -470,6 +471,7 @@ function camRect(pr) {   // 카메라(위 겹에 옮길 부분)의 화면 사각
   return { x: L, y: T, w: Math.max(0, Rr - L), h: Math.max(0, Bt - T) };
 }
 function frame(vis) {
+  cover = false;
   if (!ok) return false;
   const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (vis <= 0.003) { if (TOP && TOP.style.opacity !== '0') TOP.style.opacity = '0'; return true; }
@@ -518,6 +520,7 @@ function frame(vis) {
       renderer.setRenderTarget(null); renderer.render(sV, fsCam);
       if (show) { tctx.globalCompositeOperation = 'source-over'; tctx.clearRect(0, 0, TOP.width, TOP.height); tctx.drawImage(canvas, R.x, R.y, R.w, R.h, R.x, R.y, R.w, R.h); tctx.globalCompositeOperation = 'destination-in'; tctx.drawImage(MK, R.x, R.y, R.w, R.h, R.x, R.y, R.w, R.h); tctx.globalCompositeOperation = 'source-over'; }
       const op = show ? topOp.toFixed(3) : '0'; if (TOP.style.opacity !== op) TOP.style.opacity = op;
+      cover = show && topOp > 0.999;   // 위 겹이 아래(scene.js) 카메라를 완전히 덮고 있음
       if (TOP.style.filter !== canvas.style.filter) TOP.style.filter = canvas.style.filter;
     } else { renderer.setRenderTarget(null); renderer.render(sV, fsCam); }
     if (!live) { live = true; requestAnimationFrame(() => { document.documentElement.dataset.grassLive = ''; }); }   // 첫 장면을 그렸으면 포스터를 걷음
@@ -535,5 +538,5 @@ const ready = (async () => {
   } catch (e) {}
 })();
 if (signal) signal.addEventListener('abort', () => { ok = false; try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) { /* 이미 정리됨 */ } const R = document.documentElement; delete R.dataset.grass; delete R.dataset.grassLive; delete window.__GDBG; });
-return { frame, ready, get ok() { return ok; } };
+return { frame, ready, get ok() { return ok; }, get cover() { return cover; } };
 }
