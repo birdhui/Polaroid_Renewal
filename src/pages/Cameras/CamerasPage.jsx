@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initCamerasHome } from './main/camerasHome.js';
 import heroVideo from '@/assets/cameras/home/hero.mp4';
+import aboutPhoto from '@/assets/cameras/home/about-photo.webp';
 import visionPhoto from '@/assets/cameras/home/vision-photo.webp';
 import styles from './CamerasPage.module.css';
 
@@ -129,12 +130,8 @@ export default function CamerasPage() {
             <i />
           </div>
           <div className="about-top">
-            <div className="about-side">
-              <p className="lead about-hist rv" data-rv="">
-                History
-                <br />
-                Polaroid Camera
-              </p>
+            <div className="about-img">
+              <img src={aboutPhoto} alt="잔디 위에 펼쳐 둔 폴라로이드 사진과 카메라" />
             </div>
             <div className="about-copy">
               <p className="label rv" data-rv="">
