@@ -229,6 +229,7 @@
 
 .spec dt {
   color: #8a8a8a;
+  font-weight: 500; /* 항목명(추천 이유 · 호환 필름 · 무게 · 초점 방식 · 촬영 기능)만 Pretendard Medium */
 }
 
 .spec dd {
