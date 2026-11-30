@@ -573,10 +573,17 @@ export function mountPolaroidScene(signal) {
     const rebuild = () => {
       const old = face.map; face.map = photoTex(pImg, fImg);
       if (fImg && !face.bumpMap) { face.bumpMap = frameBump(fImg); face.bumpScale = 0.9; }
-      face.needsUpdate = true; try { renderer.initTexture(face.map); if (face.bumpMap) renderer.initTexture(face.bumpMap); renderer.compile(scene, camera); } catch (e) {} old && old.dispose();
+      face.needsUpdate = true; try { renderer.initTexture(face.map); if (face.bumpMap) renderer.initTexture(face.bumpMap); renderer.setRenderTarget(null); renderer.compileAsync(scene, camera).catch(() => {}); } catch (e) {} old && old.dispose();
     };
-    const im = new Image(); im.onload = () => { pImg = im; rebuild(); }; im.src = '/assets/landing-camera/print-photo.jpg';   // 출력되는 사진 = 히어로 장면(책상 위 카메라)
-    const fr = new Image(); fr.onload = () => { fImg = fr; rebuild(); }; fr.src = '/assets/landing-camera/print-frame.webp';
+    // 사진은 히어로 다음 장면에서 처음 보이므로, 로딩 화면이 끝나고 브라우저가 한가할 때 한 번만 만듦
+    //   전: 이미지가 도착할 때마다(2번) 그 자리에서 만들고 장면 전체를 동기 컴파일 → 로딩 중 0.37초씩 멈춤
+    let rbQ = false;
+    const queue = () => { if (rbQ) return; rbQ = true; const t0 = performance.now();
+      const w = () => { if ((window.__loaderHold || 'loader' in root.dataset) && performance.now() - t0 < 12000) { setTimeout(w, 250); return; }
+        (window.requestIdleCallback || ((f) => setTimeout(f, 120)))(() => { rbQ = false; rebuild(); }, { timeout: 1200 }); };
+      w(); };
+    const im = new Image(); im.onload = () => { pImg = im; queue(); }; im.src = '/assets/landing-camera/print-photo.jpg';   // 출력되는 사진 = 히어로 장면(책상 위 카메라)
+    const fr = new Image(); fr.onload = () => { fImg = fr; queue(); }; fr.src = '/assets/landing-camera/print-frame.webp';
     print.group = grp; print.photo = holder; print.geo = geo; print.base = geo.attributes.position.array.slice(); print.SEG = SEG;
   }
   const leanM = new THREE.Matrix4(), slotM = new THREE.Matrix4(), ctrM = new THREE.Matrix4(), tmpM = new THREE.Matrix4(), tmpM2 = new THREE.Matrix4(), tmpV3 = new THREE.Vector3();
@@ -1180,7 +1187,10 @@ export function mountPolaroidScene(signal) {
       renderer.getDrawingBufferSize(blSize); blurTargets(blSize.x, blSize.y);
       renderer.setRenderTarget(BL.rt); const pB = renderer.compileAsync(scene, camera);   // 블러 경로(렌더 타깃에 그릴 때)의 셰이더 변형
       renderer.setRenderTarget(null); const pA = renderer.compileAsync(scene, camera);
-      await Promise.race([Promise.all([pA, pB, grassHero ? grassHero.ready : null]), new Promise((r) => setTimeout(r, 10000))]);   // 잔디 장면 셰이더도 같이 (병렬)
+      // 블러 단계(축소·가우시안·화면 출력)의 셰이더도 실제로 그리는 곳에 맞춰 미리 준비 — 전: 첫 블러 때 그 자리에서 컴파일하며 로딩 화면이 멈췄음
+      const pq = (m, rt) => { blQuad.material = m; renderer.setRenderTarget(rt); return renderer.compileAsync(BL.scene, BL.cam); };
+      const pQ = [pq(downMat, BL.lv[0].a), pq(gaussMat, BL.lv[0].a), pq(outMat, null)]; renderer.setRenderTarget(null);
+      await Promise.race([Promise.all([pA, pB, ...pQ, grassHero ? grassHero.ready : null]), new Promise((r) => setTimeout(r, 10000))]);   // 잔디 장면 셰이더도 같이 (병렬)
       if (signal.aborted) return;
       mark('compiled');
     } catch (e) { /* 미리 준비 실패해도 정상 동작에는 지장 없음 */ }
