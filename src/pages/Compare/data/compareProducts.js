@@ -17,10 +17,10 @@
  * - priceKrw: 국내 판매가(원). 확인되지 않았으면 null — 예산 계산에서 "가격 미확정"으로 다룬다
  */
 import productGo from '@/assets/compare/product-go.webp';
-import productNow from '@/assets/compare/product-now.webp';
+import productNow from '@/assets/compare/detail/now-front.webp'; // 상세 창 정면 사진과 같은 사진
 import productFlip from '@/assets/compare/product-flip.webp';
-import productMod from '@/assets/compare/product-mod.webp';
-import productI2 from '@/assets/compare/product-i2.webp';
+import productMod from '@/assets/compare/detail/mod-front.webp'; // 상세 창 정면 사진과 같은 사진
+import productI2 from '@/assets/compare/detail/i2-front.webp'; // 상세 창 정면 사진과 같은 사진
 import goTeal from '@/assets/compare/colors/go-teal.webp';
 import goLightBlue from '@/assets/compare/colors/go-light-blue.webp';
 import goWhite from '@/assets/compare/colors/go-white.webp';
