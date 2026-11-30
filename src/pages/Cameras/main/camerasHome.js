@@ -52,17 +52,17 @@ export function initCamerasHome(root, { asset, links, nav }) {
   const STEPS = [
     { t: 'Purpose', img: asset('p-bubble'), cap: [['기록용', 'Now|Go|Flip'], ['작품용', 'Mod|I-2|Now+']],
       ls: -0.48, desc: '<b>여행</b>과 <b>일상</b>을 기록하고 싶다면 셔터만 누르면 되는 <b>자동 카메라</b>로<br>충분해요. 사진으로 무언가를 만들어 보고 싶다면 <b>크리에이티브 모드</b>나 <b>수동 조작</b>이 있는 카메라를 골라 보세요.' },
-    { t: 'Portability', img: asset('p-beach'), cap: [['추천', 'Go Gen 3']],
+    { t: 'Portability', img: asset('p-pocket'), fit: 'cover', cap: [['추천', 'Go Gen 3']],
       ls: -0.48, desc: 'GO Gen 3는 약 252g으로, 약 448g인 Now의 <b>절반</b> 정도예요.<br>매일 주머니에 넣고 다닐 거라면 Go, 가방에 넣고 다닌다면 Now나<br>Flip도 충분해요' },
-    { t: 'Photo Size', img: asset('p-melon'), cap: [['클래식', 'Now|Now+|Flip|I-2|Mod'], ['미니', 'Go']],
+    { t: 'Photo Size', img: asset('p-sizes'), fit: 'cover', cap: [['클래식', 'Now|Now+|Flip|I-2|Mod'], ['미니', 'Go']],
       ls: -1, desc: '클래식 정사각형 사진(약 7.9×7.9cm)은 <b>i-Type·600 필름</b>으로,<br>작은 사진(약 4.7×4.6cm)은 <b>Go 필름</b>으로 찍어요. 벽에 걸거나<br>앨범에 모은다면 클래식, 지갑이나 폰 케이스에 꽂는다면 미니가<br>잘 맞아요.' },
     { t: 'Focus', img: asset('p-grandma'), cap: [['', 'Now|Flip|I-2']],
       ls: -1, desc: '가까운 인물 사진이 많다면 초점 방식을 보세요. Now는 <b>두 개의 렌즈</b>,<br>Flip은 소리로 거리를 재는 <b>네 개의 렌즈</b>, I-2는 LiDAR로 계속 초점을<br>맞추는 렌즈를 써요. 어두운 곳이 많다면 Flip이나 I-2가 든든해요.' },
-    { t: 'Creative Tools', img: asset('p-night'), cap: [['추천', 'Mod|I-2|Now+']],
+    { t: 'Creative Tools', img: asset('p-double'), fit: 'cover', cap: [['추천', 'Mod|I-2|Now+']],
       ls: -1, desc: '한 장에 두 장면을 겹치는 <b>더블 노출</b>은 거의 모든 모델에 있어요.<br>그 이상을 원한다면, 다이얼로 <b>네 가지 모드</b>를 바꾸는 Mod 앱으로<br><b>조리개</b>를 정하는 Now+, <b>셔터와 조리개</b>를 모두 직접 다루는 I-2를 보세요.' },
-    { t: 'App', img: asset('p-jump'), cap: [['추천', 'Now+|Flip']],
+    { t: 'App', img: asset('p-tripod'), fit: 'cover', cap: [['추천', 'Now+|Flip']],
       ls: -1, desc: 'Now+와 Flip은 <b>앱</b>과 연결해 <b>원격 촬영</b>과 <b>수동 설정</b>을 할 수 있어요. 앱과 연결되지 않는 카메라로 찍은 사진도 앱으로 스캔해 <b>공유</b>할 수 있어요.' },
-    { t: 'Budget', img: asset('p-apples'), cap: 'link',
+    { t: 'Budget', img: asset('p-filmpack'), fit: 'cover', cap: 'link',
       ls: -1, desc: '카메라 값만큼 중요한 건 계속 드는 <b>필름 값</b>이에요.한 팩 8장 기준 장당<br>비용과, 카메라와 필름으로 처음 시작하는 데드는 <b>총 비용</b>을 <b>비교</b>해 보세요.' },
   ];
 
@@ -107,7 +107,7 @@ export function initCamerasHome(root, { asset, links, nav }) {
     ? `<a href="${COMPARE}">Find &amp; Compare</a>`
     : cap.map(([lb, models]) => `<span class="grp">${lb ? `<span class="lb">${lb}</span>` : ''}<span>${models.split('|').join('<span class="bar">|</span>')}</span></span>`).join('');
   pInfo.innerHTML = STEPS.map((s) => `<div class="p-step"><div class="p-cap"><div class="cap-in">${capHTML(s.cap)}</div></div><div class="p-desc" style="--ls:${s.ls}"><p class="desc-in">${s.desc}</p></div></div>`).join('');
-  STEPS.forEach((s) => pMedia.insertAdjacentHTML('beforeend', `<img src="${s.img}" alt="" />`));
+  STEPS.forEach((s) => pMedia.insertAdjacentHTML('beforeend', `<img src="${s.img}" alt=""${s.fit ? ` class="${s.fit}"` : ''} />`));
 
   /* ───────── 줄 단위 리빌: 글을 줄로 나눠 각 줄이 아래에서 올라오게 ───────── */
   function splitLines(el) {
