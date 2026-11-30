@@ -285,14 +285,14 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 
 .priceValue {
   margin-top: 8px !important;
   color: #6b6b6b;
-  font-size: 20px;
+  font-size: 18px;
 }
 
 .rows {
@@ -328,13 +328,13 @@ button.rowHead {
 }
 
 .rowTitle {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 
 .rowValue {
   color: #333;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .rowAccent {
@@ -361,7 +361,7 @@ button.rowHead {
 .rowBody {
   padding: 0 0 16px;
   color: #444;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
