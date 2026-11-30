@@ -301,3 +301,21 @@
     animation: none;
   }
 }
+
+/* 카메라를 눌러 상세 창이 열리는 동안 결과 화면은 바로 사라진다 (옮겨 가는 카메라만 보인다) */
+.result[data-opening='true'] .content {
+  visibility: hidden;
+}
+
+.flyer {
+  position: fixed;
+  z-index: 1001; /* 상세 창(1000) 위 */
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* 제목 줄·카드를 한 번에 다시 그리기 위한 묶음 — 레이아웃에는 끼어들지 않는다 */
+.content {
+  display: contents;
+}
