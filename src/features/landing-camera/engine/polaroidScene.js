@@ -1584,7 +1584,7 @@ export function mountPolaroidScene(signal) {
     // 히어로 텍스트: 등장은 한 번(시간 기반), 퇴장은 사용자가 직접 스크롤한 양에 연동(스크럽)
     // Kinoria 처럼: 카메라가 먼저 나타나 자리 잡고(약 1.3초) → 그 뒤 로고가 카메라 뒤에서 초점 맞춰지며 등장 → 오른쪽 텍스트
     // 인트로를 건너뛰는 동안: 헤더·글자는 카메라(3D 모델)를 기다리지 않고 글꼴만 준비되면 바로 등장
-    const wantTitle = pS > 0.84 && ('skipIntro' in root.dataset || (readyT > 0 && now - readyT > 750)) && window.__fontsOk !== false && !window.__loaderHold;   // 글꼴이 다 준비되기 전엔 글자를 띄우지 않음 · 시작 로딩 화면이 지나가는 동안에도 기다림
+    const wantTitle = pS > 0.84 && ('skipIntro' in root.dataset || (readyT > 0 && (now - readyT > 750 || 'loader' in root.dataset))) && window.__fontsOk !== false && !window.__loaderHold;   // 글꼴이 다 준비되기 전엔 글자를 띄우지 않음 · 시작 로딩 화면이 지나가는 동안에도 기다림
     exitK = clamp(sc / 0.45);
     if (window.__heroExit) window.__heroExit(exitK < 0.0005 ? 0 : exitK);
     if (window.__desk) window.__desk(sc);
