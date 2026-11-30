@@ -23,6 +23,9 @@ html{background:var(--bg);color-scheme:dark}
 html.lenis,html.lenis body{height:auto}
 body{background:var(--bg);color:var(--ink);font-family:var(--pre);-webkit-font-smoothing:antialiased}
 body.is-loading{overflow:hidden}
+/* 스크롤바 숨김 — 사이트 다른 페이지(global.css)와 같게. 이 HTML 은 iframe 으로 열려 global.css 가 닿지 않는다 (스크롤은 그대로 됨) */
+*{scrollbar-width:none}
+*::-webkit-scrollbar{display:none}
 
 .scene{position:relative;height:360vh}   /* 인트로 → 가운데 제목 → (Our story 가 겹쳐 나타남) */
 .pin{position:sticky;top:0;height:100vh;overflow:hidden;perspective:1200px}
