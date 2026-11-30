@@ -165,7 +165,7 @@
 }
 
 .name {
-  margin: 0;
+  margin: calc(var(--info-gap) / -2) 0 0; /* 매치 % 와의 간격은 다른 줄 간격의 절반 */
   font-family: var(--compare-font-en);
   font-size: max(calc(24 * var(--u)), 19px);
   font-weight: 400;
