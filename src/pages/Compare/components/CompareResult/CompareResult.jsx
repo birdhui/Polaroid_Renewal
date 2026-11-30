@@ -5,7 +5,7 @@ import CameraDetail from '@/pages/Compare/components/CameraDetail/CameraDetail.j
 import styles from './CompareResult.module.css';
 
 /**
- * 추천 카드 1개 — 밝은 회색 상자 가운데에 카메라를 놓고, 그 아래에 매치 % · 카메라 이름 · 컬러칩 · 호환 필름 · 무게 · 추천 이유를 가운데 정렬로 보여 준다.
+ * 추천 카드 1개 — 밝은 회색 상자 가운데에 카메라를 놓고, 그 아래에 매치 % · 카메라 이름 · 컬러칩 · 추천 이유 · 호환 필름 · 무게 · 초점 방식 · 촬영 기능을 가운데 정렬로 보여 준다.
  * (참고: Vitra Office Chair Finder 결과 화면의 3열 카드)
  * 컬러칩 중 제품 사진이 있는 색은 누르면 그 색의 사진으로 바뀐다.
  * 회색 상자(카메라 사진)나 카메라 이름을 누르면 카메라 상세 창(CameraDetail)이 열린다.
@@ -55,7 +55,12 @@ function ProductCard({ rank, product, percent, onOpen }) {
           </ul>
         ) : null}
 
+        {/* 순서: 추천 이유 → 호환 필름 → 무게 → 초점 방식 → 촬영 기능 (6종 모두 같은 순서) */}
         <dl className={styles.specs}>
+          <div className={styles.spec}>
+            <dt>추천 이유</dt>
+            <dd>{product.recommendReason}</dd>
+          </div>
           <div className={styles.spec}>
             <dt>호환 필름</dt>
             <dd>{product.film}</dd>
@@ -65,8 +70,12 @@ function ProductCard({ rank, product, percent, onOpen }) {
             <dd>{product.weight}</dd>
           </div>
           <div className={styles.spec}>
-            <dt>추천 이유</dt>
-            <dd>{product.recommendReason}</dd>
+            <dt>초점 방식</dt>
+            <dd>{product.focusType}</dd>
+          </div>
+          <div className={styles.spec}>
+            <dt>촬영 기능</dt>
+            <dd>{product.shootingFeatures}</dd>
           </div>
         </dl>
       </div>
