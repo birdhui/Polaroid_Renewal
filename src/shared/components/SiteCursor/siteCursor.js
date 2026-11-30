@@ -41,9 +41,16 @@ export function mountSiteCursor(cv) {
     applyCursor();
   }
   let curNow = '';
+  const frameRoots = new Set(); // 같은 사이트 iframe(예: History 페이지)의 <html> — 점 이미지를 같이 바꿔 끼움
   function applyCursor() {
     const v = CUR[(S.hot ? 'h' : 'n') + (S.down ? 'd' : '')] || 'none';
-    if (v !== curNow) { curNow = v; root.style.setProperty('--kc-cursor', v); }
+    if (v === curNow) return;
+    curNow = v;
+    root.style.setProperty('--kc-cursor', v);
+    for (const r of frameRoots) {
+      if (r.isConnected) r.style.setProperty('--kc-cursor', v);
+      else frameRoots.delete(r);
+    }
   }
 
   const kick = () => {
@@ -75,6 +82,7 @@ export function mountSiteCursor(cv) {
     }
   }
   function move(e) {
+    window.clearTimeout(leaveTimer);
     if (e.pointerType === 'touch') {
       S.vis = 0;
       kick();
@@ -98,18 +106,15 @@ export function mountSiteCursor(cv) {
   const O = { capture: true, passive: true, signal };
   addEventListener('pointermove', move, O);
   addEventListener('pointerover', move, O);
-  addEventListener(
-    'pointerdown',
-    (e) => {
-      if (e.pointerType === 'touch') return move(e);
-      if (e.button === 0) { S.down = 1; applyCursor(); }
-      S.x = e.clientX;
-      S.y = e.clientY;
-      S.vis = 1;
-      kick();
-    },
-    O,
-  );
+  function press(e) {
+    if (e.pointerType === 'touch') return move(e);
+    if (e.button === 0) { S.down = 1; applyCursor(); }
+    S.x = e.clientX;
+    S.y = e.clientY;
+    S.vis = 1;
+    kick();
+  }
+  addEventListener('pointerdown', press, O);
   const up = (e) => {
     if (e.pointerType !== 'touch') {
       S.down = 0;
@@ -119,16 +124,44 @@ export function mountSiteCursor(cv) {
   };
   addEventListener('pointerup', up, O);
   addEventListener('pointercancel', up, O);
-  document.documentElement.addEventListener(
-    'mouseleave',
-    () => {
-      leaveTimer = window.setTimeout(() => {
-        S.vis = 0;
-        kick();
-      }, 40);
-    },
-    { passive: true, signal },
-  );
+  const leave = () => {
+    window.clearTimeout(leaveTimer);
+    leaveTimer = window.setTimeout(() => {
+      S.vis = 0;
+      kick();
+    }, 40);
+  };
+  document.documentElement.addEventListener('mouseleave', leave, { passive: true, signal });
+
+  /* 같은 사이트의 iframe(History 페이지는 완성본 HTML 을 iframe 으로 띄움) 안에서도 같은 커서:
+     iframe 안의 마우스 움직임을 바깥 좌표로 바꿔 넘기고, 안쪽 문서에도 점 이미지(하드웨어 커서)를 씌움.
+     다른 사이트 iframe(YouTube 등)은 브라우저가 접근을 막으므로 건너뜀 */
+  const hooked = new WeakSet();
+  function hookFrame(f) {
+    let w, d;
+    try { w = f.contentWindow; d = f.contentDocument; } catch (err) { return; }
+    if (!w || !d || !d.documentElement || hooked.has(d)) return;
+    hooked.add(d);
+    const st = d.createElement('style');
+    st.textContent = 'html, html * { cursor: var(--kc-cursor, none) !important; }';
+    (d.head || d.documentElement).appendChild(st);
+    d.documentElement.style.setProperty('--kc-cursor', curNow || 'none');
+    frameRoots.add(d.documentElement);
+    const at = (e) => {
+      const r = f.getBoundingClientRect();
+      return { clientX: e.clientX + r.left, clientY: e.clientY + r.top, pointerType: e.pointerType, button: e.button, target: e.target };
+    };
+    const FO = { capture: true, passive: true, signal };
+    w.addEventListener('pointermove', (e) => move(at(e)), FO);
+    w.addEventListener('pointerover', (e) => move(at(e)), FO);
+    w.addEventListener('pointerdown', (e) => press(at(e)), FO);
+    w.addEventListener('pointerup', up, FO);
+    w.addEventListener('pointercancel', up, FO);
+    d.documentElement.addEventListener('mouseleave', leave, { passive: true, signal });
+  }
+  // iframe 이 (다시) 읽힐 때마다 연결 — load 는 버블링되지 않지만 캡처 단계에서는 문서에서 받을 수 있음
+  document.addEventListener('load', (e) => { if (e.target && e.target.tagName === 'IFRAME') hookFrame(e.target); }, { capture: true, signal });
+  document.querySelectorAll('iframe').forEach((f) => { if (f.contentDocument && f.contentDocument.readyState === 'complete') hookFrame(f); });
   addEventListener('resize', size, { signal });
 
   function frame(t) {
