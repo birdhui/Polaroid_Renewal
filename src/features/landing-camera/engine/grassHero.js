@@ -25,8 +25,9 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 export function startGrassHero(opt) {
 // 페이지를 떠나면(opt.signal) 이벤트를 풀고 렌더러를 정리
 const signal = opt.signal;
-const addEventListener = (type, fn, o) => window.addEventListener(type, fn, { ...(o && typeof o === 'object' ? o : { capture: !!o }), signal });
-const requestAnimationFrame = (fn) => (signal && signal.aborted ? 0 : window.requestAnimationFrame(fn));
+const P = (window.__landingPause = window.__landingPause || { on: false, q: [] });   // 랜딩을 멈춰 둔 동안(다른 페이지)엔 창 이벤트 무시
+const addEventListener = (type, fn, o) => window.addEventListener(type, (e) => { if (!P.on) fn(e); }, { ...(o && typeof o === 'object' ? o : { capture: !!o }), signal });
+const requestAnimationFrame = (fn) => (signal && signal.aborted ? 0 : window.requestAnimationFrame((t) => { if (P.on) P.q.push(fn); else fn(t); }));
 const G = { bx: 0.0, bz: -0.15, ba: -0.45, bw: 0.024, sr: 7 };   // 빛줄기: 좁고 또렷하게 (히어로는 카메라가 커서 같은 폭도 넓어 보임)
 const LITE = !!opt.LITE;
 const canvas = opt.canvas;
@@ -470,9 +471,22 @@ addEventListener('keydown', (e) => {
 });
 const TOP = opt.top || null, tctx = TOP && TOP.getContext('2d'), MK = document.createElement('canvas'), mctx = MK.getContext('2d');
 const maskMat = new THREE.MeshBasicMaterial({ color: 0xffffff }); let maskHide = null;
+// 화면 해상도 자동 조절 (three.js·R3F 사이트들이 쓰는 PerformanceMonitor 방식): 히어로가 보이는 동안 프레임이 40fps 아래로 1.2초 넘게 떨어지면
+// 잔디를 그리는 해상도(픽셀 비율)를 한 단계(0.25) 낮추고, 55fps 이상이 6초 넘게 이어지면 한 단계 올림 (처음 값이 최대, 최소 0.75)
+//   → 성능이 약한 노트북에서도 끊기지 않고, 여유 있는 기기는 그대로 선명하게. 단계를 바꿀 때만 화면 버퍼를 다시 만듦
+const DPR_MAX = renderer.getPixelRatio(); let dprCur = DPR_MAX, slowT = 0, fastT = 0;
+function adaptDpr(raw) {
+  if (!(raw > 0) || raw > 0.25) return;   // 탭 전환·멈춤 직후의 긴 간격은 무시
+  if (raw > 1 / 40) { slowT += raw; fastT = 0; } else if (raw < 1 / 55) { fastT += raw; slowT = Math.max(0, slowT - raw * 0.5); }
+  let next = dprCur;
+  if (slowT > 1.2 && dprCur > 0.75) next = Math.max(0.75, dprCur - 0.25);
+  else if (fastT > 6 && dprCur < DPR_MAX) next = Math.min(DPR_MAX, dprCur + 0.25);
+  if (next !== dprCur) { dprCur = next; slowT = fastT = 0; renderer.setPixelRatio(dprCur); resize(); }
+}
 function frame(vis) {
   if (!ok) return false;
-  const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
+  const now = performance.now(), raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
+  if (vis > 0.5) adaptDpr(raw);
   if (vis <= 0.003) { if (TOP && TOP.style.opacity !== '0') TOP.style.opacity = '0'; return true; }
   try {
     const sc = opt.camera, pv = opt.pivot;
