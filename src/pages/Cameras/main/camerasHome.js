@@ -50,7 +50,7 @@ export function initCamerasHome(root, { asset, links, nav }) {
   // 카테고리별 캡션(라벨 + 모델)과 설명: Figma 카테고리 프레임(purpose~Budget) 문구·줄바꿈 그대로. <b> = 강조 표시(굵기는 Regular로 통일), ls = 자간(u)
   const COMPARE = links.compare;
   const STEPS = [
-    { t: 'Purpose', img: asset('p-friends'), fit: 'cover', cap: [['기록용', 'Now|Go|Flip'], ['작품용', 'Mod|I-2|Now+']],
+    { t: 'Purpose', img: asset('p-purpose'), fit: 'cover', cap: [['기록용', 'Now|Go|Flip'], ['작품용', 'Mod|I-2|Now+']],
       ls: -0.48, desc: '<b>여행</b>과 <b>일상</b>을 기록하고 싶다면 셔터만 누르면 되는 <b>자동 카메라</b>로<br>충분해요. 사진으로 무언가를 만들어 보고 싶다면 <b>크리에이티브 모드</b>나 <b>수동 조작</b>이 있는 카메라를 골라 보세요.' },
     { t: 'Portability', img: asset('p-pocket'), fit: 'cover', cap: [['추천', 'Go Gen 3']],
       ls: -0.48, desc: 'GO Gen 3는 약 252g으로, 약 448g인 Now의 <b>절반</b> 정도예요.<br>매일 주머니에 넣고 다닐 거라면 Go, 가방에 넣고 다닌다면 Now나<br>Flip도 충분해요' },
