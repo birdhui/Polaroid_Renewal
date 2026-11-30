@@ -1475,6 +1475,7 @@ export function mountLandingUi(signal) {
     function fire() {
       flashT = performance.now(); flashK = mode.flash ? 0.92 : 0.5; FL.style.background = mode.flash ? '#fff' : '#000';   // 플래시 켬: 흰 빛이 번쩍 · 끔: 셔터가 닫히듯 잠깐 어두워짐
       window.dispatchEvent(new Event('pl-shot'));
+      if (tutStep === 0) nudge();
       if (mode.dbl && !dblFirst) {                                       // 다중 노출의 첫 장: 필름은 아직 나오지 않음
         const c = document.createElement('canvas'); c.width = CV.width; c.height = CV.height; c.getContext('2d').drawImage(CV, 0, 0);
         dblFirst = c; GH.classList.add('on'); setSS('1 / 2'); return;
@@ -1499,6 +1500,7 @@ export function mountLandingUi(signal) {
       b.classList.toggle('on', mode[m]); b.setAttribute('aria-pressed', mode[m]);
       if (m === 'timer' && !mode.timer && timerT > 0) cancelTimer();
       if (m === 'dbl' && !mode.dbl && dblFirst) { dropDbl(); setSS(null); }
+      if (tutStep > 0 && TUT_M[tutStep] === m) nudge();
       window.dispatchEvent(new Event('pl-zoom'));
     }));
     S.querySelector('.sh-modes').addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -1549,10 +1551,40 @@ export function mountLandingUi(signal) {
     }
     const TC = S.querySelector('.sh-tut'), TN = TC.querySelector('.n'), TPG = [...TC.querySelectorAll('.pg i')], TH3 = TC.querySelector('h3'), TIC = TC.querySelector('.ic'), TTX = TC.querySelector('.tx'), TNX = TC.querySelector('.next');
     let tutStep = -1, tutSeen = false;
+    // 안내선: 단계마다 가리키는 곳 — 1단계는 가운데 초점 프레임(화면을 눌러 찍음), 2~4단계는 그 기능 버튼
+    const TUT_M = [null, 'flash', 'timer', 'dbl'];
+    const LD = S.querySelector('.sh-lead'), LN = LD.querySelector('.ln'), [LS, LO, LP] = LD.querySelectorAll('circle');
+    function nudge() { TNX.classList.add('nudge'); }
+    function lead() {
+      const t = TUT_M[tutStep], cr = TC.getBoundingClientRect(), hr = TH3.getBoundingClientRect();
+      const u = innerWidth / innerHeight <= 0.8 ? innerWidth / 440 : Math.min(innerWidth / 1920, innerHeight / 1080);   // CSS --u 와 같은 식
+      let tx, ty, rr;
+      if (t) { const b = MB[tutStep - 1].getBoundingClientRect(); tx = b.left + b.width / 2; ty = b.top + b.height / 2; rr = b.width / 2 + 6 * u; }
+      else { const b = BRK.querySelector('b').getBoundingClientRect(); tx = b.left + b.width / 2; ty = b.top + b.height / 2; rr = 22 * u; }
+      if (!cr.width || (tx > cr.left && tx < cr.right && ty > cr.top && ty < cr.bottom)) { LD.classList.remove('on'); return; }   // 카드에 가려지면 숨김
+      const K = 1.85;   // 꺾인 뒤 비스듬한 선의 기울기
+      let sx, sy, ex, ey;
+      if (cr.left > tx) { sx = cr.left; sy = hr.top + hr.height / 2; ey = sy; ex = Math.min(sx - 28 * u, tx + Math.abs(ty - sy) / K); }   // 카드가 오른쪽: 제목 높이에서 가로로 나와 꺾여 내려감
+      else {   // 카드가 아래(휴대폰): 카드 위에서 올라가 꺾임. 1단계 선은 버튼 줄을 비켜 옆으로 올라감
+        const mr = MB[0].parentElement.getBoundingClientRect();
+        sx = Math.min(cr.right - 24 * u, Math.max(cr.left + 24 * u, tx)); sy = cr.top;
+        if (!t && mr.bottom > ty && sx > mr.left - 8 * u && sx < mr.right + 8 * u) sx = mr.right + 24 * u;
+        ex = sx; ey = Math.max(ty + rr, Math.min(sy - 20 * u, ty + Math.abs(tx - sx) * K));
+      }
+      LD.classList.toggle('nl', Math.hypot(sx - tx, sy - ty) - rr < 18 * u);   // 버튼이 카드 바로 위에 붙어 있으면 선 없이 고리만
+      const dx = ex - tx, dy = ey - ty, d = Math.hypot(dx, dy) || 1, fx = tx + dx / d * rr, fy = ty + dy / d * rr;
+      LN.setAttribute('d', `M${sx.toFixed(1)} ${sy.toFixed(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}L${fx.toFixed(1)} ${fy.toFixed(1)}`);
+      LS.setAttribute('cx', sx.toFixed(1)); LS.setAttribute('cy', sy.toFixed(1));
+      for (const c of [LO, LP]) { c.setAttribute('cx', tx.toFixed(1)); c.setAttribute('cy', ty.toFixed(1)); c.setAttribute('r', rr.toFixed(1)); }
+      LD.classList.add('on');
+    }
     function tut(i) {
-      tutStep = i;
-      if (i < 0 || i >= TUT.length) { S.classList.remove('tut'); tutStep = -1; return; }
+      tutStep = i; TNX.classList.remove('nudge');
+      if (i < 0 || i >= TUT.length) { S.classList.remove('tut'); LD.classList.remove('on'); tutStep = -1; return; }
       const s = TUT[i]; S.classList.add('tut');
+      LN.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 650, delay: 120, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'backwards' });   // 단계가 바뀔 때마다 선이 카드에서 버튼 쪽으로 그어짐
+      for (const c of [LO, LS]) c.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: c === LO ? 620 : 120, fill: 'backwards' });
+      LP.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 760 });
       TN.textContent = `0${i + 1} / 0${TUT.length}`; TPG.forEach((d, k) => d.classList.toggle('on', k <= i));
       TH3.textContent = s.t; TIC.innerHTML = s.ic; TTX.textContent = s.x;
       TNX.textContent = i === TUT.length - 1 ? '촬영 시작 →' : '다음 →';
@@ -1618,6 +1650,7 @@ export function mountLandingUi(signal) {
       BRK.style.transform = `translate(-50%,-50%) translate(${brkX.toFixed(1)}px, ${brkY.toFixed(1)}px) scale(${bs.toFixed(3)})`;
       // 촬영 섬광 (뷰파인더 안)
       const ft = flashT < 0 ? 1 : (now - flashT) / 380; FL.style.opacity = ft < 1 ? (flashK * (1 - ft) * (1 - ft)).toFixed(3) : '0';
+      if (tutStep >= 0) lead();
       draw();
     };
   })();
