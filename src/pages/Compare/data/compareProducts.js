@@ -96,10 +96,10 @@ export const COMPARE_PRODUCTS = {
     generation: 'Generation 3',
     price: '₩ 259,000',
     summary: '앱 연동으로 다양한 촬영 설정을 활용할 수 있는 카메라',
-    image: nowPlusBlack,
+    image: nowPlusWhite, // 상세 사진(사선·측면·후면·일상)이 화이트라 기본 사진도 화이트로 맞춘다
     imageSize: { width: 159, height: 159 },
     // 국내 판매 색상: 블랙 · 화이트 · 코랄 · 아틱블루 (hex 는 제품 이미지에서 추출)
-    defaultColor: 'black',
+    defaultColor: 'white',
     colors: [
       { id: 'arctic-blue', hex: '#82cada', image: nowPlusArcticBlue },
       { id: 'coral', hex: '#f67952', image: nowPlusCoral },
