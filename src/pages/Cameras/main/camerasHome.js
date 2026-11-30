@@ -227,9 +227,9 @@ export function initCamerasHome(root, { asset, links, nav }) {
       const dnB = sstep((0.2 - tt) / 1.6);     // 대괄호는 사진과 따로, 훨씬 긴 거리(160%)에 걸쳐 천천히 다시 모인다
       const dnI = sstep((0.2 - tt) / 0.9);     // 사진은 화면에 더 오래 남으니 더 길게 줄어든다
       const e = up * (1 - dnB);
-      const spread = (r.width - w.h3.offsetWidth) / 2 - 60 * u;
-      w.l.style.transform = `translate3d(${(-e * spread * 0.92).toFixed(1)}px,0,0)`;
-      w.r.style.transform = `translate3d(${(e * spread * 0.92).toFixed(1)}px,0,0)`;
+      const spread = Math.min(255 * u, (r.width - w.h3.offsetWidth) / 2 - 60 * u); // 최대로 벌어졌을 때 글자와 괄호 사이 255u
+      w.l.style.transform = `translate3d(${(-e * spread).toFixed(1)}px,0,0)`;
+      w.r.style.transform = `translate3d(${(e * spread).toFixed(1)}px,0,0)`;
       w.h3.style.letterSpacing = `${(-0.03 + e * 0.03).toFixed(4)}em`;
       w.wrap.style.transform = `translate3d(0, ${((1 - up) * 90 * u).toFixed(1)}px, 0)`;
       // 사진 크기: 55% ↔ 100% 사이를 제목 위치에 따라 쉬지 않고 오간다 (머무는 구간 없음)
