@@ -241,7 +241,7 @@
   margin: 34px 0 0;
   word-break: keep-all; /* 한글 단어가 중간에서 잘리지 않게 (예: "카메" / "라") */
   color: #222;
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1.5;
 }
 
@@ -257,15 +257,24 @@
   min-width: 198px;
   height: 45px;
   padding: 0 24px;
-  border: 0;
-  border-radius: 4px;
-  background: #333;
+  border: 1px solid #151515; /* 마우스를 올려 흰 바탕이 되어도 버튼 모양이 보이게 */
+  border-radius: 0;
+  background: #151515;
   color: #fff;
   font: inherit;
   font-size: 15px;
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+/* 마우스를 올리면 바탕색과 글자색이 서로 바뀐다 */
+.primary:hover {
+  background: #fff;
+  color: #151515;
 }
 
 .primary[aria-disabled='true'] {
@@ -285,14 +294,14 @@
   display: flex;
   gap: 8px;
   align-items: center;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 
 .priceValue {
   margin-top: 8px !important;
   color: #6b6b6b;
-  font-size: 13px;
+  font-size: 18px;
 }
 
 .rows {
@@ -328,13 +337,13 @@ button.rowHead {
 }
 
 .rowTitle {
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 600;
 }
 
 .rowValue {
   color: #333;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .rowAccent {
@@ -361,7 +370,7 @@ button.rowHead {
 .rowBody {
   padding: 0 0 16px;
   color: #444;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.6;
 }
 
