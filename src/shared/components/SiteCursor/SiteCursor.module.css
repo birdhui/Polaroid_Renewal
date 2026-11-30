@@ -10,8 +10,8 @@
   display: block;
 }
 
-/* 커서가 켜지면(마우스가 있는 기기) 기본 커서를 모든 곳에서 숨긴다 */
+/* 커서가 켜지면(마우스가 있는 기기) 기본 커서 대신 점 이미지(하드웨어 커서, siteCursor.js 가 --kc-cursor 로 넣음)를 모든 곳에 쓴다 */
 :global(html.kc-on),
 :global(html.kc-on *) {
-  cursor: none !important;
+  cursor: var(--kc-cursor, none) !important;
 }

@@ -3,7 +3,11 @@
  * 점 11px #F0A137 포인트 컬러(누를 수 있는 곳 위에선 #5AD060), 프레임 반폭 16 · 반높이 12.5 · 모서리 8px · 선 1px #F6F5F4(+어두운 테두리)
  * 프레임 위치: 스프링 ω24 ζ0.85 (누를 수 있는 곳 위: ω36 ζ0.8) · 프레임 크기: 스프링 ω34 ζ0.5 (누르면 0.74배) · 점 크기: ω38 ζ0.45 (누르면 0.8배)
  * 누를 수 있는 곳에 올라가면 프레임이 쏙 줄었다 튕기고 점이 살짝 커졌다 돌아옴. 240Hz 로 쪼개 계산, 보일 때·숨을 때 0.18초.
- * 마우스가 있는 기기에서만 켜진다 (?kc=1 이면 확인용으로 강제 켜기). 켜지면 <html> 에 kc-on 을 달아 기본 커서를 숨긴다.
+ * 마우스가 있는 기기에서만 켜진다 (?kc=1 이면 확인용으로 강제 켜기). 켜지면 <html> 에 kc-on 을 단다.
+ *
+ * 점은 운영체제가 직접 그리는 하드웨어 커서(같은 모양을 그린 이미지)로 보여 준다 → 3D 장면이 무거워 화면이 30fps 로 떨어져도
+ * 점은 마우스와 똑같이 즉시 움직인다 (전: 점도 캔버스에 매 프레임 그려 무거운 히어로에서 한두 프레임씩 늦게 따라왔음).
+ * 뒤따라오는 프레임(모서리 네 개)만 캔버스에 그린다. 누를 수 있는 곳 위·누르는 동안은 점 이미지를 바꿔 끼운다.
  *
  * @param {HTMLCanvasElement} cv 화면 전체를 덮는 커서용 캔버스
  * @returns {() => void} 정리 함수
@@ -20,6 +24,27 @@ export function mountSiteCursor(cv) {
     'a,button,select,summary,textarea,label[for],input:not([type=hidden]),[role=button],[role=link],[role=tab],[role=menuitem],[role=switch],[role=checkbox],[role=radio],[role=option]';
   const S = { x: 0, y: 0, vis: 0, va: 0, fx: 0, fy: 0, fvx: 0, fvy: 0, k: 1, kv: 0, ds: 1, dsv: 0, hot: 0, ga: 0, down: 0, shown: false };
   let dpr = 1, KS = 1, raf = 0, last = 0, seen = -1e9, leaveTimer = 0;
+  const root = document.documentElement, CUR = {};
+  /** 점 이미지(하드웨어 커서): 캔버스에 그리던 것과 같은 모양 — 옅은 어두운 테두리 + 포인트 컬러 점. 기기 픽셀 밀도로 그려 흐리지 않게 */
+  function dotCursor(color, scale) {
+    const r = (DOT / 2) * scale * KS, R = r + 0.8 * KS, half = Math.ceil(R + 1), px = Math.ceil(half * 2 * dpr);
+    const c = document.createElement('canvas'); c.width = c.height = px;
+    const x = c.getContext('2d'), m = px / 2;
+    x.fillStyle = 'rgba(0,0,0,0.22)'; x.beginPath(); x.arc(m, m, R * dpr, 0, Math.PI * 2); x.fill();
+    x.fillStyle = color; x.beginPath(); x.arc(m, m, r * dpr, 0, Math.PI * 2); x.fill();
+    const url = c.toDataURL('image/png'), hs = (px / 2 / dpr).toFixed(2);
+    return `image-set(url("${url}") ${dpr}x) ${hs} ${hs}, auto`;
+  }
+  function buildCursors() {
+    CUR.n = dotCursor('#F0A137', 1); CUR.nd = dotCursor('#F0A137', 0.8);   // 기본 · 누르는 동안
+    CUR.h = dotCursor('#5AD060', 1); CUR.hd = dotCursor('#5AD060', 0.8);   // 누를 수 있는 곳 위
+    applyCursor();
+  }
+  let curNow = '';
+  function applyCursor() {
+    const v = CUR[(S.hot ? 'h' : 'n') + (S.down ? 'd' : '')] || 'none';
+    if (v !== curNow) { curNow = v; root.style.setProperty('--kc-cursor', v); }
+  }
 
   const kick = () => {
     if (!raf) raf = requestAnimationFrame(frame);
@@ -30,6 +55,7 @@ export function mountSiteCursor(cv) {
     cv.height = Math.max(1, Math.round(innerHeight * dpr));
     const a = Math.min(innerWidth / 1920, innerHeight / 911);
     KS = a > 1 ? Math.min(3, a) : 1; // 큰 화면에서만 비례해서 커짐
+    buildCursors();
     kick();
   };
   const spring = (p, v, to, w, z, h) => {
@@ -40,6 +66,7 @@ export function mountSiteCursor(cv) {
   function setHot(h) {
     if (h === S.hot) return;
     S.hot = h;
+    applyCursor();
     if (!CALM) {
       if (h) {
         S.kv -= 7.5;
@@ -75,7 +102,7 @@ export function mountSiteCursor(cv) {
     'pointerdown',
     (e) => {
       if (e.pointerType === 'touch') return move(e);
-      if (e.button === 0) S.down = 1;
+      if (e.button === 0) { S.down = 1; applyCursor(); }
       S.x = e.clientX;
       S.y = e.clientY;
       S.vis = 1;
@@ -86,6 +113,7 @@ export function mountSiteCursor(cv) {
   const up = (e) => {
     if (e.pointerType !== 'touch') {
       S.down = 0;
+      applyCursor();
       kick();
     }
   };
@@ -133,18 +161,9 @@ export function mountSiteCursor(cv) {
   function draw() {
     g.clearRect(0, 0, cv.width, cv.height);
     if (S.va <= 0) return;
-    const d = dpr, x = S.x * d, y = S.y * d, r = (DOT / 2) * S.ds * d * KS;
-    // 점: 포인트 컬러 #F0A137 (누를 수 있는 곳 위에선 #5AD060)
-    const c = [240 + (90 - 240) * S.ga, 161 + (208 - 161) * S.ga, 55 + (96 - 55) * S.ga].map(Math.round);
+    const d = dpr;
     g.globalAlpha = S.va;
-    g.fillStyle = 'rgba(0,0,0,0.22)'; // 밝은 바탕에서도 보이는 옅은 테두리
-    g.beginPath();
-    g.arc(x, y, r + 0.8 * d * KS, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = `rgb(${c[0]},${c[1]},${c[2]})`;
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fill();
+    // 점은 하드웨어 커서로 보여 줌 (위 dotCursor). 여기서는 뒤따라오는 프레임만 그림
     // 프레임: 모서리 네 개를 기기 픽셀에 맞춰 그려 1px 선이 번지지 않게
     const k = S.k * KS, lw = Math.max(1, Math.round(d * KS)), o = lw / 2, leg = Math.round(8 * d * KS);
     const L = Math.round((S.fx - HW * k) * d), R = Math.round((S.fx + HW * k) * d);
@@ -174,6 +193,7 @@ export function mountSiteCursor(cv) {
     controller.abort();
     window.clearTimeout(leaveTimer);
     cancelAnimationFrame(raf);
+    root.style.removeProperty('--kc-cursor');
     document.documentElement.classList.remove('kc-on');
   };
 }
