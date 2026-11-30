@@ -32,6 +32,7 @@ const G = { bx: 0.0, bz: -0.15, ba: -0.45, bw: 0.024, sr: 7 };   // 빛줄기: �
 const LITE = !!opt.LITE;
 const canvas = opt.canvas;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+renderer.debug.checkShaderErrors = false;   // scene.js 와 같은 이유
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LITE ? 1.25 : 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -372,7 +373,7 @@ const LIT = `uniform sampler2D tGobo; uniform mat4 uGInv; uniform vec3 uGN, uGP,
 /* ---------- 사진처럼 마무리: 위·아래 초점 흐림 · 공기 중 빛줄기 · 빛 번짐(블룸) · 보정 · 필름 입자 ---------- */
 const HF = { type: THREE.HalfFloatType };
 // 멀티샘플(4) 끔: 인텔 Arc 등에서 반정밀도+멀티샘플 화면을 합칠 때 가는 잔디 잎 가장자리에 흰 점이 생기고 번짐(블룸)으로 뿌옇게 퍼졌음
-const rtA = new THREE.WebGLRenderTarget(1, 1, { samples: 0, ...HF }), rtB = new THREE.WebGLRenderTarget(1, 1, HF);
+const rtA = new THREE.WebGLRenderTarget(1, 1, { samples: LITE ? 2 : 4, ...HF }) /* 장면을 그리는 타깃에 MSAA: 캔버스의 antialias 는 렌더 타깃에는 적용되지 않아 카메라 가장자리에 계단이 보였음 */, rtB = new THREE.WebGLRenderTarget(1, 1, HF);
 const rtQ1 = new THREE.WebGLRenderTarget(1, 1, HF), rtQ2 = new THREE.WebGLRenderTarget(1, 1, HF);
 const fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), fsGeo = new THREE.PlaneGeometry(2, 2);
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';

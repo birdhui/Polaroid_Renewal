@@ -123,6 +123,7 @@ export const LANDING_MARKUP = String.raw`
     <div class="sh-left"><span class="lt"><b>8</b> LEFT</span><span class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
     <button type="button" class="sh-new"><i>↻</i>NEW PACK</button>
   </div>
+  <svg class="sh-lead" aria-hidden="true"><path class="ln" pathLength="1"/><circle class="s" r="3"/><circle class="o"/><circle class="p"/></svg>
   <div class="sh-tut" role="dialog" aria-label="사용 방법" lang="ko">
     <div class="tp"><span class="n">01 / 04</span><span class="pg"><i></i><i></i><i></i><i></i></span></div>
     <h3></h3>
