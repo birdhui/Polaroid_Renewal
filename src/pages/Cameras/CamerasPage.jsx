@@ -150,13 +150,9 @@ export default function CamerasPage() {
             </div>
           </div>
           <h2 className="big rv" data-rv="">
-            평범한 일상에도 오래도록 기억하고 싶은 순간이 있습니다.
+            일상의 모든 순간에는 저마다의 이야기가 담겨 있습니다.
             <br />
-            무심코 지나치는 풍경과 함께 나눈 소중한 시간들,
-            <br />
-            다시 돌아오지 않을 그 순간의 감정까지
-            <br />
-            한 장의 사진에 담아 오래도록 간직해 보세요.
+            다시 돌아오지 않을 찰나를, 오래도록 간직할 한 장의 사진으로 남겨보세요
           </h2>
           <div className="about-foot">
             <p className="lead rv" data-rv="">
