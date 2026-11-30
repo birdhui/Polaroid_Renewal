@@ -451,7 +451,7 @@ export function mountPolaroidScene(signal) {
     window.__T = { THREE, model, pivot, camera, scene, print };
     window.__dbgP = () => [renderer.info.programs.length, renderer.info.memory.textures, BL.allocs || 0];
     mark('setup');
-    if (GRASS_HERO) try { const gc = document.querySelector('.dk-grass'); if (gc) { grassHero = startGrassHero({ signal, canvas: gc, top: document.querySelector('.dk-grass-top'), model, pivot, camera, LITE, yaw: -0.5 }); root.dataset.grass = ''; { const gh = grassHero; gh.ready.then(() => { gh.__rdy = true; }); } } } catch (e) { console.error('[grass]', e); grassHero = null; delete root.dataset.grass; if (/[#&]g=/.test(location.hash)) { const d = document.createElement('pre'); d.style.cssText = 'position:fixed;left:8px;top:60px;z-index:9999;color:#f44;background:#000;font:11px monospace'; d.textContent = 'grass init ERR ' + (e && e.message); document.body.appendChild(d); } }
+    if (GRASS_HERO) try { const gc = document.querySelector('.dk-grass'); if (gc) { grassHero = startGrassHero({ signal, canvas: gc, top: document.querySelector(".dk-grass-top"), model, pivot, camera, LITE: false, yaw: -0.5 }); root.dataset.grass = ''; { const gh = grassHero; gh.ready.then(() => { gh.__rdy = true; }); } } } catch (e) { console.error('[grass]', e); grassHero = null; delete root.dataset.grass; if (/[#&]g=/.test(location.hash)) { const d = document.createElement('pre'); d.style.cssText = 'position:fixed;left:8px;top:60px;z-index:9999;color:#f44;background:#000;font:11px monospace'; d.textContent = 'grass init ERR ' + (e && e.message); document.body.appendChild(d); } }
     return prewarm().then(() => {
       if (signal.aborted) return;
       mark('prewarm');
@@ -1906,10 +1906,11 @@ export function mountPolaroidScene(signal) {
     } else window.__camSh = null;
     // 잔디 히어로: 배경(잔디 캔버스)에도 같은 자세의 카메라가 그려지므로, 배경이 충분히 보이는 동안은 이 캔버스의 카메라를 숨김 (배경이 옅어지는 중간에 넘겨받음)
     const gOn = !!(grassHero && grassHero.ok && model && pivot.visible && sc < 0.72), dOp = window.__deskOp ?? 1;
+    let gDrew = false;
     if (gOn && root.dataset.loader === 'hold' && !grassHero.__rdy) { /* 로딩 화면이 떠 있는 동안엔 잔디(가장 무거운 장면)를 그리지 않고 미리 찍어 둔 포스터를 창 너머로 보여 줌 → 그래픽 카드가 셰이더 준비·모델 처리에 집중, 로딩 애니메이션이 끊기지 않음 */ }
-    else if (gOn) grassHero.frame(dOp); else if (grassHero) grassHero.frame(0);   // 히어로를 벗어나면 잔디 장면의 카메라 겹도 확실히 숨김 (바로 아래 장면으로 건너뛸 때 남아 있었음)
+    else if (gOn) gDrew = grassHero.frame(dOp) === true; else if (grassHero) grassHero.frame(0);   // 히어로를 벗어나면 잔디 장면의 카메라 겹도 확실히 숨김 (바로 아래 장면으로 건너뛸 때 남아 있었음)
     const hideM = false;   // 이 캔버스의 카메라는 늘 그림 — 잔디 장면의 카메라(위 겹)가 그 위를 덮고 있다가 히어로를 벗어나며 서서히 걷혀 같은 자리의 이 카메라로 자연스럽게 넘어감 (전: 중간에 한 번에 바뀌어 보정 차이가 확 드러났음)
-    const cbl = Math.max(camBlur, model ? (window.__ldBlur || 0) : 0); if (cbl > 0.004) renderCamBlurred(18 * renderer.getPixelRatio() * cbl);   /* __ldBlur: 시작 로딩 화면이 정하는 흐림 */ else renderer.render(scene, camera); if (hideM) model.visible = true; } catch (e) { if (model) model.visible = true; if (!tick.err) { tick.err = 1; report('render: ' + (e && e.message || e)); } }
+    const cbl = Math.max(camBlur, model ? (window.__ldBlur || 0) : 0); if (gDrew && dOp >= 0.86) { /* 히어로: 잔디 장면의 카메라(위 겹)가 완전히 덮고 있으므로 이 캔버스의 카메라는 그리지 않음 — 같은 카메라를 두 번(그림자 지도 포함) 그리던 비용 절약 */ } else if (cbl > 0.004) renderCamBlurred(18 * renderer.getPixelRatio() * cbl);   /* __ldBlur: 시작 로딩 화면이 정하는 흐림 */ else renderer.render(scene, camera); if (hideM) model.visible = true; } catch (e) { if (model) model.visible = true; if (!tick.err) { tick.err = 1; report('render: ' + (e && e.message || e)); } }
 
     // 2D 영상판: 3D 아이피스가 준비되기 전까지만 화면을 덮음 (준비되면 같은 프레임에서 3D 로 교대)
     const screen = [0, 0, W, H];

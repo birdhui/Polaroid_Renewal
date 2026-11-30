@@ -32,11 +32,12 @@ const G = { bx: 0.0, bz: -0.15, ba: -0.45, bw: 0.024, sr: 7 };   // 빛줄기: �
 const LITE = !!opt.LITE;
 const canvas = opt.canvas;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LITE ? 1.25 : 1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LITE ? 1.25 : 1.5, Math.sqrt(2.4e6 / Math.max(1, innerWidth * innerHeight))));   // 그리는 픽셀 수 상한 약 240만 (1920×1250 정도): 큰 화면·고배율 노트북에서 잔디·빛줄기 후처리가 너무 무거워 프레임이 떨어지고 마우스 커서까지 늦게 따라왔음
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 renderer.shadowMap.enabled = true;
+renderer.shadowMap.autoUpdate = false;   // 그림자(카메라)는 카메라가 움직일 때만 다시 그림 (아래 frame 에서 위치가 바뀌면 needsUpdate)
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // 전: VSM — 노트북 GPU(Windows)에서 그늘에 흰 점이 끓고 뿌옇게 새어 나왔음. PCF 는 어느 GPU 에서나 같게 나옴
 
 const scene = new THREE.Scene();
@@ -47,6 +48,7 @@ const pm = new THREE.PMREMGenerator(renderer);
 scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.12;
 const W = new THREE.Group(); W.matrixAutoUpdate = false; scene.add(W);
+const lastWM = new THREE.Matrix4().makeScale(0, 0, 0);   // 그림자 갱신 판단용 (처음엔 꼭 한 번 그리도록 0 행렬)
 let camHolder = null;
 const camera = new THREE.PerspectiveCamera(24, 1, 0.05, 60); camera.matrixAutoUpdate = false;
 
@@ -471,16 +473,16 @@ addEventListener('keydown', (e) => {
 });
 const TOP = opt.top || null, tctx = TOP && TOP.getContext('2d'), MK = document.createElement('canvas'), mctx = MK.getContext('2d');
 const maskMat = new THREE.MeshBasicMaterial({ color: 0xffffff }); let maskHide = null;
-// 화면 해상도 자동 조절 (three.js·R3F 사이트들이 쓰는 PerformanceMonitor 방식): 히어로가 보이는 동안 프레임이 40fps 아래로 1.2초 넘게 떨어지면
-// 잔디를 그리는 해상도(픽셀 비율)를 한 단계(0.25) 낮추고, 55fps 이상이 6초 넘게 이어지면 한 단계 올림 (처음 값이 최대, 최소 0.75)
+// 화면 해상도 자동 조절 (three.js·R3F 사이트들이 쓰는 PerformanceMonitor 방식): 히어로가 보이는 동안 프레임이 48fps 아래로 0.8초 넘게 떨어지면
+// 잔디를 그리는 해상도(픽셀 비율)를 한 단계(0.2) 낮추고, 57fps 이상이 6초 넘게 이어지면 한 단계 올림 (처음 값이 최대, 최소 0.6)
 //   → 성능이 약한 노트북에서도 끊기지 않고, 여유 있는 기기는 그대로 선명하게. 단계를 바꿀 때만 화면 버퍼를 다시 만듦
 const DPR_MAX = renderer.getPixelRatio(); let dprCur = DPR_MAX, slowT = 0, fastT = 0;
 function adaptDpr(raw) {
   if (!(raw > 0) || raw > 0.25) return;   // 탭 전환·멈춤 직후의 긴 간격은 무시
-  if (raw > 1 / 40) { slowT += raw; fastT = 0; } else if (raw < 1 / 55) { fastT += raw; slowT = Math.max(0, slowT - raw * 0.5); }
+  if (raw > 1 / 48) { slowT += raw; fastT = 0; } else if (raw < 1 / 57) { fastT += raw; slowT = Math.max(0, slowT - raw * 0.5); }
   let next = dprCur;
-  if (slowT > 1.2 && dprCur > 0.75) next = Math.max(0.75, dprCur - 0.25);
-  else if (fastT > 6 && dprCur < DPR_MAX) next = Math.min(DPR_MAX, dprCur + 0.25);
+  if (slowT > 0.8 && dprCur > 0.6) next = Math.max(0.6, dprCur - 0.2);   // 48fps 아래로 0.8초 → 한 단계 낮춤 (커서·스크롤이 늦게 느껴지기 전에)
+  else if (fastT > 6 && dprCur < DPR_MAX) next = Math.min(DPR_MAX, dprCur + 0.2);
   if (next !== dprCur) { dprCur = next; slowT = fastT = 0; renderer.setPixelRatio(dprCur); resize(); }
 }
 function frame(vis) {
@@ -494,7 +496,7 @@ function frame(vis) {
     if (camera.aspect !== sc.aspect) { camera.aspect = sc.aspect; }
     camera.projectionMatrix.copy(sc.projectionMatrix); camera.projectionMatrixInverse.copy(sc.projectionMatrixInverse);
     camera.matrix.copy(sc.matrixWorld); camera.matrixWorldNeedsUpdate = true; camera.updateMatrixWorld(true); camera.position.setFromMatrixPosition(camera.matrixWorld);
-    W.matrix.copy(pv.matrixWorld).multiply(Ry).multiply(Tg); W.matrixWorldNeedsUpdate = true; W.updateMatrixWorld(true); WInv.copy(W.matrixWorld).invert(); UC.uToLocal.value = WInv;
+    W.matrix.copy(pv.matrixWorld).multiply(Ry).multiply(Tg); if (!W.matrix.equals(lastWM)) { lastWM.copy(W.matrix); renderer.shadowMap.needsUpdate = true; } W.matrixWorldNeedsUpdate = true; W.updateMatrixWorld(true); WInv.copy(W.matrixWorld).invert(); UC.uToLocal.value = WInv;
     sun.position.copy(W.localToWorld(_v.copy(SUN_DIR).multiplyScalar(12))); sun.target.position.copy(W.localToWorld(_v.set(0, 0, 0))); sun.target.updateMatrixWorld();
     fill.position.copy(camera.position).add(_v.set(0, 2, 0)); fill.target.position.setFromMatrixPosition(pv.matrixWorld); fill.target.updateMatrixWorld();
     U.uTime.value = (now - t0) / 1000;
