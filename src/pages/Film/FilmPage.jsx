@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import introImage from '@/assets/film/studio/intro-interior.png';
+import introImage from '@/assets/film/studio/intro-film-production.png';
 import film600Lettering from '@/assets/film/studio/600-lettering.png';
 import sx70Lettering from '@/assets/film/studio/sx-70-lettering.png';
 import film600Print from '@/assets/film/studio/600-print.png';
@@ -472,7 +472,7 @@ export default function FilmPage() {
             <RevealParagraph>폴라로이드 필름은 한 장 한 장이 작은 현상소입니다. 셔터를 누르면 카메라의 롤러가 사진 아래쪽 두꺼운 테두리 속 현상액을 고르게 펴 주고, 몇 분에 걸쳐 색이 천천히 떠오릅니다. 이 필름은 지금도 네덜란드 엔스헤데, 세상에 하나 남은 폴라로이드 필름 공장에서 만들어집니다. 같은 장면이라도 어떤 필름에, 어떤 프레임으로 담느냐에 따라 전혀 다른 사진이 됩니다.</RevealParagraph>
           </div>
           <figure className={styles.coverImage} data-film-parallax="cover">
-            <img src={introImage} alt="커다란 창가에 놓인 의자와 밝은 목재 벽" />
+            <img src={introImage} alt="생산 설비를 지나가는 폴라로이드 i-Type 필름 패키지" />
           </figure>
         </div>
       </section>
