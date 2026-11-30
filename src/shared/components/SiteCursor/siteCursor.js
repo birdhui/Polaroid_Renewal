@@ -105,7 +105,7 @@ export function mountSiteCursor(cv) {
 
   function frame(t) {
     raf = 0;
-    const dt = Math.min(0.05, Math.max(0.001, (t - (last || t - 16.7)) / 1000));
+    const dt = Math.min(0.12, Math.max(0.001, (t - (last || t - 16.7)) / 1000)); // 무거운 화면에서 프레임이 늦게 와도(최대 0.12초) 실제 시간만큼 따라가게 — 전: 0.05초에서 잘라 20fps 아래에선 커서가 느리게 끌려왔음 (240Hz 로 쪼개 계산하므로 안정적)
     last = t;
     const n = Math.ceil(dt / (1 / 240)), h = dt / n;
     const fw = CALM ? 400 : S.hot ? 36 : FW, fz = S.hot ? 0.8 : FZ;
