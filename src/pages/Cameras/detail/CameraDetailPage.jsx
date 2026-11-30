@@ -16,6 +16,7 @@ import { CAMERA_DETAILS } from './cameraDetails.js';
  *  - 시차: 이미지 높이/5 만큼 위아래 이동 · 카드 목록: sticky 로 쌓이는 스택
  * 헤더는 이번 범위에서 제외. 이미지는 Figma 시안의 사진을 그대로 쓴다(.ph 안의 <img>).
  * 이미지 자리: src/assets/cameras/<slug>/figma/{cover,about-1,about-2,stack-1~4}.(webp|png|jpg) — 파일이 없으면 회색 자리만 보인다.
+ * 영상 자리: stack-1~4 는 같은 폴더에 stack-N.mp4(또는 .webm)를 넣으면 사진 대신 소리 없는 반복 영상이 된다(사진은 첫 화면).
  */
 
 /* 카메라별 Figma 사진: 폴더에 넣기만 하면 연결된다 */
@@ -30,8 +31,52 @@ function figmaImage(slug, name) {
   return key ? FIGMA_IMAGES[key] : null;
 }
 
-/* 사진이 아직 없으면 회색 자리만 남긴다 */
-function Photo({ src, alt, contain = false }) {
+/* 영상: 같은 폴더에 stack-1.mp4 처럼 넣으면 그 자리가 사진 대신 영상이 된다(같은 이름의 사진은 영상 로딩 전 첫 화면) */
+const FIGMA_VIDEOS = import.meta.glob('../../../assets/cameras/*/figma/*.{mp4,webm}', {
+  eager: true,
+  import: 'default',
+});
+
+function figmaVideo(slug, name) {
+  const prefix = `../../../assets/cameras/${slug}/figma/${name}.`;
+  const key = Object.keys(FIGMA_VIDEOS).find((path) => path.startsWith(prefix));
+  return key ? FIGMA_VIDEOS[key] : null;
+}
+
+/* 화면에 보일 때만 재생하는 소리 없는 반복 영상. 동작 줄이기 설정이면 첫 화면(poster)만 보여 준다 */
+function LoopVideo({ src, poster, label }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || prefersReducedMotion()) return undefined;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) el.play().catch(() => {});
+        else el.pause();
+      },
+      { threshold: 0.1 },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [src]);
+  return (
+    <video
+      ref={ref}
+      className={styles.img}
+      src={src}
+      poster={poster || undefined}
+      aria-label={label}
+      muted
+      loop
+      playsInline
+      preload="metadata"
+    />
+  );
+}
+
+/* 사진이 아직 없으면 회색 자리만 남긴다. video 가 있으면 영상으로 보여 준다 */
+function Photo({ src, alt, contain = false, video = null }) {
+  if (video) return <LoopVideo src={video} poster={src} label={alt} />;
   if (!src) return null;
   return <img className={contain ? styles.imgContain : styles.img} src={src} alt={alt} />;
 }
@@ -516,7 +561,7 @@ function CameraDetail({ slug, camera }) {
                 </h3>
                 <div className={styles.rowImage}>
                   <div className={styles.ph}>
-                    <Photo src={figmaImage(slug, `stack-${i + 1}`)} alt={item.alt} />
+                    <Photo src={figmaImage(slug, `stack-${i + 1}`)} alt={item.alt} video={figmaVideo(slug, `stack-${i + 1}`)} />
                   </div>
                 </div>
                 <SplitText className={`${styles.rowText} ${styles.rowTextLeft}`}>{item.left}</SplitText>
