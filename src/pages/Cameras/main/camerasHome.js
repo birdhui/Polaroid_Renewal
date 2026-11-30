@@ -21,9 +21,9 @@ export function initCamerasHome(root, { asset, links, nav }) {
 
   /* ───────── 데이터 ───────── */
   const WORKS = [
-    { name: 'Now', type: 'Everyday', film: 'Beginner', href: links.now, img: asset('work-now') },
-    { name: 'Now+', type: 'App Control', film: 'Intermediate', href: links.nowPlus, img: asset('work-nowplus') },
-    { name: 'Flip', type: 'Point &amp; Shoot', film: 'Beginner', href: links.flip, img: asset('work-flip') },
+    { name: 'Now', sub: '일상의 소중한 순간을 담다', type: 'Everyday', film: 'Beginner', href: links.now, img: asset('work-now') },
+    { name: 'Now+', sub: '나만의 감각으로 완성하는 사진', type: 'App Control', film: 'Intermediate', href: links.nowPlus, img: asset('work-nowplus') },
+    { name: 'Flip', sub: '더 선명하게 남기는 특별한 기억', type: 'Point &amp; Shoot', film: 'Beginner', href: links.flip, img: asset('work-flip') },
   ];
   const PRINTS = [
     asset('p-mother'), asset('p-xmas'), asset('p-snowfall'), asset('p-bubble'), asset('p-grandma'), asset('p-melon'),
@@ -76,9 +76,9 @@ export function initCamerasHome(root, { asset, links, nav }) {
     worksList.insertAdjacentHTML('beforeend', `
       <a class="work" href="${w.href}" data-pill="${w.name}" data-href="${w.href}"${ext(w.href)}>
         <div class="work-wrap">
-          <div class="work-title"><span class="bk l">[</span><h3>${w.name}</h3><span class="bk r">]</span></div>
+          <div class="work-title"><span class="bk l">[</span><h3>${w.sub}</h3><span class="bk r">]</span></div>
           <div class="work-fig"><div class="work-media">${w.img ? `<img src="${w.img}" alt="Polaroid ${w.name}" />` : '<span>IMAGE</span>'}</div>
-          <div class="work-cap"><span>${w.type}</span><span>${w.film}</span></div></div>
+          <div class="work-cap"><span>${w.name}</span><span>${w.film}</span></div></div>
         </div>
       </a>`);
   });
