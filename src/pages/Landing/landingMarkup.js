@@ -11,6 +11,7 @@ export const LANDING_MARKUP = String.raw`
 <canvas id="three"></canvas>
 <canvas class="dk-grass-top" aria-hidden="true"></canvas>
 <canvas id="gl"></canvas>
+
 <div class="ui" lang="en">
   <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Polaroid Now Gen 3 — There is only one</h1>
   <p class="eyebrow" data-r style="--d:0">I-TYPE &amp; 600<i>/</i>AUTOFOCUS<i>/</i>USB-C</p>
@@ -136,7 +137,6 @@ export const LANDING_MARKUP = String.raw`
   <div class="ys-copy"><h2>Your Style, Your Film</h2><p class="ys-sub">같은 순간도 저마다 다른 모습으로 남습니다.<br>폴라로이드는 그 기억을 당신의 취향으로 담습니다.</p></div>
 </section>
 <section class="gal"><div class="fl-bg" aria-hidden="true"></div><canvas class="fl-cv" aria-hidden="true"></canvas><h2 class="fl-copy"><span>다시 오지 않는 날을,</span><span>다시 꺼내 볼 수 있도록.</span></h2><div class="fl-foot"><p class="fl-cue">SCROLL</p></div></section>
-<section class="stk"><div class="stk-hand stk-hb"></div><div class="stk-p"><div class="stk-c"></div></div><div class="stk-hand stk-hf"></div><p class="stk-copy"><span>지나가는 순간을,</span><span>손에 남는 한 장으로.</span></p></section>
 <div class="finbg" aria-hidden="true"></div>
 <section class="fin" aria-label="지나가는 순간을, 손에 남는 한 장으로.">
   <h2 class="fin-t">지나가는 순간을, 손에 남는 한 장으로.</h2>
