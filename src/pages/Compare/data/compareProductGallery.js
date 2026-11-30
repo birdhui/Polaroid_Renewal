@@ -3,6 +3,7 @@ import nowAngle from '@/assets/compare/detail/now-angle.webp';
 import nowSide from '@/assets/compare/detail/now-side.webp';
 import nowBack from '@/assets/compare/detail/now-back.webp';
 import nowLifestyle from '@/assets/compare/detail/now-lifestyle.webp';
+import nowFront from '@/assets/compare/detail/now-front.webp';
 import i2Angle from '@/assets/compare/detail/i2-angle.webp';
 import i2Side from '@/assets/compare/detail/i2-side.webp';
 import i2Back from '@/assets/compare/detail/i2-back.webp';
@@ -41,7 +42,7 @@ const VIEWS = [
 /** 모델별로 채워 둔 사진 (없는 각도는 적지 않는다) */
 const PHOTOS = {
   go: { front: COMPARE_PRODUCTS.go.image, angle: goAngle, side: goSide, back: goBack, lifestyle: goLifestyle },
-  now: { front: COMPARE_PRODUCTS.now.image, angle: nowAngle, side: nowSide, back: nowBack, lifestyle: nowLifestyle }, // 사선·측면·후면은 화이트 색상 사진
+  now: { front: nowFront, angle: nowAngle, side: nowSide, back: nowBack, lifestyle: nowLifestyle }, // 상세 전용 화이트 사진 5장 (Polaroid-Frames/Now)
   nowPlus: {
     front: COMPARE_PRODUCTS.nowPlus.image,
     angle: nowPlusAngle,
@@ -62,7 +63,10 @@ const PHOTOS = {
 export function getProductGallery(productId, frontSrc = null) {
   const base = PHOTOS[productId] ?? {};
   // frontSrc: 질문 화면에서 누른 카메라의 사진(색상) — 상세 창에서도 같은 색 카메라가 보이게 정면 사진을 바꿔 쓴다
-  const photos = frontSrc ? { ...base, front: frontSrc } : base;
+  // 단, 누른 카메라가 기본 색(제품 대표 사진)이면 상세 전용 정면 사진이 있을 때 그걸 쓴다
+  const sameImage = (a, b) => Boolean(a && b) && new URL(a, window.location.href).href === new URL(b, window.location.href).href;
+  const isDefault = sameImage(frontSrc, COMPARE_PRODUCTS[productId]?.image);
+  const photos = frontSrc && !(isDefault && base.front) ? { ...base, front: frontSrc } : base;
   return VIEWS.map((item) => {
     if (photos[item.view]) return { ...item, src: photos[item.view], front: item.view === 'front' };
     if (item.kind === 'product' && photos.front) return { ...item, label: '정면', src: photos.front, front: true };
