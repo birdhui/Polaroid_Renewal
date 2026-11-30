@@ -21,9 +21,9 @@ export function initCamerasHome(root, { asset, links, nav }) {
 
   /* ───────── 데이터 ───────── */
   const WORKS = [
-    { name: 'Now', type: 'Everyday', film: 'Beginner', href: links.now, img: asset('work-now') },
-    { name: 'Now+', type: 'App Control', film: 'Intermediate', href: links.nowPlus, img: asset('work-nowplus') },
-    { name: 'Flip', type: 'Point &amp; Shoot', film: 'Beginner', href: links.flip, img: asset('work-flip') },
+    { name: 'Now', type: 'Everyday', film: 'Beginner', desc: '셔터만 누르면 초점을 알아서 맞춰 주는 자동 카메라.<br>가장 쉽게 일상의 순간을 남겨 보세요.', href: links.now, img: asset('work-now') },
+    { name: 'Now+', type: 'App Control', film: 'Intermediate', desc: '앱으로 노출·셔터를 조절하고 렌즈 필터를 더해,<br>나만의 감각으로 사진을 완성하는 카메라.', href: links.nowPlus, img: asset('work-nowplus') },
+    { name: 'Flip', type: 'Point &amp; Shoot', film: 'Beginner', desc: '4개의 렌즈와 거리 측정 센서로 더 선명하게.<br>접이식 커버로 렌즈를 지키며 어디든 함께해요.', href: links.flip, img: asset('work-flip') },
   ];
   const PRINTS = [
     asset('p-mother'), asset('p-xmas'), asset('p-snowfall'), asset('p-bubble'), asset('p-grandma'), asset('p-melon'),
@@ -77,7 +77,7 @@ export function initCamerasHome(root, { asset, links, nav }) {
       <a class="work" href="${w.href}" data-pill="${w.name}" data-href="${w.href}"${ext(w.href)}>
         <div class="work-wrap">
           <div class="work-title"><span class="bk l">[</span><h3>${w.name}</h3><span class="bk r">]</span></div>
-          <div class="work-fig"><div class="work-media">${w.img ? `<img src="${w.img}" alt="Polaroid ${w.name}" />` : '<span>IMAGE</span>'}</div>
+          <div class="work-fig"><div class="work-media">${w.img ? `<img src="${w.img}" alt="Polaroid ${w.name}" />` : '<span>IMAGE</span>'}<div class="work-hover" aria-hidden="true"><strong>${w.name}</strong><p>${w.desc}</p></div></div>
           <div class="work-cap"><span>${w.type}</span><span>${w.film}</span></div></div>
         </div>
       </a>`);
