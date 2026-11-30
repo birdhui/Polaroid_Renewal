@@ -464,32 +464,11 @@
   .gal { position: fixed; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; }
   .gal.on { visibility: visible; }
   /* 마지막 장면: 폴라로이드 사진 더미가 나선으로 돌며 앞으로 지나감 (Codrops 3D Stack Motion 방식) — 카드는 필름 사진 그대로, 외곽선 없이 부드러운 그림자만 */
-  .stk { position: fixed; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; overflow: hidden; }
-  .stk.on { visibility: visible; }
-  .stk-p { position: absolute; inset: 0; perspective: 1000px; display: grid; place-items: center; }
-  .stk-c { grid-area: 1 / 1; width: 100%; height: 100%; display: grid; place-items: center; transform-style: preserve-3d; }   /* 기울기는 스크립트가 넣음 (마지막 한 장이 같은 각도에서 풀려나와야 해서 값을 한 곳에서 관리) */
-  .stk-card { grid-area: 1 / 1; position: relative; width: clamp(150px, 15vw, 270px); opacity: 0; will-change: transform, opacity; transform-style: preserve-3d; }
   /* 카드 = 자리를 지키는 겉틀 + 그 안에서 움직이는 사진. 마우스를 올리면 사진만 빠져나오고 겉틀은 제자리에 남아 계속 마우스를 받음
      (전: 카드 전체가 움직여 마우스 밑에서 빠져나갔다가 돌아오기를 되풀이 → 버벅임) */
-  .stk-in { position: relative; will-change: transform; box-shadow: 0 calc(16 * var(--u)) calc(40 * var(--u)) rgba(70, 52, 34, .22), 0 2px 6px rgba(70, 52, 34, .16); }   /* 밝은 바탕에 맞춘 따뜻하고 옅은 그림자 */
-  .stk-in img { display: block; width: 100%; height: auto; }
-  .stk-in i { position: absolute; inset: 0; background: #fdfcf8; opacity: 0; pointer-events: none; }   /* 멀리 있는 카드는 바탕색으로 뿌옇게 */
-  .stk-end { grid-area: 1 / 1; }
   /* 닫는 문구: 마지막 한 장의 왼쪽 · 오른쪽에 한 줄씩. 사진의 자리(--cl · --cr · --ct · --cb · --cy)는 스크립트가 넣음 */
-  .stk-copy { position: absolute; inset: 0; margin: 0; color: #1b1a18; opacity: 0; will-change: opacity;
-    font: 600 calc(40 * var(--u)) / 1.32 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; letter-spacing: -.02em; }
-  .stk-copy span { position: absolute; top: var(--cy, 50%); transform: translateY(-50%); white-space: nowrap; }
-  .stk-copy span:first-child { right: calc(100% - var(--cl, 40%) + 5.2vw); }
-  .stk-copy span:last-child { left: calc(var(--cr, 60%) + 5.2vw); }
   /* 세로 화면: 옆자리가 좁아 두 줄 모두 사진 위에 두되, 첫 줄은 사진 왼쪽 끝 · 둘째 줄은 오른쪽 끝에 맞춰 엇갈리게 (사진 아래는 손이 올라오는 자리) */
-  @media (max-aspect-ratio: 4/5) {
-    .stk-copy { font-size: 6vw; }
-    .stk-copy span:first-child { right: auto; left: var(--cl, 25%); top: calc(var(--ct, 30%) - 4em); transform: none; }
-    .stk-copy span:last-child { left: auto; right: calc(100% - var(--cr, 75%)); top: calc(var(--ct, 30%) - 2.55em); transform: none; }
-  }
   /* 마지막 한 장을 잡는 왼손: 사진의 왼쪽 아래 모서리에 맞춰 스크립트가 자리 · 크기를 넣음. 엄지는 사진 앞, 나머지 손가락은 사진 아래로 보임 */
-  .stk-hand { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; will-change: transform, opacity; }
-  .stk-hand img { position: absolute; left: 0; top: 0; display: block; width: 100%; height: auto; opacity: 0; }   /* 쥐는 동작의 프레임들을 겹쳐 두고 스크립트가 차례로 보여 줌 */
   /* 마지막 섹션: 떠 있는 사진들(캔버스) 위에 문구 2줄 — 스크롤하면 사진 사이로 들어가고, 끝에서 사진들이 89 를 이룸 */
   .fl-bg { position: absolute; inset: 0; background: #fdfcf8; pointer-events: auto; }   /* 이 섹션만 밝은 바탕 (레퍼런스의 크림빛 흰색) — 아래에서 위로 덮으며 들어옴 */
   .fl-cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
@@ -729,6 +708,34 @@
   @media (min-aspect-ratio: 4/5) { html[data-grass] .desk > img.dk-poster-bg { display: block; } }
   html[data-grass-live] .desk > img.dk-poster-bg { opacity: 0; }
   html[data-grass] .desk { visibility: visible; }
+
+  /* ── 모바일 메뉴 (가로 767px 이하): 헤더 메뉴를 MENU 버튼 하나로 접고, 누르면 오른쪽에서 어두운 패널이 열림 ── */
+  .hdr-menu, .mnav, .mnav-dim { display: none; }
+  @media (max-width: 767px) {
+    .hdr-nav { display: none; }
+    .hdr-menu { display: inline-flex; align-items: center; gap: 8px; pointer-events: auto; opacity: 0; height: 34px; padding: 0 16px; border: 1px solid rgba(255,255,255,.55); border-radius: 999px;
+      background: rgba(255,255,255,.08); color: #fff; font: 700 12px/1 'Outfit', sans-serif; letter-spacing: .16em; cursor: pointer; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+    .hdr-menu i, .mnav-close i { width: 7px; height: 7px; border-radius: 50%; background: #8fb37a; }
+    html[data-title="on"] .hdr-menu { opacity: 1; animation: focusIn 1.3s cubic-bezier(.22,.7,.18,1) .45s backwards; }
+    .mnav-dim { display: block; position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); opacity: 0; visibility: hidden; transition: opacity .45s ease, visibility 0s .45s; touch-action: none; }
+    .mnav { display: flex; flex-direction: column; position: fixed; z-index: 61; top: 0; right: 0; bottom: 0; width: min(72vw, 420px); padding: 18px 22px 40px 38px; background: #0b0b0b; color: #efebe3;
+      transform: translateX(100%); visibility: hidden; transition: transform .6s cubic-bezier(.7,0,.2,1), visibility 0s .6s; touch-action: none; overflow: hidden; }
+    .mnav::before { content: ''; position: absolute; left: 10px; top: 0; bottom: 0; width: 10px;   /* 필름 구멍 줄 */
+      background: repeating-linear-gradient(to bottom, transparent 0 14px, rgba(255,255,255,.06) 14px 32px); border-radius: 2px; }
+    .mnav-top { display: flex; justify-content: flex-end; }
+    .mnav-close { display: inline-flex; align-items: center; gap: 9px; height: 40px; padding: 0 20px; border: 0; border-radius: 999px; background: #efebe3; color: #0b0b0b;
+      font: 700 13px/1 'Outfit', sans-serif; letter-spacing: .14em; cursor: pointer; }
+    .mnav-msg { margin: 9vh 0 0; font: 700 clamp(20px, 6.2vw, 26px)/1.25 'Pretendard', 'Outfit', sans-serif; letter-spacing: -.01em; color: rgba(239,235,227,.5); }
+    .mnav-list { display: flex; flex-direction: column; gap: 2.2vh; margin: auto 0; }
+    .mnav-list a { color: #efebe3; text-decoration: none; font: 800 clamp(30px, 10.5vw, 46px)/1 'Outfit', sans-serif; letter-spacing: -.01em; opacity: 0; transform: translateY(18px); transition: opacity .4s, transform .4s; }
+    .mnav-list a:active { opacity: .6; }
+    html.mnav-open { overflow: hidden; }
+    html.mnav-open .mnav-dim { opacity: 1; visibility: visible; transition: opacity .45s ease; }
+    html.mnav-open .mnav { transform: none; visibility: visible; transition: transform .6s cubic-bezier(.7,0,.2,1); }
+    html.mnav-open .mnav-list a { opacity: 1; transform: none; transition: opacity .6s ease, transform .7s cubic-bezier(.22,.7,.18,1); }
+    html.mnav-open .mnav-list a:nth-child(1) { transition-delay: .25s; } html.mnav-open .mnav-list a:nth-child(2) { transition-delay: .31s; }
+    html.mnav-open .mnav-list a:nth-child(3) { transition-delay: .37s; } html.mnav-open .mnav-list a:nth-child(4) { transition-delay: .43s; }
+  }
   /* SHOT 뷰파인더 유리 안에서는 공통 커서(SiteCursor)를 숨김 — 마우스를 따라다니는 초점 프레임과 겹치지 않게. 판단은 landingUi.js 가 하고 <html> 에 vf-in 을 닮 */
   html.vf-in #kc-cv { visibility: hidden; }
   /* 시작 로딩 화면(뷰파인더 프레임)이 떠 있는 동안에는 공통 헤더를 숨김 — 헤더 컴포넌트는 건드리지 않고 랜딩 쪽에서만 처리 */
