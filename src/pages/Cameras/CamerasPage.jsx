@@ -97,6 +97,7 @@ export default function CamerasPage() {
         <section className="hero" data-pill="" aria-label="Polaroid Cameras">
           <div className="hero-stick">
             <div className="hero-ui dark">
+              <h1 className="hero-title">Instant Camera</h1>
               <span className="hero-scroll ht">[Scroll down]</span>
               <p className="hero-tag">
                 <span className="ht">Built for the Moment, Developed by Light,</span>
@@ -111,6 +112,7 @@ export default function CamerasPage() {
                 <div className="hero-shade" />
               </div>
               <div className="hero-ui light" aria-hidden="true">
+                <p className="hero-title">Instant Camera</p>
                 <span className="hero-scroll ht">[Scroll down]</span>
                 <p className="hero-tag">
                   <span className="ht">Built for the Moment, Developed by Light,</span>
