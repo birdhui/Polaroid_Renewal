@@ -327,10 +327,10 @@ export function mountLandingUi(signal) {
       clock += dt; phaseT += dt;
       if (parts.model < 1) creep = Math.min(0.42, creep + dt * 0.035);
       const tg = Math.min(1, target() + (parts.model < 1 ? creep : 0));
-      shown += (tg - shown) * Math.min(1, dt * 4.5);
+      shown += (tg - shown) * Math.min(1, dt * (parts.model >= 1 ? 12 : 4.5));   // 3D 가 준비되면 눈금을 빨리 채움 (전: 준비된 뒤에도 약 1초 동안 천천히 차올랐음)
       if (phase === 'load') { focus = clamp(0.1 + shown * 0.26 + hunt(clock, shown)); if (parts.model >= 1 && !readyAt) readyAt = clock;
         if (shown > 0.995 && clock > CFG.minHold && target() >= 1 && clock - readyAt > 0.2) { phase = 'settle'; phaseT = 0; } }   // 카메라가 흐릿하게 보이는 시간 0.2초 (전 0.45초 · 로딩이 길다는 의견으로 로딩 연출 전체를 약 1초 줄임: minHold 0.6→0.3 · pull 0.9→0.7 · overlap 0.8→0.6 · open 1.25→1.0)
-      else if (phase === 'settle') { if (phaseT >= CFG.settle) { phase = 'pull'; phaseT = 0; focus0 = focus; root.dataset.loader = 'go'; } }   // 초점을 당기기 시작
+      else if (phase === 'settle') { if (phaseT >= CFG.settle) { phase = 'pull'; phaseT = 0; focus0 = focus; root.dataset.loader = 'go'; window.__loaderHold = false; } }   // 초점을 당기기 시작 — 히어로 글자도 이때부터 창 너머로 등장 (전: 창이 반쯤 열린 뒤 → 로딩 화면이 사라진 뒤에도 1~2초 동안 글자가 들어오고 있었음)
       else if (phase === 'pull' || phase === 'open') {
         fk = clamp(fk + dt / CFG.pull); focus = rack(fk); marks = 1 - ss(fk);
         if (phase === 'pull' && fk >= CFG.overlap) { phase = 'open'; phaseT = 0; }
@@ -358,7 +358,7 @@ export function mountLandingUi(signal) {
       if (!shownAt && parts.layers >= 1 && (parts.model >= 1 || document.documentElement.hasAttribute('data-grass'))) shownAt = now + 60;   // 잔디 히어로는 포스터가 창 너머에 바로 비치므로 모델을 기다리지 않고 로딩 화면을 곧장 띄움 (전: 모델이 다 준비될 때까지 검은 화면)
       if (!shownAt || now < shownAt) { last = now; requestAnimationFrame(frame); return; }                    // 그 전에는 진행 시계도 멈춰 둠
       setVis(clamp((now - shownAt) / 350));
-      const dt = Math.min(0.05, (now - last) / 1000); last = now; step(dt);
+      const dt = Math.min(0.25, (now - last) / 1000); last = now; step(dt);   // 실제 시간으로 진행 — 전: 한 프레임에 최대 0.05초만 진행해, 3D 준비로 화면이 무거운 동안(10fps 안팎) 3초짜리 연출이 6초 넘게 늘어졌음
       if (phase === 'done') { end(); return; }
       window.__ldBlur = 1.5 * Math.abs(1 - focus);   // 창 너머 카메라의 흐림: 로딩 중엔 초점이 오락가락 → 당길 때 한 번 살짝 지나쳤다가(16%) 또렷하게
       const dpr = Math.min(devicePixelRatio || 1, 1.5), vw = innerWidth, vh = innerHeight, cw = Math.round(vw * dpr), ch = Math.round(vh * dpr);
