@@ -266,3 +266,38 @@
     padding: 96px 20px 0;
   }
 }
+
+/*
+ * 결과가 나타날 때 (참고: Vitra Office Chair Finder 결과 화면)
+ *  1) 흰 화면에서 제목 줄("Best matches" · ←)이 먼저 서서히 나타난다
+ *  2) 이어서 카드 3장이 왼쪽부터 차례로(--order) 살짝 아래에서 올라오며 서서히 나타난다
+ * 영상에서 잰 시간: 제목 약 0.3초, 카드 각 약 0.6초, 카드 사이 약 0.08초
+ */
+.headingRow {
+  animation: result-fade 400ms ease both;
+}
+
+.product {
+  animation: result-rise 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(250ms + var(--order, 0) * 90ms);
+}
+
+@keyframes result-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes result-rise {
+  from {
+    opacity: 0;
+    translate: 0 calc(36 * var(--u));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .headingRow,
+  .product {
+    animation: none;
+  }
+}
