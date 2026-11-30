@@ -135,6 +135,8 @@
   aspect-ratio: 1;
   object-fit: contain;
   user-select: none;
+  /* 카메라 아래 그림자 — 질문 화면 추천 카메라 3대와 같은 값 */
+  filter: drop-shadow(0 calc(18 * var(--u)) calc(14 * var(--u)) rgb(0 0 0 / 0.16));
 }
 
 .imageEmpty {
