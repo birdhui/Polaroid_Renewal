@@ -401,7 +401,9 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
           <div className={styles.counterGroup} aria-hidden="true">
             <span className={styles.counterNow}>{stepIndex + 1}</span>
             <span className={styles.counterSlashBox}>
-              <span className={styles.counterSlash}>/</span>
+              <svg className={styles.counterSlash} viewBox="0 0 19.223 39.648" preserveAspectRatio="none">
+                <line x1="3" y1="37" x2="16.2" y2="2.6" vectorEffect="non-scaling-stroke" />
+              </svg>
             </span>
             <span className={styles.counterTotal}>{steps.length}</span>
           </div>

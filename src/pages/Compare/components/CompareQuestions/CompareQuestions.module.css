@@ -292,9 +292,15 @@
   color: #e0e0e0;
 }
 
+/* 사선: 글자("/") 대신 선 — 굵기 2px, 색은 그대로(#e0e0e0) */
 .counterSlash {
   display: block;
-  transform: rotate(9.71deg);
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  stroke: currentColor;
+  stroke-width: 2px;
+  stroke-linecap: round;
 }
 
 .counterTotal {
