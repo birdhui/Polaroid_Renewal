@@ -150,6 +150,7 @@
 .root :global(.p-cta p) { margin: calc(8 * var(--u)) 0 0; font: 400 calc(21.3 * var(--u)) / calc(23.5 * var(--u)) var(--f-pre); letter-spacing: calc(-1.17 * var(--u)); }
 .root :global(.p-media) { grid-column: 9 / span 3; position: relative; width: calc(518 * var(--u)); aspect-ratio: 1; background: #efeeea; overflow: hidden; }
 .root :global(.p-media img) { position: absolute; inset: 0; margin: auto; height: 88%; width: auto; max-width: 88%; object-fit: contain; opacity: 0; transform: scale(1.04); transition: opacity .6s ease, transform 1s var(--ease); }
+.root :global(.p-media img.cover) { inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
 .root :global(.p-media img.on) { opacity: 1; transform: none; }
 .root :global(.pill) { position: fixed; left: 50%; bottom: calc(26 * var(--u)); z-index: 55; display: inline-flex; align-items: center; gap: calc(18 * var(--u)); padding: calc(14 * var(--u)) calc(22 * var(--u)); border-radius: calc(8 * var(--u)); background: #000; color: #fff; font: 400 calc(20 * var(--u)) / 1 var(--f-out); letter-spacing: -.02em; transform: translate(-50%, 160%); transition: transform .7s var(--ease), width .5s var(--ease); white-space: nowrap; }
 .root :global(.pill.on) { transform: translate(-50%, 0); }
