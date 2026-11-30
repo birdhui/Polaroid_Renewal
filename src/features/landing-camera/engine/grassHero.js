@@ -32,12 +32,12 @@ const G = { bx: 0.0, bz: -0.15, ba: -0.45, bw: 0.024, sr: 7 };   // 빛줄기: �
 const LITE = !!opt.LITE;
 const canvas = opt.canvas;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LITE ? 1.25 : 1.5, Math.sqrt(2.4e6 / Math.max(1, innerWidth * innerHeight))));   // 그리는 픽셀 수 상한 약 240만 (1920×1250 정도): 큰 화면·고배율 노트북에서 잔디·빛줄기 후처리가 너무 무거워 프레임이 떨어지고 마우스 커서까지 늦게 따라왔음
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LITE ? 1.25 : 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.autoUpdate = false;   // 그림자(카메라)는 카메라가 움직일 때만 다시 그림 (아래 frame 에서 위치가 바뀌면 needsUpdate)
+renderer.shadowMap.autoUpdate = false;   // 그림자 지도는 카메라가 움직였을 때만 다시 그림 (히어로의 카메라는 멈춰 있어 매 프레임 같은 그림자를 다시 그리던 비용 절약 — 결과는 같음)
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;   // 전: VSM — 노트북 GPU(Windows)에서 그늘에 흰 점이 끓고 뿌옇게 새어 나왔음. PCF 는 어느 GPU 에서나 같게 나옴
 
 const scene = new THREE.Scene();
@@ -48,7 +48,7 @@ const pm = new THREE.PMREMGenerator(renderer);
 scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
 scene.environmentIntensity = 0.12;
 const W = new THREE.Group(); W.matrixAutoUpdate = false; scene.add(W);
-const lastWM = new THREE.Matrix4().makeScale(0, 0, 0);   // 그림자 갱신 판단용 (처음엔 꼭 한 번 그리도록 0 행렬)
+const lastWM = new THREE.Matrix4().makeScale(0, 0, 0);   // 그림자 갱신 판단용 (처음엔 꼭 한 번 그리도록)
 let camHolder = null;
 const camera = new THREE.PerspectiveCamera(24, 1, 0.05, 60); camera.matrixAutoUpdate = false;
 
@@ -303,12 +303,20 @@ function buildGrass(inCam) {
       n++;
     }
   }
-  geo.setAttribute('aBlade', new THREE.InstancedBufferAttribute(B.subarray(0, n * 4), 4));
-  geo.setAttribute('aVar', new THREE.InstancedBufferAttribute(V.subarray(0, n * 4), 4));
-  geo.setAttribute('aHair', new THREE.InstancedBufferAttribute(Hh.subarray(0, n * 4), 4));
-  geo.instanceCount = n;
-  const mesh = new THREE.Mesh(geo, grassMat()); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = false;
-  W.add(mesh); grassMesh = mesh;
+  // 풀밭을 2×2 칸으로 나눠 칸마다 따로 그림 → 화면 밖 칸은 three.js 가 통째로 건너뜀(frustum culling). 풀 모양·배치·순서는 그대로 (불투명이라 그리는 순서와 무관)
+  const CS = 2.0, buckets = new Map();
+  for (let i = 0; i < n; i++) { const key = Math.floor(B[i * 4] / CS) + ',' + Math.floor(B[i * 4 + 1] / CS); let b = buckets.get(key); if (!b) buckets.set(key, (b = [])); b.push(i); }
+  const mat = grassMat(), group = new THREE.Group();
+  for (const [key, ids] of buckets) {
+    const [cx, cz] = key.split(',').map(Number);
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', geo.getAttribute('position')); g.setIndex(geo.getIndex());
+    const pick = (src) => { const a = new Float32Array(ids.length * 4); ids.forEach((id, j) => a.set(src.subarray(id * 4, id * 4 + 4), j * 4)); return new THREE.InstancedBufferAttribute(a, 4); };
+    g.setAttribute('aBlade', pick(B)); g.setAttribute('aVar', pick(V)); g.setAttribute('aHair', pick(Hh)); g.instanceCount = ids.length;
+    g.boundingBox = new THREE.Box3(new THREE.Vector3(cx * CS - 1.2, -0.4, cz * CS - 1.2), new THREE.Vector3((cx + 1) * CS + 1.2, 3.4, (cz + 1) * CS + 1.2));   // 기울기·바람·갈대 높이 여유
+    g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+    const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = true; mesh.receiveShadow = true; mesh.castShadow = false; group.add(mesh);
+  }
+  W.add(group); grassMesh = group;
 }
 
 /* ---------- 카메라 모델: scene.js 의 히어로 모델을 복제 (재질은 같은 것을 함께 씀 → 색·질감 동일) ---------- */
@@ -343,7 +351,6 @@ function resize() {
   rtA.setSize(W, H); rtB.setSize(W, H); rtQ1.setSize(W >> 2, H >> 2); rtQ2.setSize(W >> 2, H >> 2);
   for (const p of [passH, passV]) p.material.uniforms.uRes.value.set(W, H);
   pBright.u.uRes.value.set(W, H); pBH.u.uRes.value.set(W >> 2, H >> 2); pBV.u.uRes.value.set(W >> 2, H >> 2);
-  motes.material.uniforms.uPx.value = H / 900;   // H 는 이미 픽셀 비율이 곱해진 값
   passH.material.uniforms.uDir.value.set(1, 0); passV.material.uniforms.uDir.value.set(0, 1);
 }
 /* ---------- 빛 판정(가림판 구멍을 지나는가) — 공기 중 빛줄기·먼지 반짝임이 바닥의 빛줄기와 같은 자리에 생기도록 ---------- */
@@ -361,35 +368,6 @@ const LIT = `uniform sampler2D tGobo; uniform mat4 uGInv; uniform vec3 uGN, uGP,
     vec2 l = (uGInv * vec4(q, 1.0)).xy / 40.0 + 0.5; if (any(lessThan(l, vec2(0.0))) || any(greaterThan(l, vec2(1.0)))) return 0.0;
     return clamp(1.0 - textureLod(tGobo, l, 0.0).a, 0.0, 1.0); }`;
 
-/* ---------- 빛 속을 떠다니는 먼지 (레퍼런스의 '빛 눈') — 초점 밖에 있는 것은 동그랗게 번진 빛 방울로 ---------- */
-{
-  const NM = LITE ? 140 : 300, P = new Float32Array(NM * 3), S = new Float32Array(NM);
-  let s = 99; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < NM; i++) { P[i * 3] = (R() * 2 - 1) * 4.2; P[i * 3 + 1] = 0.05 + Math.pow(R(), 1.4) * 2.6; P[i * 3 + 2] = -5.5 + R() * 8.5; S[i] = R(); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('aS', new THREE.BufferAttribute(S, 1));
-  const m = new THREE.ShaderMaterial({
-    uniforms: Object.assign({ uTime: U.uTime, uFocus: { value: 10 }, uPx: { value: 1 } }, GU),
-    vertexShader: LIT + `
-      attribute float aS; uniform float uTime, uFocus, uPx; varying float vA; varying float vRim;
-      void main(){
-        vec3 p = position;
-        p += vec3(sin(uTime * 0.13 + aS * 40.0) * 0.35 + uTime * 0.03, sin(uTime * 0.21 + aS * 17.0) * 0.18 + sin(uTime * 0.05 + aS * 9.0) * 0.25, cos(uTime * 0.11 + aS * 23.0) * 0.3);
-        p.x = mod(p.x + 4.2, 8.4) - 4.2;
-        vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
-        float coc = min(abs(-mv.z - uFocus) * 1.6 + 1.8, 7.0);                       // 초점에서 멀수록 크게 번짐 (px)
-        gl_PointSize = coc * uPx * (0.7 + aS * 0.8);
-        float lit = litAt(p, 2.0);
-        float tw = 0.55 + 0.45 * sin(uTime * (0.6 + aS) + aS * 30.0);   // 반짝임
-        vA = lit * tw * 2.4 / (coc * coc * 0.12 + 1.0); vRim = 0.0;   // 빛줄기 안에서만, 은은하게
-      }`,
-    fragmentShader: `varying float vA; varying float vRim;
-      void main(){ vec2 d = gl_PointCoord - 0.5; float r = length(d) * 2.0; if (r > 1.0) discard;
-        float disc = mix(exp(-r * r * 4.0), smoothstep(1.0, 0.82, r) * (0.75 + 0.25 * smoothstep(0.55, 0.95, r)), vRim);
-        gl_FragColor = vec4(vec3(1.0, 0.93, 0.78) * disc * vA, 1.0); }`,
-    transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
-  });
-  var motes = new THREE.Points(g, m); motes.frustumCulled = false; motes.visible = false; W.add(motes);   // [끔] 빛 먼지: 반짝임이 화면 오류(흰 점 번쩍임)처럼 보여서 뺌
-}
 
 /* ---------- 사진처럼 마무리: 위·아래 초점 흐림 · 공기 중 빛줄기 · 빛 번짐(블룸) · 보정 · 필름 입자 ---------- */
 const HF = { type: THREE.HalfFloatType };
@@ -473,22 +451,26 @@ addEventListener('keydown', (e) => {
 });
 const TOP = opt.top || null, tctx = TOP && TOP.getContext('2d'), MK = document.createElement('canvas'), mctx = MK.getContext('2d');
 const maskMat = new THREE.MeshBasicMaterial({ color: 0xffffff }); let maskHide = null;
-// 화면 해상도 자동 조절 (three.js·R3F 사이트들이 쓰는 PerformanceMonitor 방식): 히어로가 보이는 동안 프레임이 48fps 아래로 0.8초 넘게 떨어지면
-// 잔디를 그리는 해상도(픽셀 비율)를 한 단계(0.2) 낮추고, 57fps 이상이 6초 넘게 이어지면 한 단계 올림 (처음 값이 최대, 최소 0.6)
-//   → 성능이 약한 노트북에서도 끊기지 않고, 여유 있는 기기는 그대로 선명하게. 단계를 바꿀 때만 화면 버퍼를 다시 만듦
-const DPR_MAX = renderer.getPixelRatio(); let dprCur = DPR_MAX, slowT = 0, fastT = 0;
-function adaptDpr(raw) {
-  if (!(raw > 0) || raw > 0.25) return;   // 탭 전환·멈춤 직후의 긴 간격은 무시
-  if (raw > 1 / 48) { slowT += raw; fastT = 0; } else if (raw < 1 / 57) { fastT += raw; slowT = Math.max(0, slowT - raw * 0.5); }
-  let next = dprCur;
-  if (slowT > 0.8 && dprCur > 0.6) next = Math.max(0.6, dprCur - 0.2);   // 48fps 아래로 0.8초 → 한 단계 낮춤 (커서·스크롤이 늦게 느껴지기 전에)
-  else if (fastT > 6 && dprCur < DPR_MAX) next = Math.min(DPR_MAX, dprCur + 0.2);
-  if (next !== dprCur) { dprCur = next; slowT = fastT = 0; renderer.setPixelRatio(dprCur); resize(); }
+// 위 겹 마스크(카메라 모양)의 셰이더도 미리 준비 — 처음 그릴 때 그 자리에서 컴파일하며 멈추지 않게
+const maskWarm = () => { let m = null; camHolder && camHolder.traverse((o) => { if (!m && o.isMesh) m = o; }); if (!m) return null; const sc = new THREE.Scene(); sc.add(new THREE.Mesh(m.geometry, maskMat)); return renderer.compileAsync(sc, camera); };
+const camBoxL = new THREE.Box3(), _cv = new THREE.Vector3(); let camBoxOk = false;
+function camRect(pr) {   // 카메라(위 겹에 옮길 부분)의 화면 사각형 — 캔버스 픽셀 단위, 넉넉한 여백 포함
+  if (!camHolder) return { x: 0, y: 0, w: canvas.width, h: canvas.height };
+  if (!camBoxOk) { camBoxL.setFromObject(camHolder, true).applyMatrix4(WInv); camBoxOk = !camBoxL.isEmpty(); if (!camBoxOk) return { x: 0, y: 0, w: canvas.width, h: canvas.height }; }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < 8; i++) {
+    _cv.set(i & 1 ? camBoxL.max.x : camBoxL.min.x, i & 2 ? camBoxL.max.y : camBoxL.min.y, i & 4 ? camBoxL.max.z : camBoxL.min.z).applyMatrix4(W.matrixWorld).project(camera);
+    if (_cv.z > 1) return { x: 0, y: 0, w: canvas.width, h: canvas.height };   // 카메라 뒤쪽 — 안전하게 전체
+    x0 = Math.min(x0, _cv.x); x1 = Math.max(x1, _cv.x); y0 = Math.min(y0, _cv.y); y1 = Math.max(y1, _cv.y);
+  }
+  const CW = canvas.width, CH = canvas.height, pad = 16 * pr;
+  const L = Math.max(0, Math.floor((x0 * 0.5 + 0.5) * CW - pad)), Rr = Math.min(CW, Math.ceil((x1 * 0.5 + 0.5) * CW + pad));
+  const T = Math.max(0, Math.floor((0.5 - y1 * 0.5) * CH - pad)), Bt = Math.min(CH, Math.ceil((0.5 - y0 * 0.5) * CH + pad));
+  return { x: L, y: T, w: Math.max(0, Rr - L), h: Math.max(0, Bt - T) };
 }
 function frame(vis) {
   if (!ok) return false;
-  const now = performance.now(), raw = (now - last) / 1000, dt = Math.min(0.05, raw); last = now;
-  if (vis > 0.5) adaptDpr(raw);
+  const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (vis <= 0.003) { if (TOP && TOP.style.opacity !== '0') TOP.style.opacity = '0'; return true; }
   try {
     const sc = opt.camera, pv = opt.pivot;
@@ -501,12 +483,12 @@ function frame(vis) {
     fill.position.copy(camera.position).add(_v.set(0, 2, 0)); fill.target.position.setFromMatrixPosition(pv.matrixWorld); fill.target.updateMatrixWorld();
     U.uTime.value = (now - t0) / 1000;
     const D = window.__GDBG || {};
-    if (grassMesh) grassMesh.visible = !D.nograss; ground.visible = !D.noground; motes.visible = false; if (camHolder) camHolder.visible = !D.nocam;
+    if (grassMesh) grassMesh.visible = !D.nograss; ground.visible = !D.noground; if (camHolder) camHolder.visible = !D.nocam;
     { const u = passV.material.uniforms; u.uVolK.value = D.novol ? 0 : 1; u.uBloomK.value = D.nobloom ? 0 : 1; u.uGrainK.value = D.nograin ? 0 : 1; }
     scene.environmentIntensity = D.noenv ? 0 : 0.12; hemi.intensity = D.nohemi ? 0 : 0.1;
     if (D.direct) { renderer.setRenderTarget(null); renderer.render(scene, camera); return true; }
     paintPush(dt);
-    pv.getWorldPosition(mc); motes.material.uniforms.uFocus.value = camera.position.distanceTo(mc);
+    
     renderer.setRenderTarget(rtA); renderer.render(scene, camera);
     pBright.u.tSrc.value = rtA.texture; renderer.setRenderTarget(rtQ1); renderer.render(pBright.sc, fsCam);
     pBH.u.tSrc.value = rtQ1.texture; renderer.setRenderTarget(rtQ2); renderer.render(pBH.sc, fsCam);
@@ -517,20 +499,23 @@ function frame(vis) {
     // 카메라 모양(마스크)을 먼저 그려 복사해 두고 → 최종 화면을 그린 뒤, 위 캔버스에 '카메라 모양 안쪽만' 옮겨 그림
     if (TOP) {
       if (TOP.width !== canvas.width || TOP.height !== canvas.height) { TOP.width = MK.width = canvas.width; TOP.height = MK.height = canvas.height; }
-      const fade = Math.min(1, Math.max(0, (vis - 0.15) / 0.7)), topOp = fade * fade * (3 - 2 * fade), show = topOp > 0.003;   // 위 겹(잔디 장면의 카메라): 배경이 옅어지는 동안 천천히 걷힘 → 아래의 원래 카메라로 서서히 넘어감
+      const fade = Math.min(1, Math.max(0, (vis - 0.15) / 0.7)), topOp = fade * fade * (3 - 2 * fade);
+      // 카메라가 화면에서 차지하는 사각형만 마스크·복사 (전: 화면 전체를 두 번 복사 — 메인 스레드를 가장 오래 붙잡던 작업이라 마우스 커서까지 늦게 따라왔음). 결과 그림은 같음
+      const pr = renderer.getPixelRatio(), R = camRect(pr), show = topOp > 0.003 && R.w > 0 && R.h > 0;   // 위 겹(잔디 장면의 카메라): 배경이 옅어지는 동안 천천히 걷힘 → 아래의 원래 카메라로 서서히 넘어감
       if (show) {
         const keep = W.children.map((c) => c.visible); W.children.forEach((c) => { c.visible = c === camHolder; });
         if (!maskHide) { maskHide = []; camHolder.traverse((o) => { if (o.isMesh) { const m = o.material; if (!m || (m.transparent && m.opacity < 0.5) || m.opacity === 0 || m.colorWrite === false || m.visible === false) maskHide.push(o); } else if (o.isSprite || o.isPoints || o.isLine) maskHide.push(o); }); }   // 비치거나 숨은 부분(플래시 빛·출력 사진 등)은 카메라 모양에서 뺌
         const hv = maskHide.map((o) => o.visible); maskHide.forEach((o) => { o.visible = false; });
         const bg = scene.background, fg = scene.fog, tm = renderer.toneMapping, au = renderer.shadowMap.autoUpdate;
         scene.background = null; scene.fog = null; scene.overrideMaterial = maskMat; renderer.toneMapping = THREE.NoToneMapping; renderer.shadowMap.autoUpdate = false;
-        renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
-        mctx.globalCompositeOperation = 'copy'; mctx.drawImage(canvas, 0, 0);
+        renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 0);
+        renderer.setScissorTest(true); renderer.setScissor(R.x / pr, (canvas.height - R.y - R.h) / pr, R.w / pr, R.h / pr); renderer.clear(); renderer.render(scene, camera); renderer.setScissorTest(false);
+        mctx.clearRect(0, 0, MK.width, MK.height); mctx.drawImage(canvas, R.x, R.y, R.w, R.h, R.x, R.y, R.w, R.h);
         maskHide.forEach((o, i) => { o.visible = hv[i]; });
         W.children.forEach((c, i) => { c.visible = keep[i]; }); scene.background = bg; scene.fog = fg; scene.overrideMaterial = null; renderer.toneMapping = tm; renderer.shadowMap.autoUpdate = au;
       }
       renderer.setRenderTarget(null); renderer.render(sV, fsCam);
-      if (show) { tctx.globalCompositeOperation = 'copy'; tctx.drawImage(canvas, 0, 0); tctx.globalCompositeOperation = 'destination-in'; tctx.drawImage(MK, 0, 0); }
+      if (show) { tctx.globalCompositeOperation = 'source-over'; tctx.clearRect(0, 0, TOP.width, TOP.height); tctx.drawImage(canvas, R.x, R.y, R.w, R.h, R.x, R.y, R.w, R.h); tctx.globalCompositeOperation = 'destination-in'; tctx.drawImage(MK, R.x, R.y, R.w, R.h, R.x, R.y, R.w, R.h); tctx.globalCompositeOperation = 'source-over'; }
       const op = show ? topOp.toFixed(3) : '0'; if (TOP.style.opacity !== op) TOP.style.opacity = op;
       if (TOP.style.filter !== canvas.style.filter) TOP.style.filter = canvas.style.filter;
     } else { renderer.setRenderTarget(null); renderer.render(sV, fsCam); }
@@ -545,7 +530,7 @@ const ready = (async () => {
     opt.pivot.updateMatrixWorld(true); opt.camera.updateMatrixWorld();
     camera.projectionMatrix.copy(opt.camera.projectionMatrix); camera.projectionMatrixInverse.copy(opt.camera.projectionMatrixInverse);
     camera.matrix.copy(opt.camera.matrixWorld); camera.matrixWorldNeedsUpdate = true; camera.updateMatrixWorld(true);
-    await Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(sH, fsCam), renderer.compileAsync(sV, fsCam), renderer.compileAsync(pBright.sc, fsCam), renderer.compileAsync(pBH.sc, fsCam)]);
+    await Promise.all([renderer.compileAsync(scene, camera), renderer.compileAsync(sH, fsCam), renderer.compileAsync(sV, fsCam), renderer.compileAsync(pBright.sc, fsCam), renderer.compileAsync(pBH.sc, fsCam), renderer.compileAsync(pBV.sc, fsCam), maskWarm()]);
   } catch (e) {}
 })();
 if (signal) signal.addEventListener('abort', () => { ok = false; try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) { /* 이미 정리됨 */ } const R = document.documentElement; delete R.dataset.grass; delete R.dataset.grassLive; delete window.__GDBG; });
