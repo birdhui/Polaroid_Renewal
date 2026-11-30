@@ -150,10 +150,9 @@ export default function CamerasPage() {
             </div>
           </div>
           <h2 className="big rv" data-rv="">
-            모든 순간은 저마다의 특별한 의미를 지닙니다.
+            모든 순간은 저마다의 특별한 의미를 지닙니다. 익숙한 일상 속에서 발견하는
             <br />
-            익숙한 일상 속에서 발견하는 새로운 풍경과 감정, 다시 돌아오지 않을 찰나의 순간들을 한 장의 폴라로이드
-            사진으로 남겨보세요.
+            다시 돌아오지 않을 찰나의 순간들을 한장의 사진으로 남겨보세요.
           </h2>
           <div className="about-foot">
             <p className="lead rv" data-rv="">
