@@ -23,9 +23,9 @@ import nowTeal from '@/assets/compare/colors/now-teal.webp';
 import nowYellow from '@/assets/compare/colors/now-yellow.webp';
 import productFlip from '@/assets/compare/product-flip.webp';
 import productGo from '@/assets/compare/product-go.webp';
-import productI2 from '@/assets/compare/product-i2.webp';
-import productMod from '@/assets/compare/product-mod.webp';
-import productNow from '@/assets/compare/product-now.webp';
+import productI2 from '@/assets/compare/detail/i2-front.webp'; // 상세 창 정면 사진과 같은 사진
+import productMod from '@/assets/compare/detail/mod-front.webp'; // 상세 창 정면 사진과 같은 사진
+import productNow from '@/assets/compare/detail/now-front.webp'; // 상세 창 정면 사진과 같은 사진
 
 export const SHOWCASE_STAGE = { width: 1920, height: 1080 };
 

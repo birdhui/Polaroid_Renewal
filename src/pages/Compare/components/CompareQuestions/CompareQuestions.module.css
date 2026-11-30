@@ -52,7 +52,10 @@
   height: calc(220 * var(--k));
   object-fit: contain;
   opacity: var(--op, 1);
-  translate: calc(var(--cx) * var(--kx) - 110 * var(--k)) calc(var(--cy) * var(--ky) - 110 * var(--k));
+  /* --mx · --my: 마우스를 따라 움직이는 양(무대에 넣는다), --depth: 카메라마다 다른 깊이 — 히어로에 썼던 패럴랙스와 같은 방식 */
+  translate:
+    calc(var(--cx) * var(--kx) - 110 * var(--k) + var(--mx, 0px) * var(--depth, 1))
+    calc(var(--cy) * var(--ky) - 110 * var(--k) + var(--my, 0px) * var(--depth, 1));
   scale: calc(var(--size) / 220);
   user-select: none;
   will-change: translate, scale, opacity;
@@ -279,7 +282,7 @@
 
 .counterSlashBox {
   top: 0;
-  left: calc(26 * var(--c));
+  left: calc(26.4 * var(--c)); /* 사선이 앞 숫자와 뒤 숫자 사이 정가운데에 오게 (화면에서 재서 맞춤) */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -289,9 +292,22 @@
   color: #e0e0e0;
 }
 
+/*
+ * 사선: 글자("/") 대신 선 — 굵기 4px, 색은 그대로(#e0e0e0)
+ * 끝은 둥글지 않고 "/" 글자처럼 위아래를 수평으로 자른 평행사변형이다.
+ * 선 기울기(약 21°)에서 굵기 4px 가 되도록 가로 폭은 4.28px (양쪽 2.14px).
+ */
 .counterSlash {
   display: block;
-  transform: rotate(9.71deg);
+  width: 100%;
+  height: 100%;
+  background: currentColor;
+  clip-path: polygon(
+    calc(15.6% - 2.14px) 93.3%,
+    calc(15.6% + 2.14px) 93.3%,
+    calc(84.3% + 2.14px) 6.6%,
+    calc(84.3% - 2.14px) 6.6%
+  );
 }
 
 .counterTotal {

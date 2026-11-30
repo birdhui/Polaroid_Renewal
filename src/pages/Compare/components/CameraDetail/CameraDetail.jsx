@@ -49,6 +49,19 @@ function DetailRow({ title, value, accent = false, children }) {
  *  - 왼쪽과 오른쪽은 따로 스크롤된다. 오른쪽 위 ✕ 나 Esc 로 닫는다.
  * answers 는 지금까지의 답(일부)이며, 카메라 매치를 계산하는 데 쓴다.
  */
+/**
+ * 상세 창(CameraDetail)의 정면 사진이 그려질 자리 — CameraDetail.module.css 의 .overlay(왼쪽 66.5fr) · .slide(화면 높이) · .photo[data-front](min(46dvh, 57%)) 와 같은 계산.
+ * 넓은 화면(가로 배치)에서만 쓴다.
+ */
+export function detailFrontRect(naturalWidth, naturalHeight) {
+  const viewW = window.innerWidth;
+  const viewH = window.innerHeight;
+  const columnW = (viewW * 66.5) / 100;
+  const boxW = Math.min(viewH * 0.46, columnW * 0.57);
+  const boxH = Math.min(viewH * 0.46, viewH * 0.57);
+  return containRect({ left: (columnW - boxW) / 2, top: (viewH - boxH) / 2, width: boxW, height: boxH }, naturalWidth, naturalHeight);
+}
+
 export default function CameraDetail({ productId, answers, steps, onClose, imageSrc = null, flight = false }) {
   const product = COMPARE_PRODUCTS[productId];
   const gallery = getProductGallery(productId, imageSrc);

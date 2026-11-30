@@ -57,6 +57,8 @@ const SMALL_SLOT = {
   goWhiteB: toSlot({ x: 1772, y: 849, w: 113, h: 113 }),
   nowPlusCoralA: toSlot({ x: 1768, y: 207, w: 86, h: 86 }),
   nowPlusCoralB: toSlot({ x: 468, y: 962, w: 86, h: 86 }),
+  // Figma 294 에는 없지만, 오른쪽 가운데(Mod 와 Go White 사이)가 비어 보여 한 대 더 둔다 — 시안 수치가 아닌 임시 자리
+  nowPurple: toSlot({ x: 1800, y: 590, w: 100, h: 100 }),
   // 기본 상태에서 큰 자리에 있는 3대. 다른 모델에게 큰 자리를 내주면 이 중 하나가 비워진 작은 자리로 옮겨 간다.
   nowPlusWhite: BIG_SLOTS[0],
   nowYellowA: BIG_SLOTS[1],
