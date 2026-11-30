@@ -10,13 +10,18 @@ import styles from './CompareResult.module.css';
  * 컬러칩 중 제품 사진이 있는 색은 누르면 그 색의 사진으로 바뀐다.
  * 회색 상자(카메라 사진)나 카메라 이름을 누르면 카메라 상세 창(CameraDetail)이 열린다.
  */
-function ProductCard({ rank, product, percent, onOpen }) {
+function ProductCard({ rank, product, percent, onOpen, order = 0 }) {
   const [colorId, setColorId] = useState(product.defaultColor);
   const selectedColor = product.colors.find((color) => color.id === colorId);
   const currentImage = selectedColor?.image ?? product.image;
 
   return (
-    <article className={styles.product} data-product={product.id} aria-label={`${rank}순위 ${product.name}`}>
+    <article
+      className={styles.product}
+      data-product={product.id}
+      aria-label={`${rank}순위 ${product.name}`}
+      style={{ '--order': order }}
+    >
       <button type="button" className={styles.imageBox} onClick={onOpen} aria-label={`${product.name} 자세히 보기`}>
         {currentImage ? (
           <img className={styles.image} src={currentImage} alt="" draggable="false" decoding="async" />
@@ -106,10 +111,11 @@ const CompareResult = forwardRef(function CompareResult({ selection, onBack }, r
         </h2>
       </div>
       <div className={styles.inner}>
-        {recommendations.map(({ rank, product }) => (
+        {recommendations.map(({ rank, product }, order) => (
           <ProductCard
             key={product.id}
             rank={rank}
+            order={order}
             product={product}
             percent={getMatch(product.id, selection).percent}
             onOpen={() => setDetailId(product.id)}
