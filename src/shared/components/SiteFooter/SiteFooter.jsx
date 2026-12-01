@@ -61,8 +61,20 @@ function useSignatureLoop(svgRef) {
     const eff = (s) => (s.fast ? s.len / RETRACE_SPEED : s.len);
     const total = SIGNATURE_STROKES.reduce((sum, s) => sum + eff(s), 0);
     const wordLen = SIGNATURE_STROKES.reduce((m, s) => ((m[s.word] = (m[s.word] || 0) + eff(s)), m), []);
+    // 획 길이를 실제 길이(px 단위)로 재서 점선 간격으로 쓴다.
+    // (전: pathLength="1" 로 길이를 1로 맞추고 점선 '1 1' 을 썼는데, iOS 사파리는 마스크 안 경로의 pathLength 를 무시해
+    //  점선이 1px 간격으로 잘게 끊겨 서명이 회색 점선처럼 깨져 보였음)
     const lens = paths.map((p) => p.getTotalLength());
     const swashLen = swash ? swash.getTotalLength() : 0;
+    const dash = (p, L) => {
+      p.style.strokeDasharray = `${L} ${L}`;
+    };
+    paths.forEach((p, i) => dash(p, lens[i]));
+    if (swash) dash(swash, swashLen);
+    const hideStrokes = () => {
+      paths.forEach((p, i) => (p.style.strokeDashoffset = String(lens[i])));
+      if (swash) swash.style.strokeDashoffset = String(swashLen);
+    };
     let anims = [];
     let timer = 0;
     let raf = 0;
@@ -104,7 +116,7 @@ function useSignatureLoop(svgRef) {
         const b = wordStart + W * Math.pow(wordDone / wordLen[s.word], SPEED_CURVE);
         const start = Math.max(t, a);
         const dur = Math.max(12, b - start);
-        anims.push(paths[i].animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: dur, delay: start, easing: 'linear', fill: 'both' }));
+        anims.push(paths[i].animate([{ strokeDashoffset: lens[i] }, { strokeDashoffset: 0 }], { duration: dur, delay: start, easing: 'linear', fill: 'both' }));
         plan.push([paths[i], start, dur, lens[i], false]);
         t = start + dur;
       });
@@ -113,7 +125,7 @@ function useSignatureLoop(svgRef) {
       // 밑줄: 서명 아래를 한 번에 휙 그어 올림
       if (swash) {
         t += SWASH_GAP_MS;
-        anims.push(swash.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: SWASH_MS, delay: t, easing: SWASH_EASE, fill: 'both' }));
+        anims.push(swash.animate([{ strokeDashoffset: swashLen }, { strokeDashoffset: 0 }], { duration: SWASH_MS, delay: t, easing: SWASH_EASE, fill: 'both' }));
         plan.push([swash, t, SWASH_MS, swashLen, true]);
         t += SWASH_MS;
       }
@@ -147,8 +159,7 @@ function useSignatureLoop(svgRef) {
     }
 
     // 처음에는 비어 있다가, 화면에 들어오면 처음부터 쓰기 시작한다
-    paths.forEach((p) => (p.style.strokeDashoffset = '1'));
-    if (swash) swash.style.strokeDashoffset = '1';
+    hideStrokes();
     full.style.opacity = '0';
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -158,8 +169,7 @@ function useSignatureLoop(svgRef) {
         } else if (!entry.isIntersecting && running) {
           running = false;
           clear();
-          paths.forEach((p) => (p.style.strokeDashoffset = '1'));
-          if (swash) swash.style.strokeDashoffset = '1';
+          hideStrokes();
           full.style.opacity = '0';
         }
       },
@@ -210,7 +220,6 @@ export default function SiteFooter() {
                   key={s.d}
                   data-stroke=""
                   d={s.d}
-                  pathLength="1"
                   className={styles.maskStroke}
                   strokeWidth={SIGNATURE_STROKE_WIDTH}
                 />
@@ -218,7 +227,7 @@ export default function SiteFooter() {
             </mask>
             {/* 밑줄 획: 중심선을 따라 펜이 지나간 자리만 드러남 */}
             <mask id={swashMaskId} maskUnits="userSpaceOnUse" x="0" y="300" width={SIGNATURE_SIZE.w} height="400">
-              <path data-swash="" d={SIGNATURE_SWASH.line} pathLength="1" className={styles.maskStroke} strokeWidth={SIGNATURE_STROKE_WIDTH} />
+              <path data-swash="" d={SIGNATURE_SWASH.line} className={styles.maskStroke} strokeWidth={SIGNATURE_STROKE_WIDTH} />
             </mask>
             {/* 펜 끝 빛: 작고 밝은 점 + 넓게 번지는 빛 */}
             <filter id={glowId} x="-200%" y="-200%" width="500%" height="500%">
