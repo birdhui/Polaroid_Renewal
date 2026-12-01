@@ -216,7 +216,7 @@
   height: calc(187 * var(--c));
   background: #fff;
   border: 1px solid #e7e7e7;
-  border-radius: calc(18 * var(--c));
+  border-radius: 0; /* 사각형 */
   box-shadow: 0 calc(12 * var(--c)) calc(26 * var(--c)) rgb(0 0 0 / 0.09);
   transform: translateX(-50%);
   font-family: var(--compare-font-ko);
@@ -530,7 +530,8 @@
  * 버튼(STEP 03): 150 x 47 · 간격 9 · 위에서 99
  * YES / NO(STEP 04): 150 x 61 · 간격 37 · 위에서 94
  * 버튼: 흰 바탕 · 연회색 테두리 · 둥근 모서리, 글자 Pretendard Medium 16 #666 / 자간 -0.32
- * 선택된 버튼: 주황 #e69213 바탕 · 흰 글자 · 흰 체크 박스 안에 주황 체크
+ * 마우스를 올리거나 선택된 버튼: #151515 바탕 · 흰 글자 (선택되면 흰 체크 박스 안에 #151515 체크)
+ * 카드 · 버튼 · 체크 박스 모두 모서리 없는 사각형
  */
 .choices {
   --choice-w: 117;
@@ -568,7 +569,7 @@
   height: calc(var(--choice-h) * var(--c));
   padding: 0 calc(var(--choice-pad) * var(--c));
   border: 1px solid #e3e3e3;
-  border-radius: calc(10 * var(--c));
+  border-radius: 0; /* 사각형 */
   background: #fff;
   box-shadow: 0 calc(2 * var(--c)) calc(8 * var(--c)) rgb(0 0 0 / 0.05);
   color: #666;
@@ -585,17 +586,29 @@
     color 200ms ease;
 }
 
-.choice:hover {
-  border-color: #cfcfcf;
-}
-
 .choice[data-selected='true'] {
-  border-color: #e69213;
-  background: #e69213;
+  border-color: #151515;
+  background: #151515;
   color: #fff;
 }
 
-/* 포커스 테두리는 그리지 않는다 (시안에 없음) — 고른 버튼은 주황 바탕으로 보인다 */
+@media (hover: hover) {
+  .choice:hover {
+    border-color: #151515;
+    background: #151515;
+    color: #fff;
+  }
+
+  .choice:hover .choiceBox {
+    background: #fff;
+  }
+
+  .choice:hover .answerIcon path {
+    stroke: #fff;
+  }
+}
+
+/* 포커스 테두리는 그리지 않는다 (시안에 없음) — 고른 버튼은 #151515 바탕으로 보인다 */
 .choice:focus-visible {
   outline: none;
 }
@@ -611,7 +624,7 @@
   place-items: center;
   width: calc(17 * var(--c));
   height: calc(17 * var(--c));
-  border-radius: calc(4 * var(--c));
+  border-radius: 0; /* 사각형 */
   background: #e6e6e6;
   transition: background-color 200ms ease;
 }
@@ -631,7 +644,7 @@
 
 .choiceCheck path {
   fill: none;
-  stroke: #e69213;
+  stroke: #151515;
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
