@@ -1,8 +1,7 @@
 /**
  * Cameras 메인 화면 연출 (담당: 정준혁)
- *   1→2 전환: 히어로 위로 현상액이 아래에서 굽이치며 차오름 (WebGL 셰이더, 화면 고정 캔버스 .dvfx)
- *            다 덮이면 히어로를 내려놓고, 링 섹션에 들어서며 막이 서서히 걷힌다.
- *   2 링 캐러셀: 스크롤에 따라 6개 모델이 링을 돎 (가운데만 또렷, 멀수록 흐림) + 아래 다이얼 + 좌우 드래그
+ *   2 링 캐러셀: 6개 모델이 링을 돎 (가운데만 또렷, 멀수록 흐림) + 아래 다이얼.
+ *     페이지 스크롤은 막지 않는다(섹션을 그냥 지나갈 수 있음). 모델은 좌우 드래그 · 다이얼 클릭 · 옆 카메라 클릭으로 넘긴다.
  * initCamerasMain(root, { asset, links, go }) → { destroy }
  *   links: 링 카메라(k) → 상세 페이지 주소, go: 사이트 안 이동 함수 (가운데 카메라를 누르면 이동)
  */
@@ -31,83 +30,6 @@ const SLOT = {
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
-/* 현상액 전환 셰이더. 차오르는 면은 다음 섹션 바탕색(#fffffd)과 같게 해서, 막이 걷힐 때 이음새가 보이지 않게 한다 */
-const DV_FRAG = `#version 300 es
-precision highp float; out vec4 o;
-uniform vec2 uRes; uniform float uP, uT;
-float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-float vn(vec2 p){ p*=2.3;
-  float a=sin(p.x*1.31+1.7*sin(p.y*.83+.6)+.9), b=sin(p.y*1.57+1.5*sin(p.x*.71+2.1)+4.2), c=sin((p.x+p.y)*.93+1.2*sin((p.x-p.y)*.67+1.4));
-  return .5+(a+b+c)*(1./6.); }
-void main(){
-  vec2 uv=gl_FragCoord.xy/uRes; float asp=uRes.x/uRes.y, x=uv.x*asp;
-  float wp=uP, we=mix(wp, 1.-pow(1.-wp,1.4), .5);
-  float fy=-.34+1.62*we;
-  float wob=(vn(vec2(x*.8+uT*.04,.7+wp*.9))-.5)*.30+(vn(vec2(x*2.4+1.3,3.1+wp*1.5))-.5)*.10;
-  float fing=pow(vn(vec2(x*1.9,9.3)),4.)*.26*sin(3.14159*clamp(wp*1.25,0.,1.));
-  float yv=uv.y-wob-fing, ew=.06+.06*(1.-wp);
-  float cov=1.-smoothstep(fy-ew,fy+ew,yv);
-  float bd=(yv-fy)/(.09+.05*(1.-wp)), band=exp(-bd*bd)*smoothstep(0.,.08,wp)*smoothstep(1.,.85,wp);
-  vec3 fill=vec3(1.,1.,.992);
-  vec3 wet=vec3(.62,.70,.74);
-  float aw=band*.55*(1.-cov*.5);
-  vec3 col=fill*cov + wet*aw*(1.-cov);
-  float al=cov + aw*(1.-cov);
-  col+=(h(gl_FragCoord.xy+fract(uT*7.)*211.)-.5)*(1.6/255.)*al;
-  o=vec4(col, al);
-}`;
-
-function createDeveloper(cv) {
-  const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
-  if (!gl) return null;
-  const sh = (ty, src) => {
-    const s = gl.createShader(ty);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    return s;
-  };
-  const pr = gl.createProgram();
-  gl.attachShader(pr, sh(gl.VERTEX_SHADER, '#version 300 es\nin vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }'));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, DV_FRAG));
-  gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
-  gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const la = gl.getAttribLocation(pr, 'a');
-  gl.enableVertexAttribArray(la);
-  gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
-  const U = { uRes: gl.getUniformLocation(pr, 'uRes'), uP: gl.getUniformLocation(pr, 'uP'), uT: gl.getUniformLocation(pr, 'uT') };
-  const t0 = performance.now();
-  let vis = false;
-  return (p, op) => {
-    if (!(p > 0) || op <= 0.001) {
-      if (vis) {
-        vis = false;
-        cv.style.visibility = 'hidden';
-      }
-      return;
-    }
-    const w = Math.max(2, Math.round(innerWidth / 2));
-    const h = Math.max(2, Math.round(innerHeight / 2));
-    if (cv.width !== w || cv.height !== h) {
-      cv.width = w;
-      cv.height = h;
-    }
-    if (!vis) {
-      vis = true;
-      cv.style.visibility = 'visible';
-    }
-    cv.style.opacity = op.toFixed(3);
-    gl.viewport(0, 0, w, h);
-    gl.useProgram(pr);
-    gl.uniform2f(U.uRes, w, h);
-    gl.uniform1f(U.uP, Math.min(1, p));
-    gl.uniform1f(U.uT, (performance.now() - t0) / 1000);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-  };
-}
-
 export function initCamerasMain(root, { asset, links = {}, go = null }) {
   const $ = (s, r = root) => r.querySelector(s);
   const offs = [];
@@ -125,21 +47,8 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
     rafs.add(id);
   };
 
-  /* ───────── 1→2 전환 ───────── */
-  const hwrap = $('.hwrap');
-  const hero = $('.hero');
-  const ring = $('#ring');
-  const dvCanvas = $('.dvfx');
-  const DV = createDeveloper(dvCanvas);
-  function drawDV() {
-    const p = clamp((scrollY - hwrap.offsetTop) / (hwrap.offsetHeight - innerHeight));
-    hero.style.setProperty('--hp', p.toFixed(3));
-    hero.style.visibility = p >= 1 ? 'hidden' : ''; // 다 덮이면 히어로는 내려놓고, 뒤에 자리 잡은 링 섹션이 드러남
-    const op = 1 - clamp((scrollY - ring.offsetTop) / (innerHeight * 0.4));
-    if (DV) DV(p, op);
-  }
-
   /* ───────── 2. 링 캐러셀 ───────── */
+  const ring = $('#ring');
   const N = CAMS.length;
   const box = $('.ring .box');
   const camWrap = $('.cams', box);
@@ -148,12 +57,12 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
   const stage = $('.ring .stage');
   camWrap.innerHTML = '';
   let dragMoved = false;
-  const HOLD = () => innerHeight * 0.6; // 진입 후 60vh 동안은 첫 모델에 멈춰 있음 → 전환 막이 걷힐 때 한 장면이 또렷하게 보임
-  const END = () => innerHeight * 0.6; // 마지막 모델(I-2)에서도 60vh 동안 멈춤 → 다이얼 선이 I-2 에 자리 잡은 뒤에 다음 섹션으로 넘어감
-  const span = () => ring.offsetHeight - innerHeight - HOLD() - END();
-  const ringP = () => clamp((scrollY - ring.offsetTop - HOLD()) / span()) * (N - 1);
-  const scrollForP = (p) => ring.offsetTop + HOLD() + (span() * p) / (N - 1);
-  const goTo = (i) => scrollTo({ top: scrollForP(i), behavior: 'smooth' });
+  // 지금 보여 줄 모델 위치(0 = MOD … N-1 = I-2). 스크롤과 묶지 않고, 드래그·클릭으로만 바뀐다
+  let target = 0;
+  const ringP = () => target;
+  const goTo = (i) => {
+    target = clamp(i, 0, N - 1);
+  };
 
   const els = CAMS.map((c, i) => {
     const im = new Image();
@@ -319,13 +228,12 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
       }
     }
     const unit = drag.onDial ? TK * PER : Math.max(160, innerWidth * 0.18); // 다이얼은 눈금 9칸 = 한 모델, 카메라 영역은 화면 18%
-    const p = clamp(drag.p - dx / unit, 0, N - 1);
-    scrollTo({ top: scrollForP(p), behavior: 'instant' });
+    target = clamp(drag.p - dx / unit, 0, N - 1);
     ev.preventDefault();
   }, { passive: false });
   const endDrag = (ev) => {
     if (!drag || (ev && ev.pointerId !== drag.id)) return;
-    if (dragMoved) scrollTo({ top: scrollForP(Math.round(ringP())), behavior: 'smooth' });
+    if (dragMoved) goTo(Math.round(target)); // 놓으면 가까운 모델로 맞춤
     else if (drag.onDial && ev) {
       // 다이얼 클릭: 누른 자리의 모델로 이동
       const r = dial.getBoundingClientRect();
@@ -344,13 +252,15 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
 
   /* ───────── loop ───────── */
   let rp = ringP();
+  let drawn = rp;
   drawRing(rp);
   function frame(now) {
-    const target = ringP();
     rp += (target - rp) * 0.14;
     if (Math.abs(target - rp) < 1e-4) rp = target;
-    drawDV();
-    drawRing(rp);
+    if (rp !== drawn) {
+      drawn = rp;
+      drawRing(rp); // 링이 움직일 때만 다시 배치
+    }
     drawDial(now);
     raf(frame);
   }
@@ -362,7 +272,6 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
       rafs.forEach((id) => cancelAnimationFrame(id));
       rafs.clear();
       offs.forEach((f) => f());
-      dvCanvas.style.visibility = 'hidden';
     },
   };
 }

@@ -49,12 +49,12 @@ const CARDS = [
 
 /**
  * Cameras — 카메라 메인 페이지 (담당: 정준혁)
- *   1 Hero 배경 영상(화면 가득) → 현상액이 아래에서 차오르는 전환
- *   2 카메라 링 캐러셀 + 다이얼 (Every moment of your daily life, with Polaroid.)
+ *   1 Hero 배경 영상(화면 가득)
+ *   2 카메라 링 캐러셀 + 다이얼 (Every moment of your daily life, with Polaroid.) — 스크롤을 막지 않고, 드래그·클릭으로 모델을 넘김
  *   3 Find Your Polaroid (카테고리 필터, 처음엔 All)
  *   4 Find your camera / Find your answers (Figma Frame 152) → (공통 푸터)
  * 헤더·푸터는 router 의 BareLayout 이 두는 공통 SiteHeader·SiteFooter 를 쓴다.
- * 1·2 의 움직임(전환 셰이더, 링, 다이얼, 드래그)은 ./main/camerasMain.js 가 맡는다.
+ * 2 의 움직임(링, 다이얼, 드래그)은 ./main/camerasMain.js 가 맡는다.
  */
 export default function CamerasPage() {
   const rootRef = useRef(null);
@@ -75,7 +75,7 @@ export default function CamerasPage() {
       <link rel="stylesheet" href={FONT_OUTFIT} />
       <link rel="stylesheet" href={FONT_PRETENDARD} />
 
-      {/* 1. Hero — 배경 영상을 화면 가득 (스크롤하면 다음 섹션이 아래에서 차오르며 덮는다) */}
+      {/* 1. Hero — 배경 영상을 화면 가득 */}
       <div className="hwrap">
         <section className="hero" aria-labelledby="cameras-hero-title">
           <h1 id="cameras-hero-title" className="sr-only">
@@ -92,7 +92,6 @@ export default function CamerasPage() {
           </p>
         </section>
       </div>
-      <canvas className="dvfx" aria-hidden="true" />
 
       {/* 2. 카메라 링 캐러셀 + 다이얼 */}
       <section className="ring" id="ring" aria-label="카메라 둘러보기">
