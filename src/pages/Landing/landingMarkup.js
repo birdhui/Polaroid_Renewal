@@ -124,7 +124,7 @@ export const LANDING_MARKUP = String.raw`
   </div>
   <svg class="sh-lead" aria-hidden="true"><path class="ln" pathLength="1"/><circle class="s" r="3"/><circle class="o"/><circle class="p"/></svg>
   <div class="sh-tut" role="dialog" aria-label="사용 방법" lang="ko">
-    <div class="tp"><span class="n">01 / 04</span><span class="pg"><i></i><i></i><i></i><i></i></span></div>
+    <div class="tp"><span class="n">01 / 03</span><span class="pg"><i></i><i></i><i></i></span></div>
     <h3></h3>
     <div class="ic"></div>
     <p class="tx"></p>
