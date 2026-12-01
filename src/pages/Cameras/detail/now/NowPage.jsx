@@ -5,10 +5,8 @@ import styles from './NowPage.module.css';
 import { useDial } from './useDial.js';
 
 import heroDark from '@/assets/cameras/now/redesign/hero-dark.webp';
-import feature1 from '@/assets/cameras/now/redesign/feature-1.webp';
 import feature2 from '@/assets/cameras/now/redesign/feature-2.webp';
 import feature3 from '@/assets/cameras/now/redesign/feature-3.webp';
-import feature4 from '@/assets/cameras/now/redesign/feature-4.webp';
 import feature4Full from '@/assets/cameras/now/redesign/feature-4-full.webp';
 import signature from '@/assets/cameras/now/redesign/footer-signature.webp';
 import filterStarburstPhoto from '@/assets/cameras/now/redesign/filter-starburst-photo.webp';
@@ -58,7 +56,7 @@ const FEATURES = [
     title: ['Two-Lens', 'Autofocus'],
     desc: ['Now Gen 3에는 두 개의 렌즈가 있습니다.', '하나는 가까운 인물을,', '다른 하나는 먼 풍경을 위한 렌즈입니다.'],
     label: 'Funtion 01',
-    img: { src: feature1, x: 780, y: 360, w: 360, h: 360 },
+    img: null,
     descY: 555,
     descW: 320,
   },
@@ -85,7 +83,7 @@ const FEATURES = [
     title: ['Double', 'Exposure'],
     desc: ['한 장의 필름 위에 두 장면을 겹쳐 찍는 기능입니다. 첫 장면을 찍으면 사진이 바로 나오지 않고, 두 번째 셔터를 기다립니다.'],
     label: 'Funtion 04',
-    img: { src: feature4, x: 378, y: 126, w: 928, h: 928 },
+    img: null,
     descY: 545,
     descW: 345,
   },
@@ -170,6 +168,7 @@ function sectionProgress(el) {
 const INTRO = 2.4; // 확대(0~1) + 마스크 수축(0.9~2.0) + 텍스트 등장(2.0~2.5)
 const TOTAL = INTRO + E_MAX;
 const UNIT_VH = 75; // 한 단계에 필요한 스크롤(vh)
+const COVER_VH = 100; // 맨 끝에서 다음 화면이 위로 덮는 동안 장면을 고정해 두는 길이
 const ZOOM = 1.53; // 히어로 사진이 기능 01 창 사진과 같은 크기가 되는 배율
 const LENS = { x: 0.4988, y: 0.4901 }; // 히어로 사진에서 렌즈 중심(비율)
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
@@ -193,7 +192,7 @@ function ProductScene() {
     const wrap = wrapRef.current;
     if (!wrap) return 0;
     const r = wrap.getBoundingClientRect();
-    const span = r.height - window.innerHeight;
+    const span = r.height - window.innerHeight * (1 + COVER_VH / 100);
     return span > 0 ? clamp(-r.top / span) * TOTAL : 0;
   }, []);
 
@@ -209,7 +208,7 @@ function ProductScene() {
       const dy = (0.5 - LENS.y) * vh * zp;
       const dx = (0.5 - LENS.x) * window.innerWidth * zp;
       heroRef.current.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${(1 + (ZOOM - 1) * zp).toFixed(4)})`;
-      heroRef.current.style.opacity = String(1 - smooth(u, 1.85, 2.1));
+      heroRef.current.style.opacity = String(e <= 0 ? 1 : hold(e));
     }
 
     /* 마스크: 화면 가득 → 360 창(수축), 04 에서 다시 열림 */
@@ -218,7 +217,7 @@ function ProductScene() {
     const open = Math.max(1 - shrink, openEnd);
     holeRef.current?.style.setProperty('--open', open.toFixed(4));
     baseRef.current?.style.setProperty('--open', open.toFixed(4));
-    if (fullRef.current) fullRef.current.style.opacity = String(smooth(e, 2.55, 3));
+    if (fullRef.current) fullRef.current.style.opacity = String(e >= FEATURES.length - 1 ? 1 : hold(e - (FEATURES.length - 1)));
 
     /* 기능 이미지·텍스트 */
     const intro = smooth(u, 2.0, 2.55);
@@ -252,7 +251,7 @@ function ProductScene() {
     const wrap = wrapRef.current;
     if (!wrap) return;
     const top = wrap.getBoundingClientRect().top + window.scrollY;
-    const span = wrap.offsetHeight - window.innerHeight;
+    const span = wrap.offsetHeight - window.innerHeight * (1 + COVER_VH / 100);
     window.scrollTo({ top: top + (span * (e + INTRO)) / TOTAL, behavior: instant ? 'instant' : 'smooth' });
   }, []);
 
@@ -292,13 +291,13 @@ function ProductScene() {
       className={styles.scene}
       ref={wrapRef}
       aria-label="Polaroid Now 기능 01~04"
-      style={{ height: `calc(100vh + ${(TOTAL * UNIT_VH).toFixed(0)}vh)` }}
+      style={{ height: `calc(100vh + ${(TOTAL * UNIT_VH + COVER_VH).toFixed(0)}vh)` }}
     >
       <div className={styles.featuresStage} ref={stageRef}>
         <h1 className={styles.srOnly}>Polaroid Now</h1>
         <div className={styles.box}>
           <div className={styles.holeBase} ref={baseRef} />
-          {FEATURES.map((f, k) => (
+          {FEATURES.map((f, k) => f.img && (
             <img
               key={f.num}
               className={styles.featureImg}
