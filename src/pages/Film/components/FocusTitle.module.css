@@ -6,7 +6,7 @@
   .title > span {
     --line-focus: clamp(0, calc(var(--focus-progress, 1.6)), 1);
 
-    filter: blur(calc(4px * (1 - var(--line-focus))));
+    filter: blur(calc(2px * (1 - var(--line-focus))));   /* 제목·상품명 흐림 최대 4px → 2px 로 옅게 */
     opacity: clamp(0, calc(var(--focus-progress, 1) * 4), 1);
     transition: filter 280ms ease-out, opacity 120ms ease-out;
   }
@@ -30,7 +30,7 @@
 
 @keyframes focus-on-load {
   from {
-    filter: blur(4px);
+    filter: blur(2px);
     opacity: 0.65;
   }
 }
