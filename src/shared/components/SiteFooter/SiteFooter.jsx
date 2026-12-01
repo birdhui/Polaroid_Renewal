@@ -3,8 +3,7 @@ import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import logo from '@/assets/shared/images/footer-logo.svg';
 import wordmark from '@/assets/shared/images/footer-wordmark.svg';
-import signature from '@/assets/shared/images/edwin-land-signature.webp';
-import { SIGNATURE_SIZE, SIGNATURE_STROKE_WIDTH, SIGNATURE_STROKES } from './signatureStrokes.js';
+import { SIGNATURE_INK, SIGNATURE_SIZE, SIGNATURE_STROKE_WIDTH, SIGNATURE_STROKES, SIGNATURE_SWASH } from './signatureStrokes.js';
 import styles from './SiteFooter.module.css';
 
 /**
@@ -12,7 +11,9 @@ import styles from './SiteFooter.module.css';
  * (공통 파일, 담당: 정준혁)
  * - 왼쪽 위 로고 · 소개 문구 · 저작권, 왼쪽 아래 큰 워드마크, 오른쪽 아래 링크 3열, 오른쪽 에드윈 랜드 서명
  * - 서명: 푸터가 화면에 들어오면 Edwin Land 철자 순서대로 펜으로 쓰듯 써지고, 잠시 머문 뒤 사라졌다가 다시 써지기를 반복한다.
- *   화면에서 벗어나면 멈추고, 움직임 줄이기 설정이면 완성된 서명을 그대로 보여 준다.
+ *   휘갈겨 쓰는 느낌: 단어마다 펜이 점점 빨라지며 쓰고(끝으로 갈수록 휙), 펜 끝에 은은한 빛이 따라가고, 다 쓴 뒤 아래에 밑줄 획을 한 번에 그어 올린다.
+ *   서명 선은 펜 압력이 느껴지는 벡터 잉크(SIGNATURE_INK): 눌러 쓴 곳은 굵고, 휙 그은 곳은 가늘고, 단어 끝은 머리카락처럼 빠진다.
+ *   화면에서 벗어나면 멈추고, 움직임 줄이기 설정이면 완성된 서명(밑줄 포함)을 그대로 보여 준다.
  */
 
 const TAGLINE = ['지나간 순간을, 손에 남는 한 장으로.', '89년을 지나온 폴라로이드는 오늘도 당신이 간직하고 싶은 순간을 한 장의 사진에 담습니다.'];
@@ -36,10 +37,14 @@ const COLUMNS = [
 ];
 
 /* 서명 쓰기 타이밍 (ms) */
-const WRITE_MS = 1300; // 서명 전체를 쓰는 시간 — 실제 서명처럼 빠르게 (획 길이에 비례해 나눔)
+const WRITE_MS = 1000; // 서명 전체를 쓰는 시간 — 휘갈겨 쓰듯 빠르게 (전 1300, 획 길이에 비례해 나눔)
 const RETRACE_SPEED = 5; // 이미 쓴 선을 되짚는 구간은 이만큼 빨리 지나간다 (멈칫해 보이지 않게)
-const LIFT_MS = 70; // 글자 안에서 펜을 잠깐 뗄 때
-const WORD_GAP_MS = 220; // Edwin 과 Land 사이에 펜을 떼는 시간
+const SPEED_CURVE = 0.78; // 단어 안에서 펜이 빨라지는 정도: 지난 시간 ∝ (쓴 길이)^0.78 → 처음엔 조금 천천히, 끝으로 갈수록 휙 (1 이면 일정한 속도)
+const LIFT_MS = 45; // 글자 안에서 펜을 잠깐 뗄 때
+const WORD_GAP_MS = 150; // Edwin 과 Land 사이에 펜을 떼는 시간
+const SWASH_GAP_MS = 70; // 서명을 다 쓰고 밑줄을 긋기 전 잠깐
+const SWASH_MS = 320; // 밑줄을 그어 올리는 시간 (처음에 빠르고 끝에서 살짝 풀림)
+const SWASH_EASE = 'cubic-bezier(.33, 1, .68, 1)'; // = easeOutCubic (펜 끝 빛도 같은 곡선으로 따라감)
 const HOLD_MS = 2600; // 다 쓴 뒤 머무는 시간
 const FADE_MS = 700; // 사라지는 시간
 const REST_MS = 500; // 다시 쓰기 전 쉬는 시간
@@ -51,19 +56,29 @@ function useSignatureLoop(svgRef) {
     const paths = [...svg.querySelectorAll('[data-stroke]')];
     const full = svg.querySelector('[data-full]');
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const total = SIGNATURE_STROKES.reduce((sum, s) => sum + (s.fast ? s.len / RETRACE_SPEED : s.len), 0);
+    const swash = svg.querySelector('[data-swash]');
+    const nib = svg.querySelector('[data-nib]');
+    const eff = (s) => (s.fast ? s.len / RETRACE_SPEED : s.len);
+    const total = SIGNATURE_STROKES.reduce((sum, s) => sum + eff(s), 0);
+    const wordLen = SIGNATURE_STROKES.reduce((m, s) => ((m[s.word] = (m[s.word] || 0) + eff(s)), m), []);
+    const lens = paths.map((p) => p.getTotalLength());
+    const swashLen = swash ? swash.getTotalLength() : 0;
     let anims = [];
     let timer = 0;
+    let raf = 0;
     let running = false;
 
     const clear = () => {
       window.clearTimeout(timer);
+      window.cancelAnimationFrame(raf);
       anims.forEach((a) => a.cancel());
       anims = [];
+      if (nib) nib.style.opacity = '0';
     };
     const showComplete = () => {
       clear();
       paths.forEach((p) => (p.style.strokeDashoffset = '0'));
+      if (swash) swash.style.strokeDashoffset = '0';
       full.style.opacity = '1';
       svg.style.opacity = '1';
     };
@@ -72,26 +87,58 @@ function useSignatureLoop(svgRef) {
       clear();
       svg.style.opacity = '1';
       full.style.opacity = '0';
+      const plan = []; // 펜 끝 빛이 따라갈 일정: [경로, 시작, 길이(ms), 경로 길이, 이징]
       let t = 0;
+      let wordStart = 0;
+      let wordDone = 0; // 이 단어에서 이미 쓴 길이
       SIGNATURE_STROKES.forEach((s, i) => {
-        if (i > 0 && SIGNATURE_STROKES[i - 1].word !== s.word) t += WORD_GAP_MS;
-        else if (s.lift) t += LIFT_MS;
-        // 이어진 획은 같은 속도로 끊김 없이 이어 쓴다 (획마다 속도를 바꾸면 이음매에서 펜이 멈칫해 보임)
-        const dur = Math.max(16, (WRITE_MS * (s.fast ? s.len / RETRACE_SPEED : s.len)) / total);
-        anims.push(
-          paths[i].animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], {
-            duration: dur,
-            delay: t,
-            easing: 'linear',
-            fill: 'both',
-          }),
-        );
-        t += dur;
+        if (i === 0 || SIGNATURE_STROKES[i - 1].word !== s.word) {
+          if (i > 0) t += WORD_GAP_MS;
+          wordStart = t;
+          wordDone = 0;
+        } else if (s.lift) t += LIFT_MS;
+        // 단어 안에서 쓴 길이 → 시각: (길이 비율)^SPEED_CURVE 로 펜이 점점 빨라짐. 획 안은 일정한 속도라 이음매에서 멈칫하지 않음
+        const W = (WRITE_MS * wordLen[s.word]) / total;
+        const a = wordStart + W * Math.pow(wordDone / wordLen[s.word], SPEED_CURVE);
+        wordDone += eff(s);
+        const b = wordStart + W * Math.pow(wordDone / wordLen[s.word], SPEED_CURVE);
+        const start = Math.max(t, a);
+        const dur = Math.max(12, b - start);
+        anims.push(paths[i].animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: dur, delay: start, easing: 'linear', fill: 'both' }));
+        plan.push([paths[i], start, dur, lens[i], false]);
+        t = start + dur;
       });
-      // 다 쓴 순간 원본 서명을 겹쳐, 획이 덮지 못한 작은 부분까지 깔끔하게 채운다
+      // 다 쓴 순간 서명 전체를 겹쳐, 획이 덮지 못한 작은 부분까지 깔끔하게 채운다
       anims.push(full.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, delay: t, fill: 'both' }));
+      // 밑줄: 서명 아래를 한 번에 휙 그어 올림
+      if (swash) {
+        t += SWASH_GAP_MS;
+        anims.push(swash.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: SWASH_MS, delay: t, easing: SWASH_EASE, fill: 'both' }));
+        plan.push([swash, t, SWASH_MS, swashLen, true]);
+        t += SWASH_MS;
+      }
       anims.push(svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, delay: t + HOLD_MS, fill: 'both', easing: 'ease' }));
       timer = window.setTimeout(() => running && cycle(), t + HOLD_MS + FADE_MS + REST_MS);
+      // 펜 끝 빛: 지금 쓰고 있는 획의 끝을 따라감 (펜을 뗀 사이에는 꺼짐)
+      if (nib) {
+        const t0 = performance.now();
+        const end = t;
+        const step = () => {
+          const el = performance.now() - t0;
+          const seg = plan.find(([, st, d]) => el >= st && el < st + d);
+          if (seg) {
+            const [p, st, d, L, eased] = seg;
+            const k = (el - st) / d;
+            const pt = p.getPointAtLength((eased ? 1 - Math.pow(1 - k, 3) : k) * L);
+            nib.setAttribute('cx', pt.x.toFixed(1));
+            nib.setAttribute('cy', pt.y.toFixed(1));
+            nib.style.opacity = '1';
+          } else nib.style.opacity = '0';
+          if (el < end && running) raf = window.requestAnimationFrame(step);
+          else nib.style.opacity = '0';
+        };
+        raf = window.requestAnimationFrame(step);
+      }
     };
 
     if (reduce) {
@@ -101,6 +148,7 @@ function useSignatureLoop(svgRef) {
 
     // 처음에는 비어 있다가, 화면에 들어오면 처음부터 쓰기 시작한다
     paths.forEach((p) => (p.style.strokeDashoffset = '1'));
+    if (swash) swash.style.strokeDashoffset = '1';
     full.style.opacity = '0';
     const io = new IntersectionObserver(
       ([entry]) => {
@@ -111,6 +159,7 @@ function useSignatureLoop(svgRef) {
           running = false;
           clear();
           paths.forEach((p) => (p.style.strokeDashoffset = '1'));
+          if (swash) swash.style.strokeDashoffset = '1';
           full.style.opacity = '0';
         }
       },
@@ -128,6 +177,8 @@ function useSignatureLoop(svgRef) {
 export default function SiteFooter() {
   const svgRef = useRef(null);
   const maskId = `sig-${useId().replace(/:/g, '')}`;
+  const swashMaskId = `${maskId}-sw`;
+  const glowId = `${maskId}-glow`;
   useSignatureLoop(svgRef);
 
   return (
@@ -165,9 +216,24 @@ export default function SiteFooter() {
                 />
               ))}
             </mask>
+            {/* 밑줄 획: 중심선을 따라 펜이 지나간 자리만 드러남 */}
+            <mask id={swashMaskId} maskUnits="userSpaceOnUse" x="0" y="300" width={SIGNATURE_SIZE.w} height="400">
+              <path data-swash="" d={SIGNATURE_SWASH.line} pathLength="1" className={styles.maskStroke} strokeWidth={SIGNATURE_STROKE_WIDTH} />
+            </mask>
+            {/* 펜 끝 빛: 작고 밝은 점 + 넓게 번지는 빛 */}
+            <filter id={glowId} x="-200%" y="-200%" width="500%" height="500%">
+              <feGaussianBlur stdDeviation="14" result="b" />
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
           </defs>
-          <image href={signature} width={SIGNATURE_SIZE.w} height={SIGNATURE_SIZE.h} preserveAspectRatio="none" mask={`url(#${maskId})`} />
-          <image data-full="" href={signature} width={SIGNATURE_SIZE.w} height={SIGNATURE_SIZE.h} preserveAspectRatio="none" />
+          {/* 펜 잉크: 펜 끝(마스크 획)이 지나간 자리만 드러남 */}
+          <path d={SIGNATURE_INK} fill="#fdfdfd" fillRule="evenodd" mask={`url(#${maskId})`} />
+          <path data-full="" d={SIGNATURE_INK} fill="#fdfdfd" fillRule="evenodd" />
+          <path d={SIGNATURE_SWASH.shape} fill="#fdfdfd" mask={`url(#${swashMaskId})`} />
+          <circle data-nib="" className={styles.nib} r="11" filter={`url(#${glowId})`} />
         </svg>
 
         <img className={styles.wordmark} src={wordmark} alt="" aria-hidden="true" loading="lazy" />

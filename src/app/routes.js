@@ -6,10 +6,20 @@ export const ROUTES = {
   landing: '/',
   history: '/history',
   cameras: '/cameras',
+  /** 카메라 상세 6종이 함께 쓰는 주소 형태 (주소는 모두 소문자) */
+  camerasDetail: '/cameras/:camera',
   camerasNow: '/cameras/now',
+  camerasNowPlus: '/cameras/now-plus',
+  camerasFlip: '/cameras/flip',
+  camerasI2: '/cameras/i2',
+  camerasMod: '/cameras/mod',
+  camerasGo: '/cameras/go',
   compare: '/compare',
   film: '/film',
 };
+
+/** 카메라 상세 페이지가 있는 카메라 (주소 /cameras/<slug> 의 slug) */
+export const CAMERA_SLUGS = ['now', 'now-plus', 'flip', 'i2', 'mod', 'go'];
 
 /**
  * 공통 내비게이션(서브페이지) 표시 순서.

@@ -1,6 +1,7 @@
-import { Outlet, ScrollRestoration, useMatches } from 'react-router';
+import { Outlet, useMatches } from 'react-router';
 import SiteHeader from '@/shared/components/SiteHeader/SiteHeader.jsx';
 import SiteFooter from '@/shared/components/SiteFooter/SiteFooter.jsx';
+import ScrollToTop from '@/shared/components/ScrollToTop/ScrollToTop.jsx';
 import styles from './RootLayout.module.css';
 
 /**
@@ -9,6 +10,7 @@ import styles from './RootLayout.module.css';
  * 메인(Landing)도 서브페이지와 같이 맨 아래에 공통 푸터가 붙는다 (타임라인 갤러리 뒤).
  * route 의 `handle.headerOverlay` 가 true 이면 헤더를 페이지 첫 화면 위에 겹쳐 보여 준다.
  * route 의 `handle.hideHeader` 가 true 이면 그 페이지에서는 헤더를 렌더링하지 않는다.
+ * 페이지를 옮기면 항상 맨 위에서 시작한다 (ScrollToTop).
  */
 export default function RootLayout() {
   const matches = useMatches();
@@ -22,7 +24,7 @@ export default function RootLayout() {
         <Outlet />
       </main>
       <SiteFooter />
-      <ScrollRestoration />
+      <ScrollToTop />
     </div>
   );
 }
