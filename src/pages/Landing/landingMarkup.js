@@ -136,7 +136,7 @@ export const LANDING_MARKUP = String.raw`
   <div class="ys-prints" aria-hidden="true"></div>
   <div class="ys-copy"><h2>Your Style, Your Film</h2><p class="ys-sub">같은 순간도 저마다 다른 모습으로 남습니다.<br>폴라로이드는 그 기억을 당신의 취향으로 담습니다.</p></div>
 </section>
-<section class="gal"><div class="dg-mood" aria-hidden="true"><i class="b1"></i><i class="b2"></i></div><div class="dg" aria-hidden="true"></div><h2 class="fl-copy"><span>다시 오지 않는 날을,</span><span>다시 꺼내 볼 수 있도록.</span></h2><p class="dg-idx" aria-hidden="true"><b>01</b><i></i><span>09</span></p><div class="fl-foot"><p class="fl-cue">SCROLL</p></div><div class="fl-seam" aria-hidden="true"></div></section>
+<section class="gal"><div class="fl-bg" aria-hidden="true"></div><canvas class="fl-cv" aria-hidden="true"></canvas><h2 class="fl-copy"><span>다시 오지 않는 날을,</span><span>다시 꺼내 볼 수 있도록.</span></h2><div class="fl-foot"><p class="fl-cue">SCROLL</p></div></section>
 <div class="sndhint" aria-hidden="true" lang="en">Click to enable sound</div>
 <button class="sndfix off" type="button" aria-pressed="false" aria-label="Sound"><span class="snd-in">Sound <i aria-hidden="true"><b></b><b></b><b></b></i></span></button>
 `;
