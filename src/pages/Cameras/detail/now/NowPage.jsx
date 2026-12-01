@@ -7,6 +7,7 @@ import { useDial } from './useDial.js';
 import heroDark from '@/assets/cameras/now/redesign/hero-dark.webp';
 import feature2 from '@/assets/cameras/now/redesign/feature-2.webp';
 import feature3 from '@/assets/cameras/now/redesign/feature-3.webp';
+import feature4Window from '@/assets/cameras/now/redesign/feature-4-window.webp';
 import feature4Full from '@/assets/cameras/now/redesign/feature-4-full.webp';
 import filterStarburstPhoto from '@/assets/cameras/now/redesign/filter-starburst-photo.webp';
 import filterBlue from '@/assets/cameras/now/filters/now-filter-blue.webp';
@@ -88,7 +89,7 @@ const FEATURES = [
     title: ['Double', 'Exposure'],
     desc: ['한 장의 필름 위에 두 장면을 겹쳐 찍는 기능입니다.', '첫 장면을 찍으면 사진이 바로 나오지 않고,', '두 번째 셔터를 기다립니다.'],
     label: 'Funtion 04',
-    img: null,
+    img: { src: feature4Window, x: 736, y: 316, w: 448, h: 448 },
     descY: 545,
     descW: 334,
   },
