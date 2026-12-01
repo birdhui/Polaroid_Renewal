@@ -2,9 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initCamerasMain } from './main/camerasMain.js';
-import heroBase from '@/assets/cameras/home/hero-billboard-base.webp';
-import heroInk from '@/assets/cameras/home/hero-billboard-ink.webp';
-import BILLBOARD_STROKES from './data/billboardStrokes.json';
+import heroVideo from '@/assets/cameras/home/hero.mp4';
 import splitCamera from '@/assets/cameras/main/help-camera-split.webp';
 import scriptFindCamera from '@/assets/cameras/main/script-find-camera.webp';
 import scriptFindAnswers from '@/assets/cameras/main/script-find-answers.webp';
@@ -51,7 +49,7 @@ const CARDS = [
 
 /**
  * Cameras — 카메라 메인 페이지 (담당: 정준혁)
- *   1 Hero 빌보드 이미지(화면 가득) → 현상액이 아래에서 차오르는 전환
+ *   1 Hero 배경 영상(화면 가득) → 현상액이 아래에서 차오르는 전환
  *   2 카메라 링 캐러셀 + 다이얼 (Every moment of your daily life, with Polaroid.)
  *   3 Find Your Polaroid (카테고리 필터, 처음엔 All)
  *   4 Find your camera / Find your answers (Figma Frame 152) → (공통 푸터)
@@ -77,33 +75,15 @@ export default function CamerasPage() {
       <link rel="stylesheet" href={FONT_OUTFIT} />
       <link rel="stylesheet" href={FONT_PRETENDARD} />
 
-      {/* 1. Hero — 빌보드 이미지 한 장을 화면 가득 (스크롤하면 다음 섹션이 아래에서 차오르며 덮는다) */}
+      {/* 1. Hero — 배경 영상을 화면 가득 (스크롤하면 다음 섹션이 아래에서 차오르며 덮는다) */}
       <div className="hwrap">
         <section className="hero" aria-labelledby="cameras-hero-title">
           <h1 id="cameras-hero-title" className="sr-only">
             Polaroid Instant Camera
           </h1>
+          {/* 히어로: 예전 배경 영상(강가 풍경)을 화면 가득 */}
           <div className="hero-art">
-            <img
-              className="hero-img"
-              src={heroBase}
-              alt="나뭇잎 그림자가 드리운 흰 벽의 Polaroid 빌보드: 나무 위에 선 아이의 폴라로이드 사진 양옆에 'Less getting tracked, more getting lost' 손글씨"
-              width="1672"
-              height="941"
-              decoding="async"
-              fetchPriority="high"
-            />
-            {/* 빌보드의 손글씨: 글씨 획을 따라 펜으로 쓰듯 그려진다 (글씨 층을 획 모양 마스크로 드러냄). 사진과 같은 cover 배치 */}
-            <svg className="hero-ink" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-              <defs>
-                <mask id="cm-billboard-ink" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941">
-                  {BILLBOARD_STROKES.map((st, i) => (
-                    <path key={i} d={st.d} pathLength="1" style={{ animationDelay: `${st.t}s`, animationDuration: `${st.dur}s` }} />
-                  ))}
-                </mask>
-              </defs>
-              <image href={heroInk} width="1672" height="941" mask="url(#cm-billboard-ink)" />
-            </svg>
+            <video className="hero-img" src={heroVideo} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
           </div>
         </section>
       </div>
