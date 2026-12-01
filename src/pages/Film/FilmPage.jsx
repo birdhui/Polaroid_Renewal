@@ -480,8 +480,8 @@ export default function FilmPage() {
 
       <blockquote className={styles.quote} lang="ko">
         <p className={styles.quoteText} data-film-reveal>
-          <RevealLine>“ 우리는 여전히 네덜란드의 마지막 필름 공장에서</RevealLine>
-          <RevealLine delay={85}>한 장씩 필름을 만듭니다. 화면 속 수많은 사진 대신, 손에 남는 단 한 장을 위해서.</RevealLine>
+          <RevealLine>“ 우리는 여전히 네덜란드의 마지막 필름 공장에서 한 장씩 필름을 만듭니다.</RevealLine>
+          <RevealLine delay={85}>화면 속 수많은 사진 대신, 손에 남는 단 한 장을 위해서.</RevealLine>
           <RevealLine delay={170}>그 한 장이 오래도록 당신의 기억이 되도록. ”</RevealLine>
         </p>
       </blockquote>
