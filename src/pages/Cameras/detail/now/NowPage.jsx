@@ -46,43 +46,51 @@ const smooth = (v, a, b) => {
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* 기능 01~04 (Figma 03 Features Heading ×4). img 는 창(360×360)에 비치는 사진의 자리·크기 */
+/* 기능 01~04 (Figma 03 Features Heading ×4). img 는 창(448×448)에 비치는 사진의 자리·크기 */
 const FEATURES = [
   {
     num: '01',
+    titleTop: 502,
+    titleRight: 645,
     title: ['Two-Lens', 'Autofocus'],
     desc: ['Now Gen 3에는 두 개의 렌즈가 있습니다.', '하나는 가까운 인물을,', '다른 하나는 먼 풍경을 위한 렌즈입니다.'],
     label: 'Funtion 01',
     img: null,
-    descY: 555,
-    descW: 320,
+    descY: 545,
+    descW: 286,
   },
   {
     num: '02',
+    titleTop: 500,
+    titleRight: 659,
     title: ['Self-Timer'],
     desc: ['셀프타이머를 켜고 셔터를 누르면', '잠시 뒤 자동으로 촬영됩니다.', '찍는 사람도 함께 사진 안에 들어갈 수 있습니다.'],
     label: 'Funtion 02',
-    img: { src: feature2, x: 276, y: 47, w: 950, h: 950 },
+    img: { src: feature2, x: 256, y: 47, w: 950, h: 950 },
     descY: 545,
-    descW: 330,
+    descW: 316,
   },
   {
     num: '03',
+    titleTop: 512,
+    titleRight: 658,
     title: ['USB-C', 'Battery'],
     desc: ['USB-C로 충전하는 내장 배터리를 사용합니다..', '한 번 충전하면 필름 최대 15팩까지 찍을 수 있습니다.'],
     label: 'Funtion 03',
-    img: { src: feature3, x: 588, y: 201, w: 602, h: 602 },
+    img: { src: feature3, x: 379, y: -65, w: 1037, h: 1037 },
     descY: 545,
-    descW: 360,
+    descW: 350,
   },
   {
     num: '04',
+    titleTop: 512,
+    titleRight: 662,
     title: ['Double', 'Exposure'],
     desc: ['한 장의 필름 위에 두 장면을 겹쳐 찍는 기능입니다.', '첫 장면을 찍으면 사진이 바로 나오지 않고,', '두 번째 셔터를 기다립니다.'],
     label: 'Funtion 04',
     img: null,
     descY: 545,
-    descW: 345,
+    descW: 334,
   },
 ];
 const FEATURE_LABELS = FEATURES.map((f) => f.label);
@@ -152,7 +160,7 @@ const INTRO = 2.4; // 확대(0~1) + 마스크 수축(0.9~2.0) + 텍스트 등장
 const TOTAL = INTRO + E_MAX;
 const UNIT_VH = 75; // 한 단계에 필요한 스크롤(vh)
 const COVER_VH = 100; // 맨 끝에서 다음 화면이 위로 덮는 동안 장면을 고정해 두는 길이
-const ZOOM = 1.6; // 렌즈 링이 기능 01 창의 약 2/3를 채우는 배율
+const ZOOM = 1.99; // 렌즈 링이 기능 01 창(448)의 약 60%를 채우는 배율
 const LENS = { x: 0.499, y: 0.4704 }; // 히어로 사진에서 렌즈 중심(비율)
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 /* 기능 i 가 보이는 정도: 가운데 근처에서는 그대로(홀드), 사이에서는 어두운 창을 거침 */
@@ -194,7 +202,7 @@ function ProductScene() {
       heroRef.current.style.opacity = String(e <= 0 ? 1 : hold(e));
     }
 
-    /* 마스크: 화면 가득 → 360 창(수축), 04 에서 다시 열림 */
+    /* 마스크: 화면 가득 → 448 창(수축), 04 에서 다시 열림 */
     const shrink = easeInOut(clamp((u - 0.9) / 1.1));
     const openEnd = smooth(clamp((e - (FEATURES.length - 1)) / (OPEN * 0.7)), 0, 1);
     const open = Math.max(1 - shrink, openEnd);
@@ -315,7 +323,10 @@ function ProductScene() {
               }}
             >
               <p className={styles.featureNum}>{f.num}</p>
-              <h2 className={styles.featureTitle}>
+              <h2
+                className={styles.featureTitle}
+                style={{ top: `calc(${f.titleTop} * var(--s))`, right: `calc((1920 - ${f.titleRight}) * var(--s))` }}
+              >
                 {f.title.map((line) => (
                   <span key={line}>{line}</span>
                 ))}
