@@ -414,6 +414,8 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         options={step.options}
         index={index}
         onIndexChange={setIndex}
+        // 버튼 질문은 답하기 전에는 아무것도 눌려 있지 않게 보여 준다 (이미 답했거나 이번에 고른 경우에만 표시)
+        picked={Boolean(answers[step.id]) || touchedStep === step.id}
         canGoBack={stepIndex > 0}
         locked={locked}
         onBack={onBack}
