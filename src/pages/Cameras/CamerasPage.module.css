@@ -23,6 +23,13 @@
 /* pointer-events:none → 공통 헤더의 밝기 판단이 사진(=어두움)이 아니라 밝은 바탕색을 보게 함 (밝은 벽이라 검은 글씨가 맞음) */
 .root :global(.hero-art) { position: absolute; inset: 0; pointer-events: none; transform: scale(calc(1 + var(--hp, 0) * .04)); }
 .root :global(.hero-img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; pointer-events: none; }
+/* 영상은 예전 히어로처럼 위아래로 8%씩 더 크게 깔아 둠 → 영상 오른쪽 아래 끝의 KlingAI 로고가 화면 밖으로 잘려 보이지 않음 */
+.root :global(video.hero-img) { inset: auto; left: 0; top: -8%; width: 100%; height: 116%; }
+/* 예전 히어로의 가운데 제목(1920 기준 140px · Outfit 500)과 영상 위 옅은 그늘. 들어오면 0.8초에 걸쳐 나타남 */
+.root :global(.hero-shade) { position: absolute; inset: 0; background: rgb(0 0 0 / .18); pointer-events: none; }
+.root :global(.hero-title) { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; color: #fff; font: 500 calc(140 * var(--u)) / 1 'Outfit', sans-serif; letter-spacing: -.03em; white-space: nowrap; pointer-events: none; animation: cmHeroTitle .8s ease .15s both; }
+@keyframes cmHeroTitle { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .root :global(.hero-title) { animation: none; } }
 .root :global(.hero-ink) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* 손글씨 마스크 획: 획마다 정해진 시점(t)과 길이(dur)에 따라 순서대로 그려짐 */
 .root :global(.hero-ink path) { fill: none; stroke: #fff; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation-name: cmInk; animation-timing-function: linear; animation-fill-mode: forwards; }
