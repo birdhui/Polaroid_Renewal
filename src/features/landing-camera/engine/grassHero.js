@@ -339,7 +339,7 @@ const YAW = opt.yaw ?? -0.5, SINK = 0.03;          // 히어로 자세의 좌우
   const size = box.getSize(new THREE.Vector3());
   const hw = size.x / 2, hd = size.z / 2, cy = Math.cos(-YAW), sy = Math.sin(-YAW);
   buildGrass((x, z) => {
-    const lx = x * cy - z * sy, lz = x * sy + z * cy, d = Math.max(Math.abs(lx) - hw, Math.abs(lz) - hd);
+    const lx = x * cy + z * sy, lz = -x * sy + z * cy, d = Math.max(Math.abs(lx) - hw, Math.abs(lz) - hd);   // 바닥 좌표 → 카메라 기준 좌표 (holder.rotation.y = YAW 의 역회전)
     if (d < -0.025) return -1;
     return d < 0.22 ? 1 - Math.max(0, d) / 0.22 : 0;
   });
