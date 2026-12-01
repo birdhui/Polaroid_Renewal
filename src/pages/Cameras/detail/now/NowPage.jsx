@@ -175,6 +175,7 @@ function ProductScene() {
   const holeRef = useRef(null);
   const baseRef = useRef(null);
   const fullRef = useRef(null);
+  const finalLabelRef = useRef(null);
   const heroRef = useRef(null);
   const imgRefs = useRef([]);
   const textRefs = useRef([]);
@@ -227,7 +228,12 @@ function ProductScene() {
         txt.style.visibility = o > 0.01 ? 'visible' : 'hidden';
       }
     });
-    if (dialRef.current) dialRef.current.style.opacity = String(smooth(u, 2.15, 2.7));
+    if (dialRef.current) {
+      /* 마지막 화면(창이 열린 뒤)에서는 눈금자를 감추고 'Funtion 04' 글자만 남긴다 */
+      dialRef.current.style.opacity = String(smooth(u, 2.15, 2.7) * (1 - openEnd));
+      dialRef.current.style.pointerEvents = openEnd > 0.5 ? 'none' : '';
+    }
+    if (finalLabelRef.current) finalLabelRef.current.style.opacity = String(openEnd);
   }, []);
 
   const tick = useCallback(() => {
@@ -343,6 +349,9 @@ function ProductScene() {
             </div>
           ))}
 
+          <p className={styles.finalLabel} ref={finalLabelRef}>
+            {FEATURE_LABELS[FEATURE_LABELS.length - 1]}
+          </p>
           <div className={styles.dial} ref={dialRef} data-dial aria-label="기능 선택 눈금자">
             <canvas ref={canvasRef} />
           </div>
