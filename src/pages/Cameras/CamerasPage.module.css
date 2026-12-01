@@ -9,7 +9,7 @@
 .root { --u: calc(100vw / 1920); --s: min(calc(100vw / 1920), calc(100vh / 1080));
   /* 섹션 사이 여백: 앞 섹션 내용 끝 ~ 다음 섹션 내용 시작이 1920 기준 300 (작은 화면은 비율대로, 최소 160px) */
   --sec-gap: max(160px, calc(300 * var(--u)));
-  --ink: #151515; --mute: #8b8178; --bg: #fffffd; --out: 'Outfit', 'Pretendard Variable', Pretendard, system-ui, sans-serif; --pre: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif; }
+  --ink: #151515; --mute: #8b8178; --bg: #fff; --out: 'Outfit', 'Pretendard Variable', Pretendard, system-ui, sans-serif; --pre: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif; }
 .root { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--pre); -webkit-font-smoothing: antialiased; overflow-x: clip; }
 .root :global(img) { display: block; max-width: none; user-select: none; -webkit-user-drag: none; }
 .root :global(a) { color: inherit; text-decoration: none; }
@@ -40,7 +40,7 @@
 /* ───────── 2. 링 캐러셀 + 다이얼 ─────────
    스크롤을 붙잡지 않는 한 화면짜리 섹션. 모델은 드래그·다이얼·옆 카메라 클릭으로 넘긴다(main/camerasMain.js) */
 .root :global(.ring) { position: relative; padding-top: calc(var(--sec-gap) - 108 * var(--s)); background: var(--bg); } /* 히어로 끝 ~ 제목(상자 위 108) = --sec-gap */
-.root :global(.ring .stage) { position: relative; height: calc(1080 * var(--s)); overflow-x: clip; cursor: grab; }
+.root :global(.ring .stage) { position: relative; height: calc(1080 * var(--s)); overflow-x: clip; cursor: grab; touch-action: pan-y; } /* 터치: 가로로 밀면 모델이 넘어가고, 세로 스크롤은 그대로 */
 /* 1920×1080 한 화면 기준 배치 (제목 → 카메라 → 이름 → 다이얼). --s 는 .root 에 있음 */
 .root :global(.box) { position: absolute; left: 50%; top: 0; width: calc(1920 * var(--s)); height: calc(1080 * var(--s)); transform: translateX(-50%); }
 .root :global(.box h2) { position: absolute; left: 50%; top: calc(108 * var(--s)); transform: translateX(-50%); width: calc(700 * var(--s)); text-align: center; font: var(--fw-title) calc(52 * var(--s)) / var(--lh-title) var(--out); letter-spacing: var(--ls-title); text-wrap: balance; }
@@ -82,14 +82,16 @@
 .root :global(.card p) { margin-top: 8px; font: 300 var(--fs-body) / var(--lh-body) var(--pre); letter-spacing: -.04em; color: #333; }
 
 /* ───────── 4. Find your camera / Find your answers (Figma Frame 152, 1920×1081) ─────────
-   왼쪽 반은 #151515, 오른쪽 반은 흰색. 가운데에 반반 색의 Now 카메라. */
+   왼쪽 반은 #151515, 오른쪽 반(Support)은 #F0F0F0. 가운데에 반반 색의 Now 카메라.
+   제목은 손글씨 이미지 대신 Outfit 글자로 (아래 안내 문구와 같은 가운데 축). */
 .root :global(.help) { position: relative; height: calc(1081 * var(--u)); overflow: hidden; }
 .root :global(.help-l), .root :global(.help-r) { position: absolute; top: 0; bottom: 0; width: 50%; }
 .root :global(.help-l) { left: 0; background: #151515; }
-.root :global(.help-r) { right: 0; background: #fff; }
+.root :global(.help-r) { right: 0; background: #f0f0f0; } /* Support 쪽: 페이지 바탕(#fff)과 구분되게 */
 .root :global(.help-box) { position: absolute; inset: 0; }
-.root :global(.help-script.l) { position: absolute; left: calc(157 * var(--u)); top: calc(283 * var(--u)); width: calc(513 * var(--u)); }
-.root :global(.help-script.r) { position: absolute; left: calc(1307 * var(--u)); top: calc(286 * var(--u)); width: calc(489 * var(--u)); }
+.root :global(.help-script) { position: absolute; top: calc(470 * var(--u)); transform: translateX(-50%); margin: 0; white-space: nowrap; font: var(--fw-title) calc(52 * var(--u)) / var(--lh-title) var(--out); letter-spacing: var(--ls-title); } /* 섹션 제목 52 (이 띠는 화면 폭에 비례해 줄어드므로 최소 크기 없이 함께 줄어듦) */
+.root :global(.help-script.l) { left: calc(413.5 * var(--u)); color: #fff; }
+.root :global(.help-script.r) { left: calc(1575 * var(--u)); color: #151515; }
 .root :global(.help-cam) { position: absolute; left: calc(698 * var(--u)); top: calc(279 * var(--u)); width: calc(523 * var(--u)); }
 .root :global(.help-copy) { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap; font: 500 var(--fs-body) / normal var(--pre); letter-spacing: -1px; }
 .root :global(.help-copy.l) { left: calc(413.5 * var(--u)); top: calc(582 * var(--u)); color: #fff; }
