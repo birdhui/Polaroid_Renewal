@@ -571,6 +571,177 @@
   letter-spacing: -0.04em;
 }
 
+/* ───────── 좁은 화면(760px 이하) ─────────
+   1600 기준 배치를 그대로 줄이면 글이 칸보다 커서 넘치고 겹쳐서(기능 카드·Tip·하단 링크), 한 줄로 차례로 쌓는다.
+   글자는 공통 토큰: 긴 한국어 문장 제목은 소제목(--fs-h2) · 본문 --fs-body · Tip·링크 설명은 --fs-caption.
+   기능 카드는 겹쳐 쌓는 대신 위에서 아래로 늘어놓는다(행 위치를 정하는 스크립트도 이 폭에서는 쉼). */
+@media (max-width: 760px) {
+  .back {
+    top: 72px;
+    font-size: 24px;
+    line-height: 1;
+  }
+
+  .cover {
+    gap: 20px;
+    padding-top: 112px;
+  }
+
+  .page .coverHeading {
+    width: auto;
+    padding: 0 var(--pad);
+    align-self: stretch;
+    font-size: var(--fs-h2);
+    letter-spacing: var(--ls-sub);
+    white-space: normal;
+  }
+
+  .about {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+    column-gap: 8px;
+    row-gap: 16px;
+    padding-top: 96px;
+  }
+
+  .page .aboutTitle,
+  .aboutSubtitle,
+  .page .aboutText {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    width: auto;
+  }
+
+  .page .aboutTitle {
+    font-size: var(--fs-h2);
+    letter-spacing: var(--ls-sub);
+    white-space: normal;
+  }
+
+  .aboutSubtitle {
+    margin-top: 8px;
+  }
+
+  .aboutImage {
+    grid-row: auto;
+    height: auto;
+    aspect-ratio: 1;
+    margin-top: 16px;
+  }
+
+  .aboutImageLeft {
+    grid-column: 1;
+  }
+
+  .aboutImageRight {
+    grid-column: 2;
+  }
+
+  .stack {
+    height: auto;
+    padding: 96px var(--pad) 0;
+  }
+
+  .stackSubtitle,
+  .page .stackTitle,
+  .page .stackText,
+  .rows,
+  .card {
+    position: static;
+    width: auto;
+    height: auto;
+  }
+
+  .page .stackTitle {
+    margin-top: 16px;
+    font-size: var(--fs-h2);
+    letter-spacing: var(--ls-sub);
+    white-space: normal;
+  }
+
+  .page .stackText {
+    margin-top: 12px;
+  }
+
+  .rows {
+    margin-top: 32px;
+  }
+
+  .row {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: auto;
+    margin: 0;
+    padding: 16px 0 32px;
+    border-top-width: 1px;
+  }
+
+  .rowTitle,
+  .rowImage,
+  .page .rowText,
+  .tip {
+    position: static;
+    width: auto;
+  }
+
+  .rowTitle {
+    font-size: var(--fs-h2);
+    white-space: normal;
+  }
+
+  .rowImage {
+    position: relative; /* 안의 사진 자리(.ph, absolute)가 이 칸을 기준으로 */
+    height: auto;
+    aspect-ratio: 525.9 / 457.53;
+    margin-top: 4px;
+  }
+
+  .page .rowText {
+    letter-spacing: -0.04em;
+  }
+
+  .tip {
+    font-size: var(--fs-caption);
+    white-space: normal;
+  }
+
+  /* 하단 링크(Compatible Film → Film 페이지, Find & Compare → Compare 페이지): 칸을 꽉 채운 줄 단위 버튼, 글씨는 한 단계 작게 */
+  .links {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 72px var(--pad) 56px;
+  }
+
+  .linksList {
+    width: auto;
+    gap: 0;
+  }
+
+  .link {
+    gap: 6px;
+    padding: 16px 0;
+    border-top: 1px solid var(--gray);
+  }
+
+  .link:last-child {
+    border-bottom: 1px solid var(--gray);
+  }
+
+  .linkTitle {
+    font-size: var(--fs-body);
+    font-weight: 500;
+  }
+
+  .page .linkText {
+    font-size: var(--fs-caption);
+    font-weight: 400;
+    color: rgba(0, 0, 0, 0.6);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .line,
   .ch,

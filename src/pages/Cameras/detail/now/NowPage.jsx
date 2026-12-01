@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import styles from './NowPage.module.css';
 import { useDial } from './useDial.js';
+import { useFocusTitles } from '@/shared/hooks/useFocusTitles.js';
 
 import heroDark from '@/assets/cameras/now/redesign/hero-dark.webp';
 import feature2 from '@/assets/cameras/now/redesign/feature-2.webp';
@@ -346,28 +347,16 @@ function ProductScene() {
                 textRefs.current[k] = el;
               }}
             >
-              <p
-                className={styles.featureNum}
-                style={{ top: `calc(${f.numCY} * var(--s))`, right: `calc((1920 - ${f.right}) * var(--s))` }}
-              >
+              {/* 자리는 CSS 변수로 넘김 → 세로 화면(모바일)에서는 CSS 가 창 위·아래로 다시 배치할 수 있게 */}
+              <p className={styles.featureNum} style={{ '--cy': f.numCY, '--r': f.right }}>
                 {f.num}
               </p>
-              <h2
-                className={styles.featureTitle}
-                style={{
-                  top: `calc(${f.titleTop} * var(--s))`,
-                  right: `calc((1920 - ${f.right}) * var(--s))`,
-                  lineHeight: `calc(${f.titleLH} * var(--s))`,
-                }}
-              >
+              <h2 className={styles.featureTitle} data-num={f.num} style={{ '--t': f.titleTop, '--r': f.right, '--lh': f.titleLH }}>
                 {f.title.map((line) => (
                   <span key={line}>{line}</span>
                 ))}
               </h2>
-              <p
-                className={styles.featureDesc}
-                style={{ left: `calc(${f.descLeft} * var(--s))`, top: `calc(${f.descCY} * var(--s))`, width: `calc(${f.descW} * var(--s))` }}
-              >
+              <p className={styles.featureDesc} style={{ '--l': f.descLeft, '--cy': f.descCY, '--w': f.descW }}>
                 {f.desc.map((line) => (
                   <span key={line}>{line}</span>
                 ))}
@@ -575,7 +564,8 @@ function Purchase() {
       const strip = stripRef.current;
       if (!wrap || !strip) return;
       const p = prefersReducedMotion() ? 0 : sectionProgress(wrap);
-      strip.style.transform = `translateX(calc(${(-(STRIP_W - 1920) * p).toFixed(1)} * var(--s)))`;
+      // 끝에서 사진 띠 오른쪽 끝이 무대 오른쪽 끝(--strip-end: 넓은 화면 1920 무대 · 세로 화면은 화면 폭)에 닿을 때까지 이동
+      strip.style.transform = `translateX(calc(${(-p).toFixed(4)} * (${STRIP_W} * var(--s) - var(--strip-end))))`;
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -664,6 +654,8 @@ function Discover() {
 }
 
 export default function NowPage() {
+  const rootRef = useRef(null);
+  useFocusTitles(rootRef, `.${styles.filterHeading}, .${styles.filmHeading}, .${styles.discoverHeading}`); // 섹션 제목: 스크롤하며 은은한 흐림 → 선명
   useEffect(() => {
     const links = FONT_STYLESHEETS.map((href) => {
       const existing = document.querySelector(`link[href="${href}"]`);
@@ -677,7 +669,7 @@ export default function NowPage() {
     return () => links.forEach((l) => l?.remove());
   }, []);
   return (
-    <main className={styles.page}>
+    <main className={styles.page} ref={rootRef}>
       <ProductScene />
       <FilterShowcase />
       <Purchase />
