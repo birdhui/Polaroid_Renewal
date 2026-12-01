@@ -675,7 +675,7 @@ export function mountPolaroidScene(signal) {
     if (ck > 0) {
       const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
       const worldL = PH.L * model.matrixWorld.getMaxScaleOnAxis();
-      const frac = Math.min(0.57, 0.8 * (W / H) * (PH.L / PH.W));           // 가운데로 온 사진의 높이 = 화면 높이의 57% (전: 64.5% — 조금 커서 약 12% 줄임) · 휴대폰은 폭의 80%
+      const frac = Math.min(0.57, 0.8 * stageA(W, H) * (PH.L / PH.W));           // 가운데로 온 사진의 높이 = 화면 높이의 57% (전: 64.5% — 조금 커서 약 12% 줄임) · 휴대폰은 폭의 80%
       const dist = worldL / (2 * tanH * frac);
       camera.updateMatrixWorld();
       const cx = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), cy = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), cz = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 2);
@@ -1004,6 +1004,8 @@ export function mountPolaroidScene(signal) {
     }
     return { ...K[K.length - 1] };
   }
+  // 세로 화면의 무대 비율: 태블릿 세로는 화면 높이의 절반 폭(index.html 의 window.__SW 와 같은 값)을 기준으로 카메라·사진 크기를 정함 → 휴대폰과 같은 구도
+  const stageA = (W, H) => (W / H < 0.8 && window.__SW ? Math.min(W, window.__SW()) : W) / H;
   function placeCamera(pose, W, H, idle) {
     pivot.rotation.set(pose.rotX + idle.x, pose.rotY + idle.y, 0);
     pivot.updateMatrixWorld(true);
@@ -1015,8 +1017,8 @@ export function mountPolaroidScene(signal) {
     const sizeWorld = lerp(eyeH, 1.0, pose.anchor);
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     let D = sizeWorld / (pose.h * 2 * tanH);
-    if (pose.anchor > 0.5 && !pose.close) D = Math.max(D, modelW / (0.78 * 2 * tanH * (W / H))); // 세로 화면에서도 잘리지 않게 (마지막 장면의 가까운 뒷면 샷은 제외)
-    if (pose.anchor > 0.5 && W / H < 0.8 && !pose.close) D = Math.max(D, 1.65 / (0.8 * 2 * tanH * (W / H))); // 휴대폰 세로: 3/4 각도의 깊이까지 포함해 화면 폭의 86% 안에
+    if (pose.anchor > 0.5 && !pose.close) D = Math.max(D, modelW / (0.78 * 2 * tanH * stageA(W, H))); // 세로 화면에서도 잘리지 않게 (마지막 장면의 가까운 뒷면 샷은 제외)
+    if (pose.anchor > 0.5 && W / H < 0.8 && !pose.close) D = Math.max(D, 1.65 / (0.8 * 2 * tanH * stageA(W, H))); // 휴대폰 세로: 3/4 각도의 깊이까지 포함해 화면 폭의 86% 안에
     // 16:10 노트북(1646×1029 등)처럼 16:9 보다 세로가 긴 가로 화면: 텍스트(--u)가 폭 기준으로 줄어드는 만큼 카메라도 같은 비율로 → 16:9 와 같은 구도
     const asp = W / H; if (asp < 16 / 9 && asp >= 0.8 && !pose.close) D *= (16 / 9) / asp;
     if (pose.fit) D *= pose.fit;
@@ -1079,7 +1081,7 @@ export function mountPolaroidScene(signal) {
   //  19.95~20.65 DEVELOPED 카메라 낙하: 스크롤을 1.6배 더 써서 천천히 · 20.65~22.7 마지막 섬광·SHOT 섹션
   //  22.7~27.0  뷰파인더에서 빠져나와 사진이 올라옴: 1.6배 · 27.0~28.2 성장 타임라인 갤러리: 사진 18장을 한 장씩 넘기도록 넉넉히 · 28.2~28.4 갤러리 마지막 장에서 잠깐 머문 뒤 푸터
   const SPD = [[2.6, 3.8, 0.62], [HS_A, HS_B, HS_R], [7.05, 7.95, 1.2], [7.95, 8.6, 1.75], [8.6, 9.05, 1.2], [9.05, 12.15, 1.45], [12.15, 12.55, 0.55], [13.66, 13.92, 0.38], [13.92, PS_A, 0.5],
-    [PS_A, PS_B, PS_R], [17.0, 17.95, 0.72], [17.95, 18.75, 2.2], [18.75, 19.45, 0.95], [19.45, 19.95, 1.6], [19.95, 20.65, 1.1], [20.65, 22.7, 2], [22.7, 27.0, 1.6], [27.0, 28.3, 0.75], [28.3, 31.4, 0.8]];   /* 28.3~30.5 사진 더미가 나선으로 지나가고 마지막 한 장이 놓임 */   /* 27.0~29.3 떠 있는 사진 사이로 들어감 → 89 로 모임 · 29.3~29.6 89 에서 잠깐 머문 뒤 푸터 */
+    [PS_A, PS_B, PS_R], [17.0, 17.95, 0.72], [17.95, 18.75, 2.2], [18.75, 19.45, 0.95], [19.45, 19.95, 1.6], [19.95, 20.65, 1.1], [20.65, 22.7, 2], [22.7, 27.0, 1.6], [27.0, 28.3, 0.55], [28.3, 31.4, 0.8]];   /* 28.3~30.5 사진 더미가 나선으로 지나가고 마지막 한 장이 놓임 */   /* 27.0~29.3 떠 있는 사진 사이로 들어감 → 89 로 모임 · 29.3~29.6 89 에서 잠깐 머문 뒤 푸터 */
   // 분해·조립 섹션: 히어로 카메라가 정면으로 돌아온 직후(EXP_AT, 플래시 직전)에 장면 시각(sc)을 멈춰 두고, 그 사이 스크롤(EXP_LEN, 화면 SPAN 배 단위)은
   // 분해 → 빛줄기 → 조립 진행도(ex 0~1)로만 씀. 뒤 장면들의 시각 값은 하나도 바뀌지 않음
   /* [잠시 꺼 둠 2026-11-29] 분해 · 빛줄기 · 조립 섹션 — 코드는 그대로 두고 화면에서만 뺌. 다시 켜려면 EXP_ENABLED 를 true 로
@@ -1104,20 +1106,19 @@ export function mountPolaroidScene(signal) {
   // 마지막 장면 (Your Style, Your Film): SHOT 뷰파인더에서 뒤로 빠져나오며 카메라 뒷면이 드러나고 → 카메라가 위로 빠져나가며 화면이 그 아래로 내려감
   // → 지금까지의 사진들이 아래에서 한 장씩 올라옴 (kinoria SHOT 끝). index.html __ysf 와 같은 값
   const OUT_A = 22.7, OUT_B = 23.5, OUT_C = 24.25, OUT_D = 24.85, YSF_END = 26.2;
-  // 필름 사진 갤러리: 사진들이 다 올라간 뒤 한 장이 올라와 멈춤(GAL_A~GAL_B) → 뒤에 겹쳐 있던 사진들이 펼쳐짐(GAL_C~GAL_D). index.html __gal 과 같은 값
-  /* [잠시 꺼 둠 2026-11-29] '다시 오지 않는 날을' 뒤의 줄지어 지나가는 사진 더미 + 손이 사진을 쥐는 '지나가는 순간을' 섹션 — 코드는 그대로 두고 화면에서만 뺌.
-     꺼져 있는 동안: 페이지가 '다시 오지 않는 날을' 화면(사진이 흐려지기 전, 28.15)에서 끝나고 바로 푸터로 이어짐. 다시 켜려면 STK_ENABLED 를 true 로 */
-  const STK_ENABLED = false;
-  const GAL_A = 26.5, GAL_B = 27.0, GAL_C = 28.3, GAL_D = 29.3, STK_A = 28.3, STK_B = 31.0, GAL_X = STK_ENABLED ? 31.4 : 28.15;   /* A~B 사진들이 나타남 · ~STK_A 떠 있는 사진 사이로 들어감 · STK_A~STK_B 사진 더미가 나선으로 지나감 · X 페이지 끝. (GAL_C·GAL_D 는 꺼 둔 89 구간의 값) */
-  // 마지막 장면 (oryzo): 갤러리 아래에서 푸터와 같은 색의 어두운 섹션이 직선 경계로 올라옴(FIN_A~FIN_P) — 블랙 카메라는 그 섹션 안에서 기운 채 기다리고 있음
-  // → 카메라가 화면 가운데로 오며 양옆 카피가 사라짐(FIN_P~FIN_C) → 천천히 한 바퀴 돌고(FIN_R0~FIN_R1) → 섹션 바닥 쪽으로 내려앉음(FIN_L0~FIN_L1) → 푸터
-  // ※ 지금은 이 섹션을 쓰지 않음 — 갤러리가 끝나면 바로 푸터로 이어짐. 시각을 페이지 끝(SC_END) 뒤로 밀어 두어 장면이 시작되지 않게 함 (되살리려면 FIN_OFF 를 0 으로, SC_END 를 FIN_END 로)
-  const FIN_OFF = 100;
-  const FIN_A = 28.4 + FIN_OFF, FIN_P = 28.9 + FIN_OFF, FIN_C = 29.45 + FIN_OFF, FIN_R0 = 29.3 + FIN_OFF, FIN_R1 = 31.5 + FIN_OFF, FIN_L0 = 30.7 + FIN_OFF, FIN_L1 = 31.6 + FIN_OFF, FIN_END = 31.9 + FIN_OFF;
-  window.__OUT = { STK_ON: STK_ENABLED, OUT_A, OUT_B, OUT_C, OUT_D, YSF_END, GAL_A, GAL_B, GAL_C, GAL_D, GAL_X, STK_A, STK_B, FIN_A, FIN_P, FIN_C, FIN_L1 };
-  const SC_END = GAL_X;   // 페이지(스크롤 장면) 끝 = 타임라인 갤러리 끝. 그 아래에 바로 푸터가 이어짐 (전: 마지막 카메라 장면 끝)
+  // 마지막 섹션(깊이 갤러리): GAL_A~GAL_B 분위기 배경과 문구가 나타남 → B~GAL_X 사진 9장을 한 장씩 지나감(27.0~28.3 은 스크롤 속도 0.55 — 한 장에 화면 약 0.6개) → GAL_X 페이지 끝. 그 아래에 바로 푸터. index.html __gal 과 같은 값
+  const GAL_A = 26.5, GAL_B = 27.0, GAL_X = 28.15;
+  window.__OUT = { OUT_A, OUT_B, OUT_C, OUT_D, YSF_END, GAL_A, GAL_B, GAL_X };
+  const SC_END = GAL_X;   // 페이지(스크롤 장면) 끝 = 갤러리 끝. 그 아래에 바로 푸터가 이어짐
   const EXP_U = sc2u0(EXP_AT);
-  function fitTrack() { const t = document.getElementById('track'); if (t) t.style.height = ((sc2u(SC_END) * SPAN + 1) * 100).toFixed(1) + 'vh'; }   // 페이지 끝 = 마지막 장면 끝
+  /* 스크롤 → 장면 계산에 쓰는 화면 높이: 창의 실제 높이(innerHeight) 대신 CSS 100vh 의 px 값(= 트랙 높이 ÷ 트랙 길이)을 씀.
+     휴대폰 브라우저는 주소창·아래 도구막대가 나타나고 숨을 때마다 innerHeight 가 바뀌는데, 그때마다 같은 스크롤 위치가 다른 장면으로 계산되어
+     장면이 앞으로 확 건너뛰었음 (예: SHOT 에서 화면 아래쪽 '사용 방법'을 누르면 도구막대가 나타나며 맨 아래 쪽 장면으로 넘어감).
+     100vh 는 도구막대와 상관없이 일정하고, 트랙 높이도 vh 로 정하므로 둘이 항상 맞음. 데스크톱에서는 innerHeight 와 같은 값 */
+  const trackU = () => sc2u(SC_END) * SPAN + 1;
+  const vhPx = () => { const t = track.offsetHeight; return t > 0 ? t / trackU() : innerHeight; };
+  window.__VH = vhPx;
+  function fitTrack() { const t = document.getElementById('track'); if (t) t.style.height = (trackU() * 100).toFixed(1) + 'vh'; }   // 페이지 끝 = 마지막 장면 끝
   function sc2u(sc) { return sc2u0(sc) + (sc > EXP_AT + 1e-6 ? EXP_LEN : 0); }
   function sc2u0(sc) {
     let s0 = 0, uu = 0;
@@ -1273,7 +1274,7 @@ export function mountPolaroidScene(signal) {
     // 배경
     const shotCover = (window.__scS || 0) > 21.06 && (window.__scS || 0) < OUT_A;   // SHOT 섹션이 화면을 다 덮으면 배경·3D 를 그리지 않음 (GPU 절약) — 마지막 장면에서 다시 그림
     const bgHidden = GRASS_HERO && root.hasAttribute('data-grass') && (window.__deskOp ?? 0) >= 0.999;   // 히어로: 잔디 배경(불투명)이 화면을 완전히 덮는 동안은 뒤의 배경 캔버스를 그리지 않음 (안 보이는 화면을 매 프레임 그리던 비용 절약)
-    if (!shotCover && !bgHidden) drawBg(now / 1000, started ? ss(0.04, 0.6, pS) : 0, window.__scS || 0, scV, pointer.x, pointer.y);
+    if (!shotCover && !bgHidden && !window.__galCover) drawBg(now / 1000, started ? ss(0.04, 0.6, pS) : 0, window.__scS || 0, scV, pointer.x, pointer.y);
 
     // 3D
     if (renderer.domElement.width !== Math.round(W * renderer.getPixelRatio())) renderer.setSize(W, H, false);
@@ -1287,7 +1288,7 @@ export function mountPolaroidScene(signal) {
     // 스크롤 진행(화면 단위) — 휠·트랙패드의 계단식 입력을 관성 보간으로 매끈하게 (Lenis 방식)
     // SPAN: 장면 1 단위 = 화면 높이 × SPAN 만큼 스크롤 (휠 몇 칸에 장면이 훅 지나가지 않게, 일반적인 스크롤 길이)
     // 방어: 뷰어가 프레임 높이를 잠깐 0 근처로 바꾸거나 스크롤 값이 비정상이어도 장면이 끝으로 튀지 않게
-    const Hs = Math.max(300, H), sy = Number.isFinite(scrollY) ? scrollY : 0;
+    const Hs = Math.max(300, vhPx()), sy = Number.isFinite(scrollY) ? scrollY : 0;   // 화면 높이 = 100vh (도구막대가 나타나고 숨어도 장면이 건너뛰지 않게)
     const scRaw = window.__S ?? (started ? Math.min(SC_END, u2sc(sy / (Hs * SPAN))) : 0);
     // 관성 보간 + 속도 제한: 트랙패드·휴대폰을 세게 튕겨도 장면이 한 번에 휙 지나가지 않고 일정한 속도 이하로 재생됨
     // 임계감쇠 스프링: 장면이 스크롤바 위치를 짧게(0.2~0.3초) 뒤따라감 — 속도 제한 없이 위치에 직접 묶여 있어서
@@ -1333,7 +1334,7 @@ export function mountPolaroidScene(signal) {
     if (hk > 0) {
       const port = W / H < 0.8;
       const fw = (port ? 0.84 : 0.3927) * (0.31 / 0.35);      // 실루엣 폭 = 화면 폭 대비 (피그마 도면 754/1920) × 히어로와 같은 축소 비율(약 11%)
-      const HP = { anchor: 1, rotY: -1.0, rotX: -0.15, h: clamp(fw / 1.883 * W / H, 0.05, 0.6), sx: 0.5, sy: port ? 0.53 : 0.54 };   // 위 타이포와 여백이 생기도록 화면 가운데보다 살짝 아래
+      const HP = { anchor: 1, rotY: -1.0, rotX: -0.15, h: clamp(fw / 1.883 * stageA(W, H), 0.05, 0.6), sx: 0.5, sy: port ? 0.53 : 0.54 };   // 위 타이포와 여백이 생기도록 화면 가운데보다 살짝 아래
       if (!port) HP.h = Math.min(HP.h, Math.max(0.22, (0.5 - (205 * (W / 1920) + 58) / H) / 0.583));   // 짧은 창: 카메라 위 타이포 블록 자리를 먼저 확보 (잘림 방지)
       if (!port) HP.h *= 0.85;                                  // Now 카메라(와 겹쳐 놓이는 2026 도면) 15% 작게 (모바일은 fit 로 약 7% 작게)
       // 도면과 겹친 그 자리·그 크기 그대로, 컬러가 바뀌는 동안 왼쪽으로 천천히 회전하고, 그 회전이 멈추거나 되돌아가지 않고
@@ -1381,18 +1382,6 @@ export function mountPolaroidScene(signal) {
       pose = { anchor: 0, rotY: eyeAxis.face.rotY - 0.1 * cs, rotX: eyeAxis.face.rotX + 0.05 * cs, h, sx: 0.5, sy: 0.5 - (port ? 2.0 : 1.8) * cs - 2.6 * Math.pow(range(sc, OUT_D - 0.2, OUT_D + 0.75), 1.6), close: 1 };   // 끝까지 계속 올라가 화면 위로 완전히 빠져나감 (전: 아랫부분이 아직 보이는데 툭 사라졌음)
       idle.x *= 0.1 * cs; idle.y *= 0.1 * cs;
     }
-    // 마지막 카메라 장면 (oryzo): 어두운 섹션이 올라오는 동안 카메라는 그 섹션 안 제자리에서(섹션과 함께 올라옴) 기운 채 기다림
-    // → 화면 가운데로 → 아주 천천히 한 바퀴 → 섹션 바닥 쪽으로 살짝 지나쳤다 돌아오며 내려앉음
-    let finR = -1;
-    if (sc > FIN_A - 0.05) {
-      const port = W / H < 0.8;
-      const a = range(sc, FIN_A, FIN_P), c = eio(range(sc, FIN_P, FIN_C)), r = range(sc, FIN_R0, FIN_R1), rs = r * r * r * (r * (r * 6 - 15) + 10);
-      const l = range(sc, FIN_L0, FIN_L1), ob = l > 0 ? 1 + 2.4 * Math.pow(l - 1, 3) + 1.4 * Math.pow(l - 1, 2) : 0;
-      finR = rs;
-      pose = { anchor: 1, rotY: -0.55 - (Math.PI * 2 - 0.25) * rs, rotX: lerp(0.12, 0.07, rs),
-        h: port ? 0.22 : lerp(0.27, 0.31, c) - 0.02 * Math.min(1, ob), sx: 0.5, sy: (1 - a) + lerp(port ? 0.45 : 0.62, 0.5, c) + (port ? 0.06 : 0.15) * ob - ftOv / H };   // 푸터가 올라오면 섹션째로 위로 밀려 올라감 (푸터가 덮지 않음)
-      idle.x *= 0.3; idle.y *= 0.3;
-    }
     if (window.__fit) { pose = { ...window.__HP }; idle.x = idle.y = 0; }
     placeCamera(pose, W, H, idle);
     updatePrint(sc, dt, now, W, H);
@@ -1419,12 +1408,7 @@ export function mountPolaroidScene(signal) {
         pivot.rotation.z += (-0.1 + 0.022 * Math.sin(now / 2700 + 2.1) + 0.01 * Math.sin(now / 1600)) * zt;
       }
       const xr = Math.max(0, (sc - PART_A) / 0.85);
-      if (finR >= 0) {   // 마지막 카메라 장면: 기울어진 채 기다리다가, 도는 동안 서서히 바로 섬. 아주 느리게 둥둥
-        pivot.position.set(0, 0.014 * Math.sin(now / 1300), 0);
-        pivot.rotation.z += -0.3 * (1 - finR) + 0.006 * Math.sin(now / 2100);
-        pivot.visible = true;
-      }
-      else if (sc > OUT_A - 0.02) {   // 마지막 장면: 제자리 (뷰파인더 유리를 정확히 맞추기 위해 둥둥 움직임 없이 시작 → 몸체가 보이면 아주 살짝)
+      if (sc > OUT_A - 0.02) {   // 마지막 장면: 제자리 (뷰파인더 유리를 정확히 맞추기 위해 둥둥 움직임 없이 시작 → 몸체가 보이면 아주 살짝)
         const b = range(sc, OUT_B, OUT_C);
         pivot.position.set(0, 0.012 * Math.sin(now / 1300) * b, 0);
         pivot.rotation.z += 0.006 * Math.sin(now / 2100) * b;
@@ -1470,7 +1454,7 @@ export function mountPolaroidScene(signal) {
     if (window.__shot) window.__shot(sc);
     if (window.__storyIn) {
       // 사진 아래 가장자리의 화면 y: 중앙(세로 frac) → easeIn 으로 화면 높이 ×1.05 만큼 올라감 (updatePrint 와 같은 식)
-      const frac = Math.min(0.57, 0.8 * (W / H) * (PH.L / PH.W)), rk = range(sc, 2.55, 3.6);   /* updatePrint 의 사진 크기(57%)와 같은 값 */
+      const frac = Math.min(0.57, 0.8 * stageA(W, H) * (PH.L / PH.W)), rk = range(sc, 2.55, 3.6);   /* updatePrint 의 사진 크기(57%)와 같은 값 */
       const edgeY = H * (0.5 + frac / 2 - PHOTO_RISE * easeIn(rk));
       window.__storyIn(eio(range(sc, 2.3, 2.58)), rk > 0 ? edgeY : 1e9);
     }
@@ -1595,6 +1579,6 @@ export function mountPolaroidScene(signal) {
 
   return () => {
     try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) { /* 이미 정리됨 */ }
-    ['__OUT', '__SPAN', '__T', '__camBox', '__camSh', '__dbgP', '__eyeR', '__ftOv', '__landingJump', '__lbReset', '__ltOn', '__nowCol', '__nowProj', '__sc2u', '__scS', '__tm'].forEach((k) => { delete window[k]; });
+    ['__OUT', '__SPAN', '__T', '__VH', '__camBox', '__camSh', '__dbgP', '__eyeR', '__ftOv', '__landingJump', '__lbReset', '__ltOn', '__nowCol', '__nowProj', '__sc2u', '__scS', '__tm'].forEach((k) => { delete window[k]; });
   };
 }
