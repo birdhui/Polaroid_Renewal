@@ -24,7 +24,7 @@ const LINE = 17; // 메뉴 한 줄 높이 (px)
 const ROLL_MS = 520; // 한 줄 굴리는 시간
 const ROLL_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const HIDE_AFTER_PX = 80; // 맨 위에서 이만큼 내려오기 전에는 숨기지 않는다
-const SHOW_IDLE_MS = 220; // 스크롤이 이만큼 멈춰 있으면 다시 보여 준다
+const SHOW_IDLE_MS = 1200; // 스크롤이 이만큼(1.2초) 멈춰 있어야 다시 보여 준다 — 220ms 는 잠깐만 멈춰도 바로 내려와 거슬렸음 (위로 스크롤하면 기다리지 않고 바로 보임)
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 

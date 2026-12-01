@@ -9,7 +9,7 @@
  * 페이지를 떠나면 destroy() 로 창에 단 이벤트·관찰자·애니메이션 루프를 모두 걷는다.
  */
 
-export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
+export function initCamerasHome(root, { asset, links, nav }) {
   const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $ = (id) => root.querySelector('#' + id);
   // 정리용: 창에 단 이벤트·타이머·관찰자를 모아 두었다가 페이지를 떠날 때 한 번에 걷는다
@@ -21,9 +21,9 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
 
   /* ───────── 데이터 ───────── */
   const WORKS = [
-    { name: 'Now', type: 'Everyday', film: 'Beginner', href: links.now, img: asset('work-now') },
-    { name: 'Now+', type: 'App Control', film: 'Intermediate', href: links.nowPlus, img: asset('work-nowplus') },
-    { name: 'Flip', type: 'Point &amp; Shoot', film: 'Beginner', href: links.flip, img: asset('work-flip') },
+    { name: 'Now', type: 'Everyday', film: 'Beginner', desc: '셔터만 누르면 초점을 알아서 맞춰 주는 자동 카메라.<br>가장 쉽게 일상의 순간을 남겨 보세요.', href: links.now, img: asset('work-now') },
+    { name: 'Now+', type: 'App Control', film: 'Intermediate', desc: '앱으로 노출·셔터를 조절하고 렌즈 필터를 더해,<br>나만의 감각으로 사진을 완성하는 카메라.', href: links.nowPlus, img: asset('work-nowplus') },
+    { name: 'Flip', type: 'Point &amp; Shoot', film: 'Beginner', desc: '4개의 렌즈와 거리 측정 센서로 더 선명하게.<br>접이식 커버로 렌즈를 지키며 어디든 함께해요.', href: links.flip, img: asset('work-flip') },
   ];
   const PRINTS = [
     asset('p-mother'), asset('p-xmas'), asset('p-snowfall'), asset('p-bubble'), asset('p-grandma'), asset('p-melon'),
@@ -47,41 +47,24 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
     { word: 'Playful', text: '폴라로이드에는 정해진 정답이 없어요. 한 장에 두 장면을 겹치는 더블 노출, 빛으로 그림을 그리는 라이트 페인팅, 렌즈 앞에 씌우는 컬러 필터까지. 설정이 조금 어긋나도, 빛이 예상보다 강해도, 그 결과가 오히려 가장 마음에 드는 한 장이 되곤 해요. 다이얼 하나로 모드를 바꾸는 Mod처럼, 실험을 위해 만든 카메라도 있어요. 실수마저 작품이 되니까 찍을수록 더 재밌어져요.' },
     { word: 'Analog', text: '폴라로이드 사진은 화면이 아니라 빛과 화학이 만들어요. 필름 안의 현상액이 퍼지며 색이 자리 잡는 동안, 그날의 날씨와 온도에 따라 색감이 조금씩 달라져요. 따뜻한 날엔 따뜻하게, 추운 날엔 푸르스름하게. 같은 장면을 찍어도 똑같은 사진은 두 번 나오지 않아요. 필터로는 흉내 낼 수 없는 이 불완전함이 폴라로이드다움이에요.' },
   ];
-  // 카테고리별 캡션(라벨 + 모델)과 설명: 팀 문서 문구 그대로
+  // 카테고리별 캡션(라벨 + 모델)과 설명: Figma 카테고리 프레임(purpose~Budget) 문구·줄바꿈 그대로. <b> = 강조 표시(굵기는 Regular로 통일), ls = 자간(u)
   const COMPARE = links.compare;
   const STEPS = [
-    { t: 'Purpose', img: asset('p-bubble'), cap: [['기록용', 'Now|Go|Flip'], ['작품용', 'Mod|I-2|Now+']],
-      desc: '여행과 일상을 기록하고 싶다면 셔터만 누르면 되는 자동 카메라로 충분해요<br>사진으로 무언가를 만들어 보고 싶다면 크리에이티브 모드나 수동 조작이 있는 카메라를 골라 보세요.' },
-    { t: 'Portability', img: asset('p-beach'), cap: [['추천', 'Go Gen 3']],
-      desc: 'Go Gen 3는 약 252g으로, 약 448g인 Now의 절반 정도예요.<br>매일 주머니에 넣고 다닐 거라면 Go, 가방에 넣고 다닌다면 Now나 Flip도 충분해요.' },
-    { t: 'Photo Size', img: asset('p-melon'), cap: [['클래식', 'Now|Now+|Flip|I-2|Mod'], ['미니', 'Go']],
-      desc: '클래식 정사각형 사진(약 7.9×7.9cm)은 i-Type·600 필름으로,<br>작은 사진(약 4.7×4.6cm)은 Go 필름으로 찍어요.<br>벽에 걸거나 앨범에 모은다면 클래식, 지갑이나 폰 케이스에 꽂는다면 미니가 잘 맞아요.' },
-    { t: 'Focus', img: asset('p-grandma'), cap: [['', 'Now|Flip|I-2']],
-      desc: '가까운 인물 사진이 많다면 초점 방식을 보세요.<br>Now는 두 개의 렌즈, Flip은 소리로 거리를 재는 네 개의 렌즈, I-2는<br>LiDAR로 계속 초점을 맞추는 렌즈를 써요.<br>어두운 곳이 많다면 Flip이나 I-2가 든든해요.' },
-    { t: 'Creative Tools', img: asset('p-night'), cap: [['추천', 'Mod|I-2|Now+']],
-      desc: '한 장에 두 장면을 겹치는 더블 노출은 거의 모든 모델에 있어요.<br>그 이상을 원한다면, 다이얼로 네 가지 모드를 바꾸는 Mod<br>앱으로 조리개를 정하는 Now+, 셔터와 조리개를 모두 직접 다루는 I-2를 보세요.' },
-    { t: 'App', img: asset('p-jump'), cap: [['추천', 'Now+|Flip']],
-      desc: 'Now+와 Flip은 앱과 연결해 원격 촬영과 수동 설정을 할 수 있어요.<br>앱과 연결되지 않는 카메라로 찍은 사진도 앱으로 스캔해 공유할 수 있어요.' },
-    { t: 'Budget', img: asset('p-apples'), cap: 'link',
-      desc: '카메라 값만큼 중요한 건 계속 드는 필름 값이에요.<br>한 팩 8장 기준 장당 비용과, 카메라와 필름으로 처음 시작하는 데<br>드는 총 비용을 비교해 보세요.' },
+    { t: 'Purpose', img: asset('p-purpose'), fit: 'cover', cap: [['기록용', 'Now|Go|Flip'], ['작품용', 'Mod|I-2|Now+']],
+      ls: -0.48, desc: '<b>여행</b>과 <b>일상</b>을 기록하고 싶다면 셔터만 누르면 되는 <b>자동 카메라</b>로<br>충분해요. 사진으로 무언가를 만들어 보고 싶다면 <b>크리에이티브 모드</b>나 <b>수동 조작</b>이 있는 카메라를 골라 보세요.' },
+    { t: 'Portability', img: asset('p-pocket'), fit: 'cover', cap: [['추천', 'Go Gen 3']],
+      ls: -0.48, desc: 'GO Gen 3는 약 252g으로, 약 448g인 Now의 <b>절반</b> 정도예요.<br>매일 주머니에 넣고 다닐 거라면 Go, 가방에 넣고 다닌다면 Now나<br>Flip도 충분해요' },
+    { t: 'Photo Size', img: asset('p-sizes'), fit: 'cover', cap: [['클래식', 'Now|Now+|Flip|I-2|Mod'], ['미니', 'Go']],
+      ls: -1, desc: '클래식 정사각형 사진(약 7.9×7.9cm)은 <b>i-Type·600 필름</b>으로,<br>작은 사진(약 4.7×4.6cm)은 <b>Go 필름</b>으로 찍어요. 벽에 걸거나<br>앨범에 모은다면 클래식, 지갑이나 폰 케이스에 꽂는다면 미니가<br>잘 맞아요.' },
+    { t: 'Focus', img: asset('p-grandma-bed'), fit: 'cover', cap: [['', 'Now|Flip|I-2']],
+      ls: -1, desc: '가까운 인물 사진이 많다면 초점 방식을 보세요. Now는 <b>두 개의 렌즈</b>,<br>Flip은 소리로 거리를 재는 <b>네 개의 렌즈</b>, I-2는 LiDAR로 계속 초점을<br>맞추는 렌즈를 써요. 어두운 곳이 많다면 Flip이나 I-2가 든든해요.' },
+    { t: 'Creative Tools', img: asset('p-double'), fit: 'cover', cap: [['추천', 'Mod|I-2|Now+']],
+      ls: -1, desc: '한 장에 두 장면을 겹치는 <b>더블 노출</b>은 거의 모든 모델에 있어요.<br>그 이상을 원한다면, 다이얼로 <b>네 가지 모드</b>를 바꾸는 Mod 앱으로<br><b>조리개</b>를 정하는 Now+, <b>셔터와 조리개</b>를 모두 직접 다루는 I-2를 보세요.' },
+    { t: 'App', img: asset('p-tripod'), fit: 'cover', cap: [['추천', 'Now+|Flip']],
+      ls: -1, desc: 'Now+와 Flip은 <b>앱</b>과 연결해 <b>원격 촬영</b>과 <b>수동 설정</b>을 할 수 있어요. 앱과 연결되지 않는 카메라로 찍은 사진도 앱으로 스캔해 <b>공유</b>할 수 있어요.' },
+    { t: 'Budget', img: asset('p-filmpack'), fit: 'cover', cap: 'link',
+      ls: -1, desc: '카메라 값만큼 중요한 건 계속 드는 <b>필름 값</b>이에요.한 팩 8장 기준 장당<br>비용과, 카메라와 필름으로 처음 시작하는 데드는 <b>총 비용</b>을 <b>비교</b>해 보세요.' },
   ];
-
-  /* ───────── 손글씨 모델명 (보내준 손글씨 이미지를 벡터로 따고, 쓰는 순서대로 획을 정리한 데이터) ───────── */
-  const SCRIPT_KEY = { 'Now': 'now', 'Now+': 'nowplus', 'Flip': 'flip' };
-  let wsId = 0;
-  function scriptSVG(name) {
-    const k = SCRIPT_KEY[name]; const g = SCRIPT[k];
-    if (!g) return name;
-    const id = `ws${wsId++}`;
-    // 획마다 자기 몫의 잉크만 드러낸다 → 굵은 펜 마스크가 이웃 글자(예: N 옆의 o)를 미리 비추지 않는다
-    let defs = '', inks = '';
-    g.strokes.forEach((st, i) => {
-      if (st.fast || !st.fill) return;
-      defs += `<mask id="${id}-${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="${g.w}" height="${g.h}"><path class="ws-mask" data-i="${i}" d="${st.d}" pathLength="1" stroke-width="${g.sw}" /></mask>`;
-      inks += `<path class="ws-ink" d="${st.fill}" fill-rule="evenodd" mask="url(#${id}-${i})" />`;
-    });
-    return `<span class="sr">${name}</span><svg class="ws" data-ws="${k}" viewBox="0 0 ${g.w} ${g.h}" aria-hidden="true"><defs>${defs}</defs>${inks}</svg>`;
-  }
 
   // 사이트 안 주소('/'로 시작)는 새로고침 없이 이동, 바깥 주소는 새 창
   const ext = (h) => (h.startsWith('/') ? ' data-internal' : ' target="_blank" rel="noopener"');
@@ -93,8 +76,8 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
     worksList.insertAdjacentHTML('beforeend', `
       <a class="work" href="${w.href}" data-pill="${w.name}" data-href="${w.href}"${ext(w.href)}>
         <div class="work-wrap">
-          <div class="work-title"><span class="bk l">[</span><h3>${scriptSVG(w.name)}</h3><span class="bk r">]</span></div>
-          <div class="work-fig"><div class="work-media">${w.img ? `<img src="${w.img}" alt="Polaroid ${w.name}" />` : '<span>IMAGE</span>'}</div>
+          <div class="work-title"><span class="bk l">[</span><h3>${w.name}</h3><span class="bk r">]</span></div>
+          <div class="work-fig"><div class="work-media">${w.img ? `<img src="${w.img}" alt="Polaroid ${w.name}" />` : '<span>IMAGE</span>'}<div class="work-hover" aria-hidden="true"><strong>${w.name}</strong><p>${w.desc}</p></div></div>
           <div class="work-cap"><span>${w.type}</span><span>${w.film}</span></div></div>
         </div>
       </a>`);
@@ -123,8 +106,8 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
   const capHTML = (cap) => cap === 'link'
     ? `<a href="${COMPARE}">Find &amp; Compare</a>`
     : cap.map(([lb, models]) => `<span class="grp">${lb ? `<span class="lb">${lb}</span>` : ''}<span>${models.split('|').join('<span class="bar">|</span>')}</span></span>`).join('');
-  pInfo.innerHTML = STEPS.map((s) => `<div class="p-step"><div class="p-cap"><div class="cap-in">${capHTML(s.cap)}</div></div><div class="p-desc"><p class="desc-in">${s.desc}</p></div></div>`).join('');
-  STEPS.forEach((s) => pMedia.insertAdjacentHTML('beforeend', `<img src="${s.img}" alt="" />`));
+  pInfo.innerHTML = STEPS.map((s) => `<div class="p-step"><div class="p-cap"><div class="cap-in">${capHTML(s.cap)}</div></div><div class="p-desc" style="--ls:${s.ls}"><p class="desc-in">${s.desc}</p></div></div>`).join('');
+  STEPS.forEach((s) => pMedia.insertAdjacentHTML('beforeend', `<img src="${s.img}" alt=""${s.fit ? ` class="${s.fit}"` : ''} />`));
 
   /* ───────── 줄 단위 리빌: 글을 줄로 나눠 각 줄이 아래에서 올라오게 ───────── */
   function splitLines(el) {
@@ -204,8 +187,6 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
   /* ───────── 스크롤 연동 장면 ───────── */
   const heroMedia = $('heroMedia');
   const heroClip = $('heroClip');
-  const aboutImg = $('aboutImg');
-  const aboutTrack = $('aboutTrack');
   const works = [...root.querySelectorAll('.work')].map((a) => ({ a, wrap: a.querySelector('.work-wrap'), title: a.querySelector('.work-title'), h3: a.querySelector('h3'), l: a.querySelector('.bk.l'), r: a.querySelector('.bk.r'), media: a.querySelector('.work-media'), fig: a.querySelector('.work-fig') }));
   const gridSec = $('lifestyle');
   const gridBtn = $('gridBtn');
@@ -235,11 +216,6 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
     // Hero: 영상 자리가 스크롤보다 느리게 움직인다
     heroMedia.style.transform = `translate3d(0, ${(Math.min(y, vh) * 0.25).toFixed(1)}px, 0)`;
 
-    // About 사진 안쪽 패럴랙스
-    const bigL = root.querySelector('.big .rv-line');
-    if (bigL) { const th = Math.round(bigL.getBoundingClientRect().bottom - aboutTrack.getBoundingClientRect().top); if (th > 0 && aboutTrack._th !== th) { aboutTrack._th = th; aboutTrack.style.height = th + 'px'; } }
-    const ar = aboutImg.parentElement.getBoundingClientRect();
-    aboutImg.style.transform = `translate3d(0, ${-clamp01((vh - ar.top) / (vh + ar.height)) * 15}%, 0)`;
 
     // Works (레퍼런스 물결형): 제목이 아래에서 올라오면 대괄호가 벌어지고 사진이 커진다.
     // 제목이 화면 위쪽(20%)에 닿는 순간이 최대이고, 계속 내리면 대괄호가 다시 모이고 사진도 다시 작아진다
@@ -251,9 +227,9 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
       const dnB = sstep((0.2 - tt) / 1.6);     // 대괄호는 사진과 따로, 훨씬 긴 거리(160%)에 걸쳐 천천히 다시 모인다
       const dnI = sstep((0.2 - tt) / 0.9);     // 사진은 화면에 더 오래 남으니 더 길게 줄어든다
       const e = up * (1 - dnB);
-      const spread = (r.width - w.h3.offsetWidth) / 2 - 60 * u;
-      w.l.style.transform = `translate3d(${(-e * spread * 0.92).toFixed(1)}px,0,0)`;
-      w.r.style.transform = `translate3d(${(e * spread * 0.92).toFixed(1)}px,0,0)`;
+      const spread = Math.min(255 * u, (r.width - w.h3.offsetWidth) / 2 - 60 * u); // 최대로 벌어졌을 때 글자와 괄호 사이 255u
+      w.l.style.transform = `translate3d(${(-e * spread).toFixed(1)}px,0,0)`;
+      w.r.style.transform = `translate3d(${(e * spread).toFixed(1)}px,0,0)`;
       w.h3.style.letterSpacing = `${(-0.03 + e * 0.03).toFixed(4)}em`;
       w.wrap.style.transform = `translate3d(0, ${((1 - up) * 90 * u).toFixed(1)}px, 0)`;
       // 사진 크기: 55% ↔ 100% 사이를 제목 위치에 따라 쉬지 않고 오간다 (머무는 구간 없음)
@@ -470,6 +446,8 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
     if (busy || next === view) return;
     busy = true;
     const toWorks = next === 'works';
+    const hd = REDUCE ? null : header();
+    let hdHide = null;
     const incoming = toWorks ? wv : mainEl;
     const outgoing = toWorks ? mainEl : wv;
     smoothing = false;
@@ -488,7 +466,12 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
       if (!toWorks) { splitAll(); measure(); } // 메인으로 돌아오면 줄 나눔과 단어 위치를 다시 잰다
       scrollTo(0, backY); cur = target = lastSet = backY;
       vt.classList.remove('gone'); vt.classList.toggle('on', toWorks);
-      if (toWorks && !REDUCE) header()?.animate([{ opacity: 0, transform: 'translate3d(0, -100%, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }], { duration: 900, easing: 'cubic-bezier(.23, 1, .32, 1)' });
+      // 헤더: 전환 동안 감춰 둔 상태에서 끊김 없이 위에서 아래로 내려오며 나타난다
+      if (toWorks && hd && !REDUCE) {
+        const show = hd.animate([{ opacity: 0, transform: 'translate3d(0, -100%, 0)' }, { opacity: 1, transform: 'translate3d(0, 0, 0)' }], { duration: 900, easing: 'cubic-bezier(.23, 1, .32, 1)' });
+        hdHide?.cancel();
+        show.onfinish = show.oncancel = () => { delete hd.dataset.historyTheme; }; // 색 고정을 풀어 다시 배경을 보고 정하게
+      }
       busy = false;
     };
     if (REDUCE) { incoming.hidden = false; wvGrid.querySelectorAll('.wc-zoom').forEach((z) => z._fit && z._fit()); finish(); return; }
@@ -519,13 +502,19 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
       return;
     }
     pill.classList.add('gone'); pill.classList.remove('on');   // 메인 버튼은 그 자리에서 바로 감춘다
+    // 헤더: 화면이 어두워지는 동안 같이 서서히 감춘다 (전환 중 색이 흰색↔검정으로 바뀌다가 툭 사라지던 것 방지)
+    if (hd) hdHide = hd.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 350, easing: 'ease', fill: 'forwards' });
     pt.classList.add('run');
     incoming.classList.add('view-in');   // 화면 아래(시작 위치)에 먼저 둔 뒤에 보이게 한다
     incoming.hidden = false;
     wvGrid.querySelectorAll('.wc-zoom').forEach((z) => z._fit && z._fit());
     void incoming.offsetWidth;
     setTimeout(() => { incoming.classList.add('up'); outgoing.classList.add('view-old'); }, 260);
-    setTimeout(() => incoming.classList.add('full'), 1150);
+    setTimeout(() => {
+      incoming.classList.add('full');
+      // 새 화면(밝은 배경)이 다 덮은 뒤, 헤더가 보이기 전에 미리 검정 글자로 바꿔 둔다 (공통 헤더의 색 지정 속성 사용)
+      if (alive && hd) hd.dataset.historyTheme = 'light';
+    }, 1150);
     setTimeout(finish, 1500);
   }
   const goWorks = () => { if (busy || view !== 'home') return; homeY = scrollY; nav.toWorks(); };
@@ -561,32 +550,6 @@ export function initCamerasHome(root, { asset, SCRIPT, links, nav }) {
   const setStep = (i) => { [pItems, pImgs, pSteps].forEach((g) => g.forEach((el, k) => el.classList.toggle('on', k === i))); };
   pItems.forEach((p, i) => { on(p, 'pointerenter', () => setStep(i)); on(p, 'click', () => setStep(i)); on(p, 'focus', () => setStep(i)); });
   setStep(0);
-
-  /* ───────── Works: 손글씨 모델명 드로잉 ───────── */
-  root.querySelectorAll('.work-title .ws').forEach((svg) => {
-    const g = SCRIPT[svg.dataset.ws];
-    const ps = [...svg.querySelectorAll('.ws-mask')];
-    const WRITE = 950, RETRACE = 6, LIFT = 0;
-    const total = g.strokes.reduce((a, st) => a + (st.fast ? st.len / RETRACE : st.len), 0);
-    let anims = [], drawn = false;
-    const reset = () => { anims.forEach((a) => a.cancel()); anims = []; ps.forEach((p) => { p.style.strokeDashoffset = '1'; p.style.strokeDasharray = ''; }); };
-    const play = () => { reset(); let t = 120;
-      g.strokes.forEach((st, i) => { if (st.lift) t += LIFT;
-        const dur = Math.max(16, (WRITE * (st.fast ? st.len / RETRACE : st.len)) / total);
-        const pth = svg.querySelector(`.ws-mask[data-i="${i}"]`);
-        if (!pth) { t += dur; return; } // 되짚는 획은 시간만 흐른다
-        // 획 길이에 비례한 시간 + 선형 → 단어 전체가 일정한 속도로 써진다
-        const an = pth.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: dur, delay: t, easing: 'linear', fill: 'both' });
-        an.onfinish = () => { pth.style.strokeDasharray = 'none'; }; // 다 쓴 획은 점선 처리를 풀어 외곽을 매끈하게
-        anims.push(an); t += dur; }); };
-    if (REDUCE) { ps.forEach((p) => (p.style.strokeDashoffset = '0')); return; }
-    const io = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting && e.intersectionRatio >= 0.6 && !drawn) { drawn = true; play(); }
-      else if (!e.isIntersecting && drawn) { drawn = false; reset(); }
-    }, { threshold: [0, 0.6] });
-    io.observe(svg);
-    offs.push(() => { io.disconnect(); reset(); });
-  });
 
   return {
     swapTo,

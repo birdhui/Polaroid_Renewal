@@ -3,14 +3,17 @@ import nowAngle from '@/assets/compare/detail/now-angle.webp';
 import nowSide from '@/assets/compare/detail/now-side.webp';
 import nowBack from '@/assets/compare/detail/now-back.webp';
 import nowLifestyle from '@/assets/compare/detail/now-lifestyle.webp';
+import nowFront from '@/assets/compare/detail/now-front.webp';
 import i2Angle from '@/assets/compare/detail/i2-angle.webp';
 import i2Side from '@/assets/compare/detail/i2-side.webp';
 import i2Back from '@/assets/compare/detail/i2-back.webp';
 import i2Lifestyle from '@/assets/compare/detail/i2-lifestyle.webp';
+import i2Front from '@/assets/compare/detail/i2-front.webp';
 import modAngle from '@/assets/compare/detail/mod-angle.webp';
 import modSide from '@/assets/compare/detail/mod-side.webp';
 import modBack from '@/assets/compare/detail/mod-back.webp';
 import modLifestyle from '@/assets/compare/detail/mod-lifestyle.webp';
+import modFront from '@/assets/compare/detail/mod-front.webp';
 import flipAngle from '@/assets/compare/detail/flip-angle.webp';
 import flipSide from '@/assets/compare/detail/flip-side.webp';
 import flipBack from '@/assets/compare/detail/flip-back.webp';
@@ -41,7 +44,7 @@ const VIEWS = [
 /** 모델별로 채워 둔 사진 (없는 각도는 적지 않는다) */
 const PHOTOS = {
   go: { front: COMPARE_PRODUCTS.go.image, angle: goAngle, side: goSide, back: goBack, lifestyle: goLifestyle },
-  now: { front: COMPARE_PRODUCTS.now.image, angle: nowAngle, side: nowSide, back: nowBack, lifestyle: nowLifestyle }, // 사선·측면·후면은 화이트 색상 사진
+  now: { front: nowFront, angle: nowAngle, side: nowSide, back: nowBack, lifestyle: nowLifestyle }, // 상세 전용 화이트 사진 5장 (Polaroid-Frames/Now)
   nowPlus: {
     front: COMPARE_PRODUCTS.nowPlus.image,
     angle: nowPlusAngle,
@@ -50,8 +53,8 @@ const PHOTOS = {
     lifestyle: nowPlusLifestyle,
   },
   flip: { front: COMPARE_PRODUCTS.flip.image, angle: flipAngle, side: flipSide, back: flipBack, lifestyle: flipLifestyle },
-  mod: { front: COMPARE_PRODUCTS.mod.image, angle: modAngle, side: modSide, back: modBack, lifestyle: modLifestyle },
-  i2: { front: COMPARE_PRODUCTS.i2.image, angle: i2Angle, side: i2Side, back: i2Back, lifestyle: i2Lifestyle },
+  mod: { front: modFront, angle: modAngle, side: modSide, back: modBack, lifestyle: modLifestyle },
+  i2: { front: i2Front, angle: i2Angle, side: i2Side, back: i2Back, lifestyle: i2Lifestyle },
 };
 
 /**
@@ -62,6 +65,7 @@ const PHOTOS = {
 export function getProductGallery(productId, frontSrc = null) {
   const base = PHOTOS[productId] ?? {};
   // frontSrc: 질문 화면에서 누른 카메라의 사진(색상) — 상세 창에서도 같은 색 카메라가 보이게 정면 사진을 바꿔 쓴다
+  // 정면은 항상 누른 카메라 사진과 같게 한다 (질문 화면 카메라 · 결과 카드 사진 그대로). 상세 전용 정면 사진은 frontSrc 가 없을 때만 쓴다.
   const photos = frontSrc ? { ...base, front: frontSrc } : base;
   return VIEWS.map((item) => {
     if (photos[item.view]) return { ...item, src: photos[item.view], front: item.view === 'front' };

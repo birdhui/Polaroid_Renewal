@@ -47,80 +47,51 @@ function loadGlbBytes() {
   }
   return glbBytes;
 }
-/** 메인 스레드를 잠깐 양보 (긴 계산을 조각내 화면이 멈추지 않게) */
-const yieldFrame = () => new Promise((res) => setTimeout(res, 0));
-/** rows 줄을 몇 줄씩 나눠 계산 — 한 조각이 약 8ms 를 넘지 않게 */
-async function forRowsChunked(rows, fn) {
-  let t = performance.now();
-  for (let j = 0; j < rows; j++) {
-    fn(j);
-    if (performance.now() - t > 8) {
-      await yieldFrame();
-      t = performance.now();
-    }
-  }
-}
-
-/* 정면 플래시: 프레넬 렌즈(동심원 홈) 텍스처 — 블렌더 절차적 셰이더를 구운 것. 세션 동안 한 번만 만든다 */
+/* 정면 플래시: 프레넬 렌즈(동심원 홈) 텍스처 — 블렌더 절차적 셰이더를 구운 것.
+   전: 접속할 때마다 1024×1024 픽셀을 자바스크립트로 계산(8ms 조각으로 나눠도 2~3초 동안 메인 스레드를 차지 → 마우스 커서가 끊김).
+   지금: 같은 계산 결과를 파일로 구워 둠(public/assets/landing-camera/flash-*.webp, 무손실) → 받기만 하고 브라우저가 다른 스레드에서 디코딩 */
+const loadImg = (src) => new Promise((res, rej) => { const im = new Image(); im.decoding = 'async'; im.onload = () => res(im); im.onerror = () => rej(new Error('image ' + src)); im.src = src; });
 let flashCanvases = null;
 function getFlashCanvases() {
-  if (flashCanvases) return flashCanvases;
-  flashCanvases = (async () => {
-    const N = 1024, R = 34; // R: 동심원 개수
-    const mk = () => { const c = document.createElement('canvas'); c.width = c.height = N; return [c, c.getContext('2d')]; };
-    const [cc, cx] = mk(), [nc, nx] = mk(), [mc, mx] = mk();
-    const col = cx.createImageData(N, N), nor = nx.createImageData(N, N), mr = mx.createImageData(N, N);
-    const H = (x, y) => { const r = Math.hypot(x, y); return (r * R) % 1; }; // 프레넬 톱니 높이
-    await forRowsChunked(N, (j) => {
-      for (let i = 0; i < N; i++) {
-        const x = (i + 0.5) / N * 2 - 1, y = 1 - (j + 0.5) / N * 2, r = Math.hypot(x, y), k = (j * N + i) * 4;
-        const strip = Math.abs(y) < 0.27 && Math.abs(x) < 0.86; // 가로 반사판이 비치는 띠
-        const ring = 0.5 + 0.5 * Math.cos(r * R * Math.PI * 2);
-        let c;
-        if (strip) { const g = 0.46 + 0.14 * ring + 0.2 * Math.exp(-r * r * 9) - 0.12 * Math.abs(x); c = [g * 0.97, g * 0.98, g]; }
-        else { const g = 0.66 + 0.06 * ring - 0.05 * r; c = [g * 0.97, g * 0.99, g * 1.02]; }
-        col.data[k] = c[0] * 255; col.data[k + 1] = c[1] * 255; col.data[k + 2] = c[2] * 255; col.data[k + 3] = 255;
-        // 노멀: 동심원 톱니의 반경 방향 기울기
-        const e = 1.5 / N; const dx = (H(x + e, y) - H(x - e, y)), dy = (H(x, y + e) - H(x, y - e));
-        const gx = Math.abs(dx) > 0.5 ? 0 : dx / (2 * e) * 0.012, gy = Math.abs(dy) > 0.5 ? 0 : dy / (2 * e) * 0.012;
-        const l = Math.hypot(gx, gy, 1);
-        nor.data[k] = (-gx / l * 0.5 + 0.5) * 255; nor.data[k + 1] = (-gy / l * 0.5 + 0.5) * 255; nor.data[k + 2] = (1 / l * 0.5 + 0.5) * 255; nor.data[k + 3] = 255;
-        // metalness(B) / roughness(G)
-        mr.data[k] = 0; mr.data[k + 1] = (strip ? 0.3 : 0.42) * 255; mr.data[k + 2] = (strip ? 0.55 : 0.08) * 255; mr.data[k + 3] = 255;
-      }
-    });
-    cx.putImageData(col, 0, 0); nx.putImageData(nor, 0, 0); mx.putImageData(mr, 0, 0);
-    return { map: cc, normalMap: nc, mr: mc };
-  })();
+  if (!flashCanvases) flashCanvases = Promise.all(['map', 'normal', 'mr'].map((k) => loadImg(`/assets/landing-camera/flash-${k}.webp`)))
+    .then(([map, normalMap, mr]) => ({ map, normalMap, mr })).catch((e) => { flashCanvases = null; throw e; });
   return flashCanvases;
 }
 
-/* 바디 질감: 절차적 그레인 노멀맵 (블렌더 노이즈 범프 대체). 세션 동안 한 번만 만든다 */
+/* 바디 질감: 절차적 그레인 노멀맵 (블렌더 노이즈 범프 대체). 세션 동안 한 번만 만든다
+   전: 메인 스레드에서 조각내어 계산. 지금: Web Worker 에서 계산 (메인 스레드는 그동안 자유 → 글자 등장·커서가 끊기지 않음). 워커를 못 쓰는 환경은 메인 스레드에서 */
+function grainPixels(N) {
+  const hgt = new Float32Array(N * N), img = new Uint8ClampedArray(N * N * 4);
+  for (let i = 0; i < N * N; i++) hgt[i] = Math.random();
+  for (let k = 0; k < 2; k++) {
+    const t = hgt.slice();
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let a = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) a += t[((y + dy + N) % N) * N + ((x + dx + N) % N)]; hgt[y * N + x] = a / 9;
+    }
+  }
+  const h = (xx, yy) => hgt[((yy + N) % N) * N + ((xx + N) % N)];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const nx = (h(x - 1, y) - h(x + 1, y)) * 6, ny = (h(x, y - 1) - h(x, y + 1)) * 6, l = Math.hypot(nx, ny, 1), i = (y * N + x) * 4;
+    img[i] = (nx / l * 0.5 + 0.5) * 255; img[i + 1] = (ny / l * 0.5 + 0.5) * 255; img[i + 2] = (1 / l * 0.5 + 0.5) * 255; img[i + 3] = 255;
+  }
+  return img;
+}
 let grainCanvas = null;
 function getGrainCanvas() {
   if (grainCanvas) return grainCanvas;
-  grainCanvas = (async () => {
-    const N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N;
-    const cx = cv.getContext('2d'), img = cx.createImageData(N, N), hgt = new Float32Array(N * N);
-    for (let i = 0; i < N * N; i++) hgt[i] = Math.random();
-    for (let k = 0; k < 2; k++) {
-      const t = hgt.slice();
-      await forRowsChunked(N, (y) => {
-        for (let x = 0; x < N; x++) {
-          let a = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) a += t[((y + dy + N) % N) * N + ((x + dx + N) % N)]; hgt[y * N + x] = a / 9;
-        }
-      });
-    }
-    const h = (xx, yy) => hgt[((yy + N) % N) * N + ((xx + N) % N)];
-    await forRowsChunked(N, (y) => {
-      for (let x = 0; x < N; x++) {
-        const nx = (h(x - 1, y) - h(x + 1, y)) * 6, ny = (h(x, y - 1) - h(x, y + 1)) * 6, l = Math.hypot(nx, ny, 1), i = (y * N + x) * 4;
-        img.data[i] = (nx / l * 0.5 + 0.5) * 255; img.data[i + 1] = (ny / l * 0.5 + 0.5) * 255; img.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
-      }
-    });
-    cx.putImageData(img, 0, 0);
+  const N = 512;
+  const inWorker = () => new Promise((res, rej) => {
+    const src = `${grainPixels.toString()}\nonmessage=(e)=>{const N=e.data,p=grainPixels(N);postMessage({N,p},[p.buffer]);};`;
+    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url);
+    w.onmessage = (e) => { URL.revokeObjectURL(url); w.terminate(); res(e.data.p); };
+    w.onerror = (e) => { URL.revokeObjectURL(url); w.terminate(); rej(e); };
+    w.postMessage(N);
+  });
+  grainCanvas = (typeof Worker === 'function' ? inWorker().catch(() => grainPixels(N)) : Promise.resolve(grainPixels(N))).then((px) => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = N;
+    cv.getContext('2d').putImageData(new ImageData(px, N, N), 0, 0);
     return cv;
-  })();
+  });
   return grainCanvas;
 }
 
@@ -319,6 +290,7 @@ export function mountPolaroidScene(signal) {
   const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, alpha: true, antialias: true });
   // 휴대폰(터치·작은 화면): GPU 메모리·셰이더 한도가 작아 가벼운 설정으로
   const LITE = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
+  renderer.debug.checkShaderErrors = false;   // 셰이더 오류 로그 조회 끔: 프로그램을 처음 쓸 때마다 GPU 드라이버와 동기 왕복(컴파일이 끝날 때까지 메인 스레드가 멈춤) → 프로덕션에서는 끄는 게 three.js 권장
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, LITE ? 1.5 : 2));   // 휴대폰 1.75 → 1.5: 그리는 픽셀 수 약 27% 감소 (아이폰 13 등 메모리가 작은 기기 대비)   // 실제 픽셀 밀도로 렌더 + MSAA → 모델·사진 가장자리 계단현상 제거
   // 3D 오류를 화면에 표시 (휴대폰에서 카메라가 안 보일 때 원인 확인용)
   const report = (msg) => { console.error('[now]', msg); window.dispatchEvent(new ErrorEvent('error', { message: '[3D] ' + msg })); };
@@ -328,6 +300,7 @@ export function mountPolaroidScene(signal) {
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.86;
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;   // 그림자 지도는 그림자를 드리우는 물체·빛이 움직였을 때만 다시 그림 (아래 tick 의 shadowDirty) — 결과는 같고, 멈춰 있는 장면(히어로 등)에서 4096 그림자 지도를 매 프레임 다시 그리던 비용 절약
   renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
   renderer.setClearColor(0x000000, 0);
 
@@ -457,7 +430,6 @@ export function mountPolaroidScene(signal) {
       mark('prewarm');
       readyT = performance.now();   // 카메라 등장 시작 시각
       root.dataset.model = 'ready';
-      if (EXP_ENABLED) setTimeout(loadExploded, window.__EXFAST ? 0 : 2600);   // [꺼 둠] 분해 섹션이 꺼져 있으면 부품 파일을 받지 않음
     });
   }).catch((e) => { report('model load failed: ' + (e && e.message || e)); root.dataset.model = 'error'; });
 
@@ -523,7 +495,7 @@ export function mountPolaroidScene(signal) {
     g.fillStyle = '#e9e8e5'; g.fillRect(0, 0, W, Hh);
     if (img) {                                                  // 칸 비율(거의 정사각)에 맞춰 가운데를 잘라 채움
       const r = SW / SH, sh = img.height, sw = Math.min(img.width, sh * r), sx = Math.min(img.width - sw, Math.max(0, img.width * 0.5 - sw / 2));
-      g.filter = 'none';   /* 사진(해변에서 아이를 들어 올린 사진)은 원본 색 그대로 — 전: 어두운 히어로 장면 사진이라 밝기 1.12 */ /* 전 사진(어두운 영상 장면)에 맞춘 1.3 → 히어로 장면은 이미 밝아서 조금만 */ g.drawImage(img, sx, 0, sw, sh, x, y, SW, SH); g.filter = 'none';
+      g.filter = 'none';   /* 사진(들판에서 아빠가 아기를 들어 올린 사진)은 원본 색 그대로 — 전: 어두운 히어로 장면 사진이라 밝기 1.12 */ /* 전 사진(어두운 영상 장면)에 맞춘 1.3 → 히어로 장면은 이미 밝아서 조금만 */ g.drawImage(img, sx, 0, sw, sh, x, y, SW, SH); g.filter = 'none';
     } else { g.fillStyle = '#2a2018'; g.fillRect(x, y, SW, SH); }
     const v = g.createRadialGradient(x + SW / 2, y + SH / 2, SW * 0.3, x + SW / 2, y + SH / 2, SW * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(40,25,10,.28)');
     g.fillStyle = v; g.fillRect(x, y, SW, SH);
@@ -601,10 +573,17 @@ export function mountPolaroidScene(signal) {
     const rebuild = () => {
       const old = face.map; face.map = photoTex(pImg, fImg);
       if (fImg && !face.bumpMap) { face.bumpMap = frameBump(fImg); face.bumpScale = 0.9; }
-      face.needsUpdate = true; try { renderer.initTexture(face.map); if (face.bumpMap) renderer.initTexture(face.bumpMap); renderer.compile(scene, camera); } catch (e) {} old && old.dispose();
+      face.needsUpdate = true; try { renderer.initTexture(face.map); if (face.bumpMap) renderer.initTexture(face.bumpMap); renderer.setRenderTarget(null); renderer.compileAsync(scene, camera).catch(() => {}); } catch (e) {} old && old.dispose();
     };
-    const im = new Image(); im.onload = () => { pImg = im; rebuild(); }; im.src = '/assets/landing-camera/print-photo.jpg';   // 출력되는 사진 = 히어로 장면(책상 위 카메라)
-    const fr = new Image(); fr.onload = () => { fImg = fr; rebuild(); }; fr.src = '/assets/landing-camera/print-frame.webp';
+    // 사진은 히어로 다음 장면에서 처음 보이므로, 로딩 화면이 끝나고 브라우저가 한가할 때 한 번만 만듦
+    //   전: 이미지가 도착할 때마다(2번) 그 자리에서 만들고 장면 전체를 동기 컴파일 → 로딩 중 0.37초씩 멈춤
+    let rbQ = false;
+    const queue = () => { if (rbQ) return; rbQ = true; const t0 = performance.now();
+      const w = () => { if ((window.__loaderHold || 'loader' in root.dataset) && performance.now() - t0 < 12000) { setTimeout(w, 250); return; }
+        (window.requestIdleCallback || ((f) => setTimeout(f, 120)))(() => { rbQ = false; rebuild(); }, { timeout: 1200 }); };
+      w(); };
+    const im = new Image(); im.onload = () => { pImg = im; queue(); }; im.src = '/assets/landing-camera/print-photo.jpg';   // 출력되는 사진 = 히어로 장면(책상 위 카메라)
+    const fr = new Image(); fr.onload = () => { fImg = fr; queue(); }; fr.src = '/assets/landing-camera/print-frame.webp';
     print.group = grp; print.photo = holder; print.geo = geo; print.base = geo.attributes.position.array.slice(); print.SEG = SEG;
   }
   const leanM = new THREE.Matrix4(), slotM = new THREE.Matrix4(), ctrM = new THREE.Matrix4(), tmpM = new THREE.Matrix4(), tmpM2 = new THREE.Matrix4(), tmpV3 = new THREE.Vector3();
@@ -651,7 +630,7 @@ export function mountPolaroidScene(signal) {
     // 플래시: 스크롤이 지점(1.0 화면)을 넘는 순간 한 번 터짐, 다시 위로 올라가면 장전
     // 히어로 타이포가 다 사라진 직후(0.55 화면) 그 자리의 카메라에서 플래시 → 사진 배출. 위로 되돌리면 다시 장전
     if (!flash.fired && sc > 0.72) {
-      if (sc < 1.6) { if ((hfS > 0.94 || sc > 0.86) && !(EXP.on && sc < 1.0)) { flash.fired = true; flash.t = now; print.t0 = now + 380; window.dispatchEvent(new Event('pl-flash')); } }   /* 카메라가 정면으로 돌아온 뒤에 터짐. 빨리 스크롤해 회전이 아직 덜 끝났어도 0.86 을 지나면 반드시 터짐 (전: 회전이 다 끝날 때만 터져서, 조금만 빨리 내려도 플래시 없이 사진만 나왔음) */
+      if (sc < 1.6) { if ((hfS > 0.94 || sc > 0.86) ) { flash.fired = true; flash.t = now; print.t0 = now + 380; window.dispatchEvent(new Event('pl-flash')); } }   /* 카메라가 정면으로 돌아온 뒤에 터짐. 빨리 스크롤해 회전이 아직 덜 끝났어도 0.86 을 지나면 반드시 터짐 (전: 회전이 다 끝날 때만 터져서, 조금만 빨리 내려도 플래시 없이 사진만 나왔음) */
       else { flash.fired = true; flash.t = now - 30000; print.t0 = now - 30000; }   /* 히어로를 한 번에 건너뛴 경우(목차 이동·빠른 스크롤): 다른 섹션에 도착한 뒤에 뒤늦게 섬광·셔터 소리가 나지 않도록 소리·빛 없이 '이미 찍힘'으로만 표시 */
     }   // 셔터 소리 신호
     if (flash.fired && sc < 0.55) { flash.fired = false; print.t0 = -1; }
@@ -696,7 +675,7 @@ export function mountPolaroidScene(signal) {
     if (ck > 0) {
       const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
       const worldL = PH.L * model.matrixWorld.getMaxScaleOnAxis();
-      const frac = Math.min(0.57, 0.8 * (W / H) * (PH.L / PH.W));           // 가운데로 온 사진의 높이 = 화면 높이의 57% (전: 64.5% — 조금 커서 약 12% 줄임) · 휴대폰은 폭의 80%
+      const frac = Math.min(0.57, 0.8 * stageA(W, H) * (PH.L / PH.W));           // 가운데로 온 사진의 높이 = 화면 높이의 57% (전: 64.5% — 조금 커서 약 12% 줄임) · 휴대폰은 폭의 80%
       const dist = worldL / (2 * tanH * frac);
       camera.updateMatrixWorld();
       const cx = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), cy = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), cz = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 2);
@@ -1000,319 +979,6 @@ export function mountPolaroidScene(signal) {
     if (video.videoWidth) eyeMat.uniforms.uVA.value = video.videoWidth / video.videoHeight;
   }
 
-  /* ---------------- 3. 유리 레이어: 로딩 캔버스(같은 WebGL)를 이어받아 그림 */
-  const GLASS_FS = `#version 300 es
-  precision highp float;
-  uniform sampler2D uTex; uniform vec2 uRes; uniform float uDpr;
-  uniform vec4 uRect, uContent; uniform float uRadius, uBevel, uRefract, uBulge, uShade, uAlpha;
-  out vec4 o;
-  float sdRB(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
-  vec2 toUV(vec2 px){ vec2 uv=(px-uContent.xy)/uContent.zw; uv=1.-abs(1.-mod(uv,2.)); return clamp(uv,vec2(.0015),vec2(.9985)); }
-  void main(){
-    vec2 px=vec2(gl_FragCoord.x, uRes.y*uDpr-gl_FragCoord.y)/uDpr;
-    vec2 hs=uRect.zw*.5, c=uRect.xy+hs, p=px-c; float r=min(uRadius,min(hs.x,hs.y));
-    float d=sdRB(p,hs,r); float mask=1.-smoothstep(-1./uDpr,1./uDpr,d);
-    if(mask<=0.||uAlpha<=0.){ o=vec4(0.); return; }
-    vec2 e=vec2(1.,0.);
-    vec2 g=vec2(sdRB(p+e.xy,hs,r)-sdRB(p-e.xy,hs,r), sdRB(p+e.yx,hs,r)-sdRB(p-e.yx,hs,r));
-    float glen=length(g); g=glen>1e-5?g/glen:vec2(0.);
-    float bevel=max(uBevel,1.); float rim=1.-clamp(-d/bevel,0.,1.); float slope=rim*rim;
-    vec2 off=g*slope*bevel*.9*uRefract;
-    vec2 q=p/max(hs,vec2(1.)); float r2=clamp(dot(q,q)*.5,0.,1.);
-    off+=-p*(.16*(1.-r2))*uBulge;
-    vec2 ca=(off*.035+g*slope*3.*uRefract+p*.008*uBulge)*1.2;
-    vec2 s=px+off; vec3 col;
-    col.r=texture(uTex,toUV(s+ca)).r; col.g=texture(uTex,toUV(s)).g; col.b=texture(uTex,toUV(s-ca)).b;
-    col*=1.-.5*smoothstep(.45,1.,rim)*max(uRefract,uShade);
-    col*=1.-.28*r2*uShade;
-    float spec=pow(slope,2.2)*max(dot(g,normalize(vec2(-.65,-.76))),0.);
-    col+=vec3(1.,.93,.82)*(spec*.55+smoothstep(.86,1.,rim)*.14)*uRefract;
-    float a=mask*uAlpha; o=vec4(col*a,a);
-  }`;
-  let glassProg = null;
-  function initGlass(gl) {
-    const mk = (t, src) => { const s = gl.createShader(t); gl.shaderSource(s, src); gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-    const p = gl.createProgram();
-    gl.attachShader(p, mk(gl.VERTEX_SHADER, `#version 300 es
-    in vec2 aPos; void main(){ gl_Position=vec4(aPos,0.,1.); }`));
-    gl.attachShader(p, mk(gl.FRAGMENT_SHADER, GLASS_FS));
-    gl.bindAttribLocation(p, 0, 'aPos'); gl.linkProgram(p);
-    const U = {}; ['uTex', 'uRes', 'uDpr', 'uRect', 'uContent', 'uRadius', 'uBevel', 'uRefract', 'uBulge', 'uShade', 'uAlpha'].forEach((n) => { U[n] = gl.getUniformLocation(p, n); });
-    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    glassProg = { p, U, vao };
-  }
-  let glassState = null;
-  window.__exitRender = ({ gl, texVid, dpr, vw, vh, cw, ch }) => {
-    if (!glassProg) initGlass(gl);
-    gl.viewport(0, 0, cw, ch);
-    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    const g = glassState;
-    if (!g || g.alpha <= 0) return;
-    const { p, U, vao } = glassProg;
-    gl.useProgram(p); gl.bindVertexArray(vao);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texVid); gl.uniform1i(U.uTex, 0);
-    gl.uniform2f(U.uRes, vw, vh); gl.uniform1f(U.uDpr, dpr);
-    gl.uniform4f(U.uRect, ...g.rect); gl.uniform4f(U.uContent, ...g.content);
-    gl.uniform1f(U.uRadius, g.radius); gl.uniform1f(U.uBevel, g.bevel); gl.uniform1f(U.uRefract, g.refract);
-    gl.uniform1f(U.uBulge, g.bulge); gl.uniform1f(U.uShade, g.shade); gl.uniform1f(U.uAlpha, g.alpha);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-  };
-
-  /* ---------------- 3.5 분해 · 빛줄기 · 조립 (히어로 다음 섹션)
-     블렌더(polaroid_now_exploded.blend)에서 만든 내부 부품(섀시·거울·기판·배터리·렌즈 모듈·롤러·필름 실드)과 속을 비운 앞·뒤 셸만 따로 받아 와
-     이미 떠 있는 히어로 카메라(model)에 끼워 넣고, 기존 부품 노드들을 그룹별로 밀어내어 분해함 → 카메라를 한 번 더 받지 않고, 조립이 끝나면 히어로 카메라와 완전히 같은 상태.
-     블렌더 좌표 (x, y, z) = 모델 좌표 (x, z, -y) */
-  const EXP = { ready: false, on: false, groups: {}, extra: [], shells: [], beam: null, cone: null, rays: null, spots: null, flare: null, sh: 0.8 };
-  const s5 = (t) => t * t * t * (t * (t * 6 - 15) + 10);
-  const B2M = (v) => new THREE.Vector3(v[0], v[2], -v[1]);
-  const RAY_COL = [[1.0, 0.45, 0.72], [0.42, 0.66, 1.0], [0.68, 0.52, 1.0], [1.0, 0.68, 0.42], [0.40, 0.92, 0.76], [1.0, 0.86, 0.45]];   // 파스텔 6색 (블렌더 X_Ray_0~5 와 같은 색)
-  // 빛줄기: 선분마다 '축을 따라 카메라를 보는 띠'를 세워 가운데가 밝고 가장자리로 부드럽게 사라지게 그림 (더하기 합성) → 가는 빛줄기와 그 주변의 번짐
-  const BEAM_VS = `attribute vec3 axis; attribute float side, tt, wd, inten, seed; attribute vec3 col; uniform float uS; varying float vS, vT, vI, vSd; varying vec3 vC;
-  void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vec3 ax = (modelViewMatrix * vec4(axis, 0.0)).xyz; vec3 n = normalize(cross(ax, mv.xyz));
-    mv.xyz += n * side * wd * uS; vS = side; vT = tt; vI = inten; vSd = seed; vC = col; gl_Position = projectionMatrix * mv; }`;
-  const BEAM_FS = `precision highp float; uniform float uProg, uFade, uEdge, uTime, uFlow; varying float vS, vT, vI, vSd; varying vec3 vC;
-  void main(){ float g = exp(-vS * vS * 3.4) * (1.0 - vS * vS); float P = uProg * (1.0 + uEdge); float rev = 1.0 - smoothstep(P - uEdge, P, vT);
-    float head = exp(-pow((vT - P + uEdge) / (uEdge * 0.7), 2.0)) * step(uProg, 0.995);
-    float gl1 = 0.5 + 0.5 * sin(vT * 9.0 - uTime * 4.6 + vSd * 12.0); gl1 = gl1 * gl1; gl1 = gl1 * gl1; gl1 = gl1 * gl1;
-    float fl = 1.0 + uFlow * (0.5 * sin(vT * 26.0 - uTime * 7.5 + vSd * 6.283) + 2.4 * gl1);   // 빛이 렌즈 쪽으로 흘러가는 결 + 줄기를 따라 달리는 반짝임
-    float a = g * rev * uFade * vI * max(fl, 0.25) * (1.0 + 2.2 * head); gl_FragColor = vec4(vC * a, a * max(vC.r, max(vC.g, vC.b))); }`;   // 빈 캔버스 위에서도 보이도록 알파도 같이 더함 (미리 곱한 알파: 색 ≤ 알파)
-  function beamMesh(segs, edge, flow) {
-    const n = segs.length, pos = new Float32Array(n * 12), axis = new Float32Array(n * 12), col = new Float32Array(n * 12), side = new Float32Array(n * 4), sd = new Float32Array(n * 4), tt = new Float32Array(n * 4), wd = new Float32Array(n * 4), it = new Float32Array(n * 4), idx = new Uint32Array(n * 6);
-    segs.forEach((s, i) => {
-      const ax = s.b.clone().sub(s.a);
-      for (let j = 0; j < 4; j++) { const p = j < 2 ? s.a : s.b, o = i * 12 + j * 3, q = i * 4 + j;
-        pos[o] = p.x; pos[o + 1] = p.y; pos[o + 2] = p.z; axis[o] = ax.x; axis[o + 1] = ax.y; axis[o + 2] = ax.z; col[o] = s.col[0]; col[o + 1] = s.col[1]; col[o + 2] = s.col[2];
-        side[q] = j % 2 ? 1 : -1; sd[q] = s.seed || 0; tt[q] = j < 2 ? s.ta : s.tb; wd[q] = j < 2 ? s.wa : s.wb; it[q] = j < 2 ? s.ia : s.ib; }
-      idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6);
-    });
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('axis', new THREE.BufferAttribute(axis, 3)); g.setAttribute('col', new THREE.BufferAttribute(col, 3));
-    g.setAttribute('side', new THREE.BufferAttribute(side, 1)); g.setAttribute('seed', new THREE.BufferAttribute(sd, 1)); g.setAttribute('tt', new THREE.BufferAttribute(tt, 1)); g.setAttribute('wd', new THREE.BufferAttribute(wd, 1)); g.setAttribute('inten', new THREE.BufferAttribute(it, 1));
-    g.setIndex(new THREE.BufferAttribute(idx, 1));
-    const m = new THREE.ShaderMaterial({ vertexShader: BEAM_VS, fragmentShader: BEAM_FS, uniforms: { uS: { value: 1 }, uProg: { value: 0 }, uFade: { value: 0 }, uEdge: { value: edge }, uTime: { value: 0 }, uFlow: { value: flow } },
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, toneMapped: false });
-    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 30; return mesh;
-  }
-  function glowTex() { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'); const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,246,236,.55)'); r.addColorStop(0.5, 'rgba(255,226,214,.12)'); r.addColorStop(1, 'rgba(255,220,210,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128);
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
-  function setupBeam(data) {
-    const grp = new THREE.Group(); grp.visible = false; grp.userData.xp = true; model.add(grp); EXP.beam = grp;
-    // 들어오는 빛: 멀리(왼쪽 앞)에서 렌즈로 모여드는 부드러운 흰 빛 + 가장자리의 옅은 주황·보라 번짐. 먼 쪽은 서서히 사라짐
-    const C = data.cones, cs = [];
-    const cone = (c, col, k, wk, seed) => { const a = B2M([c[0][1], c[0][0], c[0][2]]), b = B2M([c[1][1], c[1][0], c[1][2]]), N = 10;
-      for (let i = 0; i < N; i++) { const u0 = i / N, u1 = (i + 1) / N, f = (u) => k * Math.pow(u, 1.5);
-        cs.push({ a: a.clone().lerp(b, u0), b: a.clone().lerp(b, u1), wa: lerp(c[0][3], c[1][3], u0) * wk, wb: lerp(c[0][3], c[1][3], u1) * wk, ta: u0, tb: u1, ia: f(u0), ib: f(u1), col, seed }); } };
-    cone(C.core, [1.0, 0.97, 0.94], 0.09, 5.6, 0.1);    // 주변으로 넓게 번지는 옅은 빛
-    cone(C.warm, [1.0, 0.56, 0.32], 0.46, 3.2, 0.3);
-    cone(C.violet, [0.58, 0.42, 1.0], 0.5, 3.2, 0.55);
-    cone(C.cool, [0.40, 0.72, 1.0], 0.26, 2.6, 0.8);
-    cone(C.core, [1.0, 0.97, 0.93], 0.42, 1.7, 0.2);
-    cone(C.inner, [1.0, 1.0, 1.0], 0.9, 1.05, 0.65);
-    EXP.cone = beamMesh(cs, 0.22, 0.2); grp.add(EXP.cone);
-    // 빛 속을 렌즈 쪽으로 흘러가는 작은 반짝임들
-    { const N = LITE ? 60 : 130, sd = new Float32Array(N * 4), pos = new Float32Array(N * 3); for (let i = 0; i < N * 4; i++) sd[i] = Math.random();
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('sd', new THREE.BufferAttribute(sd, 4));
-      const a = B2M([C.core[0][1], C.core[0][0], C.core[0][2]]), b = B2M([C.core[1][1], C.core[1][0], C.core[1][2]]);
-      const m = new THREE.ShaderMaterial({ uniforms: { uA: { value: a }, uB: { value: b }, uR: { value: new THREE.Vector2(C.core[0][3] * 1.5, C.core[1][3] * 1.5) }, uTime: { value: 0 }, uProg: { value: 0 }, uFade: { value: 0 }, uPx: { value: 1 } },
-        vertexShader: `attribute vec4 sd; uniform vec3 uA, uB; uniform vec2 uR; uniform float uTime, uProg, uFade, uPx; varying float vA; varying vec3 vC;
-  void main(){ float t = fract(sd.x + uTime * (0.05 + 0.09 * sd.w)); float ang = sd.z * 6.2832 + uTime * (sd.w - 0.5) * 0.8; float r = mix(uR.x, uR.y, t) * sqrt(sd.y);
-    vec3 p = mix(uA, uB, t) + vec3(cos(ang), sin(ang), 0.0) * r; vec4 mv = modelViewMatrix * vec4(p, 1.0);
-    float tw = 0.55 + 0.45 * sin(uTime * (3.0 + 5.0 * sd.w) + sd.x * 40.0);
-    vA = uFade * smoothstep(0.0, 0.25, t) * (1.0 - smoothstep(0.93, 1.0, t)) * step(t, uProg * 1.05) * tw * (0.35 + 0.65 * t);
-    vC = mix(vec3(1.0, 0.95, 0.88), mix(vec3(1.0, 0.62, 0.8), vec3(0.6, 0.75, 1.0), sd.z), 0.45 * sd.y);
-    gl_PointSize = uPx * (1.2 + 2.6 * sd.w) * (0.7 + 0.6 * t); gl_Position = projectionMatrix * mv; }`,
-        fragmentShader: 'precision highp float; varying float vA; varying vec3 vC; void main(){ vec2 d = gl_PointCoord - 0.5; float a = exp(-dot(d, d) * 18.0) * vA; gl_FragColor = vec4(vC * a, a); }',
-        transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, toneMapped: false });
-      EXP.motes = new THREE.Points(g, m); EXP.motes.frustumCulled = false; EXP.motes.renderOrder = 31; grp.add(EXP.motes); }
-    // 렌즈를 지난 뒤: 가는 빛줄기들이 퍼져 거울에 닿고 필름으로 내려감 (줄기마다 가는 심 + 색 번짐)
-    const rs = [], ends = [], mids = [];
-    for (const [ci, pts] of data.rays) { const P = pts.map(B2M), L = [0]; for (let i = 1; i < P.length; i++) L.push(L[i - 1] + P[i].distanceTo(P[i - 1])); const T = L[L.length - 1], col = RAY_COL[ci % 6], seed = Math.random();
-      const cw = col.map((v) => v * 0.55 + 0.45);
-      for (let i = 1; i < P.length; i++) { const ta = L[i - 1] / T, tb = L[i] / T;
-        rs.push({ a: P[i - 1], b: P[i], wa: 0.0019, wb: 0.0019, ta, tb, ia: 0.085, ib: 0.085, col, seed });
-        rs.push({ a: P[i - 1], b: P[i], wa: 0.00034, wb: 0.00034, ta, tb, ia: 0.72, ib: 0.72, col: cw, seed }); }
-      mids.push(P[3]);
-      ends.push([P[P.length - 1], col]); }
-    EXP.rays = beamMesh(rs, 0.07, 0.6); grp.add(EXP.rays);
-    // 필름에 닿은 빛점 (연출 — 실제로는 닿는 순간 눈에 보이는 그림이 생기지 않음)
-    { const n = ends.length, pos = new Float32Array(n * 12), uv = new Float32Array(n * 8), col = new Float32Array(n * 12), idx = new Uint32Array(n * 6), R = 0.0021;
-      ends.forEach(([p, c], i) => { [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z], j) => { const o = i * 12 + j * 3; pos[o] = p.x + x * R; pos[o + 1] = p.y + 0.0004; pos[o + 2] = p.z + z * R; uv[i * 8 + j * 2] = x; uv[i * 8 + j * 2 + 1] = z; col[o] = c[0]; col[o + 1] = c[1]; col[o + 2] = c[2]; });
-        idx.set([i * 4, i * 4 + 2, i * 4 + 1, i * 4 + 1, i * 4 + 2, i * 4 + 3], i * 6); });
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('col', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1));
-      const m = new THREE.ShaderMaterial({ uniforms: { uFade: { value: 0 } }, vertexShader: 'attribute vec3 col; varying vec2 vU; varying vec3 vC; void main(){ vU = uv; vC = col; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-        fragmentShader: 'precision highp float; uniform float uFade; varying vec2 vU; varying vec3 vC; void main(){ float d = dot(vU, vU); float a = exp(-d * 3.6) * (1.0 - min(1.0, d)) * uFade; gl_FragColor = vec4((vC * 0.75 + 0.25) * a, a); }',
-        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor, toneMapped: false });
-      EXP.spots = new THREE.Mesh(g, m); EXP.spots.frustumCulled = false; EXP.spots.renderOrder = 31; grp.add(EXP.spots); }
-    // 빛이 닿는 자리의 번짐: 렌즈(십자 빛살) · 거울 · 필름
-    const spr = (tex, p, dt) => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false, depthTest: dt, blending: THREE.AdditiveBlending, toneMapped: false })); o.position.copy(p); o.renderOrder = 32; grp.add(o); return o; };
-    const avg = (L) => L.reduce((a, p) => a.add(p), new THREE.Vector3()).multiplyScalar(1 / L.length);
-    const gt = glowTex();
-    EXP.flare = spr(starTex(), B2M([C.core[1][1], C.core[1][0] + 0.004, C.core[1][2]]), false);
-    EXP.flareM = spr(gt, avg(mids), true); EXP.flareF = spr(gt, avg(ends.map((e) => e[0])).add(new THREE.Vector3(0, 0.002, 0)), true);
-  }
-  function starTex() { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d'); g.globalCompositeOperation = 'lighter';
-    const r = g.createRadialGradient(128, 128, 0, 128, 128, 128); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.1, 'rgba(255,244,232,.6)'); r.addColorStop(0.32, 'rgba(255,214,206,.14)'); r.addColorStop(1, 'rgba(255,210,220,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256);
-    for (const [ang, len, w, al] of [[0.32, 126, 2.2, 0.85], [0.32 + Math.PI / 2, 96, 1.8, 0.6], [0.32 + Math.PI / 4, 52, 1.2, 0.3], [0.32 - Math.PI / 4, 52, 1.2, 0.3]]) { g.save(); g.translate(128, 128); g.rotate(ang);
-      const l = g.createLinearGradient(-len, 0, len, 0); l.addColorStop(0, 'rgba(255,230,240,0)'); l.addColorStop(0.5, `rgba(255,255,255,${al})`); l.addColorStop(1, 'rgba(230,236,255,0)'); g.fillStyle = l;
-      g.beginPath(); g.ellipse(0, 0, len, w, 0, 0, Math.PI * 2); g.fill(); g.restore(); }
-    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
-  function setupExploded(gltf, data) {
-    for (const [g, [off, t0, t1]] of Object.entries(data.ex)) { const o = B2M(off), L = o.length(), m = ((t0 + t1) / 2 - 0.15) / 0.67;
-      // outT: 분해 때 풀려나는 차례(바깥 부품부터) · inT: 조립 때 끼워지는 차례(안쪽 부품부터, 블렌더 조립 순서) · T: 끼워지는 데 걸리는 시간 · amp: 되튐(약 2mm)
-      EXP.groups[g] = { off: o, nodes: [], e: 0, v: 0, tIn: -1, e0: 0, outT: 0.04 + 0.86 * (1 - m), inT: 0.03 + 0.9 * m, T: 0.42 + 0.2 * Math.min(1, L / 0.225), amp: 0.0005 / L, fl: X_FLOAT[g], last: g === 'hood', pre: 0.0045 / L, name: g }; }
-    const NEW = new Set(data.new);
-    for (const [name, g] of Object.entries(data.grp)) { if (NEW.has(name) || !EXP.groups[g]) continue; const o = model.getObjectByName(name); if (o) EXP.groups[g].nodes.push({ o, base: o.position.clone() }); }
-    const zero = new THREE.Vector3();
-    const tuneMat = (m) => { if (!m || m.userData.xt) return; m.userData.xt = true; const n = m.name;
-      if (/X_Glass/.test(n)) { m.transmission = 0; m.transparent = false; m.roughness = 0.02; m.metalness = 0; m.clearcoat = 1; m.clearcoatRoughness = 0.02; m.color.setRGB(0.01, 0.02, 0.035); m.envMapIntensity = 0.32; }   // 렌즈 모듈의 유리: 히어로 렌즈와 같은 어두운 멀티코팅 유리
-      else if (/X_Mirror/.test(n)) { m.metalness = 1; m.roughness = 0.04; m.envMapIntensity = 5; }
-      else if (m.metalness > 0.5) m.envMapIntensity = 3.2;   // 금속: 주변 반사를 키워 어둡게 죽지 않게 (장면 전체 환경광은 아주 약하게 맞춰져 있음)
-      if (!/Shell/.test(n)) m.side = THREE.FrontSide; m.needsUpdate = true; };
-    // 앞판·뒤판: 히어로 카메라의 메시·재질 그대로. 분해된 동안만 같은 재질의 사본으로 바꿔 맞닿는 막힌 면(과 앞판의 렌즈 자리, 렌즈 축 둘레 반지름 18.4mm)을 그리지 않음 → 속이 보이고 빛이 지나감
-    let bodyMat = null; EXP.cut = [];
-    const cutShell = (name, grp, cond) => { const o = model.getObjectByName(name); if (!o) return null; const ms = []; o.traverse((q) => { if (q.isMesh) ms.push(q); }); if (!ms.length) return null;
-      const m0 = ms[0].material, hm = m0.clone(); hm.userData = { ...m0.userData }; hm.side = THREE.DoubleSide;
-      hm.onBeforeCompile = (sh) => {
-        sh.vertexShader = 'varying vec3 vXP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vXP = position;');
-        sh.fragmentShader = 'varying vec3 vXP;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n if (' + cond + ') discard;'); };
-      hm.customProgramCacheKey = () => 'xcut-' + name;
-      EXP.cut.push({ meshes: ms, mat0: m0, hole: hm });
-      if (EXP.groups[grp]) EXP.groups[grp].nodes.push({ o, base: o.position.clone() });
-      return m0; };
-    bodyMat = cutShell('Body_Front_White', 'front', 'distance(vXP.xy, vec2(0.0025, 0.0704)) < 0.0184 || vXP.z < 0.01895');
-    cutShell('Body_Rear_Housing', 'rear', 'vXP.z > 0.01835');
-    // 내부 부품이 닫힌 몸체 밖으로 비어져 보이지 않게:
-    //  · 섀시·거울·기판·모터 전선 — 앞판 뒷면과 뒤판 앞면 '사이'(두 셸이 벌어진 틈)에 있는 부분만 그림. 셸이 덮고 있는 자리는 그리지 않음
-    //  · 렌즈 모듈 — 앞판 앞면보다 앞으로 나온 부분만 그림
-    EXP.pF = new THREE.Plane(); EXP.pR = new THREE.Plane(); EXP.pL = new THREE.Plane(); renderer.localClippingEnabled = true;
-    const clipSet = (planes) => { const map = new Map(); return (m) => { if (!map.has(m)) { const c = m.clone(); c.userData = { ...m.userData }; c.clippingPlanes = planes; map.set(m, c); } return map.get(m); }; };
-    const gapMat = clipSet([EXP.pF, EXP.pR]), lensMat = clipSet([EXP.pL]);
-    EXP.rearIn = []; EXP.ring = null;
-    for (const o of [...gltf.scene.children]) {
-      const g = EXP.groups[data.grp[o.name]]; if (!g || /^Glass(Element|Ring)$/.test(o.name)) continue;   // 렌즈 유리는 히어로 카메라의 렌즈 그대로 씀 (따로 만든 유리알·테는 쓰지 않음 → 분해됐을 때도 같은 렌즈)
-      if (/^Body_(Front_White|Rear_Housing)$/.test(o.name)) continue;   // 앞판·뒤판은 따로 만든 것을 쓰지 않고 히어로 카메라의 것 그대로
-      const shell = null;
-      o.position.set(0, 0, 0); o.visible = false;
-      o.traverse((c) => { if (!c.isMesh) return; c.castShadow = c.receiveShadow = true;
-        if (shell) { let sm = null; shell.traverse((q) => { if (q.isMesh && !sm) sm = q.material; }); if (!c.geometry.attributes.uv) boxUV(c.geometry); c.material = sm; }   // 속을 비운 셸은 히어로 카메라와 같은 재질을 그대로 씀 (색·질감 동일)
-        else if (o.name === 'FrontMountRing' && /WhiteABS/.test(c.material.name) && bodyMat) { if (!c.geometry.attributes.uv) boxUV(c.geometry); c.material = bodyMat; }   // 렌즈 구멍 테두리도 앞판과 같은 재질
-        else (Array.isArray(c.material) ? c.material : [c.material]).forEach(tuneMat); });
-      if (/^(Chassis|Mirror|Wire_CapA|Wire_CapB|Wire_Motor|PCB)$/.test(o.name)) o.traverse((c) => { if (c.isMesh) c.material = gapMat(c.material); });
-      else if (o.name === 'LensModule') o.traverse((c) => { if (c.isMesh) c.material = lensMat(c.material); });
-      else if (/^(Battery|Wire_Black|Wire_Red|RearInner)$/.test(o.name)) EXP.rearIn.push(o);     // 뒤판 안에 들어가는 것들: 뒤판이 벌어져 있을 때만 보임
-      else if (o.name === 'FrontMountRing') { EXP.ring = o; o.traverse((c) => { if (c.isMesh && /Screw/.test(c.material.name)) c.visible = false; }); }   // 렌즈 구멍 테: 나사 머리는 빼고 테만
-      if (shell) EXP.shells.push(shell);
-      o.name = 'X_' + o.name; o.userData.xp = true; model.add(o); EXP.extra.push(o); g.nodes.push({ o, base: zero });
-    }
-    setupBeam(data);
-    window.__EXP = EXP;
-  }
-  // 히어로 카메라가 뜬 뒤에 내부 부품 데이터를 받아 옴 (첫 화면 로딩과 겹치지 않게). 셰이더는 화면에 나오기 전에 미리 준비
-  function loadExploded() {
-    gltfLoader.loadAsync('/assets/landing-camera/exploded.glb').then((gltf) => {   // [꺼 둠] 분해 섹션(EXP_ENABLED=false)용 부품 모델 — 섹션을 다시 켤 때 파일을 함께 추가
-      const data = window.__EXP_DATA; window.__EXP_MODEL = null;
-      setupExploded(gltf, data);
-      // 셰이더 준비: 부품을 그리지 않는 레이어(1)에 잠깐 올려 둔 채 백그라운드로 컴파일 → 히어로 등장 모션이 끊기지 않고, 준비 중인 부품이 화면에 비치지도 않음
-      const all = []; EXP.extra.forEach((o) => o.traverse((c) => all.push(c))); EXP.beam.traverse((c) => all.push(c));
-      const vis = (v) => { EXP.extra.forEach((o) => { o.visible = v; }); EXP.beam.visible = v; all.forEach((c) => c.layers.set(v ? 1 : 0)); };
-      const done = () => { vis(false); EXP.cut.forEach((c) => c.meshes.forEach((m) => { m.material = c.mat0; })); EXP.ready = true; };
-      EXP.cut.forEach((c) => c.meshes.forEach((m) => { m.material = c.hole; }));   // 구멍 낸 재질의 셰이더도 같이 준비 (끝나면 done 에서 되돌림)
-      try { vis(true); (renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera))).then(done, done); } catch (e) { done(); }
-    }).catch((e) => console.warn('[exploded]', e && e.message || e));
-  }
-  const XPOSE = { rotY: -0.72, rotX: 0.04, h: 0.185, sx: 0.5, sy: 0.47 };   // 크기: 전 0.26 → 0.185 (가까워 보여서 약 30% 작게)   // 분해된 카메라를 대각선에서 보는 구도 (블렌더 렌더와 같은 방향: 앞쪽 부품이 왼쪽 앞으로, 뒤쪽 부품이 오른쪽 뒤로)
-  const X_FLOAT = { front: 0.3, rear: 1.1, pcb: 1.9, battery: 2.6, door: 3.4, roller: 4.1, shield: 4.9 };   // 분해된 채 아주 조금씩 떠 있는 부품들(빛이 지나는 렌즈·섀시는 제자리)
-  /* 움직임: 스크롤은 '언제 떠나고 언제 끼워지는지'만 정하고, 부품 하나하나는 시간으로 움직임
-     · 분해 — 부품이 차례로 풀려나 부드럽게 미끄러지며 제자리에 천천히 멎음(스프링, 튐 없음)
-     · 조립 — 차례가 된 부품이 천천히 출발해 점점 빨라지며 들어가 '철컥' 멈추고, 아주 조금 되튀었다가 자리 잡음. 마지막 부품이 끼워지면 카메라 전체가 살짝 움찔 */
-  function updateExploded(ex, pose, idle, now, W, H, dt) {
-    if (!EXP.ready || !model) return;
-    const G = Object.values(EXP.groups);
-    const inside = ex > 0.0004 && ex < 0.9996;
-    if (!inside && !EXP.on) return;
-    const snap = !!window.__snap;
-    const q = range(ex, 0.0, 0.2), A = range(ex, 0.56, 0.93), asm = ex >= 0.54;
-    let eMax = 0, eMin = 1;
-    for (const g of G) {
-      const tgt = !inside ? 0 : asm ? (A >= g.inT ? 0 : 1) : (q >= g.outT ? 1 : 0);
-      if (snap) { g.e = tgt; g.v = 0; g.tIn = -1; }
-      else if (tgt === 1) { g.tIn = -1; const w = 5.2; g.v += (w * w * (1 - g.e) - 2 * w * g.v) * dt; g.e += g.v * dt; if (Math.abs(1 - g.e) < 0.0004 && Math.abs(g.v) < 0.004) { g.e = 1; g.v = 0; } }
-      else if (g.e > 0 || g.tIn >= 0) {
-        // 끼워짐: ① 부드럽게 다가와 자리 바로 앞(약 5mm)에서 속도가 거의 죽고 ② 아주 잠깐 머문 뒤 ③ 남은 틈을 순식간에 '딱' 물려 들어감 ④ 한 번만 아주 조금(0.5mm) 되받고 멎음
-        if (g.tIn < 0) { g.tIn = 0; g.e0 = g.e; g.v = 0; g.hit = false; }
-        g.tIn += dt;
-        const pre = Math.min(g.e0 * 0.6, g.pre), T1 = g.T * (0.5 + 0.5 * g.e0), T2 = T1 + 0.055, T3 = T2 + 0.075, t = g.tIn;
-        if (g.e0 < 0.003) { g.e = 0; g.tIn = -1; }
-        else if (t < T1) { const p = t / T1, u = p * p * (3 - 2 * p), w = 1 - Math.pow(1 - u, 1.6); g.e = g.e0 + (pre - g.e0) * w; }
-        else if (t < T2) g.e = pre;
-        else if (t < T3) { const p = (t - T2) / (T3 - T2); g.e = pre * (1 - p * p * p); }
-        else { const tau = t - T3; if (!g.hit) { g.hit = true; EXP.kick = now; EXP.kickK = asm && g.last ? 1 : 0.35; }
-          if (tau < 0.09) g.e = g.amp * Math.sin(tau * Math.PI / 0.09); else { g.e = 0; g.tIn = -1; } }
-      }
-      if (g.e > eMax) eMax = g.e; if (g.e < eMin) eMin = g.e;
-      const fl = g.fl != null ? 0.007 * Math.sin(now / 1300 + g.fl) * g.e * g.e : 0;
-      g.ee = g.e + fl;
-      for (const n of g.nodes) n.o.position.copy(n.base).addScaledVector(g.off, g.ee);
-    }
-    // 부품이 하나라도 움직이기 시작하면 속을 비운 셸·내부 부품으로 바꿔 끼움. 다 닫혀 있는 동안은 히어로 카메라 그대로(같은 메시·같은 재질·같은 그림자)
-    const open = eMax > 0.0015;
-    if (open !== EXP.open) { EXP.open = open; EXP.extra.forEach((o) => { o.visible = open; }); EXP.shells.forEach((o) => { o.visible = !open; }); EXP.cut.forEach((c) => c.meshes.forEach((m) => { m.material = open ? c.hole : c.mat0; })); }
-    if (open) { const rv = EXP.groups.rear.e > 0.04; EXP.rearIn.forEach((o) => { o.visible = rv; }); if (EXP.ring) EXP.ring.visible = EXP.groups.hood.e > 0.02; }
-    if (!inside && !open) { EXP.on = false; EXP.beam.visible = false;
-      for (const g of G) { g.e = 0; g.v = 0; g.tIn = -1; for (const n of g.nodes) n.o.position.copy(n.base); }
-      if (EXP.sh !== 0.8) { EXP.sh = 0.8; Object.assign(key.shadow.camera, { left: -0.8, right: 0.8, top: 0.8, bottom: -0.8 }); key.shadow.camera.updateProjectionMatrix(); }
-      return; }
-    EXP.on = true;
-    // 구도: 분해되며 대각선으로 돌아 멀어지고, 조립되며 히어로 구도로 돌아옴
-    const port = W / H < 0.8;
-    const k = Math.min(s5(range(ex, 0.0, 0.22)), 1 - s5(range(ex, 0.6, 0.95)));
-    if (k > 0) {
-      // 휴대폰 세로: 옆으로 길게 펼치면 화면 폭에 안 들어가므로, 위에서 내려다보며 앞쪽 부품이 왼쪽 아래로 · 뒤쪽 부품이 오른쪽 위로 놓이게 (화면의 긴 방향을 씀)
-      let h0 = pose.h;
-      if (port) { const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2), asp = W / H; h0 = Math.min(h0, 1 / (2 * tanH * Math.max(modelW / (0.78 * 2 * tanH * asp), 1.65 / (0.8 * 2 * tanH * asp)))); }   // 세로 화면에서 실제로 보이던 크기(placeCamera 의 잘림 방지 거리)에서 출발 → 크기가 튀지 않음
-      pose.rotY = lerp(pose.rotY, port ? -0.4 : XPOSE.rotY, k); pose.rotX = lerp(pose.rotX, port ? 0.5 : XPOSE.rotX, k);
-      pose.h = Math.exp(lerp(Math.log(h0), Math.log(port ? 0.1 : XPOSE.h), k));
-      pose.sx = lerp(pose.sx, port ? 0.52 : XPOSE.sx, k); pose.sy = lerp(pose.sy, port ? 0.45 : XPOSE.sy, k);
-      idle.x *= 1 - 0.7 * k; idle.y *= 1 - 0.7 * k;
-    }
-    // 마지막 부품이 '철컥' 끼워진 순간: 카메라 전체가 아주 살짝 움찔했다가 가라앉음
-    if (EXP.kick && !snap) { const t = (now - EXP.kick) / 1000; if (t < 0.3) pose.h *= 1 - 0.007 * EXP.kickK * Math.exp(-t * 20) * Math.sin(t * 24); else EXP.kick = 0; }   // 물리는 순간 카메라가 아주 조금 눌렸다 돌아옴(한 번만)
-    // 그림자 범위: 부품이 퍼진 만큼 넓힘
-    { const sh = Math.round(lerp(0.8, 3.6, eMax) * 20) / 20; if (sh !== EXP.sh) { EXP.sh = sh; Object.assign(key.shadow.camera, { left: -sh, right: sh, top: sh, bottom: -sh }); key.shadow.camera.updateProjectionMatrix(); } }
-    // 빛줄기: 부품이 다 펼쳐져 멎은 뒤, 멀리서 렌즈로 모여듦 → 렌즈를 지나 거울 → 필름. 조립이 시작되면 사라짐
-    const settle = ss(0.9, 0.995, eMin), ez = (t) => t * t * (3 - 2 * t);
-    const tb = snap ? 1 : 1 - Math.exp(-dt * 7); EXP.bs = snap ? settle : (EXP.bs || 0) + (settle - (EXP.bs || 0)) * tb;
-    const cp = ez(range(ex, 0.25, 0.37)), rp = ez(range(ex, 0.35, 0.5)), sp = range(ex, 0.45, 0.53), fade = EXP.bs * (1 - range(ex, 0.54, 0.6));
-    const bOn = fade > 0.001 && cp > 0;
-    EXP.beam.visible = bOn;
-    if (bOn) {
-      const S = model.scale.x, tm = now / 1000, br = 1 + 0.06 * Math.sin(now / 420) + 0.04 * Math.sin(now / 170);   // 옅게 일렁임
-      const hit = ss(0.82, 1, cp), burst = Math.exp(-Math.pow((cp - 0.97) / 0.07, 2)) * (ex < 0.4 ? 1 : 0);   // 빛이 렌즈에 닿는 순간 크게 번쩍
-      let u = EXP.cone.material.uniforms; u.uS.value = S; u.uProg.value = cp; u.uFade.value = fade * br * (1 + 0.5 * burst); u.uTime.value = tm;
-      u = EXP.rays.material.uniforms; u.uS.value = S; u.uProg.value = rp; u.uFade.value = fade * (1 + 0.25 * burst); u.uTime.value = tm;
-      u = EXP.motes.material.uniforms; u.uTime.value = tm; u.uProg.value = cp; u.uFade.value = fade; u.uPx.value = renderer.getPixelRatio() * H / 810;
-      EXP.spots.material.uniforms.uFade.value = fade * s5(sp) * br * 1.15;
-      const fk = fade * hit * br; EXP.flare.material.opacity = Math.min(1, fk * (0.9 + 0.6 * burst)); EXP.flare.scale.setScalar(0.03 * (0.55 + 0.45 * fk + 1.1 * burst)); EXP.flare.material.rotation = tm * 0.25;
-      const mk = fade * ss(0.55, 0.8, rp) * br; EXP.flareM.material.opacity = 0.55 * mk; EXP.flareM.scale.setScalar(0.03);
-      const kk = fade * s5(sp) * br; EXP.flareF.material.opacity = 0.5 * kk; EXP.flareF.scale.setScalar(0.05);
-    }
-  }
-  // 내부 부품 가림 면(월드 좌표)을 지금 카메라 자세에 맞춤 — placeCamera 뒤에 부름
-  const _pn = new THREE.Vector3();
-  function updateExpPlanes() {
-    if (!EXP.ready || !EXP.on) return;
-    const G = EXP.groups, zf = G.front.off.z * (G.front.ee || 0), zr = G.rear.off.z * (G.rear.ee || 0);
-    model.updateMatrixWorld(true);
-    EXP.pF.set(_pn.set(0, 0, -1), 0.0188 + zf).applyMatrix4(model.matrixWorld);
-    EXP.pR.set(_pn.set(0, 0, 1), -(0.0185 + zr)).applyMatrix4(model.matrixWorld);
-    EXP.pL.set(_pn.set(0, 0, 1), -(0.0746 + zf)).applyMatrix4(model.matrixWorld);
-  }
-
   /* ---------------- 4. 카메라 연출 (스크롤) */
   // 장면 키: anchor 0 = 아이피스, 1 = 모델 중심 · h = 화면 높이 대비 크기 · sx/sy = 화면 위치
   const K = [
@@ -1338,6 +1004,8 @@ export function mountPolaroidScene(signal) {
     }
     return { ...K[K.length - 1] };
   }
+  // 세로 화면의 무대 비율: 태블릿 세로는 화면 높이의 절반 폭(index.html 의 window.__SW 와 같은 값)을 기준으로 카메라·사진 크기를 정함 → 휴대폰과 같은 구도
+  const stageA = (W, H) => (W / H < 0.8 && window.__SW ? Math.min(W, window.__SW()) : W) / H;
   function placeCamera(pose, W, H, idle) {
     pivot.rotation.set(pose.rotX + idle.x, pose.rotY + idle.y, 0);
     pivot.updateMatrixWorld(true);
@@ -1349,8 +1017,8 @@ export function mountPolaroidScene(signal) {
     const sizeWorld = lerp(eyeH, 1.0, pose.anchor);
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
     let D = sizeWorld / (pose.h * 2 * tanH);
-    if (pose.anchor > 0.5 && !pose.close) D = Math.max(D, modelW / (0.78 * 2 * tanH * (W / H))); // 세로 화면에서도 잘리지 않게 (마지막 장면의 가까운 뒷면 샷은 제외)
-    if (pose.anchor > 0.5 && W / H < 0.8 && !pose.close) D = Math.max(D, 1.65 / (0.8 * 2 * tanH * (W / H))); // 휴대폰 세로: 3/4 각도의 깊이까지 포함해 화면 폭의 86% 안에
+    if (pose.anchor > 0.5 && !pose.close) D = Math.max(D, modelW / (0.78 * 2 * tanH * stageA(W, H))); // 세로 화면에서도 잘리지 않게 (마지막 장면의 가까운 뒷면 샷은 제외)
+    if (pose.anchor > 0.5 && W / H < 0.8 && !pose.close) D = Math.max(D, 1.65 / (0.8 * 2 * tanH * stageA(W, H))); // 휴대폰 세로: 3/4 각도의 깊이까지 포함해 화면 폭의 86% 안에
     // 16:10 노트북(1646×1029 등)처럼 16:9 보다 세로가 긴 가로 화면: 텍스트(--u)가 폭 기준으로 줄어드는 만큼 카메라도 같은 비율로 → 16:9 와 같은 구도
     const asp = W / H; if (asp < 16 / 9 && asp >= 0.8 && !pose.close) D *= (16 / 9) / asp;
     if (pose.fit) D *= pose.fit;
@@ -1438,20 +1106,19 @@ export function mountPolaroidScene(signal) {
   // 마지막 장면 (Your Style, Your Film): SHOT 뷰파인더에서 뒤로 빠져나오며 카메라 뒷면이 드러나고 → 카메라가 위로 빠져나가며 화면이 그 아래로 내려감
   // → 지금까지의 사진들이 아래에서 한 장씩 올라옴 (kinoria SHOT 끝). index.html __ysf 와 같은 값
   const OUT_A = 22.7, OUT_B = 23.5, OUT_C = 24.25, OUT_D = 24.85, YSF_END = 26.2;
-  // 필름 사진 갤러리: 사진들이 다 올라간 뒤 한 장이 올라와 멈춤(GAL_A~GAL_B) → 뒤에 겹쳐 있던 사진들이 펼쳐짐(GAL_C~GAL_D). index.html __gal 과 같은 값
-  /* [잠시 꺼 둠 2026-11-29] '다시 오지 않는 날을' 뒤의 줄지어 지나가는 사진 더미 + 손이 사진을 쥐는 '지나가는 순간을' 섹션 — 코드는 그대로 두고 화면에서만 뺌.
-     꺼져 있는 동안: 페이지가 '다시 오지 않는 날을' 화면(사진이 흐려지기 전, 28.15)에서 끝나고 바로 푸터로 이어짐. 다시 켜려면 STK_ENABLED 를 true 로 */
-  const STK_ENABLED = false;
-  const GAL_A = 26.5, GAL_B = 27.0, GAL_C = 28.3, GAL_D = 29.3, STK_A = 28.3, STK_B = 31.0, GAL_X = STK_ENABLED ? 31.4 : 28.15;   /* A~B 사진들이 나타남 · ~STK_A 떠 있는 사진 사이로 들어감 · STK_A~STK_B 사진 더미가 나선으로 지나감 · X 페이지 끝. (GAL_C·GAL_D 는 꺼 둔 89 구간의 값) */
-  // 마지막 장면 (oryzo): 갤러리 아래에서 푸터와 같은 색의 어두운 섹션이 직선 경계로 올라옴(FIN_A~FIN_P) — 블랙 카메라는 그 섹션 안에서 기운 채 기다리고 있음
-  // → 카메라가 화면 가운데로 오며 양옆 카피가 사라짐(FIN_P~FIN_C) → 천천히 한 바퀴 돌고(FIN_R0~FIN_R1) → 섹션 바닥 쪽으로 내려앉음(FIN_L0~FIN_L1) → 푸터
-  // ※ 지금은 이 섹션을 쓰지 않음 — 갤러리가 끝나면 바로 푸터로 이어짐. 시각을 페이지 끝(SC_END) 뒤로 밀어 두어 장면이 시작되지 않게 함 (되살리려면 FIN_OFF 를 0 으로, SC_END 를 FIN_END 로)
-  const FIN_OFF = 100;
-  const FIN_A = 28.4 + FIN_OFF, FIN_P = 28.9 + FIN_OFF, FIN_C = 29.45 + FIN_OFF, FIN_R0 = 29.3 + FIN_OFF, FIN_R1 = 31.5 + FIN_OFF, FIN_L0 = 30.7 + FIN_OFF, FIN_L1 = 31.6 + FIN_OFF, FIN_END = 31.9 + FIN_OFF;
-  window.__OUT = { STK_ON: STK_ENABLED, OUT_A, OUT_B, OUT_C, OUT_D, YSF_END, GAL_A, GAL_B, GAL_C, GAL_D, GAL_X, STK_A, STK_B, FIN_A, FIN_P, FIN_C, FIN_L1 };
-  const SC_END = GAL_X;   // 페이지(스크롤 장면) 끝 = 타임라인 갤러리 끝. 그 아래에 바로 푸터가 이어짐 (전: 마지막 카메라 장면 끝)
+  // 마지막 섹션(떠 있는 사진): GAL_A~GAL_B 밝은 바탕이 아래에서 덮으며 사진들이 나타남 → B~GAL_X 흐린 사진들 사이로 점점 들어감(27.0~28.3 은 스크롤 속도 0.75) → GAL_X 페이지 끝. 그 아래에 바로 푸터. index.html __gal 과 같은 값
+  const GAL_A = 26.5, GAL_B = 27.0, GAL_X = 28.15;
+  window.__OUT = { OUT_A, OUT_B, OUT_C, OUT_D, YSF_END, GAL_A, GAL_B, GAL_X };
+  const SC_END = GAL_X;   // 페이지(스크롤 장면) 끝 = 갤러리 끝. 그 아래에 바로 푸터가 이어짐
   const EXP_U = sc2u0(EXP_AT);
-  function fitTrack() { const t = document.getElementById('track'); if (t) t.style.height = ((sc2u(SC_END) * SPAN + 1) * 100).toFixed(1) + 'vh'; }   // 페이지 끝 = 마지막 장면 끝
+  /* 스크롤 → 장면 계산에 쓰는 화면 높이: 창의 실제 높이(innerHeight) 대신 CSS 100vh 의 px 값(= 트랙 높이 ÷ 트랙 길이)을 씀.
+     휴대폰 브라우저는 주소창·아래 도구막대가 나타나고 숨을 때마다 innerHeight 가 바뀌는데, 그때마다 같은 스크롤 위치가 다른 장면으로 계산되어
+     장면이 앞으로 확 건너뛰었음 (예: SHOT 에서 화면 아래쪽 '사용 방법'을 누르면 도구막대가 나타나며 맨 아래 쪽 장면으로 넘어감).
+     100vh 는 도구막대와 상관없이 일정하고, 트랙 높이도 vh 로 정하므로 둘이 항상 맞음. 데스크톱에서는 innerHeight 와 같은 값 */
+  const trackU = () => sc2u(SC_END) * SPAN + 1;
+  const vhPx = () => { const t = track.offsetHeight; return t > 0 ? t / trackU() : innerHeight; };
+  window.__VH = vhPx;
+  function fitTrack() { const t = document.getElementById('track'); if (t) t.style.height = (trackU() * 100).toFixed(1) + 'vh'; }   // 페이지 끝 = 마지막 장면 끝
   function sc2u(sc) { return sc2u0(sc) + (sc > EXP_AT + 1e-6 ? EXP_LEN : 0); }
   function sc2u0(sc) {
     let s0 = 0, uu = 0;
@@ -1521,16 +1188,20 @@ export function mountPolaroidScene(signal) {
       renderer.getDrawingBufferSize(blSize); blurTargets(blSize.x, blSize.y);
       renderer.setRenderTarget(BL.rt); const pB = renderer.compileAsync(scene, camera);   // 블러 경로(렌더 타깃에 그릴 때)의 셰이더 변형
       renderer.setRenderTarget(null); const pA = renderer.compileAsync(scene, camera);
-      await Promise.race([Promise.all([pA, pB, grassHero ? grassHero.ready : null]), new Promise((r) => setTimeout(r, 10000))]);   // 잔디 장면 셰이더도 같이 (병렬)
+      // 블러 단계(축소·가우시안·화면 출력)의 셰이더도 실제로 그리는 곳에 맞춰 미리 준비 — 전: 첫 블러 때 그 자리에서 컴파일하며 로딩 화면이 멈췄음
+      const pq = (m, rt) => { blQuad.material = m; renderer.setRenderTarget(rt); return renderer.compileAsync(BL.scene, BL.cam); };
+      const pQ = [pq(downMat, BL.lv[0].a), pq(gaussMat, BL.lv[0].a), pq(outMat, null)]; renderer.setRenderTarget(null);
+      await Promise.race([Promise.all([pA, pB, ...pQ, grassHero ? grassHero.ready : null]), new Promise((r) => setTimeout(r, 10000))]);   // 잔디 장면 셰이더도 같이 (병렬)
       if (signal.aborted) return;
       mark('compiled');
     } catch (e) { /* 미리 준비 실패해도 정상 동작에는 지장 없음 */ }
     if (dummy) dummy.removeFromParent();
-    try {
-      if (ph) ph.visible = true;
-      renderCamBlurred(2); renderCamBlurred(12);      // 전체·반 해상도 블러 경로 둘 다 (셰이더는 이미 준비됨 → 텍스처 올리기·렌더 타깃 만들기만)
-      renderer.render(scene, camera);
-    } catch (e) { /* 위와 같음 */ }
+    // 첫 그리기는 셰이더가 준비됐어도 GPU 드라이버가 파이프라인을 만드느라 한 번씩 길게 멈춤 → 한 프레임에 하나씩, 사이사이 화면을 그릴 틈을 줌
+    const nf = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+    for (const step of [() => renderCamBlurred(2), () => renderCamBlurred(12), () => renderer.render(scene, camera)]) {
+      try { if (ph) ph.visible = true; step(); } catch (e) { /* 위와 같음 */ }
+      await nf();
+    }
     if (ph) ph.visible = pv;
     renderer.setRenderTarget(null);
   }
@@ -1583,7 +1254,6 @@ export function mountPolaroidScene(signal) {
     }
   }
   let ftS = 0;   // 푸터가 올라온 높이(부드럽게 뒤따르는 값)
-  let exS = 0, exV = 0;   // 분해·조립 진행도(0~1)와 그 속도
   let hfS = 0;   // 히어로 카메라가 정면으로 돌아온 정도(0~1) — 스크롤을 천천히 뒤따르는 값
   let colRk = null;   /* 컬러 장면에서 카메라가 돌아간 정도(0~1) — 스크롤을 조금 늦게 부드럽게 뒤따르는 값 */
   function tick(now) {
@@ -1603,7 +1273,8 @@ export function mountPolaroidScene(signal) {
 
     // 배경
     const shotCover = (window.__scS || 0) > 21.06 && (window.__scS || 0) < OUT_A;   // SHOT 섹션이 화면을 다 덮으면 배경·3D 를 그리지 않음 (GPU 절약) — 마지막 장면에서 다시 그림
-    if (!shotCover) drawBg(now / 1000, started ? ss(0.04, 0.6, pS) : 0, window.__scS || 0, scV, pointer.x, pointer.y);
+    const bgHidden = GRASS_HERO && root.hasAttribute('data-grass') && (window.__deskOp ?? 0) >= 0.999;   // 히어로: 잔디 배경(불투명)이 화면을 완전히 덮는 동안은 뒤의 배경 캔버스를 그리지 않음 (안 보이는 화면을 매 프레임 그리던 비용 절약)
+    if (!shotCover && !bgHidden && !window.__galCover) drawBg(now / 1000, started ? ss(0.04, 0.6, pS) : 0, window.__scS || 0, scV, pointer.x, pointer.y);
 
     // 3D
     if (renderer.domElement.width !== Math.round(W * renderer.getPixelRatio())) renderer.setSize(W, H, false);
@@ -1617,7 +1288,7 @@ export function mountPolaroidScene(signal) {
     // 스크롤 진행(화면 단위) — 휠·트랙패드의 계단식 입력을 관성 보간으로 매끈하게 (Lenis 방식)
     // SPAN: 장면 1 단위 = 화면 높이 × SPAN 만큼 스크롤 (휠 몇 칸에 장면이 훅 지나가지 않게, 일반적인 스크롤 길이)
     // 방어: 뷰어가 프레임 높이를 잠깐 0 근처로 바꾸거나 스크롤 값이 비정상이어도 장면이 끝으로 튀지 않게
-    const Hs = Math.max(300, H), sy = Number.isFinite(scrollY) ? scrollY : 0;
+    const Hs = Math.max(300, vhPx()), sy = Number.isFinite(scrollY) ? scrollY : 0;   // 화면 높이 = 100vh (도구막대가 나타나고 숨어도 장면이 건너뛰지 않게)
     const scRaw = window.__S ?? (started ? Math.min(SC_END, u2sc(sy / (Hs * SPAN))) : 0);
     // 관성 보간 + 속도 제한: 트랙패드·휴대폰을 세게 튕겨도 장면이 한 번에 휙 지나가지 않고 일정한 속도 이하로 재생됨
     // 임계감쇠 스프링: 장면이 스크롤바 위치를 짧게(0.2~0.3초) 뒤따라감 — 속도 제한 없이 위치에 직접 묶여 있어서
@@ -1632,14 +1303,6 @@ export function mountPolaroidScene(signal) {
       window.__scS = scS;
     }
     if (window.__S != null && window.__snap) scS = scRaw;   // 테스트 렌더용
-    { // 분해·조립 진행도: 장면 시각과 같은 스프링으로 스크롤을 짧게 뒤따라감
-      const exRaw = !EXP_ENABLED ? 0 : window.__EX ?? (window.__S != null ? (window.__S > EXP_AT ? 1 : 0) : started ? expProg(sy / (Hs * SPAN) - EXP_U) * range(scS, EXP_AT - 0.1, EXP_AT - 0.01) : 0);   /* 빨리 내려도 히어로 카메라가 정면으로 거의 돌아온 뒤에 분해가 시작됨 */
-      const k = 42, c = 2 * Math.sqrt(k);
-      exV += (k * (exRaw - exS) - c * exV) * dt; exS += exV * dt;
-      if (Math.abs(exRaw - exS) < 0.0002 && Math.abs(exV) < 0.01) { exS = exRaw; exV = 0; }
-      if (!Number.isFinite(exS) || !Number.isFinite(exV) || window.__snap) { exS = exRaw; exV = 0; }
-      exS = clamp(exS); window.__exS = exS;
-    }
     const sc = scS;
     { const k = 1 - ss(0.27, 0.42, range(sc, BG_A, BG_B)), v = Math.round(255 + (21 - 255) * k), ink = v + ', ' + v + ', ' + v; if (ink !== tick.ink) { tick.ink = ink; root.style.setProperty('--ink', ink); } }   // 밝은 구간 글자색: 배경이 어두워지는 만큼 흰색으로 (배경 uLight 와 같은 구간·곡선)
     { const on = range(sc, BG_A, BG_B) < 0.35, R = document.documentElement; window.__ltOn = on;   /* 배경(drawBg)도 같은 판정을 씀 — 글자색·배경·조명이 같은 프레임에 바뀜 */ if (on !== R.hasAttribute('data-lt')) R.toggleAttribute('data-lt', on); }   // 밝은 배경 구간 표시 (글자색 전환용) — 배경이 반쯤 어두워지는 지점에서 바뀜
@@ -1671,7 +1334,7 @@ export function mountPolaroidScene(signal) {
     if (hk > 0) {
       const port = W / H < 0.8;
       const fw = (port ? 0.84 : 0.3927) * (0.31 / 0.35);      // 실루엣 폭 = 화면 폭 대비 (피그마 도면 754/1920) × 히어로와 같은 축소 비율(약 11%)
-      const HP = { anchor: 1, rotY: -1.0, rotX: -0.15, h: clamp(fw / 1.883 * W / H, 0.05, 0.6), sx: 0.5, sy: port ? 0.53 : 0.54 };   // 위 타이포와 여백이 생기도록 화면 가운데보다 살짝 아래
+      const HP = { anchor: 1, rotY: -1.0, rotX: -0.15, h: clamp(fw / 1.883 * stageA(W, H), 0.05, 0.6), sx: 0.5, sy: port ? 0.53 : 0.54 };   // 위 타이포와 여백이 생기도록 화면 가운데보다 살짝 아래
       if (!port) HP.h = Math.min(HP.h, Math.max(0.22, (0.5 - (205 * (W / 1920) + 58) / H) / 0.583));   // 짧은 창: 카메라 위 타이포 블록 자리를 먼저 확보 (잘림 방지)
       if (!port) HP.h *= 0.85;                                  // Now 카메라(와 겹쳐 놓이는 2026 도면) 15% 작게 (모바일은 fit 로 약 7% 작게)
       // 도면과 겹친 그 자리·그 크기 그대로, 컬러가 바뀌는 동안 왼쪽으로 천천히 회전하고, 그 회전이 멈추거나 되돌아가지 않고
@@ -1719,22 +1382,8 @@ export function mountPolaroidScene(signal) {
       pose = { anchor: 0, rotY: eyeAxis.face.rotY - 0.1 * cs, rotX: eyeAxis.face.rotX + 0.05 * cs, h, sx: 0.5, sy: 0.5 - (port ? 2.0 : 1.8) * cs - 2.6 * Math.pow(range(sc, OUT_D - 0.2, OUT_D + 0.75), 1.6), close: 1 };   // 끝까지 계속 올라가 화면 위로 완전히 빠져나감 (전: 아랫부분이 아직 보이는데 툭 사라졌음)
       idle.x *= 0.1 * cs; idle.y *= 0.1 * cs;
     }
-    // 마지막 카메라 장면 (oryzo): 어두운 섹션이 올라오는 동안 카메라는 그 섹션 안 제자리에서(섹션과 함께 올라옴) 기운 채 기다림
-    // → 화면 가운데로 → 아주 천천히 한 바퀴 → 섹션 바닥 쪽으로 살짝 지나쳤다 돌아오며 내려앉음
-    let finR = -1;
-    if (sc > FIN_A - 0.05) {
-      const port = W / H < 0.8;
-      const a = range(sc, FIN_A, FIN_P), c = eio(range(sc, FIN_P, FIN_C)), r = range(sc, FIN_R0, FIN_R1), rs = r * r * r * (r * (r * 6 - 15) + 10);
-      const l = range(sc, FIN_L0, FIN_L1), ob = l > 0 ? 1 + 2.4 * Math.pow(l - 1, 3) + 1.4 * Math.pow(l - 1, 2) : 0;
-      finR = rs;
-      pose = { anchor: 1, rotY: -0.55 - (Math.PI * 2 - 0.25) * rs, rotX: lerp(0.12, 0.07, rs),
-        h: port ? 0.22 : lerp(0.27, 0.31, c) - 0.02 * Math.min(1, ob), sx: 0.5, sy: (1 - a) + lerp(port ? 0.45 : 0.62, 0.5, c) + (port ? 0.06 : 0.15) * ob - ftOv / H };   // 푸터가 올라오면 섹션째로 위로 밀려 올라감 (푸터가 덮지 않음)
-      idle.x *= 0.3; idle.y *= 0.3;
-    }
     if (window.__fit) { pose = { ...window.__HP }; idle.x = idle.y = 0; }
-    updateExploded(exS, pose, idle, now, W, H, dt);
     placeCamera(pose, W, H, idle);
-    updateExpPlanes();
     updatePrint(sc, dt, now, W, H);
     if (model) {
       if (hk > 0) { pivot.visible = true; pivot.position.set(0, 0, 0); }
@@ -1759,12 +1408,7 @@ export function mountPolaroidScene(signal) {
         pivot.rotation.z += (-0.1 + 0.022 * Math.sin(now / 2700 + 2.1) + 0.01 * Math.sin(now / 1600)) * zt;
       }
       const xr = Math.max(0, (sc - PART_A) / 0.85);
-      if (finR >= 0) {   // 마지막 카메라 장면: 기울어진 채 기다리다가, 도는 동안 서서히 바로 섬. 아주 느리게 둥둥
-        pivot.position.set(0, 0.014 * Math.sin(now / 1300), 0);
-        pivot.rotation.z += -0.3 * (1 - finR) + 0.006 * Math.sin(now / 2100);
-        pivot.visible = true;
-      }
-      else if (sc > OUT_A - 0.02) {   // 마지막 장면: 제자리 (뷰파인더 유리를 정확히 맞추기 위해 둥둥 움직임 없이 시작 → 몸체가 보이면 아주 살짝)
+      if (sc > OUT_A - 0.02) {   // 마지막 장면: 제자리 (뷰파인더 유리를 정확히 맞추기 위해 둥둥 움직임 없이 시작 → 몸체가 보이면 아주 살짝)
         const b = range(sc, OUT_B, OUT_C);
         pivot.position.set(0, 0.012 * Math.sin(now / 1300) * b, 0);
         pivot.rotation.z += 0.006 * Math.sin(now / 2100) * b;
@@ -1810,7 +1454,7 @@ export function mountPolaroidScene(signal) {
     if (window.__shot) window.__shot(sc);
     if (window.__storyIn) {
       // 사진 아래 가장자리의 화면 y: 중앙(세로 frac) → easeIn 으로 화면 높이 ×1.05 만큼 올라감 (updatePrint 와 같은 식)
-      const frac = Math.min(0.57, 0.8 * (W / H) * (PH.L / PH.W)), rk = range(sc, 2.55, 3.6);   /* updatePrint 의 사진 크기(57%)와 같은 값 */
+      const frac = Math.min(0.57, 0.8 * stageA(W, H) * (PH.L / PH.W)), rk = range(sc, 2.55, 3.6);   /* updatePrint 의 사진 크기(57%)와 같은 값 */
       const edgeY = H * (0.5 + frac / 2 - PHOTO_RISE * easeIn(rk));
       window.__storyIn(eio(range(sc, 2.3, 2.58)), rk > 0 ? edgeY : 1e9);
     }
@@ -1907,20 +1551,24 @@ export function mountPolaroidScene(signal) {
     // 잔디 히어로: 배경(잔디 캔버스)에도 같은 자세의 카메라가 그려지므로, 배경이 충분히 보이는 동안은 이 캔버스의 카메라를 숨김 (배경이 옅어지는 중간에 넘겨받음)
     const gOn = !!(grassHero && grassHero.ok && model && pivot.visible && sc < 0.72), dOp = window.__deskOp ?? 1;
     let gDrew = false;
-    if (gOn && root.dataset.loader === 'hold' && !grassHero.__rdy) { /* 로딩 화면이 떠 있는 동안엔 잔디(가장 무거운 장면)를 그리지 않고 미리 찍어 둔 포스터를 창 너머로 보여 줌 → 그래픽 카드가 셰이더 준비·모델 처리에 집중, 로딩 애니메이션이 끊기지 않음 */ }
+    if (gOn && !grassHero.__rdy) { /* 로딩 화면이 떠 있는 동안엔 잔디(가장 무거운 장면)를 그리지 않고 미리 찍어 둔 포스터를 창 너머로 보여 줌 → 그래픽 카드가 셰이더 준비·모델 처리에 집중, 로딩 애니메이션이 끊기지 않음 */ }
     else if (gOn) gDrew = grassHero.frame(dOp) === true; else if (grassHero) grassHero.frame(0);   // 히어로를 벗어나면 잔디 장면의 카메라 겹도 확실히 숨김 (바로 아래 장면으로 건너뛸 때 남아 있었음)
     const hideM = false;   // 이 캔버스의 카메라는 늘 그림 — 잔디 장면의 카메라(위 겹)가 그 위를 덮고 있다가 히어로를 벗어나며 서서히 걷혀 같은 자리의 이 카메라로 자연스럽게 넘어감 (전: 중간에 한 번에 바뀌어 보정 차이가 확 드러났음)
-    const cbl = Math.max(camBlur, model ? (window.__ldBlur || 0) : 0); if (gDrew && dOp >= 0.86) { /* 히어로: 잔디 장면의 카메라(위 겹)가 완전히 덮고 있으므로 이 캔버스의 카메라는 그리지 않음 — 같은 카메라를 두 번(그림자 지도 포함) 그리던 비용 절약 */ } else if (cbl > 0.004) renderCamBlurred(18 * renderer.getPixelRatio() * cbl);   /* __ldBlur: 시작 로딩 화면이 정하는 흐림 */ else renderer.render(scene, camera); if (hideM) model.visible = true; } catch (e) { if (model) model.visible = true; if (!tick.err) { tick.err = 1; report('render: ' + (e && e.message || e)); } }
+    { // 그림자를 드리우는 물체(보이는 것)의 위치·자세, 빛, 그림자 범위가 하나라도 바뀌면 이번 프레임에 그림자 지도를 다시 그림
+      scene.updateMatrixWorld(); let h = 0, k = 0;
+      scene.traverseVisible((o) => { if (o.castShadow && o.isMesh) { const e = o.matrixWorld.elements; k++; const w = (k % 13) + 1; for (let i = 0; i < 16; i++) h += e[i] * (i + 1) * w; } });
+      const sc2 = key.shadow.camera; h += key.position.x * 91 + key.position.y * 93 + key.position.z * 97 + sc2.left * 101 + sc2.top * 103;
+      if (gDrew && grassHero.cover) tick.shH = NaN;   // 잔디 장면의 카메라(위 겹)가 이 카메라를 완전히 덮고 있는 동안엔 그림자 지도(4096²)를 다시 그리지 않음 — 화면에 보이지 않는 작업 (노트북 GPU 에서 매 프레임 4.5ms). 덮개가 걷히는 첫 프레임에 바로 다시 그림
+      else if (h !== tick.shH || k !== tick.shK) { tick.shH = h; tick.shK = k; renderer.shadowMap.needsUpdate = true; } }
+    const cold = GRASS_HERO && grassHero && root.dataset.model !== 'ready';   // 셰이더를 백그라운드로 준비하는 동안엔 카메라를 그리지 않음 — 준비 전에 그리면 그 자리에서 셰이더를 한꺼번에 컴파일하느라 화면이 멈춤(로딩이 길어지던 주원인). 그동안은 잔디 포스터(카메라 포함)가 보임
+    const cbl = Math.max(camBlur, model ? (window.__ldBlur || 0) : 0); if (cold) { /* 준비 중 */ } else if (cbl > 0.004) renderCamBlurred(18 * renderer.getPixelRatio() * cbl);   /* __ldBlur: 시작 로딩 화면이 정하는 흐림 */ else renderer.render(scene, camera); if (hideM) model.visible = true; } catch (e) { if (model) model.visible = true; if (!tick.err) { tick.err = 1; report('render: ' + (e && e.message || e)); } }
 
-    // 2D 영상판: 3D 아이피스가 준비되기 전까지만 화면을 덮음 (준비되면 같은 프레임에서 3D 로 교대)
-    const screen = [0, 0, W, H];
-    glassState = live ? null : { rect: screen, content: cover(screen), radius: 0, bevel: 1, refract: 0, bulge: 0, shade: 0, alpha: 1 };
 
     { const ho = (1 - ss(0, 0.04, pS)).toFixed(3); if (ho !== tick.ho) { tick.ho = ho; root.style.setProperty('--hero-o', ho); } }   // 바뀔 때만
     // 히어로 텍스트: 등장은 한 번(시간 기반), 퇴장은 사용자가 직접 스크롤한 양에 연동(스크럽)
     // Kinoria 처럼: 카메라가 먼저 나타나 자리 잡고(약 1.3초) → 그 뒤 로고가 카메라 뒤에서 초점 맞춰지며 등장 → 오른쪽 텍스트
     // 인트로를 건너뛰는 동안: 헤더·글자는 카메라(3D 모델)를 기다리지 않고 글꼴만 준비되면 바로 등장
-    const wantTitle = pS > 0.84 && ('skipIntro' in root.dataset || (readyT > 0 && now - readyT > 750)) && window.__fontsOk !== false && !window.__loaderHold;   // 글꼴이 다 준비되기 전엔 글자를 띄우지 않음 · 시작 로딩 화면이 지나가는 동안에도 기다림
+    const wantTitle = pS > 0.84 && ('skipIntro' in root.dataset || (readyT > 0 && (now - readyT > 750 || 'loader' in root.dataset))) && window.__fontsOk !== false && !window.__loaderHold;   // 글꼴이 다 준비되기 전엔 글자를 띄우지 않음 · 시작 로딩 화면이 지나가는 동안에도 기다림
     exitK = clamp(sc / 0.45);
     if (window.__heroExit) window.__heroExit(exitK < 0.0005 ? 0 : exitK);
     if (window.__desk) window.__desk(sc);
@@ -1931,6 +1579,6 @@ export function mountPolaroidScene(signal) {
 
   return () => {
     try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) { /* 이미 정리됨 */ }
-    ['__EXP', '__EXP_MODEL', '__OUT', '__SPAN', '__T', '__camBox', '__camSh', '__dbgP', '__exS', '__exitRender', '__eyeR', '__ftOv', '__landingJump', '__lbReset', '__ltOn', '__nowCol', '__nowProj', '__sc2u', '__scS', '__tm'].forEach((k) => { delete window[k]; });
+    ['__OUT', '__SPAN', '__T', '__VH', '__camBox', '__camSh', '__dbgP', '__eyeR', '__ftOv', '__landingJump', '__lbReset', '__ltOn', '__nowCol', '__nowProj', '__sc2u', '__scS', '__tm'].forEach((k) => { delete window[k]; });
   };
 }

@@ -11,6 +11,7 @@ export const LANDING_MARKUP = String.raw`
 <canvas id="three"></canvas>
 <canvas class="dk-grass-top" aria-hidden="true"></canvas>
 <canvas id="gl"></canvas>
+
 <div class="ui" lang="en">
   <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Polaroid Now Gen 3 — There is only one</h1>
   <p class="eyebrow" data-r style="--d:0">I-TYPE &amp; 600<i>/</i>AUTOFOCUS<i>/</i>USB-C</p>
@@ -41,7 +42,7 @@ export const LANDING_MARKUP = String.raw`
   <div class="year" aria-label="year"></div>
   <div class="draw"><svg aria-hidden="true"></svg></div>
   <p class="model"></p>
-  <div class="tblk hlw"><p class="hl hl1">이어온 시간을 지나,</p><p class="hl hl2">당신의 NOW로</p></div>
+  <div class="tblk hlw"><p class="hl">이어온 시간을 지나,</p><p class="hl">당신의 NOW로</p></div>
   <div class="tblk cc"><p class="cname">pebble white</p><h2 class="ctitle">choose your color,<br>your now</h2></div>
 </section>
 <div class="zghost-wrap" aria-hidden="true"><img class="zghost" src="/assets/landing/polaroid-wordmark-1824.webp" alt=""><p class="zadj"><span class="zadj-a"></span><span class="zadj-t">NOW</span><span class="zadj-g">NOW</span></p><p class="dvcap l">Polaroid Now<br>Gen 3</p><p class="dvcap r">Two-Lens<br>Autofocus</p></div>
@@ -65,7 +66,7 @@ export const LANDING_MARKUP = String.raw`
 </section>
 <section class="film" aria-label="Make a Moment Last">
   <div class="fstack" aria-hidden="true"><img data-src="/assets/landing/film/film-01.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-02.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-03.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-04.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-05.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-06.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-07.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-08.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-09.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-10.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-11.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-12.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-13.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-14.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-15.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-16.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-17.webp" alt="" decoding="async"><img data-src="/assets/landing/film/film-18.webp" alt="" decoding="async"></div>
-  <p class="fw fw1">Make</p><p class="fw fw2">a Moment</p><p class="fw fw3">Last</p><p class="fw fwx" aria-hidden="true">a Memory</p>
+  <p class="fw">Make</p><p class="fw">a Moment</p><p class="fw">Last</p><p class="fw fwx" aria-hidden="true">a Memory</p>
 </section>
 <div id="track"></div>
 
@@ -118,10 +119,10 @@ export const LANDING_MARKUP = String.raw`
   </div>
   <div class="sh-bar">
     <button type="button" class="sh-help"><i>?</i><span lang="ko">사용 방법</span></button>
-    <div class="sh-dial" aria-hidden="true"><div class="tri"></div><div class="tk"></div><div class="nums"></div></div>
     <div class="sh-left"><span class="lt"><b>8</b> LEFT</span><span class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
     <button type="button" class="sh-new"><i>↻</i>NEW PACK</button>
   </div>
+  <svg class="sh-lead" aria-hidden="true"><path class="ln" pathLength="1"/><circle class="s" r="3"/><circle class="o"/><circle class="p"/></svg>
   <div class="sh-tut" role="dialog" aria-label="사용 방법" lang="ko">
     <div class="tp"><span class="n">01 / 04</span><span class="pg"><i></i><i></i><i></i><i></i></span></div>
     <h3></h3>
@@ -136,13 +137,6 @@ export const LANDING_MARKUP = String.raw`
   <div class="ys-copy"><h2>Your Style, Your Film</h2><p class="ys-sub">같은 순간도 저마다 다른 모습으로 남습니다.<br>폴라로이드는 그 기억을 당신의 취향으로 담습니다.</p></div>
 </section>
 <section class="gal"><div class="fl-bg" aria-hidden="true"></div><canvas class="fl-cv" aria-hidden="true"></canvas><h2 class="fl-copy"><span>다시 오지 않는 날을,</span><span>다시 꺼내 볼 수 있도록.</span></h2><div class="fl-foot"><p class="fl-cue">SCROLL</p></div></section>
-<section class="stk"><div class="stk-hand stk-hb"></div><div class="stk-p"><div class="stk-c"></div></div><div class="stk-hand stk-hf"></div><p class="stk-copy"><span>지나가는 순간을,</span><span>손에 남는 한 장으로.</span></p></section>
-<div class="finbg" aria-hidden="true"></div>
-<section class="fin" aria-label="지나가는 순간을, 손에 남는 한 장으로.">
-  <h2 class="fin-t">지나가는 순간을, 손에 남는 한 장으로.</h2>
-  <p class="fin-l">Some moments are too precious to fade. <br>Polaroid turns fleeting memories into timeless <br>stories we hold close forever.</p>
-  <ul class="fin-r"><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.6"/></svg>Capture the Moment</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.6"/></svg>Feel the Emotion</li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.6"/></svg>Make Memories Last</li></ul>
-</section>
 <div class="sndhint" aria-hidden="true" lang="en">Click to enable sound</div>
 <button class="sndfix off" type="button" aria-pressed="false" aria-label="Sound"><span class="snd-in">Sound <i aria-hidden="true"><b></b><b></b><b></b></i></span></button>
 `;

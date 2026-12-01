@@ -5,7 +5,7 @@
  * 값이 정해지지 않은 항목은 임의로 채우지 않고 null 또는 빈 값으로 둔다.
  * - image: null 이면 "이미지 준비 중" 자리가 표시된다. 제품 이미지를 받으면 import 해서 채운다.
  * - price: null 이면 "가격 확인 중"으로 표시된다. 국내 판매가가 확인되면 채운다.
- * - detailPath: 제품 상세페이지 경로. 상세페이지가 생기면 채운다. null 이면 버튼은 연결 전 상태다.
+ * - detailPath: 제품 상세페이지 경로 (Cameras 상세 /cameras/<slug>). null 이면 버튼은 연결 전 상태다.
  * - colors: [{id, hex, image}] — image 가 있는 칩은 눌렀을 때 제품 이미지가 바뀐다. 확인되지 않은 모델은 비워 둔다.
  * Go · Now · Flip 기본 이미지와 컬러칩은 Figma 시안 값이다.
  * imageSize 는 추천 카드에 표시되는 제품 이미지 크기(1920 기준 px)다. Go 165 · Now 159 · Flip 156 은 시안 값이고,
@@ -17,10 +17,10 @@
  * - priceKrw: 국내 판매가(원). 확인되지 않았으면 null — 예산 계산에서 "가격 미확정"으로 다룬다
  */
 import productGo from '@/assets/compare/product-go.webp';
-import productNow from '@/assets/compare/product-now.webp';
+import productNow from '@/assets/compare/detail/now-front.webp'; // 상세 창 정면 사진과 같은 사진
 import productFlip from '@/assets/compare/product-flip.webp';
-import productMod from '@/assets/compare/product-mod.webp';
-import productI2 from '@/assets/compare/product-i2.webp';
+import productMod from '@/assets/compare/detail/mod-front.webp'; // 상세 창 정면 사진과 같은 사진
+import productI2 from '@/assets/compare/detail/i2-front.webp'; // 상세 창 정면 사진과 같은 사진
 import goTeal from '@/assets/compare/colors/go-teal.webp';
 import goLightBlue from '@/assets/compare/colors/go-light-blue.webp';
 import goWhite from '@/assets/compare/colors/go-white.webp';
@@ -37,6 +37,7 @@ import nowPlusWhite from '@/assets/compare/colors/now-plus-white.webp';
 import nowPlusCoral from '@/assets/compare/colors/now-plus-coral.webp';
 import nowPlusArcticBlue from '@/assets/compare/colors/now-plus-arctic-blue.webp';
 import flipBlack from '@/assets/compare/colors/flip-black.webp';
+import { ROUTES } from '@/app/routes.js';
 
 export const COMPARE_PRODUCTS = {
   go: {
@@ -59,9 +60,11 @@ export const COMPARE_PRODUCTS = {
     film: 'Go 전용',
     feature: '간편한 자동 촬영',
     weight: '약 252g',
+    focusType: '고정초점', // 결과 카드 '초점 방식'
+    shootingFeatures: '셀카 거울 · 셀프타이머 · 이중 노출', // 결과 카드 '촬영 기능'
     specs: { weightGrams: 252, sizeMm: [105, 84, 62], priceKrw: 159_000 },
     recommendReason: '작고 가벼운 휴대성',
-    detailPath: null,
+    detailPath: `${ROUTES.cameras}/go`,
   },
   now: {
     id: 'now',
@@ -86,9 +89,11 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600',
     feature: '2영역 자동 초점',
     weight: '약 448g',
+    focusType: '이중초점', // 결과 카드 '초점 방식'
+    shootingFeatures: '셀프타이머 · 이중 노출', // 결과 카드 '촬영 기능'
     specs: { weightGrams: 448, sizeMm: [150.2, 112.2, 94], priceKrw: 229_000 },
     recommendReason: '간편한 기본 촬영',
-    detailPath: null,
+    detailPath: `${ROUTES.cameras}/now`,
   },
   nowPlus: {
     id: 'nowPlus',
@@ -96,10 +101,10 @@ export const COMPARE_PRODUCTS = {
     generation: 'Generation 3',
     price: '₩ 259,000',
     summary: '앱 연동으로 다양한 촬영 설정을 활용할 수 있는 카메라',
-    image: nowPlusBlack,
+    image: nowPlusWhite, // 상세 사진(사선·측면·후면·일상)이 화이트라 기본 사진도 화이트로 맞춘다
     imageSize: { width: 159, height: 159 },
     // 국내 판매 색상: 블랙 · 화이트 · 코랄 · 아틱블루 (hex 는 제품 이미지에서 추출)
-    defaultColor: 'black',
+    defaultColor: 'white',
     colors: [
       { id: 'arctic-blue', hex: '#82cada', image: nowPlusArcticBlue },
       { id: 'coral', hex: '#f67952', image: nowPlusCoral },
@@ -109,9 +114,11 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600',
     feature: '앱 연동 · 2영역 자동 초점 · 앱 수동 촬영',
     weight: '약 452g',
+    focusType: '이중초점', // 결과 카드 '초점 방식'
+    shootingFeatures: '앱 촬영 설정 · 원격 촬영 · 이중 노출', // 결과 카드 '촬영 기능'
     specs: { weightGrams: 452, sizeMm: [150.2, 112.2, 96], priceKrw: 259_000 },
     recommendReason: '다양한 촬영 설정',
-    detailPath: null,
+    detailPath: `${ROUTES.cameras}/now-plus`,
   },
   flip: {
     id: 'flip',
@@ -130,9 +137,11 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600',
     feature: '초음파 자동 초점',
     weight: '약 648g',
+    focusType: '거리 감지 자동초점', // 결과 카드 '초점 방식'
+    shootingFeatures: '촬영 전 경고 · 셀프타이머 · 이중 노출', // 결과 카드 '촬영 기능'
     specs: { weightGrams: 648, sizeMm: [163.5, 117.2, 89.7], priceKrw: 399_000 },
     recommendReason: '노출 경고 기능',
-    detailPath: null,
+    detailPath: `${ROUTES.cameras}/flip`,
   },
   mod: {
     id: 'mod',
@@ -147,9 +156,11 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600',
     feature: '4가지 창작 모드 · 밝기 조절',
     weight: '약 520g',
+    focusType: '이중초점', // 결과 카드 '초점 방식'
+    shootingFeatures: '이중 노출 · 분할 촬영 · 라이트 페인팅', // 결과 카드 '촬영 기능'
     specs: { weightGrams: 520, sizeMm: [162, 111, 98], priceKrw: null },
     recommendReason: '창의적인 촬영 효과',
-    detailPath: null,
+    detailPath: `${ROUTES.cameras}/mod`,
   },
   i2: {
     id: 'i2',
@@ -164,8 +175,10 @@ export const COMPARE_PRODUCTS = {
     film: 'i-Type / 600 / SX-70',
     feature: '연속 자동 초점 · 수동 제어',
     weight: '약 563g',
+    focusType: '정밀 거리 감지 자동초점', // 결과 카드 '초점 방식'
+    shootingFeatures: '자동·수동 촬영 · 조리개·셔터 조절 · 이중 노출', // 결과 카드 '촬영 기능'
     specs: { weightGrams: 563, sizeMm: [149.9, 119.3, 91.2], priceKrw: 1_090_000 },
     recommendReason: '전문적인 촬영 설정',
-    detailPath: null,
+    detailPath: `${ROUTES.cameras}/i2`,
   },
 };

@@ -1,292 +1,173 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
-import { initCamerasHome } from './main/camerasHome.js';
-import SCRIPT from './data/homeScriptStrokes.json';
+import { initCamerasMain } from './main/camerasMain.js';
 import heroVideo from '@/assets/cameras/home/hero.mp4';
-import aboutPhoto from '@/assets/cameras/home/about-photo.webp';
-import visionPhoto from '@/assets/cameras/home/vision-photo.webp';
+import splitCamera from '@/assets/cameras/main/help-camera-split.webp';
+import scriptFindCamera from '@/assets/cameras/main/script-find-camera.webp';
+import scriptFindAnswers from '@/assets/cameras/main/script-find-answers.webp';
 import styles from './CamerasPage.module.css';
 
-/** src/assets/cameras/home 의 이미지·영상 주소 (파일 이름 → URL) */
+/** src/assets/cameras/main 의 이미지 주소 (파일 이름 → URL) */
 const ASSETS = Object.fromEntries(
-  Object.entries(import.meta.glob('/src/assets/cameras/home/*.{webp,mp4}', { eager: true, import: 'default' })).map(
+  Object.entries(import.meta.glob('/src/assets/cameras/main/*.webp', { eager: true, import: 'default' })).map(
     ([path, url]) => [path.split('/').pop().replace(/\.\w+$/, ''), url],
   ),
 );
 const asset = (name) => ASSETS[name];
 
 /**
- * 시안과 같은 글꼴. 이 페이지에 들어올 때만 불러온다. (Outfit 은 450 같은 중간 굵기를 쓰려고 가변 폰트로)
+ * 시안과 같은 글꼴. 이 페이지에 들어올 때만 불러온다.
  * precedence 를 주지 않는다: 주면 React 가 로드를 기다리고, 실패(오프라인·CDN 차단) 시 오류를 던진다.
  */
 const FONT_OUTFIT = 'https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap';
 const FONT_PRETENDARD =
   'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
 
-const WORKS_HASH = '#all-cameras';
-const ALL_CAMERAS = (
-  <>
-    All Cameras<sup>(06)</sup>
-  </>
-);
+/* Frame 152 의 Support 버튼: Polaroid 공식 고객지원 (새 탭) */
+const SUPPORT_URL = 'https://support.polaroid.com/hc/en-us';
+
+/* Find Your Polaroid — 카테고리 탭(cat)으로 거르고, 카드 오른쪽 위에는 난이도(level)를 보여 준다.
+   사진은 위 링 캐러셀과 같은 정면 모델 이미지(Flip 은 링의 m-600 이미지). 사진·모델명을 누르면 사이트 안 상세 페이지로 */
+const CATS = ['All', 'Easy & Daily', 'Creative & fun', 'Pro & Vintage'];
+/* 링 캐러셀: 가운데(앞) 카메라를 누르면 사이트 안 상세 페이지로. 상세 페이지가 없는 600 은 연결하지 않음 */
+const RING_LINKS = {
+  mod: ROUTES.camerasMod,
+  now: ROUTES.camerasNow,
+  'now-plus': ROUTES.camerasNowPlus,
+  go: ROUTES.camerasGo,
+  i2: ROUTES.camerasI2,
+};
+const CARDS = [
+  { k: 'now', level: 'Beginner', img: 'm-now', name: 'Now', cat: 'Easy & Daily', to: ROUTES.camerasNow, desc: '두 개의 렌즈가 알아서 초점을 맞추는, 가장 쉬운 즉석 카메라.' },
+  { k: 'go', level: 'Beginner', img: 'm-go', name: 'Go', cat: 'Easy & Daily', to: ROUTES.camerasGo, desc: '주머니에 쏙 들어가는 크기. 여행과 일상을 가볍게 기록해요.' },
+  { k: 'now-plus', level: 'Beginner', img: 'm-now-plus', name: 'Now+', cat: 'Creative & fun', to: ROUTES.camerasNowPlus, desc: '앱 연동과 5가지 렌즈 필터로 즐기는 크리에이티브 모드.' },
+  { k: 'mod', level: 'Beginner', img: 'm-mod', name: 'MOD', cat: 'Creative & fun', to: ROUTES.camerasMod, desc: '다이얼 하나로 바꾸는 4가지 아날로그 효과. 앱이 필요 없어요.' },
+  { k: 'flip', level: 'Intermediate', img: 'm-600', name: 'Flip', cat: 'Creative & fun', to: ROUTES.camerasFlip, desc: '거리 센서와 플립 플래시로 가까이도, 멀리도 또렷하게.' },
+  { k: 'i2', level: 'Advanced', img: 'm-i2', name: 'I-2', cat: 'Pro & Vintage', to: ROUTES.camerasI2, desc: '조리개·셔터를 직접 다루는, 가장 정교한 폴라로이드.' },
+];
 
 /**
  * Cameras — 카메라 메인 페이지 (담당: 정준혁)
- * 확정 HTML 시안(Cameras-메인 v54)을 옮긴 페이지:
- *   Hero 영상 → 06 Cameras 소개 → The Lineup(Now · Now+ · Flip, 손글씨) → All Cameras 사진 무리
- *   → Why Polaroid(Moment · Tangible · Playful · Analog) → How to choose → (공통 푸터)
- *   All Cameras 를 누르면 같은 페이지 안에서 All Cameras 목록(#all-cameras)으로 전환된다.
+ *   1 Hero 배경 영상(화면 가득) → 현상액이 아래에서 차오르는 전환
+ *   2 카메라 링 캐러셀 + 다이얼 (Every moment of your daily life, with Polaroid.)
+ *   3 Find Your Polaroid (카테고리 필터, 처음엔 All)
+ *   4 Find your camera / Find your answers (Figma Frame 152) → (공통 푸터)
  * 헤더·푸터는 router 의 BareLayout 이 두는 공통 SiteHeader·SiteFooter 를 쓴다.
- * 움직임은 ./main/camerasHome.js 가 맡는다 (스타일 클래스는 CamerasPage.module.css 에서 .root 아래로 묶어 이 페이지에만 적용).
+ * 1·2 의 움직임(전환 셰이더, 링, 다이얼, 드래그)은 ./main/camerasMain.js 가 맡는다.
  */
 export default function CamerasPage() {
   const rootRef = useRef(null);
-  const apiRef = useRef(null);
-  const location = useLocation();
+  const [cat, setCat] = useState('All');
   const navigate = useNavigate();
-  const navRef = useRef(null);
-
-  // 화면 연출 모듈이 쓰는 주소 이동 (React Router 로 처리해 뒤로 가기·헤더 메뉴와 맞물리게)
-  navRef.current = {
-    toWorks: () => navigate({ hash: WORKS_HASH }, { preventScrollReset: true, state: { v: 'works' } }),
-    back: () => {
-      if (location.state?.v === 'works') navigate(-1);
-      else navigate({ hash: '' }, { replace: true, preventScrollReset: true });
-    },
-    go: (to) => navigate(to),
-  };
+  const navRef = useRef(navigate);
+  navRef.current = navigate;
 
   useLayoutEffect(() => {
-    const api = initCamerasHome(rootRef.current, {
-      asset,
-      SCRIPT,
-      // 카메라 6종은 모두 사이트 안 상세 페이지로 이동 (/cameras/now · now-plus · flip · i2 · mod · go)
-      links: {
-        now: ROUTES.camerasNow,
-        nowPlus: ROUTES.camerasNowPlus,
-        flip: ROUTES.camerasFlip,
-        i2: ROUTES.camerasI2,
-        mod: ROUTES.camerasMod,
-        go: ROUTES.camerasGo,
-        compare: ROUTES.compare,
-      },
-      nav: {
-        toWorks: () => navRef.current.toWorks(),
-        back: () => navRef.current.back(),
-        go: (to) => navRef.current.go(to),
-      },
-    });
-    apiRef.current = api;
-    return () => {
-      api.destroy();
-      apiRef.current = null;
-    };
+    const api = initCamerasMain(rootRef.current, { asset, links: RING_LINKS, go: (to) => navRef.current(to) });
+    return () => api.destroy();
   }, []);
 
-  // 주소의 #all-cameras 에 맞춰 메인 ↔ All Cameras 화면을 전환 (뒤로·앞으로 가기, 헤더의 Cameras 포함)
-  useEffect(() => {
-    apiRef.current?.swapTo(location.hash === WORKS_HASH ? 'works' : 'home');
-  }, [location.hash, location.key]);
+  const cards = CARDS.filter((c) => cat === 'All' || c.cat === cat);
 
   return (
-    <div ref={rootRef} className={`${styles.root} intro`}>
+    <div ref={rootRef} className={styles.root}>
       <link rel="stylesheet" href={FONT_OUTFIT} />
       <link rel="stylesheet" href={FONT_PRETENDARD} />
 
-      <div id="camTop">
-        {/* 1. Hero */}
-        <section className="hero" data-pill="" aria-label="Polaroid Cameras">
-          <div className="hero-stick">
-            <div className="hero-ui dark">
-              <span className="hero-scroll ht">[Scroll down]</span>
-              <p className="hero-tag">
-                <span className="ht">Built for the Moment,</span>
-                <span className="ht">Developed by Light,</span>
-                <span className="ht">Made to Be Kept</span>
-              </p>
-            </div>
-            <div className="hero-clip" id="heroClip">
-              <div className="hero-inner">
-                <div className="hero-media" id="heroMedia">
-                  <video src={heroVideo} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
-                </div>
-                <div className="hero-shade" />
-              </div>
-              <div className="hero-ui light" aria-hidden="true">
-                <span className="hero-scroll ht">[Scroll down]</span>
-                <p className="hero-tag">
-                  <span className="ht">Built for the Moment,</span>
-                  <span className="ht">Developed by Light,</span>
-                  <span className="ht">Made to Be Kept</span>
-                </p>
-              </div>
-            </div>
+      {/* 1. Hero — 배경 영상을 화면 가득 (스크롤하면 다음 섹션이 아래에서 차오르며 덮는다) */}
+      <div className="hwrap">
+        <section className="hero" aria-labelledby="cameras-hero-title">
+          <h1 id="cameras-hero-title" className="sr-only">
+            Polaroid Instant Camera
+          </h1>
+          {/* 히어로: 예전 배경 영상(강가 풍경)을 화면 가득 */}
+          <div className="hero-art">
+            <video className="hero-img" src={heroVideo} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
           </div>
-        </section>
-
-        {/* 2. 06 Cameras 소개 */}
-        <section className="about" data-pill="Cameras" aria-label="Cameras">
-          <div className="marks" aria-hidden="true">
-            <i />
-            <i />
-          </div>
-          <div className="about-top">
-            <div aria-hidden="true" />
-            <div className="about-track" id="aboutTrack">
-              <div className="about-img">
-                <div className="about-ph" id="aboutImg">
-                  <img src={aboutPhoto} alt="잔디 위에 펼쳐 둔 폴라로이드 사진과 카메라" />
-                </div>
-              </div>
-            </div>
-            <div className="about-copy">
-              <p className="label rv" data-rv="">
-                <b>06</b>Cameras
-              </p>
-              <p className="about-text rv" data-rv="">
-                Since the first instant camera in 1948, Polaroid has kept one quiet kind of magic alive — press the
-                shutter, and minutes later the moment is in your hands.
-              </p>
-            </div>
-          </div>
-          <h2 className="big rv" data-rv="">
-            Six cameras, one promise — whatever you shoot ends up in your hands, as a photo you can keep.
-          </h2>
-          <div className="about-foot">
-            <p className="lead rv" data-rv="">
-              Instant
-              <br />
-              Analog Cameras
-            </p>
-            <p className="desc rv" data-rv="">
-              Chosen for every kind of photographer, from the first-timer who just wants to press a button to the maker
-              who wants full manual control. Open any camera to see it up close, or head to Find &amp; Compare when
-              you&apos;re torn between two.
-            </p>
-          </div>
-        </section>
-
-        {/* 3. The Lineup (손글씨 모델명) */}
-        <section className="works" id="works" aria-label="The Lineup">
-          <div className="works-head">
-            <span>The Lineup</span>
-            <b>02</b>
-            <span>2026</span>
-          </div>
-          <div className="works-list" id="worksList" />
-        </section>
-
-        {/* 4. All Cameras 사진 무리 */}
-        <section className="grid-sec" id="lifestyle" data-pill="All Cameras" aria-label="All Cameras">
-          <div className="grid-btn">
-            <a href={WORKS_HASH} id="gridBtn" data-go="works">
-              <span className="ul">{ALL_CAMERAS}</span>
-            </a>
-          </div>
-          <div className="grid-field" id="gridField" />
-        </section>
-
-        {/* 5. Why Polaroid */}
-        <section className="vision" id="vision" data-pill="Vision" aria-label="Why Polaroid">
-          <div className="v-stage">
-            <div className="v-img" id="vImg">
-              <div className="v-win">
-                <img src={visionPhoto} alt="" />
-              </div>
-            </div>
-            <div className="v-ui" id="vUi">
-              <div className="v-wclip">
-                <div className="v-words" id="vWords" />
-              </div>
-              <div className="v-rule">
-                <span>04</span>
-                <i />
-                <em>Why Polaroid</em>
-              </div>
-              <div className="v-texts" id="vTexts" />
-            </div>
-          </div>
-        </section>
-
-        {/* 6. How to choose */}
-        <section className="process" id="process" data-pill="Find &amp; Compare" aria-label="Find &amp; Compare">
-          <div className="marks" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-          </div>
-          <div className="p-main">
-            <p className="p-kicker">How to choose</p>
-            <p className="p-list" id="pList" />
-            <div className="p-info" id="pInfo" aria-live="polite" />
-            <div className="p-cta">
-              <a href={ROUTES.compare} data-internal="">
-                Find &amp; Compare →
-              </a>
-              <p>나에게 맞는 카메라 추천받기</p>
-            </div>
-          </div>
-          <div className="p-media" id="pMedia" />
+          {/* 예전 히어로 그대로: 영상을 살짝 어둡게 덮고 가운데에 Instant Camera */}
+          <div className="hero-shade" aria-hidden="true" />
+          <p className="hero-title" aria-hidden="true">
+            Instant Camera
+          </p>
         </section>
       </div>
+      <canvas className="dvfx" aria-hidden="true" />
 
-      {/* All Cameras 목록 (같은 페이지 안에서 전환) */}
-      <section className="wv" id="worksView" hidden aria-label="All Cameras">
-        <button className="wv-back" id="wvBack" type="button" aria-label="이전 페이지로">
-          ←
-        </button>
-        <div className="wv-head">
-          <p className="wv-terms" id="wvTerms" />
-          <button className="wv-filter" id="wvFilter" type="button" aria-expanded="false">
-            <span className="fl">
-              <span>Filters</span>
-              <span>Close</span>
-            </span>
-            <i className="fx" aria-hidden="true" />
-          </button>
-        </div>
-        <div className="wv-body">
-          <div className="wv-grid" id="wvGrid" />
-          <div className="wv-list" id="wvList" hidden />
+      {/* 2. 카메라 링 캐러셀 + 다이얼 */}
+      <section className="ring" id="ring" aria-label="카메라 둘러보기">
+        <div className="stage">
+          <div className="box">
+            <h2>Every moment of your daily life, with Polaroid.</h2>
+            <div className="cams" />
+            <div className="meta" aria-live="polite">
+              <b />
+              <span />
+            </div>
+            <div className="dial" aria-label="카메라 선택 다이얼">
+              <canvas />
+            </div>
+          </div>
         </div>
       </section>
 
-      <div className="wl-prev" id="wlPrev" aria-hidden="true">
-        <img alt="" />
-      </div>
-      <div className="vt" id="vt">
-        <button type="button" aria-pressed="true" data-v="grid">
-          <svg viewBox="0 0 14 14" aria-hidden="true">
-            <rect x="1" y="1" width="5" height="5" fill="currentColor" />
-            <rect x="8" y="1" width="5" height="5" fill="currentColor" />
-            <rect x="1" y="8" width="5" height="5" fill="currentColor" />
-            <rect x="8" y="8" width="5" height="5" fill="currentColor" />
-          </svg>
-          Explore
-        </button>
-        <button type="button" aria-pressed="false" data-v="list">
-          <svg viewBox="0 0 14 14" aria-hidden="true">
-            <rect x="1" y="3" width="12" height="2" fill="currentColor" />
-            <rect x="1" y="9" width="12" height="2" fill="currentColor" />
-          </svg>
-          List view
-        </button>
-      </div>
-      <div className="pt" id="pt" aria-hidden="true">
-        <i className="pt-dim" />
-        <i className="pt-bar l" />
-        <i className="pt-bar r" />
-      </div>
-      <div className="pill" id="pill" aria-hidden="true">
-        <span className="pill-label" id="pillLabel">
-          <span>Cameras</span>
-        </span>
-        <a id="pillLink" href="#works" tabIndex={-1}>
-          Discover <span aria-hidden="true">+</span>
-        </a>
-      </div>
+      {/* 3. Find Your Polaroid */}
+      <section className="find" id="find" aria-labelledby="find-title">
+        <div className="in">
+          <h2 id="find-title">Find Your Polaroid.</h2>
+          <p className="sub">가벼운 데일리 기록부터 정교한 아날로그 연출까지. 원하는 촬영에 맞게 골라보세요.</p>
+          <div className="tabs" role="tablist">
+            {CATS.map((c) => (
+              <button key={c} type="button" role="tab" aria-selected={c === cat} className={c === cat ? 'on' : undefined} onClick={() => setCat(c)}>
+                {c}
+              </button>
+            ))}
+          </div>
+          <div className="grid" key={cat}>
+            {cards.map((c, i) => (
+              <article className="card" key={c.k} style={{ '--d': `${(i % 3) * 70}ms` }}>
+                <Link to={c.to} className="ph" aria-label={`Polaroid ${c.name} 자세히 보기`}>
+                  <img alt="" src={asset(c.img)} loading="lazy" />
+                </Link>
+                <div className="row">
+                  <h3>
+                    <Link to={c.to}>Polaroid {c.name}</Link>
+                  </h3>
+                  <span className="cat">{c.level}</span>
+                </div>
+                <p>{c.desc}</p>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. Find your camera / Find your answers (Figma Frame 152) */}
+      <section className="help" aria-label="카메라 비교와 도움말">
+        <div className="help-l" aria-hidden="true" />
+        <div className="help-r" aria-hidden="true" />
+        <div className="help-box">
+          <img className="help-script l" src={scriptFindCamera} alt="Find your camera." loading="lazy" />
+          <img className="help-script r" src={scriptFindAnswers} alt="Find your answers." loading="lazy" />
+          <img className="help-cam" src={splitCamera} alt="" loading="lazy" />
+          <p className="help-copy l">
+            어떤 폴라로이드가 나에게 맞을까요?
+            <br />
+            카메라별 기능과 가격을 비교해 보세요.
+          </p>
+          <p className="help-copy r">
+            내 카메라엔 어떤 필름을 쓸까요?
+            <br />
+            필름 선택부터 촬영 방법까지 확인해 보세요.
+          </p>
+          <Link to={ROUTES.compare} className="help-btn l">
+            Compare
+          </Link>
+          <a href={SUPPORT_URL} className="help-btn r" target="_blank" rel="noopener noreferrer">
+            Support
+          </a>
+        </div>
+      </section>
     </div>
   );
 }

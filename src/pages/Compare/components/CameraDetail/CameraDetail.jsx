@@ -49,6 +49,19 @@ function DetailRow({ title, value, accent = false, children }) {
  *  - 왼쪽과 오른쪽은 따로 스크롤된다. 오른쪽 위 ✕ 나 Esc 로 닫는다.
  * answers 는 지금까지의 답(일부)이며, 카메라 매치를 계산하는 데 쓴다.
  */
+/**
+ * 상세 창(CameraDetail)의 정면 사진이 그려질 자리 — CameraDetail.module.css 의 .overlay(왼쪽 66.5fr) · .slide(화면 높이) · .photo[data-front](min(46dvh, 57%)) 와 같은 계산.
+ * 넓은 화면(가로 배치)에서만 쓴다.
+ */
+export function detailFrontRect(naturalWidth, naturalHeight) {
+  const viewW = window.innerWidth;
+  const viewH = window.innerHeight;
+  const columnW = (viewW * 66.5) / 100;
+  const boxW = Math.min(viewH * 0.46, columnW * 0.57);
+  const boxH = Math.min(viewH * 0.46, viewH * 0.57);
+  return containRect({ left: (columnW - boxW) / 2, top: (viewH - boxH) / 2, width: boxW, height: boxH }, naturalWidth, naturalHeight);
+}
+
 export default function CameraDetail({ productId, answers, steps, onClose, imageSrc = null, flight = false }) {
   const product = COMPARE_PRODUCTS[productId];
   const gallery = getProductGallery(productId, imageSrc);
@@ -56,6 +69,23 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
   const match = getMatch(productId, answers);
   const closeRef = useRef(null);
   const frontRef = useRef(null); // 맨 위 정면 사진 — 닫을 때 이 자리에서 카메라가 제자리로 돌아간다
+  const overlayRef = useRef(null);
+  const galleryRef = useRef(null);
+
+  // 넓은 화면에서는 오른쪽 정보 칸이 따로 스크롤되지 않는다.
+  // 정보 칸 위에서 휠을 굴려도 왼쪽 사진이 넘어가게 한다.
+  useEffect(() => {
+    const overlay = overlayRef.current;
+    const galleryEl = galleryRef.current;
+    if (!overlay || !galleryEl) return undefined;
+    const wide = window.matchMedia('(min-width: 901px)');
+    const onWheel = (event) => {
+      if (!wide.matches || galleryEl.contains(event.target)) return;
+      galleryEl.scrollBy({ top: event.deltaY, left: 0 });
+    };
+    overlay.addEventListener('wheel', onWheel, { passive: true });
+    return () => overlay.removeEventListener('wheel', onWheel);
+  }, []);
 
   // 닫기: 정면 사진이 화면에 보이면 그 사진이 실제로 그려진 자리(여백 뺀 사각형)를 함께 알려 준다.
   // 질문 화면은 이 자리에서 카메라를 원래 자리로 줄여 돌려보낸다. (참고: Vitra 제품 상세 닫기)
@@ -92,9 +122,12 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
   const answerLabel = (stepId) => stepOf(stepId)?.options.find((option) => option.id === answers[stepId])?.label;
 
   return (
-    <div className={styles.overlay} data-flight={openedByFlight} data-flying={flight} role="dialog" aria-modal="true" aria-labelledby="camera-detail-title">
+    <div ref={overlayRef} className={styles.overlay} data-flight={openedByFlight} data-flying={flight} role="dialog" aria-modal="true" aria-labelledby="camera-detail-title">
       <div className={styles.media}>
-        <div className={styles.gallery}>
+        <p className={styles.scrollHint} aria-hidden="true">
+          SCROLL
+        </p>
+        <div ref={galleryRef} className={styles.gallery}>
           {gallery.map((item) => (
             <figure
               key={item.view}
