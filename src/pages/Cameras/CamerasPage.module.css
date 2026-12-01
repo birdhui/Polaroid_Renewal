@@ -68,7 +68,7 @@
 .root :global(.tabs button) { height: max(40px, calc(48 * var(--u))); padding: 0 max(18px, calc(26 * var(--u))); border-radius: 0; border: 1px solid var(--ink); font: 400 var(--fs-caption) / 1 var(--out); letter-spacing: -.03em; transition: background .25s, color .25s; }
 .root :global(.tabs button.on) { background: var(--ink); color: #fff; font-weight: 500; }
 .root :global(.tabs button:not(.on):hover) { background: rgb(21 21 21 / .06); }
-.root :global(.grid) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: max(20px, calc(32 * var(--u))) calc(32 * var(--u)); margin-top: calc(80 * var(--u)); } /* 카드 좌우 간격 32 */
+.root :global(.grid) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: max(40px, calc(80 * var(--u))) calc(32 * var(--u)); margin-top: calc(80 * var(--u)); } /* 카드 줄 간격 80(위 제목과의 간격과 같게) · 좌우 간격 32 */
 .root :global(.card) { animation: cmCardIn .45s cubic-bezier(.2, .7, .2, 1) var(--d, 0ms) both; }
 @keyframes cmCardIn { from { opacity: 0; transform: translateY(24px); } }
 .root :global(.card .ph) { display: block; aspect-ratio: 1; overflow: hidden; background: #ececec; }
