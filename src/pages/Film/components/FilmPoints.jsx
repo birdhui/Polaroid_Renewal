@@ -85,7 +85,9 @@ export default function FilmPoints() {
   useLayoutEffect(() => {
     const sequence = sequenceRef.current;
     const track = trackRef.current;
-    const motion = window.matchMedia('(width > 760px) and (min-height: 540px) and (prefers-reduced-motion: no-preference)');
+    // 휴대폰(760px 이하)에서도 데스크톱과 같이: 세로로 스크롤하면 눈금(다이얼)이 움직이며 프레임·온도·시간이 바뀌고, 다음 포인트로 가로 이동
+    // (전: 760px 이하는 스크롤 연동을 끄고 손으로 가로 넘김만 했음)
+    const motion = window.matchMedia('(min-height: 540px) and (prefers-reduced-motion: no-preference)');
     let travel = 0;
     let frameTravel = 0;
     let travelPerPhoto = 0;
