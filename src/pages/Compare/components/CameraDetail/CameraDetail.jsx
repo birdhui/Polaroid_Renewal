@@ -124,6 +124,9 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
   return (
     <div ref={overlayRef} className={styles.overlay} data-flight={openedByFlight} data-flying={flight} role="dialog" aria-modal="true" aria-labelledby="camera-detail-title">
       <div className={styles.media}>
+        <p className={styles.scrollHint} aria-hidden="true">
+          SCROLL
+        </p>
         <div ref={galleryRef} className={styles.gallery}>
           {gallery.map((item) => (
             <figure

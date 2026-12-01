@@ -117,6 +117,28 @@
   }
 }
 
+/* 사진 아래 가운데 'SCROLL' 안내 — 사진이 스크롤로 넘어간다는 걸 알려 준다 (위치·크기는 시안 없는 임시값) */
+.scrollHint {
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  z-index: 1;
+  margin: 0;
+  translate: -50% 0;
+  font-family: var(--compare-font-en, var(--font-sans));
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: #151515;
+  pointer-events: none;
+  user-select: none;
+  animation: photo-in 420ms ease 80ms both;
+}
+
+.overlay[data-flight='true'] .scrollHint {
+  animation: info-in 320ms ease 780ms both;
+}
+
 /* 일상 사진은 영역을 꽉 채운다 */
 .lifestyle {
   background: #e9e6e1;
@@ -427,6 +449,10 @@ button.rowHead {
 
   .slide {
     height: 70dvh;
+  }
+
+  .scrollHint {
+    display: none;
   }
 
   .info {
