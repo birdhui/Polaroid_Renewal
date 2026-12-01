@@ -1,7 +1,13 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import divider from '@/assets/film/faq-divider.svg';
 import openDivider from '@/assets/film/faq-open-divider.svg';
+import barnPhoto from '@/assets/film/faq-film-barn.png';
+import distortionPhoto from '@/assets/film/faq-film-distortion.png';
+import verticalStreakPhoto from '@/assets/film/faq-film-vertical-streak.png';
+import blueCastPhoto from '@/assets/film/faq-film-blue-cast.png';
 import styles from './FilmFaqSection.module.css';
+
+const cursorPhotos = [barnPhoto, distortionPhoto, verticalStreakPhoto, blueCastPhoto];
 
 const introLines = [
   '사진이 기대했던 것과 다르게 나왔나요?',
@@ -33,15 +39,41 @@ const questions = [
 ];
 
 export default function FilmFaqSection({ revealLine: RevealLine }) {
-  const [openQuestions, setOpenQuestions] = useState(() => new Set());
+  const [openQuestion, setOpenQuestion] = useState(null);
 
-  function toggleQuestion(index) {
-    setOpenQuestions(current => {
-      const next = new Set(current);
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
-      return next;
-    });
+  const [photoOrigin, setPhotoOrigin] = useState(null);
+  const photoRef = useRef(null);
+
+  useEffect(() => {
+    if (!photoOrigin) return;
+    const photo = photoRef.current;
+
+    function movePhoto(event) {
+      photo.style.left = event.clientX + 'px';
+      photo.style.top = event.clientY + 'px';
+    }
+
+    function dismissPhoto(event) {
+      if (!event.target.closest('button, a, input, select, textarea, label, summary, [contenteditable="true"]')) {
+        setPhotoOrigin(null);
+      }
+    }
+
+    movePhoto(photoOrigin);
+    window.addEventListener('pointermove', movePhoto, { passive: true });
+    window.addEventListener('click', dismissPhoto);
+    return () => {
+      window.removeEventListener('pointermove', movePhoto);
+      window.removeEventListener('click', dismissPhoto);
+    };
+  }, [photoOrigin]);
+
+  function toggleQuestion(index, event) {
+    const isOpening = openQuestion !== index;
+    setOpenQuestion(isOpening ? index : null);
+    setPhotoOrigin(cursorPhotos[index] && isOpening && event.detail > 0
+      ? { clientX: event.clientX, clientY: event.clientY }
+      : null);
   }
 
   return (
@@ -74,12 +106,12 @@ export default function FilmFaqSection({ revealLine: RevealLine }) {
 
         <div className={styles.questions}>
           {questions.map(({ question, answer }, index) => {
-            const isOpen = openQuestions.has(index);
+            const isOpen = openQuestion === index;
             const answerId = `film-faq-answer-${index}`;
             return (
               <div className={styles.item} data-open={isOpen} key={question}>
                 <button className={styles.question} type="button" aria-expanded={isOpen}
-                  aria-controls={answerId} onClick={() => toggleQuestion(index)}>
+                  aria-controls={answerId} onClick={event => toggleQuestion(index, event)}>
                   {question}
                   <span className={styles.icon} aria-hidden="true">
                     <svg viewBox="0 0 14 14"><path d="M1 7h12M7 1v12" /></svg>
@@ -99,6 +131,11 @@ export default function FilmFaqSection({ revealLine: RevealLine }) {
           })}
         </div>
       </div>
+      {photoOrigin && (
+        <div className={styles.cursorPhoto} ref={photoRef} data-incomplete={openQuestion === 1} data-vertical-streak={openQuestion === 2} data-barn={openQuestion === 0} data-blue-cast={openQuestion === 3} aria-hidden="true">
+          <img src={cursorPhotos[openQuestion]} alt="" />
+        </div>
+      )}
     </section>
   );
 }
