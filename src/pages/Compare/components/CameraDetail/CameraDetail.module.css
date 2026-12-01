@@ -1,6 +1,6 @@
 /*
  * 카메라 상세 창 — 참고: Vitra Office Chair Finder 제품 상세 (1525 x 690 화면 캡처 기준 비율)
- * 왼쪽 사진 영역이 화면 폭의 약 2/3, 오른쪽 정보 영역이 나머지다. 두 영역은 따로 스크롤된다.
+ * 왼쪽 사진 영역이 화면 폭의 약 2/3, 오른쪽 정보 영역이 나머지다. 왼쪽 사진만 스크롤되고 오른쪽 정보는 고정된다.
  * 수치는 캡처를 재서 잡은 임시값이다. (Figma 시안 없음)
  */
 .overlay {
@@ -117,6 +117,28 @@
   }
 }
 
+/* 사진 아래 가운데 'SCROLL' 안내 — 사진이 스크롤로 넘어간다는 걸 알려 준다 (위치·크기는 시안 없는 임시값) */
+.scrollHint {
+  position: absolute;
+  left: 50%;
+  bottom: 13%;
+  z-index: 1;
+  margin: 0;
+  translate: -50% 0;
+  font-family: var(--compare-font-en, var(--font-sans));
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: #151515;
+  pointer-events: none;
+  user-select: none;
+  animation: photo-in 420ms ease 80ms both;
+}
+
+.overlay[data-flight='true'] .scrollHint {
+  animation: info-in 320ms ease 780ms both;
+}
+
 /* 일상 사진은 영역을 꽉 채운다 */
 .lifestyle {
   background: #e9e6e1;
@@ -174,8 +196,8 @@
 .info {
   position: relative;
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  /* 오른쪽 정보 칸은 따로 스크롤되지 않는다 (휠은 왼쪽 사진으로 넘긴다) */
+  overflow: hidden;
 }
 
 .close {
@@ -217,7 +239,8 @@
   box-sizing: border-box;
   max-width: 430px;
   margin: 0 auto;
-  padding: 150px 40px 120px;
+  /* 오른쪽 칸이 고정이라 화면 높이에 맞춰 위아래 여백을 줄여 한 화면에 다 들어오게 한다 */
+  padding: clamp(40px, 9dvh, 150px) 40px clamp(24px, 4dvh, 120px);
 }
 
 .name {
@@ -238,7 +261,7 @@
 
 .description {
   max-width: 330px;
-  margin: 34px 0 0;
+  margin: clamp(18px, 3.6dvh, 34px) 0 0;
   word-break: keep-all; /* 한글 단어가 중간에서 잘리지 않게 (예: "카메" / "라") */
   color: #222;
   font-size: 18px;
@@ -248,7 +271,7 @@
 .actions {
   display: flex;
   gap: 10px;
-  margin-top: 44px;
+  margin-top: clamp(22px, 4.4dvh, 44px);
 }
 
 .primary {
@@ -282,7 +305,7 @@
 }
 
 .price {
-  margin-top: 64px;
+  margin-top: clamp(26px, 6dvh, 64px);
 }
 
 .price p {
@@ -305,7 +328,7 @@
 }
 
 .rows {
-  margin-top: 40px;
+  margin-top: clamp(16px, 3.6dvh, 40px);
   border-bottom: 1px solid #e5e5e5;
 }
 
@@ -426,6 +449,10 @@ button.rowHead {
 
   .slide {
     height: 70dvh;
+  }
+
+  .scrollHint {
+    display: none;
   }
 
   .info {

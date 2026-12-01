@@ -337,7 +337,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
   return (
     <section className={styles.questions} aria-label="카메라 찾기 질문">
       <div className={styles.scene} aria-hidden="true">
-        <div ref={stageRef} className={styles.stage} data-focus={Boolean(focusCamera)} data-opening={flight?.kind === 'open' || Boolean(detailId)}>
+        <div ref={stageRef} className={styles.stage} data-focus={Boolean(focusCamera)} data-opening={flight?.kind === 'open' || Boolean(detailId)} data-picks={pickIds.length > 0}>
           {FINDER_CAMERAS.map((camera, index) => (
             <img
               key={camera.id}
@@ -417,7 +417,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         canGoBack={stepIndex > 0}
         locked={locked}
         onBack={onBack}
-        onConfirm={() => onChoose(step.id, step.options[index].id)}
+        onConfirm={(picked) => onChoose(step.id, step.options[Number.isInteger(picked) ? picked : index].id)}
         isLast={stepIndex === steps.length - 1}
         rise={rise.current && step.id === firstStepId.current}
       />

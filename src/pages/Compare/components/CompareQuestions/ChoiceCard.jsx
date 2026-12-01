@@ -36,7 +36,8 @@ function AnswerIcon({ name }) {
  *  - variant 'cards'   : STEP 01 선택 카드 — 117 x 45 버튼 4개, 왼쪽에 체크 박스
  *  - variant 'buttons' : STEP 03 버튼 — 150 x 47 버튼 3개, 왼쪽에 체크 박스
  *  - variant 'yesno'   : STEP 04 YES / NO — 150 x 61 버튼 2개, 글자 대신 ✓ / ✕ 아이콘 (option.icon)
- * 버튼을 누르면 그 선택지가 골라지고(주황 배경 · 흰 체크), 선택은 ">" 로 확정한다. (눈금 카드와 같은 방식)
+ * 버튼을 누르면 그 선택지가 골라지고(주황 배경 · 흰 체크) 바로 다음 질문(마지막이면 결과)으로 넘어간다.
+ * 키보드 ← → 로 고를 때는 넘어가지 않고, ">" 나 Enter·Space 로 확정한다.
  * 키보드는 버튼 묶음(radiogroup) 안에서 ← → 로 고른다.
  */
 export default function ChoiceCard({ variant, title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, rise = false }) {
@@ -71,7 +72,7 @@ export default function ChoiceCard({ variant, title, options, index, onIndexChan
         type="button"
         className={styles.arrow}
         data-side="right"
-        onClick={onConfirm}
+        onClick={() => onConfirm()}
         disabled={locked}
         aria-label={isLast ? '선택 완료하고 결과 보기' : '선택하고 다음 질문'}
       >
@@ -93,7 +94,11 @@ export default function ChoiceCard({ variant, title, options, index, onIndexChan
               tabIndex={selected ? 0 : -1}
               className={styles.choice}
               data-selected={selected}
-              onClick={() => choose(optionIndex)}
+              onClick={() => {
+                if (locked) return;
+                choose(optionIndex);
+                onConfirm(optionIndex);
+              }}
             >
               {variant !== 'yesno' ? (
                 <span className={styles.choiceBox} aria-hidden="true">
