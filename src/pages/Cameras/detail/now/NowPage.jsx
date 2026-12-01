@@ -401,31 +401,33 @@ function FilterShowcase() {
           <p className={styles.filterCardLabel}>{current.label}</p>
         </div>
 
-        <div className={styles.filterRight}>
-          <p className={styles.eyebrow}>Polaroid NOW filter</p>
-          <h2 className={styles.filterHeading}>
-            다양한 색의 렌즈로
-            <br />
-            세상을 새롭게
-            <br />
-            바라보는 방법.
-          </h2>
-          <div className={styles.discs} role="tablist" aria-label="필터 선택">
-            {FILTERS.map((f, i) => (
-              <button
-                key={f.key}
-                type="button"
-                role="tab"
-                aria-selected={i === active}
-                aria-label={f.label}
-                className={`${styles.disc} ${i === active ? styles.discOn : ''}`}
-                style={{ background: f.color }}
-                onClick={() => setActive(i)}
-              />
-            ))}
-            <p className={styles.discLabel} style={{ left: `calc(${labelX} * var(--s))` }}>
-              {current.label}
-            </p>
+        <div className={styles.filterRightWrap}>
+          <div className={styles.filterRight}>
+            <p className={styles.eyebrow}>Polaroid NOW filter</p>
+            <h2 className={styles.filterHeading}>
+              다양한 색의 렌즈로
+              <br />
+              세상을 새롭게
+              <br />
+              바라보는 방법.
+            </h2>
+            <div className={styles.discs} role="tablist" aria-label="필터 선택">
+              {FILTERS.map((f, i) => (
+                <button
+                  key={f.key}
+                  type="button"
+                  role="tab"
+                  aria-selected={i === active}
+                  aria-label={f.label}
+                  className={`${styles.disc} ${i === active ? styles.discOn : ''}`}
+                  style={{ background: f.color }}
+                  onClick={() => setActive(i)}
+                />
+              ))}
+              <p className={styles.discLabel} style={{ left: `calc(${labelX} * var(--s))` }}>
+                {current.label}
+              </p>
+            </div>
           </div>
         </div>
       </div>
