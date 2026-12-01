@@ -1,5 +1,4 @@
 import { useRef, useState } from 'react';
-import calendar from '@/assets/film/film-recap-calendar.png';
 import closeUp from '@/assets/film/recap-close-up.png';
 import yellowMug from '@/assets/film/recap-yellow-mug.png';
 import puppy from '@/assets/film/recap-puppy.png';
@@ -57,12 +56,9 @@ export default function FilmNovemberRecapSection() {
 
   return (
     <section className={styles.section} id="film-recap" aria-labelledby="film-recap-title">
-      <h2 className={styles.visuallyHidden} id="film-recap-title" lang="en">11 November Recap</h2>
       <div className={styles.stage}>
         <figure className={styles.calendar}>
-          <div className={styles.headingCrop}>
-            <img src={calendar} alt="" width={1920} height={1080} loading="lazy" decoding="async" />
-          </div>
+          <h2 className={styles.heading} id="film-recap-title" lang="en">11 November Recap</h2>
           <div className={styles.calendarBody} ref={calendarRef}>
             <div className={styles.weekdays} lang="en">
               {weekdays.map(weekday => <span key={weekday}>{weekday}</span>)}
@@ -71,7 +67,7 @@ export default function FilmNovemberRecapSection() {
               {calendarDays.map(day => {
                 const photo = photosByDay[day];
                 return (
-                  <div className={styles.day} key={day}>
+                  <div className={styles.day} data-photo={Boolean(photo)} key={day}>
                     {photo && (
                       <button
                         type="button"
