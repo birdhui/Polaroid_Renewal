@@ -32,7 +32,7 @@
 .filterLeftBg{position:absolute;left:calc((1920 * var(--s) - 100vw) / 2);top:0;width:calc(960 * var(--s) + (100vw - 1920 * var(--s)) / 2);height:calc(1080 * var(--s));overflow:hidden;opacity:.15}
 .filterLeftBg img{width:100%;height:100%;object-fit:cover;transition:opacity .5s}
 .filterLeft{position:absolute;left:calc((1920 * var(--s) - 100vw) / 2);top:0;width:calc(960 * var(--s) + (100vw - 1920 * var(--s)) / 2);height:calc(1080 * var(--s))}
-.filterPara{position:absolute;left:calc(50% - 469 * var(--s));top:calc(435 * var(--s));width:calc(938 * var(--s));margin:0;text-align:center;font:100 calc(26 * var(--s))/calc(33.8 * var(--s)) 'Outfit',sans-serif;letter-spacing:calc(-0.4 * var(--s));color:#fff}
+.filterPara{position:absolute;left:calc(50% - 469 * var(--s));top:calc(435 * var(--s));width:calc(938 * var(--s));margin:0;text-align:center;font:100 calc(26 * var(--s))/calc(33.8 * var(--s)) 'Outfit',sans-serif;letter-spacing:calc(-0.4 * var(--s));color:#fff;opacity:.5}
 .filterPrint{position:absolute;left:calc(50% - 261 * var(--s));top:calc(202 * var(--s));width:calc(522 * var(--s));height:calc(635.364 * var(--s));margin:0;background:#f3f1ec;opacity:0;transform:translateY(calc(40 * var(--s)));transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
 .filterPhoto{position:absolute;left:calc(30.32 * var(--s));top:calc(35.59 * var(--s));width:calc(462.68 * var(--s));height:calc(462.68 * var(--s));object-fit:cover;opacity:0;transition:opacity .45s}
 .filterPhotoOn{opacity:1}
