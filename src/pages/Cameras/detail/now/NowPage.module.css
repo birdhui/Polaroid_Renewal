@@ -111,15 +111,4 @@
 .activeFrame .bBR{right:0;bottom:0;border-bottom-width:1px;border-right-width:1px}
 
 /* 7 푸터 */
-.footer{position:relative;height:100vh;background:#151515;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.footerLogo{position:absolute;left:calc(64 * var(--s));top:calc(454 * var(--s));width:calc(102 * var(--s));height:calc(28 * var(--s))}
-.footerCopy{position:absolute;left:calc(64 * var(--s));top:calc(494 * var(--s));margin:0;font:400 calc(16 * var(--s))/1.4 'Pretendard Variable',Pretendard,sans-serif;letter-spacing:calc(-0.8 * var(--s));color:#fff;white-space:nowrap}
-.footerSmall{position:absolute;left:calc(64 * var(--s));top:calc(570 * var(--s));margin:0;font:200 calc(12 * var(--s))/1.4 'Outfit',sans-serif;letter-spacing:calc(-1 * var(--s));color:rgba(255,255,255,.3);white-space:nowrap}
-.signature{position:absolute;left:calc(1328 * var(--s));top:calc(437 * var(--s));width:calc(503.66 * var(--s));height:calc(299.89 * var(--s));object-fit:contain}
-.wordmark{position:absolute;left:calc(64 * var(--s));top:calc(751 * var(--s));width:calc(940 * var(--s));height:calc(258 * var(--s))}
-.footerLinks{position:absolute;left:calc(1383 * var(--s));top:calc(808 * var(--s));display:flex;gap:calc(50 * var(--s));align-items:flex-start}
-.footerCol{display:flex;flex-direction:column;gap:calc(3 * var(--s));min-width:calc(96 * var(--s))}
-.footerHead{margin:0 0 calc(7 * var(--s));font:500 calc(16 * var(--s))/1.4 'Outfit',sans-serif;color:#fff;white-space:nowrap}
-.footerLink{font:200 calc(14 * var(--s))/1.4 'Outfit',sans-serif;color:#fff;text-decoration:none;white-space:nowrap;transition:opacity .25s}
-a.footerLink:hover{opacity:.6}
 @media (prefers-reduced-motion:reduce){.filterPrint,.filterCardLabel,.filmIntro,.filmShowcase,.discoverIntro,.cameraRow{transition:none;opacity:1;transform:none}}
