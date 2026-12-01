@@ -417,7 +417,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         canGoBack={stepIndex > 0}
         locked={locked}
         onBack={onBack}
-        onConfirm={() => onChoose(step.id, step.options[index].id)}
+        onConfirm={(picked) => onChoose(step.id, step.options[Number.isInteger(picked) ? picked : index].id)}
         isLast={stepIndex === steps.length - 1}
         rise={rise.current && step.id === firstStepId.current}
       />
