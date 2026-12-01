@@ -20,7 +20,8 @@
   will-change: transform;
 }
 
-.header a {
+.header a,
+.header button {
   pointer-events: auto;
 }
 
@@ -30,7 +31,7 @@
 }
 
 /* 아래로 스크롤하는 동안 위로 숨김 → 멈추거나 위로 올리면 다시 내려옴 (메뉴에 키보드 초점이 있으면 보임) */
-.header[data-hidden='true']:not(:focus-within) {
+.header[data-hidden='true']:not(:focus-within):not([data-open='true']) {
   transform: translateY(-120%);
 }
 
@@ -101,9 +102,85 @@
   top: 34px;
 }
 
+/* ── 좁은 화면 메뉴: 넓은 화면에서는 숨김 ── */
+.menuBtn {
+  display: none;
+  height: 17px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 300 14px/17px 'Outfit', var(--font-sans); /* 메뉴 글자와 같음 */
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.menuBtn:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 4px;
+}
+
+/* 화면 전체를 덮는 메뉴. 헤더 안에서 로고·버튼 아래 층(z-index -1)에 깔려 로고·Close 는 그대로 보인다 */
+.panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  align-items: flex-end;
+  padding: 0 18px max(48px, env(safe-area-inset-bottom));
+  background: #151515;
+  color: #fff;
+  pointer-events: auto;
+  animation: hdrPanelIn 0.35s ease both;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+@keyframes hdrPanelIn {
+  from {
+    opacity: 0;
+  }
+}
+
+.panelList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.panelLink {
+  display: block;
+  padding: 6px 0;
+  color: inherit;
+  font: var(--fw-title) var(--fs-h1) / var(--lh-title) 'Outfit', var(--font-sans); /* 섹션 제목 토큰 */
+  letter-spacing: var(--ls-title);
+  text-decoration: none;
+}
+
+.panelLink:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 4px;
+}
+
+/* 메뉴가 열리면 아래 배경과 상관없이 흰 로고·글자 */
+.header[data-open='true'] {
+  color: #fff;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .header {
     transition: none;
+  }
+
+  .panel {
+    animation: none;
   }
 }
 
@@ -114,5 +191,16 @@
 
   .list {
     gap: 16px;
+  }
+}
+
+/* 760px 이하: 메뉴 4개를 접고 Menu 버튼 하나만 (SiteHeader.jsx 의 COMPACT_MQ 와 같은 값) */
+@media (max-width: 760px) {
+  .list {
+    display: none;
+  }
+
+  .menuBtn {
+    display: block;
   }
 }
