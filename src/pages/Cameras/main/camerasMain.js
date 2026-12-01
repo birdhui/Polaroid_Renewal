@@ -1,7 +1,10 @@
 /**
  * Cameras 메인 화면 연출 (담당: 정준혁)
  *   2 링 캐러셀: 6개 모델이 링을 돎 (가운데만 또렷, 멀수록 흐림) + 아래 다이얼.
- *     페이지 스크롤은 막지 않는다(섹션을 그냥 지나갈 수 있음). 모델은 좌우 드래그 · 다이얼 클릭 · 옆 카메라 클릭으로 넘긴다.
+ *     페이지 스크롤은 막지 않는다(섹션을 그냥 지나갈 수 있음). 모델은 좌우 드래그(터치는 가로 스와이프) · 다이얼 클릭 · 옆 카메라 클릭 ·
+ *     트랙패드 가로 밀기로 넘긴다.
+ *     자동 넘김: 섹션이 화면에 보이면 한 모델씩 천천히 저절로 넘어가 가로로 넘길 수 있다는 걸 보여 준다
+ *     (끝 모델에 닿으면 방향을 바꿔 되돌아옴 · 사용자가 직접 넘기면 잠시 멈췄다가 다시 시작 · 동작 줄이기 설정이면 끔).
  * initCamerasMain(root, { asset, links, go }) → { destroy }
  *   links: 링 카메라(k) → 상세 페이지 주소, go: 사이트 안 이동 함수 (가운데 카메라를 누르면 이동)
  */
@@ -57,7 +60,7 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
   const stage = $('.ring .stage');
   camWrap.innerHTML = '';
   let dragMoved = false;
-  // 지금 보여 줄 모델 위치(0 = MOD … N-1 = I-2). 스크롤과 묶지 않고, 드래그·클릭으로만 바뀐다
+  // 지금 보여 줄 모델 위치(0 = MOD … N-1 = I-2). 스크롤과 묶지 않고, 드래그·클릭·자동 넘김으로 바뀐다
   let target = 0;
   const ringP = () => target;
   const goTo = (i) => {
@@ -102,7 +105,7 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
       el.style.transform = `translate(calc(${(s.x - w / 2).toFixed(1)} * var(--s)), calc(${(s.y - s.h / 2).toFixed(1)} * var(--s)))`;
       // 초점: 가운데만 또렷하고, 멀어질수록 빠르게 흐려짐
       const ad = Math.abs(d);
-      const bl = 11 * Math.pow(Math.min(ad, 1), 1.35) + 7 * Math.max(0, ad - 1); // 옆 카메라 흐림 (이전 18·12 에서 약하게)
+      const bl = 5.5 * Math.pow(Math.min(ad, 1), 1.35) + 3.5 * Math.max(0, ad - 1); // 옆 카메라 흐림 (11·7 에서 50% 낮춤)
       const fog = Math.min(ad, 2) / 2;
       el.style.filter = bl > 0.2 ? `blur(calc(${bl.toFixed(2)} * var(--s))) saturate(${(1 - 0.25 * fog).toFixed(3)}) brightness(${(1 + 0.06 * fog).toFixed(3)})` : 'none';
       el.style.opacity = (s.o * (1 - 0.22 * Math.min(ad, 1))).toFixed(3);
@@ -210,7 +213,7 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
   /* ───────── 드래그: 다이얼·카메라 영역을 좌우로 끌면 모델이 넘어감 (놓으면 가까운 모델로 맞춤) ───────── */
   let drag = null;
   on(stage, 'pointerdown', (ev) => {
-    if (ev.button !== 0 || (ev.pointerType === 'touch' && !ev.target.closest('.dial'))) return; // 터치는 다이얼에서만 (세로 스크롤 방해 X)
+    if (ev.button !== 0) return; // 터치는 가로로 밀 때만 넘어감 (.stage 가 touch-action: pan-y 라 세로 스크롤은 그대로)
     drag = { x: ev.clientX, p: ringP(), id: ev.pointerId, onDial: !!ev.target.closest('.dial') };
     dragMoved = false;
   });
@@ -220,6 +223,7 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
     if (!dragMoved && Math.abs(dx) < 4) return;
     if (!dragMoved) {
       dragMoved = true;
+      markUser();
       ring.classList.add('drag');
       try {
         stage.setPointerCapture(drag.id);
@@ -234,8 +238,9 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
   const endDrag = (ev) => {
     if (!drag || (ev && ev.pointerId !== drag.id)) return;
     if (dragMoved) goTo(Math.round(target)); // 놓으면 가까운 모델로 맞춤
-    else if (drag.onDial && ev) {
-      // 다이얼 클릭: 누른 자리의 모델로 이동
+    else if (drag.onDial && ev && ev.type === 'pointerup') {
+      // 다이얼 클릭: 누른 자리의 모델로 이동 (pointercancel = 터치로 세로 스크롤을 시작한 경우 → 모델을 바꾸지 않음)
+      markUser();
       const r = dial.getBoundingClientRect();
       const off = DIAL.e * PER * TK - r.width / 2;
       const i = Math.round((ev.clientX - r.left + off) / TK / PER);
@@ -249,13 +254,67 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
   };
   on(window, 'pointerup', endDrag);
   on(window, 'pointercancel', endDrag);
+  on(camWrap, 'click', () => markUser()); // 옆 카메라 클릭으로 넘긴 경우
+
+  /* 트랙패드 가로 밀기: 가로 움직임이 더 클 때만 링을 돌리고(세로 스크롤은 막지 않음), 멈추면 가까운 모델로 맞춤 */
+  let wheelT = 0;
+  on(stage, 'wheel', (ev) => {
+    if (ev.ctrlKey || Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;
+    ev.preventDefault();
+    markUser();
+    const unit = ev.deltaMode === 1 ? 16 : 1;
+    target = clamp(target + (ev.deltaX * unit) / Math.max(240, innerWidth * 0.25), 0, N - 1);
+    clearTimeout(wheelT);
+    wheelT = setTimeout(() => goTo(Math.round(target)), 140);
+  }, { passive: false });
+  offs.push(() => clearTimeout(wheelT));
+
+  /* ───────── 자동 넘김 ─────────
+     섹션이 35% 이상 보이면 AUTO_FIRST 뒤 첫 넘김, 이후 AUTO_STEP 마다 한 모델씩. 끝에 닿으면 방향을 바꿈.
+     사용자가 직접 넘기면(드래그·다이얼·카메라 클릭·가로 밀기) AUTO_RESUME 동안 멈춤. 탭이 숨겨졌거나 동작 줄이기 설정이면 돌지 않음 */
+  const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const AUTO_FIRST = 1200;
+  const AUTO_STEP = 2600;
+  const AUTO_RESUME = 5000;
+  let inView = false;
+  let autoAt = 0; // 다음 자동 넘김 시각 (0 = 아직 예약 안 됨)
+  let autoDir = 1;
+  let autoMove = false; // 지금 움직임이 자동 넘김이면 조금 더 천천히 돈다
+  let userAt = -Infinity;
+  function markUser() {
+    userAt = performance.now();
+    autoAt = 0;
+    autoMove = false;
+  }
+  const io = new IntersectionObserver(([en]) => {
+    inView = en.isIntersecting;
+  }, { threshold: 0.35 });
+  io.observe(stage);
+  offs.push(() => io.disconnect());
+  function autoTick(now) {
+    if (REDUCE || !inView || drag || document.hidden || now - userAt < AUTO_RESUME) {
+      autoAt = 0;
+      return;
+    }
+    if (!autoAt) {
+      autoAt = now + AUTO_FIRST;
+      return;
+    }
+    if (now < autoAt || Math.abs(target - rp) > 0.01) return;
+    const cur = Math.round(target);
+    if (cur + autoDir < 0 || cur + autoDir > N - 1) autoDir = -autoDir;
+    target = cur + autoDir;
+    autoMove = true;
+    autoAt = now + AUTO_STEP;
+  }
 
   /* ───────── loop ───────── */
   let rp = ringP();
   let drawn = rp;
   drawRing(rp);
   function frame(now) {
-    rp += (target - rp) * 0.14;
+    autoTick(now);
+    rp += (target - rp) * (autoMove ? 0.07 : 0.14);
     if (Math.abs(target - rp) < 1e-4) rp = target;
     if (rp !== drawn) {
       drawn = rp;
