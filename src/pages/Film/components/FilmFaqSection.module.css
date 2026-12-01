@@ -41,7 +41,14 @@
 }
 
 .title {
-  font: 700 2.5cqw / 2.8125cqw 'Film FAQ Outfit', var(--font-sans);
+  font: 700 2.8cqw / 1.125 'Film FAQ Outfit', var(--font-sans);
+  inline-size: max-content;
+  max-inline-size: calc(17.34375cqw + 15.833333cqw);
+}
+
+.title > span {
+  padding-block-end: 0.17em;
+  margin-block-end: -0.17em;
 }
 
 .intro,
@@ -53,9 +60,12 @@
 }
 
 .intro {
+  inline-size: max-content;
+  max-inline-size: calc(17.34375cqw + 15.833333cqw);
   margin-block-start: 1.770833cqw;
-  font-size: 0.625cqw;
-  line-height: 0.9375cqw;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.5;
 }
 
 .intro span,
@@ -201,14 +211,22 @@
   }
 
   .title {
-    font-size: 2rem;
+    font-size: clamp(2rem, 8.8cqw, 2.25rem);
+    max-inline-size: 100%;
     line-height: 1.125;
+  }
+
+  .intro {
+    max-inline-size: 100%;
+  }
+
+  .answer {
+    font-size: 0.875rem;
+    line-height: 1.5;
   }
 
   .intro,
   .answer {
-    font-size: 0.875rem;
-    line-height: 1.5;
     letter-spacing: normal;
   }
 
@@ -232,4 +250,56 @@
     margin-block-start: 1rem;
   }
 
+}
+
+
+.cursorPhoto {
+  position: fixed;
+  z-index: 10;
+  width: clamp(96px, 9vw, 160px);
+  aspect-ratio: 882 / 1073;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translate(14px, -50%);
+}
+
+.cursorPhoto img {
+  position: absolute;
+  inset: -7.27% auto auto -7.03%;
+  display: block;
+  width: 115.42%;
+  max-width: none;
+  height: auto;
+}
+
+
+.cursorPhoto[data-incomplete='true']::after {
+  content: '';
+  position: absolute;
+  inset: 5.9% 6.4% 20.4%;
+  background: #151515;
+  clip-path: polygon(0 0, 43% 0, 37% 6%, 34% 14%, 31% 22%, 27% 29%, 23% 36%, 16% 41%, 9% 47%, 0 52%);
+}
+
+.cursorPhoto[data-vertical-streak='true'] img {
+  inset: -7.2% auto auto -5.7%;
+  width: 111.4%;
+}
+
+.cursorPhoto[data-barn='true'] img {
+  inset: -7.34% auto auto -13.77%;
+  width: 116.91%;
+}
+
+.cursorPhoto[data-blue-cast='true'] img {
+  inset: -4.57% auto auto -5.07%;
+  width: 113.04%;
+}
+
+.cursorPhoto[data-blue-cast='true']::after {
+  content: '';
+  position: absolute;
+  inset: 5.2% 5.4% 20.3% 6.8%;
+  backdrop-filter: blur(1.5px);
+  background: rgb(52 112 187 / 0.3);
 }
