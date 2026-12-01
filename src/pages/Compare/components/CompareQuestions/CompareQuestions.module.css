@@ -410,7 +410,7 @@
    * 시안 비율(검은 선 65 · 큰 눈금 29 · 작은 눈금 15 · 눈금과 문구 사이 15)을 카드 높이에 맞게 줄였다.
    * 위에서부터: 검은 선(--needle-h) → 간격(--label-gap) → 문구 줄(--label-h). 문구 줄 아랫끝이 카드 아래에서 --pad.
    */
-  --needle-h: 52;
+  --needle-h: 40; /* 시안 비율보다 조금 낮춤 (52 → 40) */
   --major-h: 23;
   --minor-h: 12;
   --label-gap: 12;
@@ -523,7 +523,7 @@
   --choice-gap: 11;
 
   position: absolute;
-  top: calc((187 - var(--pad) - var(--choice-h)) * var(--c)); /* 버튼 아랫끝이 카드 아래에서 --pad */
+  top: calc((187 - var(--pad) - var(--choice-h) - 14) * var(--c)); /* 버튼 아랫끝이 카드 아래에서 --pad 보다 14 위 (제목 쪽으로 조금 올림) */
   left: 50%;
   display: flex;
   gap: calc(var(--choice-gap) * var(--c));
