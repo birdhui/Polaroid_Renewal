@@ -6,7 +6,10 @@
  * 글자 크기·굵기·자간은 공통 토큰(src/shared/styles/variables.css · docs/styleguide.md)을 따른다
  */
 .root :global(*), .root :global(*::before), .root :global(*::after) { box-sizing: border-box; }
-.root { --u: calc(100vw / 1920); --ink: #151515; --mute: #8b8178; --bg: #fffffd; --out: 'Outfit', 'Pretendard Variable', Pretendard, system-ui, sans-serif; --pre: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif; }
+.root { --u: calc(100vw / 1920); --s: min(calc(100vw / 1920), calc(100vh / 1080));
+  /* 섹션 사이 여백: 앞 섹션 내용 끝 ~ 다음 섹션 내용 시작이 1920 기준 300 (작은 화면은 비율대로, 최소 160px) */
+  --sec-gap: max(160px, calc(300 * var(--u)));
+  --ink: #151515; --mute: #8b8178; --bg: #fffffd; --out: 'Outfit', 'Pretendard Variable', Pretendard, system-ui, sans-serif; --pre: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif; }
 .root { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--pre); -webkit-font-smoothing: antialiased; overflow-x: clip; }
 .root :global(img) { display: block; max-width: none; user-select: none; -webkit-user-drag: none; }
 .root :global(a) { color: inherit; text-decoration: none; }
@@ -15,14 +18,11 @@
 .root :global(.sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ───────── 1. Hero ─────────
-   빌보드 이미지를 화면 가득(위·아래·양옆 여백 없이 cover).
-   hero 는 220vh 틀 안에서 붙어 있고, 120vh 를 내리는 동안 현상액이 아래에서 굽이치며 차올라 덮는다(.dvfx).
-   다 덮이면 뒤에 미리 자리 잡은 링 섹션이 드러난다. */
-.root :global(.hwrap) { position: relative; z-index: 2; height: calc(100vh + 120vh); }
-.root :global(.hwrap + .dvfx + .ring) { margin-top: -100vh; z-index: 1; }
-.root :global(.hero) { position: sticky; top: 0; height: 100vh; min-height: 560px; overflow: hidden; background: #ecebe7; }
+   배경 영상을 화면 가득(위·아래·양옆 여백 없이 cover). 스크롤하면 그대로 위로 지나가고 다음 섹션이 이어진다. */
+.root :global(.hwrap) { position: relative; z-index: 2; }
+.root :global(.hero) { position: relative; height: 100vh; min-height: 560px; overflow: hidden; background: #ecebe7; }
 /* pointer-events:none → 공통 헤더의 밝기 판단이 사진(=어두움)이 아니라 밝은 바탕색을 보게 함 (밝은 벽이라 검은 글씨가 맞음) */
-.root :global(.hero-art) { position: absolute; inset: 0; pointer-events: none; transform: scale(calc(1 + var(--hp, 0) * .04)); }
+.root :global(.hero-art) { position: absolute; inset: 0; pointer-events: none; }
 .root :global(.hero-img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; pointer-events: none; }
 /* 영상은 예전 히어로처럼 위아래로 8%씩 더 크게 깔아 둠 → 영상 오른쪽 아래 끝의 KlingAI 로고가 화면 밖으로 잘려 보이지 않음 */
 .root :global(video.hero-img) { inset: auto; left: 0; top: -8%; width: 100%; height: 116%; }
@@ -36,13 +36,13 @@
 .root :global(.hero-ink path) { fill: none; stroke: #fff; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation-name: cmInk; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes cmInk { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .root :global(.hero-ink path) { animation: none; stroke-dashoffset: 0; } }
-.root :global(.dvfx) { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; visibility: hidden; }
 
-/* ───────── 2. 링 캐러셀 + 다이얼 ───────── */
-.root :global(.ring) { position: relative; height: calc(100vh + 60vh + 5 * 70vh + 60vh); background: var(--bg); } /* 화면 + 처음 멈춤 60vh + 모델 5칸 + 끝 멈춤 60vh */
-.root :global(.ring .stage) { position: sticky; top: 0; height: 100vh; overflow: hidden; cursor: grab; }
-/* 1920×1080 한 화면 기준 배치 (헤더 아래 제목 → 카메라 → 이름 → 다이얼) */
-.root :global(.box) { --s: min(calc(100vw / 1920), calc(100vh / 1080)); position: absolute; left: 50%; top: 50%; width: calc(1920 * var(--s)); height: calc(1080 * var(--s)); transform: translate(-50%, -50%); }
+/* ───────── 2. 링 캐러셀 + 다이얼 ─────────
+   스크롤을 붙잡지 않는 한 화면짜리 섹션. 모델은 드래그·다이얼·옆 카메라 클릭으로 넘긴다(main/camerasMain.js) */
+.root :global(.ring) { position: relative; padding-top: calc(var(--sec-gap) - 108 * var(--s)); background: var(--bg); } /* 히어로 끝 ~ 제목(상자 위 108) = --sec-gap */
+.root :global(.ring .stage) { position: relative; height: calc(1080 * var(--s)); overflow-x: clip; cursor: grab; }
+/* 1920×1080 한 화면 기준 배치 (제목 → 카메라 → 이름 → 다이얼). --s 는 .root 에 있음 */
+.root :global(.box) { position: absolute; left: 50%; top: 0; width: calc(1920 * var(--s)); height: calc(1080 * var(--s)); transform: translateX(-50%); }
 .root :global(.box h2) { position: absolute; left: 50%; top: calc(108 * var(--s)); transform: translateX(-50%); width: calc(700 * var(--s)); text-align: center; font: var(--fw-title) calc(52 * var(--s)) / var(--lh-title) var(--out); letter-spacing: var(--ls-title); text-wrap: balance; }
 .root :global(.cam) { position: absolute; left: 0; top: 0; will-change: transform, filter, opacity; transform-origin: 50% 50%; cursor: pointer; }
 .root :global(.cam.front) { cursor: default; }
@@ -60,7 +60,8 @@
 .root :global(.ring.drag), .root :global(.ring.drag .stage), .root :global(.ring.drag .dial), .root :global(.ring.drag .cam) { cursor: grabbing; }
 
 /* ───────── 3. Find Your Polaroid ───────── */
-.root :global(.find) { position: relative; background: var(--bg); padding: calc(215 * var(--u)) max(5vw, 20px) max(200px, calc(360 * var(--u))); } /* 아래 Find your camera 섹션과의 여백 */
+.root :global(.find) { position: relative; background: var(--bg); padding: calc(var(--sec-gap) - 168 * var(--s) + 84px) max(5vw, 20px) var(--sec-gap); }
+/* 위: 다이얼 글자 끝(상자 위 912 + 84px) ~ Find 제목 = --sec-gap · 아래: 카드 끝 ~ Find your camera 띠 = --sec-gap */
 .root :global(.find .in) { max-width: max(1000px, calc(1360 * var(--u))); margin: 0 auto; }
 .root :global(.find h2) { text-align: center; font: var(--fw-title) var(--fs-h1) / var(--lh-title) var(--out); letter-spacing: var(--ls-title); }
 .root :global(.find .sub) { margin-top: calc(17 * var(--u)); text-align: center; font: 300 var(--fs-body) / var(--lh-body) var(--pre); letter-spacing: -.06em; }
