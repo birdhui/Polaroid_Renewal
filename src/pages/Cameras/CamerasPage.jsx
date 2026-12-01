@@ -32,9 +32,9 @@ const CATS = ['All', 'Easy & Daily', 'Creative & fun', 'Pro & Vintage'];
 const CARDS = [
   { k: 'now', level: 'Beginner', img: 'm-now', name: 'Now', cat: 'Easy & Daily', to: ROUTES.camerasNow, desc: '두 개의 렌즈가 알아서 초점을 맞추는, 가장 쉬운 즉석 카메라.' },
   { k: 'go', level: 'Beginner', img: 'm-go', name: 'Go', cat: 'Easy & Daily', to: ROUTES.camerasGo, desc: '주머니에 쏙 들어가는 크기. 여행과 일상을 가볍게 기록해요.' },
-  { k: 'flip', level: 'Intermediate', img: 'm-600', name: 'Flip', cat: 'Easy & Daily', to: ROUTES.camerasFlip, desc: '거리 센서와 플립 플래시로 가까이도, 멀리도 또렷하게.' },
   { k: 'now-plus', level: 'Beginner', img: 'm-now-plus', name: 'Now+', cat: 'Creative & fun', to: ROUTES.camerasNowPlus, desc: '앱 연동과 5가지 렌즈 필터로 즐기는 크리에이티브 모드.' },
   { k: 'mod', level: 'Beginner', img: 'm-mod', name: 'MOD', cat: 'Creative & fun', to: ROUTES.camerasMod, desc: '다이얼 하나로 바꾸는 4가지 아날로그 효과. 앱이 필요 없어요.' },
+  { k: 'flip', level: 'Intermediate', img: 'm-600', name: 'Flip', cat: 'Creative & fun', to: ROUTES.camerasFlip, desc: '거리 센서와 플립 플래시로 가까이도, 멀리도 또렷하게.' },
   { k: 'i2', level: 'Advanced', img: 'm-i2', name: 'I-2', cat: 'Pro & Vintage', to: ROUTES.camerasI2, desc: '조리개·셔터를 직접 다루는, 가장 정교한 폴라로이드.' },
 ];
 
