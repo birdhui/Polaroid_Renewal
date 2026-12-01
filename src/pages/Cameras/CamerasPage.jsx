@@ -4,8 +4,6 @@ import { ROUTES } from '@/app/routes.js';
 import { initCamerasMain } from './main/camerasMain.js';
 import heroVideo from '@/assets/cameras/home/hero.mp4';
 import splitCamera from '@/assets/cameras/main/help-camera-split.webp';
-import scriptFindCamera from '@/assets/cameras/main/script-find-camera.webp';
-import scriptFindAnswers from '@/assets/cameras/main/script-find-answers.webp';
 import styles from './CamerasPage.module.css';
 
 /** src/assets/cameras/main 의 이미지 주소 (파일 이름 → URL) */
@@ -146,8 +144,8 @@ export default function CamerasPage() {
         <div className="help-l" aria-hidden="true" />
         <div className="help-r" aria-hidden="true" />
         <div className="help-box">
-          <img className="help-script l" src={scriptFindCamera} alt="Find your camera." loading="lazy" />
-          <img className="help-script r" src={scriptFindAnswers} alt="Find your answers." loading="lazy" />
+          <h2 className="help-script l">Find your camera.</h2>
+          <h2 className="help-script r">Find your answers.</h2>
           <img className="help-cam" src={splitCamera} alt="" loading="lazy" />
           <p className="help-copy l">
             어떤 폴라로이드가 나에게 맞을까요?
