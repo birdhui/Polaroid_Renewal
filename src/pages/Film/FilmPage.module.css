@@ -134,15 +134,12 @@
 }
 
 .quoteText {
-  font-size: clamp(29px, 2.83cqw, 75px);
+  text-align: center;
+  font-size: min(48px, 3cqw);
   font-weight: 600;
   line-height: 1.38;
   letter-spacing: -0.04em;
   word-break: keep-all;
-}
-
-.quoteText > span:first-child {
-  padding-inline-start: 43%;
 }
 
 .indexStage {
@@ -591,7 +588,7 @@
 }
 
 .faq {
-  padding-block-start: 24cqw;
+  padding-block-start: 6cqw;
 }
 
 .revealParagraph {
@@ -716,10 +713,6 @@
   .coverBody p,
   .guideImage {
     width: 100%;
-  }
-
-  .quoteText > span:first-child {
-    padding-inline-start: 12%;
   }
 
   .indexStage {
