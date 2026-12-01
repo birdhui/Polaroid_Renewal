@@ -72,7 +72,7 @@ export function useDial({ dialRef, canvasRef, stageRef, labels, getE, goToE, col
         ctx.fillStyle = color;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
-        ctx.font = "400 10px 'Outfit', sans-serif";
+        ctx.font = "300 10px 'Outfit', sans-serif";
         for (let i = Math.max(-PAD, i0); i <= Math.min(LAST + PAD, i1); i++) {
           const x = i * TK - off;
           const major = i % PER === 0 && i >= 0 && i <= LAST;
@@ -97,7 +97,7 @@ export function useDial({ dialRef, canvasRef, stageRef, labels, getE, goToE, col
           if (major) {
             const near = 1 - clamp(Math.abs(i - e * PER) / PER);
             ctx.globalAlpha = 0.42 + 0.58 * near;
-            ctx.font = `${near > 0.5 ? 600 : 400} 10px 'Outfit', sans-serif`;
+            ctx.font = `300 10px 'Outfit', sans-serif`;
             ctx.fillText(labels[i / PER].split('').join(' '), px, 74);
           }
         }

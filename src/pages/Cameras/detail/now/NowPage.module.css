@@ -18,10 +18,10 @@
 .hole{--open:0;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(360 * var(--s) + (110vw - 360 * var(--s)) * var(--open));height:calc(360 * var(--s) + (110vh - 360 * var(--s)) * var(--open));border-radius:calc(6 * var(--s));box-shadow:0 0 0 100vmax #151515;pointer-events:none}
 .holeBase{--open:0;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(360 * var(--s) + (110vw - 360 * var(--s)) * var(--open));height:calc(360 * var(--s) + (110vh - 360 * var(--s)) * var(--open));background:#1d1d1d;opacity:calc(1 - var(--open));border-radius:calc(6 * var(--s))}
 .featureText{position:absolute;inset:0;pointer-events:none;will-change:transform,opacity}
-.featureNum{position:absolute;left:0;right:0;top:calc(279 * var(--s));margin:0;transform:translateY(-50%);text-align:center;font:600 calc(130 * var(--s))/1 'Outfit',sans-serif;color:#fff}
-.featureTitle{position:absolute;right:calc((1920 - 758) * var(--s));top:calc(540 * var(--s));margin:0;transform:translateY(-50%);text-align:right;font:600 calc(65 * var(--s))/calc(80 * var(--s)) 'Outfit',sans-serif;color:#fff;white-space:nowrap}
+.featureNum{position:absolute;left:0;right:0;top:calc(279 * var(--s));margin:0;transform:translateY(-50%);text-align:center;font:300 calc(130 * var(--s))/1 'Outfit',sans-serif;color:#fff}
+.featureTitle{position:absolute;right:calc((1920 - 758) * var(--s));top:calc(540 * var(--s));margin:0;transform:translateY(-50%);text-align:right;font:300 calc(65 * var(--s))/calc(80 * var(--s)) 'Outfit',sans-serif;color:#fff;white-space:nowrap}
 .featureTitle span{display:block}
-.featureDesc{position:absolute;left:calc(1159 * var(--s));margin:0;transform:translateY(-50%);font:400 calc(20 * var(--s))/calc(30 * var(--s)) 'Pretendard Variable',Pretendard,sans-serif;letter-spacing:calc(-2 * var(--s));color:#fff;white-space:nowrap}
+.featureDesc{position:absolute;left:calc(1159 * var(--s));margin:0;transform:translateY(-50%);font:300 calc(20 * var(--s))/calc(30 * var(--s)) 'Pretendard Variable',Pretendard,sans-serif;letter-spacing:calc(-2 * var(--s));color:#fff;white-space:nowrap}
 .featureDesc span{display:block}
 .dial{position:absolute;left:0;right:0;top:calc(825 * var(--s));height:92px;cursor:grab;touch-action:pan-y;-webkit-mask-image:linear-gradient(90deg,transparent calc(50% - 470px),#000 calc(50% - 330px),#000 calc(50% + 330px),transparent calc(50% + 470px));mask-image:linear-gradient(90deg,transparent calc(50% - 470px),#000 calc(50% - 330px),#000 calc(50% + 330px),transparent calc(50% + 470px))}
 .dial canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
