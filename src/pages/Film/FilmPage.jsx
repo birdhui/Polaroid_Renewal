@@ -7,6 +7,7 @@ import { go } from './components/FilmGoSection.jsx';
 import { iType } from './components/FilmITypeSection.jsx';
 import { Dimensions } from './components/FilmStockSection.jsx';
 import FilmPoints from './components/FilmPoints.jsx';
+import FilmNovemberRecapSection from './components/FilmNovemberRecapSection.jsx';
 import FilmOpening from './components/FilmOpening.jsx';
 import FilmFaqSection from './components/FilmFaqSection.jsx';
 import styles from './FilmPage.module.css';
@@ -64,34 +65,75 @@ function FilmSpecs({ film }) {
 }
 
 function FilmIndex({ active, onSelect }) {
+  const sequenceRef = useRef(null);
+  const stageRef = useRef(null);
+
+  useEffect(() => {
+    const sequence = sequenceRef.current;
+    const stage = stageRef.current;
+    const motion = window.matchMedia('(width > 760px) and (min-height: 600px) and (prefers-reduced-motion: no-preference)');
+    let previousStep = 0;
+
+    function updateFilm() {
+      if (!motion.matches) {
+        previousStep = 0;
+        return;
+      }
+
+      const bounds = sequence.getBoundingClientRect();
+      const distance = bounds.height - stage.offsetHeight;
+      if (distance <= 0) return;
+
+      const stickyTop = Number.parseFloat(getComputedStyle(stage).insetBlockStart);
+      const progress = Math.min(1, Math.max(0, (stickyTop - bounds.top) / distance));
+      const step = Math.min(films.length - 1, Math.floor(progress * films.length));
+      if (step === previousStep) return;
+
+      previousStep = step;
+      onSelect(films[step]);
+    }
+
+    updateFilm();
+    window.addEventListener('scroll', updateFilm, { passive: true });
+    window.addEventListener('resize', updateFilm);
+    motion.addEventListener('change', updateFilm);
+    return () => {
+      window.removeEventListener('scroll', updateFilm);
+      window.removeEventListener('resize', updateFilm);
+      motion.removeEventListener('change', updateFilm);
+    };
+  }, [onSelect]);
+
   const stock = active.name === 'Go' ? go : iType;
   const photo = active.previewPhoto ?? { src: filmPrint, alt: '두 사람이 담긴 폴라로이드 인화 사진' };
 
   return (
-    <section className={styles.indexStage} id="film-types" aria-labelledby="film-types-title">
-      <h2 id="film-types-title" lang="en">Find Your Film</h2>
-      <ul className={styles.filmList} lang="en">
-        {films.map(film => (
-          <li key={film.name}>
-            <button type="button" aria-pressed={active === film} aria-controls="film-type-preview"
-              onClick={() => onSelect(film)}>
-              {film.name}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className={styles.filmExample} id="film-type-preview" aria-live="polite">
-        <figure className={styles.filmFigure} key={active.name}>
-          <div className={styles.sample} data-stock={stock.id}>
-            <div className={styles.sampleCrop} data-full-print={Boolean(active.previewPhoto)}>
-              <img src={photo.src} alt={photo.alt} />
+    <section className={styles.indexSequence} id="film-types" aria-labelledby="film-types-title" ref={sequenceRef}>
+      <div className={styles.indexStage} ref={stageRef}>
+        <h2 id="film-types-title" lang="en">Find Your Film</h2>
+        <ul className={styles.filmList} lang="en">
+          {films.map(film => (
+            <li key={film.name}>
+              <button type="button" aria-pressed={active.name === film.name} aria-controls="film-type-preview"
+                onClick={() => onSelect(film)}>
+                {film.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className={styles.filmExample} id="film-type-preview" aria-live="polite">
+          <figure className={styles.filmFigure} key={active.name}>
+            <div className={styles.sample} data-stock={stock.id}>
+              <div className={styles.sampleCrop} data-full-print={Boolean(active.previewPhoto)}>
+                <img src={photo.src} alt={photo.alt} />
+              </div>
+              <Dimensions dimensions={stock.vertical} vertical />
+              <Dimensions dimensions={stock.horizontal} />
             </div>
-            <Dimensions dimensions={stock.vertical} vertical />
-            <Dimensions dimensions={stock.horizontal} />
-          </div>
-          <figcaption lang="en">[ <span>{active.label}</span> ]</figcaption>
-        </figure>
-        <FilmSpecs film={active} />
+            <figcaption lang="en">[ <span>{active.label}</span> ]</figcaption>
+          </figure>
+          <FilmSpecs film={active} />
+        </div>
       </div>
     </section>
   );
@@ -191,6 +233,7 @@ export default function FilmPage() {
       <FilmOpening />
       <FilmIndex active={selectedFilm} onSelect={setSelectedFilm} />
       <FilmPoints />
+      <FilmNovemberRecapSection />
       <div className={styles.faq}><FilmFaqSection revealLine={RevealLine} /></div>
     </div>
   );
