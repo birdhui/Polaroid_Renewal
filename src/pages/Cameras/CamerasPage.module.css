@@ -3,6 +3,7 @@
  * 화면 연출 모듈(main/camerasMain.js)이 클래스 이름으로 요소를 찾으므로 클래스는 :global 로 두되,
  * 모두 .root(이 페이지의 바깥 div) 아래로 묶어 다른 페이지에는 적용되지 않게 했다.
  * 1920 디자인 기준 단위: --u = 100vw / 1920
+ * 글자 크기·굵기·자간은 공통 토큰(src/shared/styles/variables.css · docs/styleguide.md)을 따른다
  */
 .root :global(*), .root :global(*::before), .root :global(*::after) { box-sizing: border-box; }
 .root { --u: calc(100vw / 1920); --ink: #151515; --mute: #8b8178; --bg: #fffffd; --out: 'Outfit', 'Pretendard Variable', Pretendard, system-ui, sans-serif; --pre: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif; }
@@ -27,7 +28,7 @@
 .root :global(video.hero-img) { inset: auto; left: 0; top: -8%; width: 100%; height: 116%; }
 /* 예전 히어로의 가운데 제목(1920 기준 140px · Outfit 500)과 영상 위 옅은 그늘. 들어오면 0.8초에 걸쳐 나타남 */
 .root :global(.hero-shade) { position: absolute; inset: 0; background: rgb(0 0 0 / .18); pointer-events: none; }
-.root :global(.hero-title) { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; color: #fff; font: 500 calc(140 * var(--u)) / 1 'Outfit', sans-serif; letter-spacing: -.03em; white-space: nowrap; pointer-events: none; animation: cmHeroTitle .8s ease .15s both; }
+.root :global(.hero-title) { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; color: #fff; font: var(--fw-display) var(--fs-display) / var(--lh-display) 'Outfit', sans-serif; letter-spacing: var(--ls-title); white-space: nowrap; pointer-events: none; animation: cmHeroTitle .8s ease .15s both; }
 @keyframes cmHeroTitle { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .root :global(.hero-title) { animation: none; } }
 .root :global(.hero-ink) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -42,13 +43,13 @@
 .root :global(.ring .stage) { position: sticky; top: 0; height: 100vh; overflow: hidden; cursor: grab; }
 /* 1920×1080 한 화면 기준 배치 (헤더 아래 제목 → 카메라 → 이름 → 다이얼) */
 .root :global(.box) { --s: min(calc(100vw / 1920), calc(100vh / 1080)); position: absolute; left: 50%; top: 50%; width: calc(1920 * var(--s)); height: calc(1080 * var(--s)); transform: translate(-50%, -50%); }
-.root :global(.box h2) { position: absolute; left: 50%; top: calc(108 * var(--s)); transform: translateX(-50%); width: calc(700 * var(--s)); text-align: center; font: 600 calc(56 * var(--s)) / 1.3 var(--out); letter-spacing: calc(-2 * var(--s)); text-wrap: balance; }
+.root :global(.box h2) { position: absolute; left: 50%; top: calc(108 * var(--s)); transform: translateX(-50%); width: calc(700 * var(--s)); text-align: center; font: var(--fw-title) calc(52 * var(--s)) / var(--lh-title) var(--out); letter-spacing: var(--ls-title); text-wrap: balance; }
 .root :global(.cam) { position: absolute; left: 0; top: 0; will-change: transform, filter, opacity; transform-origin: 50% 50%; cursor: pointer; }
 .root :global(.cam.front) { cursor: default; }
 .root :global(.cam.front.link) { cursor: pointer; }   /* 가운데 카메라를 누르면 상세 페이지로 */
 .root :global(.meta) { position: absolute; left: 50%; top: calc(812 * var(--s)); transform: translateX(-50%); width: calc(900 * var(--s)); text-align: center; }
-.root :global(.meta b) { display: block; font: 600 calc(32 * var(--s)) / 1.25 var(--out); letter-spacing: calc(-.5 * var(--s)); color: #000; }
-.root :global(.meta span) { display: block; margin-top: calc(14 * var(--s)); font: 300 calc(23 * var(--s)) / 1.4 var(--pre); letter-spacing: calc(-.8 * var(--s)); color: #000; }
+.root :global(.meta b) { display: block; font: var(--fw-title) calc(36 * var(--s)) / 1.25 var(--out); letter-spacing: var(--ls-sub); color: #000; }
+.root :global(.meta span) { display: block; margin-top: calc(14 * var(--s)); font: 300 calc(18 * var(--s)) / var(--lh-body) var(--pre); letter-spacing: calc(-.8 * var(--s)); color: #000; }
 .root :global(.meta.swap b), .root :global(.meta.swap span) { animation: cmSwap .5s cubic-bezier(.2, .7, .2, 1); }
 @keyframes cmSwap { from { opacity: 0; transform: translateY(8px); } }
 /* 다이얼: 가운데 고정 눈금, 눈금이 흘러감, 마우스 근처 솟음, 드래그 가능 */
@@ -61,10 +62,10 @@
 /* ───────── 3. Find Your Polaroid ───────── */
 .root :global(.find) { position: relative; background: var(--bg); padding: calc(215 * var(--u)) max(5vw, 20px) max(200px, calc(360 * var(--u))); } /* 아래 Find your camera 섹션과의 여백 */
 .root :global(.find .in) { max-width: max(1000px, calc(1360 * var(--u))); margin: 0 auto; }
-.root :global(.find h2) { text-align: center; font: 600 max(32px, calc(52 * var(--u))) / 1.3 var(--out); letter-spacing: calc(-2 * var(--u)); }
-.root :global(.find .sub) { margin-top: calc(17 * var(--u)); text-align: center; font: 300 16px / 1.5 var(--pre); letter-spacing: -.06em; }
+.root :global(.find h2) { text-align: center; font: var(--fw-title) var(--fs-h1) / var(--lh-title) var(--out); letter-spacing: var(--ls-title); }
+.root :global(.find .sub) { margin-top: calc(17 * var(--u)); text-align: center; font: 300 var(--fs-body) / var(--lh-body) var(--pre); letter-spacing: -.06em; }
 .root :global(.tabs) { display: flex; flex-wrap: wrap; justify-content: center; gap: max(8px, calc(13 * var(--u))); margin-top: calc(55 * var(--u)); }
-.root :global(.tabs button) { height: max(40px, calc(48 * var(--u))); padding: 0 max(18px, calc(26 * var(--u))); border-radius: 0; border: 1px solid var(--ink); font: 400 max(14px, calc(16 * var(--u))) / 1 var(--out); letter-spacing: -.03em; transition: background .25s, color .25s; }
+.root :global(.tabs button) { height: max(40px, calc(48 * var(--u))); padding: 0 max(18px, calc(26 * var(--u))); border-radius: 0; border: 1px solid var(--ink); font: 400 var(--fs-caption) / 1 var(--out); letter-spacing: -.03em; transition: background .25s, color .25s; }
 .root :global(.tabs button.on) { background: var(--ink); color: #fff; font-weight: 500; }
 .root :global(.tabs button:not(.on):hover) { background: rgb(21 21 21 / .06); }
 .root :global(.grid) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: max(20px, calc(32 * var(--u))) calc(32 * var(--u)); margin-top: calc(80 * var(--u)); } /* 카드 좌우 간격 32 */
@@ -74,10 +75,10 @@
 .root :global(.card .ph img) { width: 100%; height: 100%; object-fit: contain; transition: transform .7s cubic-bezier(.2, .7, .2, 1); }
 .root :global(.card:hover .ph img) { transform: scale(1.04); }
 .root :global(.card .row) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: calc(26 * var(--u)); }
-.root :global(.card h3) { margin: 0; font: 600 max(20px, calc(28 * var(--u))) / 1.2 var(--out); letter-spacing: -.02em; }
-.root :global(.card .cat) { font: 400 14px / 1 var(--out); color: var(--mute); white-space: nowrap; }
+.root :global(.card h3) { margin: 0; font: var(--fw-title) var(--fs-h2) / 1.2 var(--out); letter-spacing: var(--ls-sub); }
+.root :global(.card .cat) { font: 400 var(--fs-caption) / 1 var(--out); color: var(--mute); white-space: nowrap; }
 .root :global(.card h3 a:hover) { opacity: .6; }
-.root :global(.card p) { margin-top: 8px; font: 300 max(14px, calc(17 * var(--u))) / 1.55 var(--pre); letter-spacing: -.04em; color: #333; }
+.root :global(.card p) { margin-top: 8px; font: 300 var(--fs-body) / var(--lh-body) var(--pre); letter-spacing: -.04em; color: #333; }
 
 /* ───────── 4. Find your camera / Find your answers (Figma Frame 152, 1920×1081) ─────────
    왼쪽 반은 #151515, 오른쪽 반은 흰색. 가운데에 반반 색의 Now 카메라. */
@@ -89,10 +90,10 @@
 .root :global(.help-script.l) { position: absolute; left: calc(157 * var(--u)); top: calc(283 * var(--u)); width: calc(513 * var(--u)); }
 .root :global(.help-script.r) { position: absolute; left: calc(1307 * var(--u)); top: calc(286 * var(--u)); width: calc(489 * var(--u)); }
 .root :global(.help-cam) { position: absolute; left: calc(698 * var(--u)); top: calc(279 * var(--u)); width: calc(523 * var(--u)); }
-.root :global(.help-copy) { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap; font: 500 16px / normal var(--pre); letter-spacing: -1px; }
+.root :global(.help-copy) { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap; font: 500 var(--fs-body) / normal var(--pre); letter-spacing: -1px; }
 .root :global(.help-copy.l) { left: calc(413.5 * var(--u)); top: calc(582 * var(--u)); color: #fff; }
 .root :global(.help-copy.r) { left: calc(1575 * var(--u)); top: calc(586 * var(--u)); color: #151515; }
-.root :global(.help-btn) { position: absolute; top: calc(737 * var(--u)); transform: translateX(-50%); width: calc(137 * var(--u)); min-width: 96px; height: calc(41 * var(--u)); min-height: 32px; display: grid; place-items: center; font: 500 max(12px, calc(14 * var(--u))) / 1 var(--pre); letter-spacing: -1px; transition: opacity .25s; }
+.root :global(.help-btn) { position: absolute; top: calc(737 * var(--u)); transform: translateX(-50%); width: calc(137 * var(--u)); min-width: 96px; height: calc(41 * var(--u)); min-height: 32px; display: grid; place-items: center; font: 500 var(--fs-caption) / 1 var(--pre); letter-spacing: -1px; transition: opacity .25s; }
 .root :global(.help-btn:hover) { opacity: .8; }
 .root :global(.help-btn.l) { left: calc(413.5 * var(--u)); background: #fff; color: #19140c; }
 .root :global(.help-btn.r) { left: calc(1574.5 * var(--u)); background: #151515; color: #fff; }
