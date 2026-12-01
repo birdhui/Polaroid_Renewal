@@ -58,7 +58,7 @@ const FEATURES = [
     title: ['Two-Lens', 'Autofocus'],
     desc: ['Now Gen 3에는 두 개의 렌즈가 있습니다.', '하나는 가까운 인물을,', '다른 하나는 먼 풍경을 위한 렌즈입니다.'],
     label: 'Funtion 01',
-    img: { src: feature1, x: 332, y: 0, w: 1257, h: 1080 },
+    img: { src: feature1, x: 780, y: 360, w: 360, h: 360 },
     descY: 555,
     descW: 320,
   },
@@ -170,8 +170,8 @@ function sectionProgress(el) {
 const INTRO = 2.4; // 확대(0~1) + 마스크 수축(0.9~2.0) + 텍스트 등장(2.0~2.5)
 const TOTAL = INTRO + E_MAX;
 const UNIT_VH = 75; // 한 단계에 필요한 스크롤(vh)
-const ZOOM = 2.6; // 렌즈가 창을 채우는 확대 배율
-const LENS = { x: 0.499, y: 0.483 }; // 히어로 사진에서 렌즈 중심(비율)
+const ZOOM = 1.53; // 히어로 사진이 기능 01 창 사진과 같은 크기가 되는 배율
+const LENS = { x: 0.4988, y: 0.4901 }; // 히어로 사진에서 렌즈 중심(비율)
 const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 /* 기능 i 가 보이는 정도: 가운데 근처에서는 그대로(홀드), 사이에서는 어두운 창을 거침 */
 const hold = (d) => clamp(1 - (Math.abs(d) - 0.16) / 0.3);
@@ -214,7 +214,7 @@ function ProductScene() {
 
     /* 마스크: 화면 가득 → 360 창(수축), 04 에서 다시 열림 */
     const shrink = easeInOut(clamp((u - 0.9) / 1.1));
-    const openEnd = smooth(clamp((e - (FEATURES.length - 1)) / OPEN), 0, 1);
+    const openEnd = smooth(clamp((e - (FEATURES.length - 1)) / (OPEN * 0.7)), 0, 1);
     const open = Math.max(1 - shrink, openEnd);
     holeRef.current?.style.setProperty('--open', open.toFixed(4));
     baseRef.current?.style.setProperty('--open', open.toFixed(4));
