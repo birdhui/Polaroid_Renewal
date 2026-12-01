@@ -190,6 +190,7 @@ function ProductScene() {
   const baseRef = useRef(null);
   const fullRef = useRef(null);
   const finalLabelRef = useRef(null);
+  const modelTagRef = useRef(null);
   const heroRef = useRef(null);
   const imgRefs = useRef([]);
   const textRefs = useRef([]);
@@ -248,6 +249,8 @@ function ProductScene() {
       dialRef.current.style.pointerEvents = openEnd > 0.5 ? 'none' : '';
     }
     if (finalLabelRef.current) finalLabelRef.current.style.opacity = String(openEnd);
+    /* 'Now Gen 3' 는 기능 화면 내내 같은 자리에 고정 */
+    if (modelTagRef.current) modelTagRef.current.style.opacity = String(intro * (1 - openEnd));
   }, []);
 
   const tick = useCallback(() => {
@@ -371,6 +374,10 @@ function ProductScene() {
               </p>
             </div>
           ))}
+
+          <p className={styles.modelTag} ref={modelTagRef}>
+            Now Gen 3
+          </p>
 
           <p className={styles.finalLabel} ref={finalLabelRef}>
             {FEATURE_LABELS[FEATURE_LABELS.length - 1]}

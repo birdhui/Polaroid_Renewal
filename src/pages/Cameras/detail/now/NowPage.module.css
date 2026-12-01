@@ -18,6 +18,7 @@
 .hole{--open:0;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(448 * var(--s) + (110vw - 448 * var(--s)) * var(--open));height:calc(448 * var(--s) + (110vh - 448 * var(--s)) * var(--open));border-radius:calc(6 * var(--s));box-shadow:0 0 0 100vmax #262626;pointer-events:none}
 .holeBase{--open:0;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(448 * var(--s) + (110vw - 448 * var(--s)) * var(--open));height:calc(448 * var(--s) + (110vh - 448 * var(--s)) * var(--open));background:#1d1d1d;opacity:calc(1 - var(--open));border-radius:calc(6 * var(--s))}
 .featureText{position:absolute;inset:0;pointer-events:none;will-change:transform,opacity}
+.modelTag{position:absolute;left:calc(957.5 * var(--s));top:calc(283 * var(--s));margin:0;transform:translate(-50%,-50%);text-align:center;font:100 calc(25 * var(--s))/calc(30 * var(--s)) 'Outfit',sans-serif;color:#fff;white-space:nowrap;opacity:0;pointer-events:none}
 .featureNum{position:absolute;margin:0;transform:translateY(-50%);text-align:right;font:200 calc(130 * var(--s))/1 'Outfit',sans-serif;color:#fff;white-space:nowrap}
 .featureTitle{position:absolute;margin:0;text-align:right;font:600 calc(65 * var(--s))/calc(80 * var(--s)) 'Outfit',sans-serif;color:#fff;white-space:nowrap}
 .featureTitle span{display:block}
