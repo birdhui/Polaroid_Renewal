@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initCamerasHome } from './main/camerasHome.js';
-import heroVideo from '@/assets/cameras/home/hero.mp4';
+import heroImage from '@/assets/cameras/home/hero-billboard.webp';
 import aboutPhoto from '@/assets/cameras/home/about-photo.webp';
 import aboutPrint from '@/assets/cameras/home/about-print.webp';
 import visionPhoto from '@/assets/cameras/home/vision-photo.webp';
@@ -34,7 +34,7 @@ const ALL_CAMERAS = (
 /**
  * Cameras — 카메라 메인 페이지 (담당: 정준혁)
  * 확정 HTML 시안(Cameras-메인 v54)을 옮긴 페이지:
- *   Hero 영상 → 06 Cameras 소개 → The Lineup(Now · Now+ · Flip, 손글씨) → All Cameras 사진 무리
+ *   Hero 빌보드 이미지 → 06 Cameras 소개 → The Lineup(Now · Now+ · Flip, 손글씨) → All Cameras 사진 무리
  *   → Why Polaroid(Moment · Tangible · Playful · Analog) → How to choose → (공통 푸터)
  *   All Cameras 를 누르면 같은 페이지 안에서 All Cameras 목록(#all-cameras)으로 전환된다.
  * 헤더·푸터는 router 의 BareLayout 이 두는 공통 SiteHeader·SiteFooter 를 쓴다.
@@ -94,31 +94,22 @@ export default function CamerasPage() {
       <link rel="stylesheet" href={FONT_PRETENDARD} />
 
       <div id="camTop">
-        {/* 1. Hero */}
-        <section className="hero" data-pill="" aria-label="Polaroid Cameras">
+        {/* 1. Hero — 빌보드 이미지 한 장 (이미지 안에 로고·카피가 있어 위에 글자를 겹치지 않는다) */}
+        <section className="hero" data-pill="" aria-labelledby="cameras-hero-title">
           <div className="hero-stick">
-            <div className="hero-ui dark">
-              <h1 className="hero-title">Instant Camera</h1>
-              <span className="hero-scroll ht">[Scroll down]</span>
-              <p className="hero-tag">
-                <span className="ht">Built for the Moment, Developed by Light,</span>
-                <span className="ht">Made to Be Kept</span>
-              </p>
-            </div>
+            <h1 id="cameras-hero-title" className="hero-sr">Polaroid Instant Camera</h1>
             <div className="hero-clip" id="heroClip">
               <div className="hero-inner">
                 <div className="hero-media" id="heroMedia">
-                  <video src={heroVideo} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+                  <img
+                    src={heroImage}
+                    alt="햇살 드는 벽의 Polaroid 빌보드: 나무 위에 선 아이의 폴라로이드 사진 양옆에 'Less getting tracked, more getting lost' 손글씨, 아래에 Polaroid Go 카메라와 'The best of summer is analogue'"
+                    width="1672"
+                    height="941"
+                    decoding="async"
+                    fetchPriority="high"
+                  />
                 </div>
-                <div className="hero-shade" />
-              </div>
-              <div className="hero-ui light" aria-hidden="true">
-                <p className="hero-title">Instant Camera</p>
-                <span className="hero-scroll ht">[Scroll down]</span>
-                <p className="hero-tag">
-                  <span className="ht">Built for the Moment, Developed by Light,</span>
-                  <span className="ht">Made to Be Kept</span>
-                </p>
               </div>
             </div>
           </div>
