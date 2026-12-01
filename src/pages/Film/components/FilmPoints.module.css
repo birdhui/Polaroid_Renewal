@@ -1,0 +1,157 @@
+.points {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  background: #262626;
+  color: #fff;
+}
+
+.panel {
+  container-type: inline-size;
+  position: relative;
+  flex: 0 0 clamp(720px, 64vw, 1229px);
+  min-width: 0;
+  aspect-ratio: 1229 / 795;
+  scroll-snap-align: start;
+}
+
+.tag {
+  position: absolute;
+  inset: 0 auto auto 0;
+  padding: 0.65cqw 1.95cqw;
+  background: #fff;
+  color: #151515;
+  font-size: max(12px, 1.3cqw);
+}
+
+.copy {
+  position: absolute;
+  inset: 14.34% auto auto 8.3%;
+  width: 28%;
+  word-break: keep-all;
+}
+
+.copy h2 {
+  margin: 0 0 1.9cqw;
+  font-size: 2.93cqw;
+  font-weight: 600;
+  line-height: 1.17;
+}
+
+.copy p {
+  margin: 0 0 0.9em;
+  font-size: max(12px, 1.14cqw);
+  line-height: 1.22;
+}
+
+.print {
+  position: absolute;
+  inset: 11.7% auto auto 49.5%;
+  width: 29.94%;
+  aspect-ratio: 368 / 444;
+  overflow: hidden;
+  margin: 0;
+}
+
+.print img {
+  position: absolute;
+  max-width: none;
+  inset: -32.63% auto auto -45.15%;
+  width: 189.57%;
+  height: 157.19%;
+}
+
+.print[data-point='2'] {
+  inset-block-start: 14.59%;
+  inset-inline-start: 51.67%;
+  width: 27.1%;
+  aspect-ratio: 333 / 414;
+}
+
+.print[data-point='2'] img {
+  inset: -5.95% auto auto -6.09%;
+  width: 112.09%;
+  height: 112.7%;
+}
+
+.print[data-point='3'] {
+  inset-block-start: 13.84%;
+  inset-inline-start: 47.36%;
+  aspect-ratio: 368 / 425;
+}
+
+.print[data-point='3'] img {
+  inset: -35.2% auto auto -25.51%;
+  width: 151.42%;
+  height: 163.98%;
+}
+
+.scale {
+  position: absolute;
+  inset: 78.36% auto auto 34.34%;
+  width: 58.67%;
+  font-size: max(11px, 1.14cqw);
+}
+
+.ticks {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  height: 4.64cqw;
+}
+
+.ticks span {
+  width: 1px;
+  height: 60%;
+  background: rgb(255 255 255 / 0.65);
+}
+
+.ticks [data-major='true'] {
+  height: 100%;
+}
+
+.labels {
+  position: relative;
+  margin-top: 1.46cqw;
+}
+
+.labels span {
+  position: absolute;
+  left: var(--position);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 760px) {
+  .panel {
+    flex-basis: 100%;
+    aspect-ratio: 1 / 1.1;
+  }
+
+  .copy {
+    inset-block-start: 17%;
+    width: 36%;
+  }
+
+  .copy h2 {
+    font-size: max(17px, 4.4cqw);
+  }
+
+  .print {
+    inset-block-start: 20%;
+    inset-inline-start: 51%;
+    width: 38%;
+  }
+
+  .print[data-point='2'],
+  .print[data-point='3'] {
+    inset-block-start: 20%;
+    inset-inline-start: 51%;
+    width: 38%;
+  }
+
+  .scale {
+    inset-inline-start: 12%;
+    width: 76%;
+  }
+}

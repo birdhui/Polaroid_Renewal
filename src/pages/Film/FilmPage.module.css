@@ -143,11 +143,17 @@
 }
 
 .indexStage {
-  display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  align-items: start;
-  min-block-size: 52cqw;
-  padding-block: 6cqw;
+  --film-preview-gap: clamp(32px, 5cqw, 96px);
+  background: #fff;
+  padding-block: 8cqw var(--film-preview-gap);
+  scroll-margin-top: 70px;
+}
+
+.indexStage h2 {
+  margin: 0;
+  text-align: center;
+  font: 600 max(32px, calc(52 * 100vw / 1920)) / 1.3 'Film Outfit', sans-serif;
+  letter-spacing: calc(-2 * 100vw / 1920);
 }
 
 .label {
@@ -164,22 +170,27 @@
 }
 
 .filmList {
-  display: grid;
-  justify-items: start;
-  gap: 0.12em;
-  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  margin: 24px 0 0;
   padding: 0;
   list-style: none;
 }
 
+.filmList li + li {
+  border-inline-start: 1px solid #15151533;
+}
+
 .filmList button {
   border: 0;
-  padding: 0;
+  padding: 0 clamp(11px, 1.35cqw, 25px);
   background: transparent;
   color: #6b706c;
   cursor: pointer;
   font: inherit;
-  font-size: clamp(32px, 3.35cqw, 85px);
+  font-size: clamp(17px, 1.5cqw, 29px);
   line-height: 1.1;
   transition: color 180ms ease;
 }
@@ -189,8 +200,33 @@
 }
 
 .filmExample {
+  display: grid;
+  --preview-column-gap: clamp(24px, 5cqw, 100px);
+  --preview-figure-width: calc((min(940px, 100cqw - 2 * var(--film-gutter)) - var(--preview-column-gap)) / 2);
+  --preview-specs-font-size: clamp(14px, 0.98cqw, 18px);
+  grid-template-columns: minmax(0, var(--preview-figure-width)) calc(19 * var(--preview-specs-font-size));
+  width: fit-content;
+  max-inline-size: 100%;
+  align-items: center;
+  gap: var(--preview-column-gap);
+  margin: var(--film-preview-gap) auto 0;
+}
+
+.filmExample .specs {
   margin: 0;
-  min-width: 0;
+  width: min(100%, calc(19 * var(--preview-specs-font-size)));
+  justify-self: start;
+  font-size: var(--preview-specs-font-size);
+}
+
+@media (max-width: 760px) {
+  .filmExample {
+    width: 100%;
+  }
+
+  .filmExample .specs {
+    justify-self: center;
+  }
 }
 
 .filmExample figcaption {
@@ -202,7 +238,6 @@
 }
 
 .sample {
-  --sample-max-width: 26cqw;
   --film-unit: 0.207cqw;
   --film-measurement-ink: #171717;
   --dimension-arrow-travel: 0.8;
@@ -216,30 +251,10 @@
   --print-top: 17%;
   position: relative;
   aspect-ratio: 420 / 500;
-  margin: 0 0 0 1cqw;
+  margin: calc(-0.20238 * min(100% - 1cqw, var(--sample-max-width))) 0 0 1cqw;
   max-width: var(--sample-max-width);
   container-type: inline-size;
   font: 400 max(12px, 0.92cqw) / 1 'Film Outfit', sans-serif;
-}
-
-.sample > div[data-writing] {
-  inset: auto auto 89% -0.14%;
-  width: 93.16%;
-  height: auto;
-  aspect-ratio: 389 / 133;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.sample[data-stock='go'] > div[data-writing] {
-  aspect-ratio: 1792 / 768;
-}
-
-.sample > div[data-writing] svg {
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  filter: brightness(0);
 }
 
 .sampleCrop {
@@ -293,6 +308,7 @@
 
 .filmFigure {
   margin: 0;
+  --sample-max-width: 26cqw;
 }
 
 .guideSequence {
@@ -615,43 +631,8 @@
   position: relative;
 }
 
-@media (min-width: 761px) {
-  .indexStage {
-    box-sizing: border-box;
-    min-block-size: 100svh;
-  }
-
-  .filmExample {
-    align-self: center;
-  }
-
-  /* Reserve the space above the sample, including for films awaiting a signature. */
-  .filmFigure {
-    padding-block-start: 4.86cqw;
-  }
-
-  .filmFigure:has([data-stock='go']) {
-    --go-sample-offset: 2.15cqw;
-    padding-block-start: calc(4.86cqw + var(--go-sample-offset));
-  }
-
-  .filmFigure:has([data-stock='go']) figcaption {
-    margin-block-start: calc(2.5cqw - var(--go-sample-offset));
-  }
-}
 
 @media (prefers-reduced-motion: no-preference) {
-  .index::after {
-    display: block;
-    block-size: 240svh;
-    content: '';
-  }
-
-  .indexStage {
-    position: sticky;
-    inset-block-start: 0;
-  }
-
   @supports selector(:has(*)) {
     [data-film-reveal] .revealLine > span {
       transform: translateY(100%);
@@ -715,22 +696,12 @@
     width: 100%;
   }
 
-  .indexStage {
-    grid-template-columns: 0.9fr 1.1fr;
-    gap: 20px;
-  }
-
-  .indexStage h2 {
-    grid-column: 1 / -1;
-  }
-
-  .filmExample {
-    grid-column: 1 / -1;
+  .filmFigure {
+    --sample-max-width: 330px;
   }
 
   .sample {
-    --sample-max-width: 330px;
-
+    margin-block-start: calc(-0.20238 * min(100%, var(--sample-max-width)));
     margin-inline: auto;
   }
 
