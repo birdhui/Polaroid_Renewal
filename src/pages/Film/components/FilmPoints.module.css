@@ -41,7 +41,7 @@
   padding: 0.5cqw 1.55cqw;
   background: #fff;
   color: #151515;
-  font-size: max(11px, 1.15cqw);
+  font-size: var(--fs-caption);
   white-space: nowrap;
 }
 
@@ -54,15 +54,16 @@
 
 .copy h2 {
   margin: 0 0 1.9cqw;
-  font-size: max(20px, 2.93cqw);
-  font-weight: 600;
+  font-size: var(--fs-h2);
+  font-weight: var(--fw-title);
+  letter-spacing: var(--ls-sub);
   line-height: 1.17;
 }
 
 .copy p {
   margin: 0 0 0.9em;
-  font-size: max(12px, 1.14cqw);
-  line-height: 1.22;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
 }
 
 .print,
