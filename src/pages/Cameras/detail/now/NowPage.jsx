@@ -8,7 +8,6 @@ import heroDark from '@/assets/cameras/now/redesign/hero-dark.webp';
 import feature2 from '@/assets/cameras/now/redesign/feature-2.webp';
 import feature3 from '@/assets/cameras/now/redesign/feature-3.webp';
 import feature4Full from '@/assets/cameras/now/redesign/feature-4-full.webp';
-import signature from '@/assets/cameras/now/redesign/footer-signature.webp';
 import filterStarburstPhoto from '@/assets/cameras/now/redesign/filter-starburst-photo.webp';
 import filterBlue from '@/assets/cameras/now/filters/now-filter-blue.webp';
 import filterOrange from '@/assets/cameras/now/filters/now-filter-orange.webp';
@@ -26,8 +25,6 @@ import productFlip from '@/assets/cameras/now/product-flip.png';
 import productMod from '@/assets/cameras/now/product-mod.png';
 import productI2 from '@/assets/cameras/now/product-i2.png';
 import productGo from '@/assets/cameras/now/product-go.png';
-import footerLogo from '@/assets/cameras/now/footer-logo.svg';
-import footerWordmark from '@/assets/cameras/now/footer-wordmark.svg';
 
 /**
  * Cameras › Now 상세 (Figma "Cameras - NOW_re" 4555:2265, 1920×1080 화면 12장 구성)
@@ -114,20 +111,6 @@ const DISCOVER = [
   { name: 'Go', to: ROUTES.camerasGo, src: productGo, w: 153, h: 135, gap: 69 },
 ];
 
-const FOOTER_LINKS = [
-  {
-    head: 'QUICK LINKS',
-    items: [
-      { label: 'Brand', to: ROUTES.landing },
-      { label: 'History', to: ROUTES.history },
-      { label: 'Cameras', to: ROUTES.cameras },
-      { label: 'Film', to: ROUTES.film },
-      { label: 'Compare', to: ROUTES.compare },
-    ],
-  },
-  { head: 'SOCIALS', items: [{ label: 'Instagram' }, { label: 'Linkedin' }, { label: 'YouTube' }] },
-  { head: 'LEGAL', items: [{ label: 'Terms of Service' }, { label: 'Privacy Policy' }, { label: 'Imprint' }] },
-];
 
 /* 화면에 들어오면 한 번 등장(.in) */
 function useReveal() {
@@ -622,43 +605,6 @@ function Discover() {
   );
 }
 
-/* ---------------------------------------------------------------- 7 푸터 */
-function Footer() {
-  return (
-    <footer className={styles.footer}>
-      <div className={styles.box}>
-        <img className={styles.footerLogo} src={footerLogo} alt="polaroid" />
-        <p className={styles.footerCopy}>
-          지나간 순간을, 손에 남는 한 장으로.
-          <br />
-          89년을 지나온 폴라로이드는 오늘도 당신이 간직하고 싶은 순간을 한 장의 사진에 담습니다.
-        </p>
-        <p className={styles.footerSmall}>© 2026 Polaroid. Made by four</p>
-        <img className={styles.signature} src={signature} alt="" />
-        <img className={styles.wordmark} src={footerWordmark} alt="" />
-        <nav className={styles.footerLinks} aria-label="푸터">
-          {FOOTER_LINKS.map((col) => (
-            <div key={col.head} className={styles.footerCol}>
-              <p className={styles.footerHead}>{col.head}</p>
-              {col.items.map((item) =>
-                item.to ? (
-                  <Link key={item.label} to={item.to} className={styles.footerLink}>
-                    {item.label}
-                  </Link>
-                ) : (
-                  <span key={item.label} className={styles.footerLink}>
-                    {item.label}
-                  </span>
-                ),
-              )}
-            </div>
-          ))}
-        </nav>
-      </div>
-    </footer>
-  );
-}
-
 export default function NowPage() {
   useEffect(() => {
     const links = FONT_STYLESHEETS.map((href) => {
@@ -676,10 +622,9 @@ export default function NowPage() {
     <main className={styles.page}>
       <ProductScene />
       <FilterShowcase />
-      <GoFilm />
       <Purchase />
+      <GoFilm />
       <Discover />
-      <Footer />
     </main>
   );
 }
