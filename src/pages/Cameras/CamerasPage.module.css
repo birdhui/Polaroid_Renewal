@@ -51,10 +51,10 @@
 .root :global(.ring.drag), .root :global(.ring.drag .stage), .root :global(.ring.drag .dial), .root :global(.ring.drag .cam) { cursor: grabbing; }
 
 /* ───────── 3. Find Your Polaroid ───────── */
-.root :global(.find) { position: relative; background: var(--bg); padding: calc(215 * var(--u)) max(5vw, 20px) calc(200 * var(--u)); }
+.root :global(.find) { position: relative; background: var(--bg); padding: calc(215 * var(--u)) max(5vw, 20px) max(200px, calc(360 * var(--u))); } /* 아래 Find your camera 섹션과의 여백 */
 .root :global(.find .in) { max-width: max(1000px, calc(1360 * var(--u))); margin: 0 auto; }
 .root :global(.find h2) { text-align: center; font: 600 max(32px, calc(52 * var(--u))) / 1.3 var(--out); letter-spacing: calc(-2 * var(--u)); }
-.root :global(.find .sub) { margin-top: calc(21 * var(--u)); text-align: center; font: 300 max(14px, calc(16 * var(--u))) / 1.5 var(--pre); letter-spacing: -.06em; }
+.root :global(.find .sub) { margin-top: calc(21 * var(--u)); text-align: center; font: 300 16px / 1.5 var(--pre); letter-spacing: -.06em; }
 .root :global(.tabs) { display: flex; flex-wrap: wrap; justify-content: center; gap: max(8px, calc(13 * var(--u))); margin-top: calc(55 * var(--u)); }
 .root :global(.tabs button) { height: max(40px, calc(48 * var(--u))); padding: 0 max(18px, calc(26 * var(--u))); border-radius: 0; border: 1px solid var(--ink); font: 400 max(14px, calc(16 * var(--u))) / 1 var(--out); letter-spacing: -.03em; transition: background .25s, color .25s; }
 .root :global(.tabs button.on) { background: var(--ink); color: #fff; font-weight: 500; }
@@ -67,7 +67,7 @@
 .root :global(.card:hover .ph img) { transform: scale(1.04); }
 .root :global(.card .row) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: calc(48 * var(--u)); } /* 사진 ↔ 모델명 48 */
 .root :global(.card h3) { margin: 0; font: 600 max(20px, calc(28 * var(--u))) / 1.2 var(--out); letter-spacing: -.02em; }
-.root :global(.card .cat) { font: 400 max(12px, calc(14 * var(--u))) / 1 var(--out); color: var(--mute); white-space: nowrap; }
+.root :global(.card .cat) { font: 400 16px / 1 var(--out); color: var(--mute); white-space: nowrap; }
 .root :global(.card h3 a:hover) { opacity: .6; }
 .root :global(.card p) { margin-top: 8px; font: 300 max(14px, calc(17 * var(--u))) / 1.55 var(--pre); letter-spacing: -.04em; color: #333; }
 
@@ -81,7 +81,7 @@
 .root :global(.help-script.l) { position: absolute; left: calc(157 * var(--u)); top: calc(283 * var(--u)); width: calc(513 * var(--u)); }
 .root :global(.help-script.r) { position: absolute; left: calc(1307 * var(--u)); top: calc(286 * var(--u)); width: calc(489 * var(--u)); }
 .root :global(.help-cam) { position: absolute; left: calc(698 * var(--u)); top: calc(279 * var(--u)); width: calc(523 * var(--u)); }
-.root :global(.help-copy) { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap; font: 500 max(12px, calc(14 * var(--u))) / normal var(--pre); letter-spacing: -1px; }
+.root :global(.help-copy) { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap; font: 500 16px / normal var(--pre); letter-spacing: -1px; }
 .root :global(.help-copy.l) { left: calc(413.5 * var(--u)); top: calc(582 * var(--u)); color: #fff; }
 .root :global(.help-copy.r) { left: calc(1575 * var(--u)); top: calc(586 * var(--u)); color: #151515; }
 .root :global(.help-btn) { position: absolute; top: calc(737 * var(--u)); transform: translateX(-50%); width: calc(137 * var(--u)); min-width: 96px; height: calc(41 * var(--u)); min-height: 32px; display: grid; place-items: center; font: 500 max(12px, calc(14 * var(--u))) / 1 var(--pre); letter-spacing: -1px; transition: opacity .25s; }
