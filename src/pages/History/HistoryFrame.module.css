@@ -1,2 +1,0 @@
-/* 히스토리 완성본 HTML 을 공통 헤더 아래 남은 화면에 꽉 채워 표시 (스크롤은 HTML 안에서) */
-.frame { display: block; width: 100%; height: 100vh; border: 0; background: #fffffd; }
