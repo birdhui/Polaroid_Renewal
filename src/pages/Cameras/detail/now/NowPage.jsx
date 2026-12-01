@@ -52,46 +52,58 @@ const prefersReducedMotion = () =>
 const FEATURES = [
   {
     num: '01',
-    titleTop: 502,
-    titleRight: 645,
     title: ['Two-Lens', 'Autofocus'],
     desc: ['Now Gen 3에는 두 개의 렌즈가 있습니다.', '하나는 가까운 인물을,', '다른 하나는 먼 풍경을 위한 렌즈입니다.'],
     label: 'Funtion 01',
     img: null,
-    descY: 545,
+    right: 651.5,
+    numCY: 449.5,
+    titleTop: 517,
+    titleLH: 80,
+    descLeft: 1231.5,
+    descCY: 539.5,
     descW: 286,
   },
   {
     num: '02',
-    titleTop: 500,
-    titleRight: 659,
     title: ['Self-Timer'],
     desc: ['셀프타이머를 켜고 셔터를 누르면', '잠시 뒤 자동으로 촬영됩니다.', '찍는 사람도 함께 사진 안에 들어갈 수 있습니다.'],
     label: 'Funtion 02',
     img: { src: feature2, x: 177, y: -1, w: 1054, h: 1054 },
-    descY: 545,
+    right: 658.5,
+    numCY: 454.5,
+    titleTop: 522.5,
+    titleLH: 80,
+    descLeft: 1238.5,
+    descCY: 504.5,
     descW: 316,
   },
   {
     num: '03',
-    titleTop: 512,
-    titleRight: 658,
-    title: ['USB-C', 'Battery'],
+    title: ['USB-C Battery'],
     desc: ['USB-C로 충전하는 내장 배터리를 사용합니다..', '한 번 충전하면 필름 최대 15팩까지 찍을 수 있습니다.'],
     label: 'Funtion 03',
     img: { src: feature3, x: 557, y: 314, w: 662, h: 662 },
-    descY: 545,
+    right: 648,
+    numCY: 497,
+    titleTop: 566,
+    titleLH: 65,
+    descLeft: 1228,
+    descCY: 539.5,
     descW: 350,
   },
   {
     num: '04',
-    titleTop: 512,
-    titleRight: 662,
     title: ['Double', 'Exposure'],
     desc: ['한 장의 필름 위에 두 장면을 겹쳐 찍는 기능입니다.', '첫 장면을 찍으면 사진이 바로 나오지 않고,', '두 번째 셔터를 기다립니다.'],
     label: 'Funtion 04',
     img: { src: feature4Window, x: 736, y: 316, w: 448, h: 448 },
-    descY: 545,
+    right: 657,
+    numCY: 450,
+    titleTop: 518,
+    titleLH: 80,
+    descLeft: 1233,
+    descCY: 540,
     descW: 334,
   },
 ];
@@ -330,10 +342,19 @@ function ProductScene() {
                 textRefs.current[k] = el;
               }}
             >
-              <p className={styles.featureNum}>{f.num}</p>
+              <p
+                className={styles.featureNum}
+                style={{ top: `calc(${f.numCY} * var(--s))`, right: `calc((1920 - ${f.right}) * var(--s))` }}
+              >
+                {f.num}
+              </p>
               <h2
                 className={styles.featureTitle}
-                style={{ top: `calc(${f.titleTop} * var(--s))`, right: `calc((1920 - ${f.titleRight}) * var(--s))` }}
+                style={{
+                  top: `calc(${f.titleTop} * var(--s))`,
+                  right: `calc((1920 - ${f.right}) * var(--s))`,
+                  lineHeight: `calc(${f.titleLH} * var(--s))`,
+                }}
               >
                 {f.title.map((line) => (
                   <span key={line}>{line}</span>
@@ -341,12 +362,13 @@ function ProductScene() {
               </h2>
               <p
                 className={styles.featureDesc}
-                style={{ top: `calc(${f.descY} * var(--s))`, width: `calc(${f.descW} * var(--s))` }}
+                style={{ left: `calc(${f.descLeft} * var(--s))`, top: `calc(${f.descCY} * var(--s))`, width: `calc(${f.descW} * var(--s))` }}
               >
                 {f.desc.map((line) => (
                   <span key={line}>{line}</span>
                 ))}
               </p>
+              <p className={styles.nowTag}>NOW</p>
             </div>
           ))}
 
