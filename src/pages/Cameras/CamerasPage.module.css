@@ -56,16 +56,16 @@
 .root :global(.find h2) { text-align: center; font: 600 max(32px, calc(52 * var(--u))) / 1.3 var(--out); letter-spacing: calc(-2 * var(--u)); }
 .root :global(.find .sub) { margin-top: calc(21 * var(--u)); text-align: center; font: 300 max(14px, calc(16 * var(--u))) / 1.5 var(--pre); letter-spacing: -.06em; }
 .root :global(.tabs) { display: flex; flex-wrap: wrap; justify-content: center; gap: max(8px, calc(13 * var(--u))); margin-top: calc(55 * var(--u)); }
-.root :global(.tabs button) { height: max(40px, calc(48 * var(--u))); padding: 0 max(18px, calc(26 * var(--u))); border-radius: 100px; border: 1px solid var(--ink); font: 400 max(14px, calc(16 * var(--u))) / 1 var(--out); letter-spacing: -.03em; transition: background .25s, color .25s; }
+.root :global(.tabs button) { height: max(40px, calc(48 * var(--u))); padding: 0 max(18px, calc(26 * var(--u))); border-radius: 0; border: 1px solid var(--ink); font: 400 max(14px, calc(16 * var(--u))) / 1 var(--out); letter-spacing: -.03em; transition: background .25s, color .25s; }
 .root :global(.tabs button.on) { background: var(--ink); color: #fff; font-weight: 500; }
 .root :global(.tabs button:not(.on):hover) { background: rgb(21 21 21 / .06); }
-.root :global(.grid) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: max(20px, calc(32 * var(--u))); margin-top: calc(80 * var(--u)); }
+.root :global(.grid) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: max(20px, calc(32 * var(--u))) calc(32 * var(--u)); margin-top: calc(80 * var(--u)); } /* 카드 좌우 간격 32 */
 .root :global(.card) { animation: cmCardIn .45s cubic-bezier(.2, .7, .2, 1) var(--d, 0ms) both; }
 @keyframes cmCardIn { from { opacity: 0; transform: translateY(24px); } }
 .root :global(.card .ph) { display: block; aspect-ratio: 1; overflow: hidden; background: #ececec; }
 .root :global(.card .ph img) { width: 100%; height: 100%; object-fit: contain; transition: transform .7s cubic-bezier(.2, .7, .2, 1); }
 .root :global(.card:hover .ph img) { transform: scale(1.04); }
-.root :global(.card .row) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: max(14px, calc(22 * var(--u))); }
+.root :global(.card .row) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: calc(48 * var(--u)); } /* 사진 ↔ 모델명 48 */
 .root :global(.card h3) { margin: 0; font: 600 max(20px, calc(28 * var(--u))) / 1.2 var(--out); letter-spacing: -.02em; }
 .root :global(.card .cat) { font: 400 max(12px, calc(14 * var(--u))) / 1 var(--out); color: var(--mute); white-space: nowrap; }
 .root :global(.card h3 a:hover) { opacity: .6; }

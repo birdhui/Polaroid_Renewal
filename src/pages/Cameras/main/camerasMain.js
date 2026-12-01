@@ -187,7 +187,7 @@ export function initCamerasMain(root, { asset }) {
       el.style.transform = `translate(calc(${(s.x - w / 2).toFixed(1)} * var(--s)), calc(${(s.y - s.h / 2).toFixed(1)} * var(--s)))`;
       // 초점: 가운데만 또렷하고, 멀어질수록 빠르게 흐려짐
       const ad = Math.abs(d);
-      const bl = 18 * Math.pow(Math.min(ad, 1), 1.35) + 12 * Math.max(0, ad - 1);
+      const bl = 11 * Math.pow(Math.min(ad, 1), 1.35) + 7 * Math.max(0, ad - 1); // 옆 카메라 흐림 (이전 18·12 에서 약하게)
       const fog = Math.min(ad, 2) / 2;
       el.style.filter = bl > 0.2 ? `blur(calc(${bl.toFixed(2)} * var(--s))) saturate(${(1 - 0.25 * fog).toFixed(3)}) brightness(${(1 + 0.06 * fog).toFixed(3)})` : 'none';
       el.style.opacity = (s.o * (1 - 0.22 * Math.min(ad, 1))).toFixed(3);
