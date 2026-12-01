@@ -7,7 +7,7 @@ import styles from './LandingPage.module.css';
 
 /** 랜딩이 <html> 에 다는 상태 값 — 떠날 때 모두 지운다 */
 const HTML_DATASET_KEYS = ['page', 'model', 'title', 'phase', 'skipIntro', 'loader', 'loaderWait', 'toc', 'light'];
-const HTML_STYLE_VARS = ['--hero-o', '--flash', '--mfs'];
+const HTML_STYLE_VARS = ['--hero-o', '--flash', '--mfs', '--vw', '--px'];   // --vw · --px: 태블릿 세로 화면의 무대 단위 (landingUi.js)
 /** 첫 화면부터 최종 서체로 (Kinoria·Leica 방식): CSS 를 거치지 않고 글꼴 파일을 바로 받아 둠. @font-face 는 landing.css (font-display: block) */
 const FONT_PRELOADS = [
   // Outfit 200 800
@@ -26,7 +26,7 @@ const FONT_PRELOADS = [
  * 아티팩트 프로토타입(Polaroid Renewal)을 옮긴 이식본 (3차: 아티팩트 최신본 전체).
  * 시작 로딩 화면 → 히어로(책상 위 카메라) → 플래시·사진 출력 → 문구 → 역사 도면(1937~2026) → NOW 실물 → 8가지 컬러 →
  * ZERO MINUTES → 부품 목록 → Make a Moment Last · 필름 사진 → NOW → 사용자 경험 설계(SHOT) → Your Style, Your Film →
- * 타임라인 갤러리(1990~2026). 왼쪽 목차 링으로 섹션 이동.
+ * 나선 갤러리(다시 오지 않는 날을) → 푸터. 왼쪽 목차 링으로 섹션 이동.
  *
  * - 3D 장면: @/features/landing-camera/engine/polaroidScene.js
  * - 화면 UI(타이포·도면·목차): ./experience/landingUi.js

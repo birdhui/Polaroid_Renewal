@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import CameraDetail, { containRect } from '@/pages/Compare/components/CameraDetail/CameraDetail.jsx';
+import CameraDetail, { containRect, detailFrontRect } from '@/pages/Compare/components/CameraDetail/CameraDetail.jsx';
 import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
 import {
   BIG_CAMERA,
@@ -18,6 +18,11 @@ import styles from './CompareQuestions.module.css';
  * 선택이 바뀌면 ① 카메라들이 아주 빠르게 가운데로 모이고 ② 새 자리로 퍼지며 감속해서 자리 잡는다. 돌지 않는다.
  * 어울리는 카메라 3대는 큰 자리로 퍼진다.
  */
+// 마우스 패럴랙스 — 예전 히어로에 썼던 값 그대로 (Framer "Motion Parallax Pro" 참고, 시안에서 확정된 수치는 아니다)
+//  마우스 반대 방향으로 움직이고, 카메라마다 깊이(PARALLAX_DEPTHS)가 달라 움직이는 양이 다르다. 터치 기기·동작 줄이기 설정에서는 끈다.
+const PARALLAX_REACH = 34; // 화면 가로 1920 기준 최대 이동량(px). 화면 폭에 비례해 줄고 늘어난다
+const PARALLAX_EASE = 0.07; // 클수록 마우스를 빨리 따라온다
+const PARALLAX_DEPTHS = [0.7, 1.05, 0.85, 1.15, 0.65, 0.95, 1.25, 1.1, 0.75, 1.2, 0.8, 1, 0.7, 0.9];
 const ENTER_PUSH = 620; // 카메라가 들어오기 시작하는 거리 (1920 x 1080 기준 px)
 const ENTER_STAGGER = 160; // 가운데 카메라와 가장 바깥 카메라의 출발 시간 차(ms)
 const GATHER_DURATION = 170; // ① 가운데로 모이는 시간(ms) — 빠르다
@@ -67,19 +72,6 @@ function move(from, to, cluster, time) {
     op: lerp(from.op * GATHER_SCALE, to.op, Math.min(1, e * 2)), // 퍼지는 초반에 빠르게 나타난다
     z: to.z,
   };
-}
-
-/**
- * 상세 창(CameraDetail)의 정면 사진이 그려질 자리 — CameraDetail.module.css 의 .overlay(왼쪽 66.5fr) · .slide(화면 높이) · .photo[data-front](min(46dvh, 57%)) 와 같은 계산.
- * 넓은 화면(가로 배치)에서만 쓴다.
- */
-function detailFrontRect(naturalWidth, naturalHeight) {
-  const viewW = window.innerWidth;
-  const viewH = window.innerHeight;
-  const columnW = (viewW * 66.5) / 100;
-  const boxW = Math.min(viewH * 0.46, columnW * 0.57);
-  const boxH = Math.min(viewH * 0.46, viewH * 0.57);
-  return containRect({ left: (columnW - boxW) / 2, top: (viewH - boxH) / 2, width: boxW, height: boxH }, naturalWidth, naturalHeight);
 }
 
 /** 질문마다 답하는 방식(step.ui)에 맞는 카드 — 눈금이면 RulerCard, 나머지는 버튼 카드(ChoiceCard) */
@@ -276,6 +268,50 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
   }, [trioKey]);
 
   const grid = useMemo(() => getGridState(), []);
+  const stageRef = useRef(null);
+  useEffect(() => {
+    const stage = stageRef.current;
+    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!stage || !canHover || reduce) return undefined;
+    let targetX = 0;
+    let targetY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    let frameId = 0;
+    const tick = () => {
+      currentX += (targetX - currentX) * PARALLAX_EASE;
+      currentY += (targetY - currentY) * PARALLAX_EASE;
+      stage.style.setProperty('--mx', `${currentX.toFixed(2)}px`);
+      stage.style.setProperty('--my', `${currentY.toFixed(2)}px`);
+      frameId = Math.abs(targetX - currentX) + Math.abs(targetY - currentY) > 0.05 ? requestAnimationFrame(tick) : 0;
+    };
+    const wake = () => {
+      if (!frameId) frameId = requestAnimationFrame(tick);
+    };
+    const onMove = (event) => {
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const nx = Math.max(-1, Math.min(1, (event.clientX / width - 0.5) * 2));
+      const ny = Math.max(-1, Math.min(1, (event.clientY / height - 0.5) * 2));
+      const reach = PARALLAX_REACH * Math.min(width / 1920, 1);
+      targetX = -nx * reach;
+      targetY = -ny * reach;
+      wake();
+    };
+    const onLeave = () => {
+      targetX = 0;
+      targetY = 0;
+      wake();
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    document.documentElement.addEventListener('pointerleave', onLeave);
+    return () => {
+      cancelAnimationFrame(frameId);
+      window.removeEventListener('pointermove', onMove);
+      document.documentElement.removeEventListener('pointerleave', onLeave);
+    };
+  }, []);
   // 질문 화면이 처음 열릴 때 카메라가 화면 바깥에서 들어와 자리를 잡는다. (CompareQuestions.module.css 의 camera-enter)
   // 화면 가운데(960, 540)에서 카메라 쪽으로 뻗은 방향으로, 화면 밖까지 밀어낸 자리에서 출발한다. 가운데에 가까운 카메라부터 조금씩 먼저 움직인다.
   const enter = useMemo(() => {
@@ -301,8 +337,8 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
   return (
     <section className={styles.questions} aria-label="카메라 찾기 질문">
       <div className={styles.scene} aria-hidden="true">
-        <div className={styles.stage} data-focus={Boolean(focusCamera)} data-opening={flight?.kind === 'open' || Boolean(detailId)}>
-          {FINDER_CAMERAS.map((camera) => (
+        <div ref={stageRef} className={styles.stage} data-focus={Boolean(focusCamera)} data-opening={flight?.kind === 'open' || Boolean(detailId)} data-picks={pickIds.length > 0}>
+          {FINDER_CAMERAS.map((camera, index) => (
             <img
               key={camera.id}
               ref={(el) => {
@@ -323,6 +359,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
                 '--ex': enter[camera.id].ex.toFixed(1),
                 '--ey': enter[camera.id].ey.toFixed(1),
                 '--enter-delay': `${enter[camera.id].delay}ms`,
+                '--depth': PARALLAX_DEPTHS[index % PARALLAX_DEPTHS.length],
               }}
             />
           ))}
@@ -364,7 +401,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
           <div className={styles.counterGroup} aria-hidden="true">
             <span className={styles.counterNow}>{stepIndex + 1}</span>
             <span className={styles.counterSlashBox}>
-              <span className={styles.counterSlash}>/</span>
+              <span className={styles.counterSlash} />
             </span>
             <span className={styles.counterTotal}>{steps.length}</span>
           </div>
@@ -380,7 +417,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         canGoBack={stepIndex > 0}
         locked={locked}
         onBack={onBack}
-        onConfirm={() => onChoose(step.id, step.options[index].id)}
+        onConfirm={(picked) => onChoose(step.id, step.options[Number.isInteger(picked) ? picked : index].id)}
         isLast={stepIndex === steps.length - 1}
         rise={rise.current && step.id === firstStepId.current}
       />
