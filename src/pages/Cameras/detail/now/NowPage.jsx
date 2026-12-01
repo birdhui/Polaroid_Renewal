@@ -11,6 +11,7 @@ import feature4Window from '@/assets/cameras/now/redesign/feature-4-window.webp'
 import feature4Full from '@/assets/cameras/now/redesign/feature-4-full.webp';
 import filterStarburstPhoto from '@/assets/cameras/now/redesign/filter-starburst-photo.webp';
 import filterBlue from '@/assets/cameras/now/filters/now-filter-blue.webp';
+import filterRightBg from '@/assets/cameras/now/redesign/filter-right-bg.webp';
 import filterOrange from '@/assets/cameras/now/filters/now-filter-orange.webp';
 import filterRed from '@/assets/cameras/now/filters/now-filter-red-vignette.webp';
 import filterYellow from '@/assets/cameras/now/filters/now-filter-yellow.webp';
@@ -399,6 +400,9 @@ function FilterShowcase() {
     <div className={styles.filterWrap} ref={wrapRef} style={{ height: `calc(100vh + ${FILTERS.length - 1} * 70vh)` }}>
     <section className={styles.filter} ref={ref} aria-label="Polaroid NOW filter">
       <div className={styles.box}>
+        <div className={styles.filterRightBg} aria-hidden>
+          <img src={filterRightBg} alt="" />
+        </div>
         <div className={styles.filterLeftBg}>
           <img src={current.photo} alt="" />
         </div>
