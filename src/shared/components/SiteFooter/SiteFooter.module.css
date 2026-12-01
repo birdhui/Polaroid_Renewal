@@ -59,17 +59,27 @@
   white-space: nowrap;
 }
 
-/* 에드윈 랜드 서명 (Figma image 224 자리) */
+/* 에드윈 랜드 서명 (Figma image 224 자리) — 원래 크기(390×119)의 약 1.55배로 키우고, 오른쪽 끝을 링크 열 끝(1856)에 맞춤.
+   휘갈겨 쓴 느낌이 나게 오른쪽 위로 4° 기울임. 아래쪽 끝은 원래 자리(680) 그대로 */
 .signature {
-  left: calc(1391 * var(--u));
-  top: calc(561 * var(--u));
-  width: calc(390 * var(--u));
-  height: calc(119 * var(--u));
+  left: calc(1252 * var(--u));
+  top: calc(496 * var(--u));
+  width: calc(604 * var(--u));
+  height: calc(184 * var(--u));
   overflow: visible;
+  transform: rotate(-4deg);
+  transform-origin: 70% 60%;
 }
 
 .signature [data-full] {
   opacity: 0;
+}
+
+/* 펜 끝 빛: 지금 쓰고 있는 획의 끝을 따라가는 작은 빛 (쓰는 동안에만) */
+.nib {
+  fill: #fff;
+  opacity: 0;
+  pointer-events: none;
 }
 
 /* 펜 끝: 서명 선 굵기보다 조금 넓은 둥근 획이 지나간 자리만 서명이 드러난다 */
