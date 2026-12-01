@@ -495,7 +495,7 @@ export function mountPolaroidScene(signal) {
     g.fillStyle = '#e9e8e5'; g.fillRect(0, 0, W, Hh);
     if (img) {                                                  // 칸 비율(거의 정사각)에 맞춰 가운데를 잘라 채움
       const r = SW / SH, sh = img.height, sw = Math.min(img.width, sh * r), sx = Math.min(img.width - sw, Math.max(0, img.width * 0.5 - sw / 2));
-      g.filter = 'none';   /* 사진(해변에서 아이를 들어 올린 사진)은 원본 색 그대로 — 전: 어두운 히어로 장면 사진이라 밝기 1.12 */ /* 전 사진(어두운 영상 장면)에 맞춘 1.3 → 히어로 장면은 이미 밝아서 조금만 */ g.drawImage(img, sx, 0, sw, sh, x, y, SW, SH); g.filter = 'none';
+      g.filter = 'none';   /* 사진(들판에서 아빠가 아기를 들어 올린 사진)은 원본 색 그대로 — 전: 어두운 히어로 장면 사진이라 밝기 1.12 */ /* 전 사진(어두운 영상 장면)에 맞춘 1.3 → 히어로 장면은 이미 밝아서 조금만 */ g.drawImage(img, sx, 0, sw, sh, x, y, SW, SH); g.filter = 'none';
     } else { g.fillStyle = '#2a2018'; g.fillRect(x, y, SW, SH); }
     const v = g.createRadialGradient(x + SW / 2, y + SH / 2, SW * 0.3, x + SW / 2, y + SH / 2, SW * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(40,25,10,.28)');
     g.fillStyle = v; g.fillRect(x, y, SW, SH);

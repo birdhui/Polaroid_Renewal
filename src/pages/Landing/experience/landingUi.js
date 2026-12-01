@@ -125,7 +125,7 @@ export function mountLandingUi(signal) {
   #if VF_PROC
   // 뷰파인더 접안부 (레퍼런스: 어두운 접안부 너머로 노을을 들여다보는 사진) — 그림 대신 셰이더로 그림
   //   · 가운데 네모난 창: 모서리가 둥글고 외곽선이 흐릿하게 번짐 (창 크기·위치는 전과 같음)
-  //   · 그 밖은 거의 검은 남색 몸체 (창 둘레를 감싸던 동그란 접안 고무 테는 뺌)
+  //   · 그 밖은 거의 검은 몸체 — 푸른빛이 돌지 않게 아주 살짝 따뜻한 검정 (전: 남색 0.016·0.019·0.028) (창 둘레를 감싸던 동그란 접안 고무 테는 뺌)
   uniform vec2 uWH; uniform float uWR, uEdge;
   float rbox(vec2 p, vec2 h, float r){ vec2 q = abs(p) - (h - r); return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
   void main(){
@@ -134,8 +134,8 @@ export function mountLandingUi(signal) {
     vec2 hw = uWH * uScale.z; float rr = uWR * uScale.z, ed = uEdge * uScale.z;
     float sd = rbox(d, hw, rr);
     float body = smoothstep(-ed * 0.35, ed, sd);
-    vec3 col = vec3(0.016, 0.019, 0.028);
-    col += vec3(0.05, 0.06, 0.08) * exp(-pow((sd - ed * 1.4) / (ed * 1.6), 2.0));
+    vec3 col = vec3(0.019, 0.018, 0.016);
+    col += vec3(0.064, 0.059, 0.052) * exp(-pow((sd - ed * 1.4) / (ed * 1.6), 2.0));   // 창 둘레 은은한 번짐도 푸른 회색 → 따뜻한 회색 (전: 0.05·0.06·0.08)
     vec2 nc = vec2(0.0, -hw.y - hw.y * 0.2);
     float nsd = rbox(d - nc, vec2(hw.x * 0.36, hw.y * 0.065), hw.y * 0.02);
     // (창 위 가로 홈은 뺌 — 뷰파인더 위에 회색 띠처럼 떠 보였음)
@@ -151,7 +151,7 @@ export function mountLandingUi(signal) {
       float sector = smoothstep(-0.1, 0.7, fa + wob * 0.6) * (1.0 - smoothstep(0.6, 1.5, fa - wob * 0.6));
       float ring = smoothstep(0.85, 1.3, fr + wob) * (1.0 - smoothstep(1.35, 2.15, fr - wob));
       float streak = 0.55 + 0.45 * smoothstep(0.25, 0.85, lfN(vec2(fa * 9.0, fr * 1.4)) * 0.6 + lfN(vec2(fa * 22.0 + 5.0, fr * 2.5)) * 0.4);   // 뭉개진 빛결
-      float hue = clamp((fr - 1.0 + wob * 0.4) / 0.9, 0.0, 1.0);
+      float hue = clamp((fr - 1.0 + wob * 0.4) / 0.9, 0.0, 1.0) * 0.36;   // 빨강 → 주황 → 노랑 → 연두까지만 (전: 파랑·남색까지 돌아 푸른빛이 섞였음)
       vec3 rb = clamp(abs(fract(hue + vec3(0.0, 0.67, 0.33)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
       Lc += mix(rb, vec3(1.0, 0.95, 0.85), 0.66) * sector * ring * streak * 0.12;
       Lc *= uGl;                                                                 // 초점이 맞고 창을 지나가며 잦아듦
