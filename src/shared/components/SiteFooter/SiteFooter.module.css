@@ -88,8 +88,7 @@
   stroke: #fff;
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-dasharray: 1 1;
-  stroke-dashoffset: 1;
+  stroke-dasharray: 0 100000; /* 스크립트가 실제 획 길이로 바꾸기 전까지는 숨김 */
 }
 
 .wordmark {
@@ -137,4 +136,68 @@
 
 .link:hover {
   opacity: 0.6;
+}
+
+/* ───────── 좁은 화면(760px 이하) ─────────
+   1920 비율로 줄이면 글자가 깨질 만큼 작아져서, 세로로 쌓는 배치로 바꾼다.
+   순서: 소개 문구 → 저작권 → 서명(오른쪽) → 큰 워드마크 → 링크 3열. 위의 작은 로고는 아래 큰 워드마크와 겹쳐 빼고, 글자는 공통 토큰 크기 */
+@media (max-width: 760px) {
+  .stage {
+    display: grid;
+    gap: 16px;
+    height: auto;
+    padding: 48px var(--page-pad, 20px) 40px;
+  }
+
+  .stage > *,
+  .column {
+    position: static;
+  }
+
+  .logo {
+    display: none;
+  }
+
+  .tagline {
+    font: 400 var(--fs-body, 14px) / 1.55 var(--f-pre);
+    letter-spacing: -0.02em;
+    white-space: normal;
+  }
+
+  .copyright {
+    font: 200 var(--fs-caption, 12px) / 1.4 var(--f-out);
+    letter-spacing: 0;
+    white-space: normal;
+  }
+
+  .signature {
+    justify-self: end;
+    width: min(45%, 180px);
+    height: auto;
+    margin-top: 8px;
+  }
+
+  .wordmark {
+    width: 100%;
+    height: auto;
+  }
+
+  .columns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px 32px;
+    margin-top: 8px;
+    pointer-events: auto;
+  }
+
+  .heading {
+    margin-bottom: 6px;
+    font-size: var(--fs-caption, 12px);
+    line-height: 1.4;
+  }
+
+  .item {
+    font-size: var(--fs-caption, 12px);
+    line-height: 1.8;
+  }
 }
