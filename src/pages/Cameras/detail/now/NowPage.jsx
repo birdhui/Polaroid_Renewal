@@ -381,23 +381,25 @@ function FilterShowcase() {
         <div className={styles.filterLeftBg}>
           <img src={current.photo} alt="" />
         </div>
-        <p className={styles.filterPara}>
-          The world is your laboratory and the filters are your test tubes. Pull up your sleeves and start experimenting
-          with starburst, red vignette, orange, blue, and yellow effects with your Polaroid Now or Now+ Generation 3
-          camera. And when you&apos;re done protect your lens with included lens cap. See the world through different
-          colored glasses. Not compatible with Polaroid Now Generation 1 or 2 cameras.
-        </p>
-        <figure className={styles.filterPrint}>
-          {FILTERS.map((f, i) => (
-            <img
-              key={f.key}
-              className={`${styles.filterPhoto} ${i === active ? styles.filterPhotoOn : ''}`}
-              src={f.photo}
-              alt={i === active ? `${f.label} 필터로 찍은 사진` : ''}
-            />
-          ))}
-        </figure>
-        <p className={styles.filterCardLabel}>{current.label}</p>
+        <div className={styles.filterLeft}>
+          <p className={styles.filterPara}>
+            The world is your laboratory and the filters are your test tubes. Pull up your sleeves and start experimenting
+            with starburst, red vignette, orange, blue, and yellow effects with your Polaroid Now or Now+ Generation 3
+            camera. And when you&apos;re done protect your lens with included lens cap. See the world through different
+            colored glasses. Not compatible with Polaroid Now Generation 1 or 2 cameras.
+          </p>
+          <figure className={styles.filterPrint}>
+            {FILTERS.map((f, i) => (
+              <img
+                key={f.key}
+                className={`${styles.filterPhoto} ${i === active ? styles.filterPhotoOn : ''}`}
+                src={f.photo}
+                alt={i === active ? `${f.label} 필터로 찍은 사진` : ''}
+              />
+            ))}
+          </figure>
+          <p className={styles.filterCardLabel}>{current.label}</p>
+        </div>
 
         <div className={styles.filterRight}>
           <p className={styles.eyebrow}>Polaroid NOW filter</p>
