@@ -5,7 +5,6 @@ import styles from './NowPage.module.css';
 import { useDial } from './useDial.js';
 
 import heroDark from '@/assets/cameras/now/redesign/hero-dark.webp';
-import heroLight from '@/assets/cameras/now/redesign/hero-light.webp';
 import feature1 from '@/assets/cameras/now/redesign/feature-1.webp';
 import feature2 from '@/assets/cameras/now/redesign/feature-2.webp';
 import feature3 from '@/assets/cameras/now/redesign/feature-3.webp';
@@ -164,128 +163,141 @@ function sectionProgress(el) {
   return span > 0 ? clamp(-r.top / span) : 0;
 }
 
-/* ---------------------------------------------------------------- 1 히어로 */
-function Hero() {
-  const wrapRef = useRef(null);
-  const darkRef = useRef(null);
-  const zoomRef = useRef(null);
-  const veilRef = useRef(null);
-  useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const wrap = wrapRef.current;
-      if (!wrap) return;
-      const p = sectionProgress(wrap);
-      const reduce = prefersReducedMotion();
-      if (darkRef.current) darkRef.current.style.opacity = reduce ? 1 : String(1 - smooth(p, 0.15, 0.6));
-      if (zoomRef.current) zoomRef.current.style.transform = reduce ? 'none' : `scale(${1 + p * 0.14})`;
-      if (veilRef.current) veilRef.current.style.opacity = reduce ? 0 : String(smooth(p, 0.72, 1));
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-      cancelAnimationFrame(frame);
-    };
-  }, []);
-  return (
-    <section className={styles.hero} ref={wrapRef} aria-label="Polaroid Now">
-      <div className={styles.heroStage}>
-        <div className={styles.heroZoom} ref={zoomRef}>
-          <img className={styles.heroImg} src={heroLight} alt="" />
-          <img className={styles.heroImg} src={heroDark} alt="민트 색 Polaroid Now 카메라 정면" ref={darkRef} />
-        </div>
-        <div className={styles.heroVeil} ref={veilRef} />
-      </div>
-    </section>
-  );
-}
+/* ---------------------------------------------------------------- 1~2 히어로 + 기능 01~04
+ * instax Product Design 과 같은 한 장면: 작게 선 카메라 → 렌즈로 확대 → 검은 마스크가 작은 창으로 줄어듦
+ * → 번호·제목·설명이 늦게 올라옴 → 기능이 하나씩 어두운 창을 거쳐 바뀜 → 마지막에 창이 화면 가득 열림.
+ * 스크롤 값을 그대로 쓰지 않고 매 프레임 따라가게(lerp) 해서 부드럽게 움직이고, 멈추면 가장 가까운 기능으로 맞춘다. */
+const INTRO = 2.4; // 확대(0~1) + 마스크 수축(0.9~2.0) + 텍스트 등장(2.0~2.5)
+const TOTAL = INTRO + E_MAX;
+const UNIT_VH = 75; // 한 단계에 필요한 스크롤(vh)
+const ZOOM = 2.6; // 렌즈가 창을 채우는 확대 배율
+const LENS = { x: 0.499, y: 0.483 }; // 히어로 사진에서 렌즈 중심(비율)
+const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
+/* 기능 i 가 보이는 정도: 가운데 근처에서는 그대로(홀드), 사이에서는 어두운 창을 거침 */
+const hold = (d) => clamp(1 - (Math.abs(d) - 0.16) / 0.3);
 
-/* ---------------------------------------------------------------- 2 기능 01~04 */
-function Features() {
+function ProductScene() {
   const wrapRef = useRef(null);
   const stageRef = useRef(null);
   const dialRef = useRef(null);
   const canvasRef = useRef(null);
   const holeRef = useRef(null);
+  const baseRef = useRef(null);
   const fullRef = useRef(null);
+  const heroRef = useRef(null);
   const imgRefs = useRef([]);
   const textRefs = useRef([]);
-  const eRef = useRef(0);
+  const state = useRef({ target: 0, cur: 0, frame: 0, snap: 0 });
 
-  const compute = useCallback(() => {
+  const readTarget = useCallback(() => {
     const wrap = wrapRef.current;
     if (!wrap) return 0;
     const r = wrap.getBoundingClientRect();
     const span = r.height - window.innerHeight;
-    return span > 0 ? clamp(-r.top / span) * E_MAX : 0;
+    return span > 0 ? clamp(-r.top / span) * TOTAL : 0;
   }, []);
 
   const apply = useCallback(() => {
-    const e = compute();
-    eRef.current = e;
-    const open = clamp((e - (FEATURES.length - 1)) / OPEN);
+    const u = state.current.cur;
+    const e = u - INTRO;
     const reduce = prefersReducedMotion();
+    const vh = window.innerHeight;
+
+    /* 확대: 카메라 전체 → 렌즈 */
+    const zp = easeInOut(clamp(u));
+    if (heroRef.current) {
+      const dy = (0.5 - LENS.y) * vh * zp;
+      const dx = (0.5 - LENS.x) * window.innerWidth * zp;
+      heroRef.current.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px) scale(${(1 + (ZOOM - 1) * zp).toFixed(4)})`;
+      heroRef.current.style.opacity = String(1 - smooth(u, 1.85, 2.1));
+    }
+
+    /* 마스크: 화면 가득 → 360 창(수축), 04 에서 다시 열림 */
+    const shrink = easeInOut(clamp((u - 0.9) / 1.1));
+    const openEnd = smooth(clamp((e - (FEATURES.length - 1)) / OPEN), 0, 1);
+    const open = Math.max(1 - shrink, openEnd);
+    holeRef.current?.style.setProperty('--open', open.toFixed(4));
+    baseRef.current?.style.setProperty('--open', open.toFixed(4));
+    if (fullRef.current) fullRef.current.style.opacity = String(smooth(e, 2.55, 3));
+
+    /* 기능 이미지·텍스트 */
+    const intro = smooth(u, 2.0, 2.55);
     FEATURES.forEach((_, k) => {
       const d = e - k;
-      const on = clamp(1 - Math.abs(d) * 2.4);
+      const on = hold(d);
       const img = imgRefs.current[k];
-      if (img) img.style.opacity = String(Math.abs(d) < 0.5 ? 1 : on);
+      if (img) img.style.opacity = String(on);
       const txt = textRefs.current[k];
       if (txt) {
-        txt.style.opacity = String(on);
-        txt.style.transform = reduce ? 'none' : `translateY(${(-d * 36).toFixed(1)}px)`;
-        txt.style.visibility = on > 0.01 ? 'visible' : 'hidden';
+        const o = k === 0 ? on * intro : on;
+        const rise = reduce ? 0 : (k === 0 && e < 0 ? (1 - intro) * 14 : -clamp(d, -0.5, 0.5) * 28);
+        txt.style.opacity = String(o);
+        txt.style.transform = `translateY(${rise.toFixed(1)}px)`;
+        txt.style.visibility = o > 0.01 ? 'visible' : 'hidden';
       }
     });
-    /* 04 에서 창이 열리며 전체 사진이 드러난다(Figma 5400 장면) */
-    const t = smooth(open, 0, 1);
-    if (holeRef.current) {
-      holeRef.current.style.setProperty('--open', t.toFixed(4));
-    }
-    if (fullRef.current) fullRef.current.style.opacity = String(smooth(e, 2.55, 3));
-  }, [compute]);
+    if (dialRef.current) dialRef.current.style.opacity = String(smooth(u, 2.15, 2.7));
+  }, []);
+
+  const tick = useCallback(() => {
+    const st = state.current;
+    st.frame = 0;
+    const diff = st.target - st.cur;
+    st.cur = prefersReducedMotion() || Math.abs(diff) < 0.0008 ? st.target : st.cur + diff * 0.11;
+    apply();
+    if (st.cur !== st.target) st.frame = requestAnimationFrame(tick);
+  }, [apply]);
+
+  const goToE = useCallback((e, instant) => {
+    const wrap = wrapRef.current;
+    if (!wrap) return;
+    const top = wrap.getBoundingClientRect().top + window.scrollY;
+    const span = wrap.offsetHeight - window.innerHeight;
+    window.scrollTo({ top: top + (span * (e + INTRO)) / TOTAL, behavior: instant ? 'instant' : 'smooth' });
+  }, []);
 
   useEffect(() => {
-    let frame = 0;
+    const st = state.current;
     const onScroll = () => {
-      if (!frame) {
-        frame = requestAnimationFrame(() => {
-          frame = 0;
-          apply();
-        });
-      }
+      st.target = readTarget();
+      if (!st.frame) st.frame = requestAnimationFrame(tick);
+      /* 멈추면 가장 가까운 기능으로 맞춘다 */
+      clearTimeout(st.snap);
+      st.snap = setTimeout(() => {
+        if (stageRef.current?.hasAttribute('data-drag')) return;
+        const e = st.target - INTRO;
+        if (e <= -0.4 || e >= FEATURES.length - 1 + 0.05) return;
+        const n = clamp(Math.round(e), 0, FEATURES.length - 1);
+        if (Math.abs(e - n) > 0.015) goToE(n, false);
+      }, 170);
     };
+    st.target = readTarget();
+    st.cur = st.target;
     apply();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     return () => {
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
-      cancelAnimationFrame(frame);
+      cancelAnimationFrame(st.frame);
+      clearTimeout(st.snap);
     };
-  }, [apply]);
+  }, [apply, goToE, readTarget, tick]);
 
-  const getE = useCallback(() => eRef.current, []);
-  const goToE = useCallback((e, instant) => {
-    const wrap = wrapRef.current;
-    if (!wrap) return;
-    const top = wrap.getBoundingClientRect().top + window.scrollY;
-    const span = wrap.offsetHeight - window.innerHeight;
-    window.scrollTo({ top: top + (span * e) / E_MAX, behavior: instant ? 'instant' : 'smooth' });
-  }, []);
+  const getE = useCallback(() => Math.max(0, state.current.cur - INTRO), []);
   useDial({ dialRef, canvasRef, stageRef, labels: FEATURE_LABELS, getE, goToE });
 
   return (
-    <section className={styles.features} ref={wrapRef} aria-label="Now 기능 01~04">
+    <section
+      className={styles.scene}
+      ref={wrapRef}
+      aria-label="Polaroid Now 기능 01~04"
+      style={{ height: `calc(100vh + ${(TOTAL * UNIT_VH).toFixed(0)}vh)` }}
+    >
       <div className={styles.featuresStage} ref={stageRef}>
+        <h1 className={styles.srOnly}>Polaroid Now</h1>
         <div className={styles.box}>
+          <div className={styles.holeBase} ref={baseRef} />
           {FEATURES.map((f, k) => (
             <img
               key={f.num}
@@ -304,8 +316,14 @@ function Features() {
             />
           ))}
           <img className={styles.featureFull} ref={fullRef} src={feature4Full} alt="" />
-          <div className={styles.hole} ref={holeRef} />
+        </div>
 
+        <div className={styles.heroLayer} ref={heroRef} style={{ transformOrigin: `${LENS.x * 100}% ${LENS.y * 100}%` }}>
+          <img className={styles.heroImg} src={heroDark} alt="민트 색 Polaroid Now 카메라 정면" />
+        </div>
+
+        <div className={styles.box} style={{ position: 'absolute', left: '50%', top: '50%', margin: 0, transform: 'translate(-50%, -50%)' }}>
+          <div className={styles.hole} ref={holeRef} />
           {FEATURES.map((f, k) => (
             <div
               key={f.num}
@@ -626,8 +644,7 @@ export default function NowPage() {
   }, []);
   return (
     <main className={styles.page}>
-      <Hero />
-      <Features />
+      <ProductScene />
       <FilterShowcase />
       <GoFilm />
       <Purchase />
