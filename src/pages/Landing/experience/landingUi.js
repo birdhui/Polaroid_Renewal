@@ -1009,14 +1009,16 @@ export function mountLandingUi(signal) {
       const n = fPrints.length, top = sc < B_A ? 0 : Math.min(n - 1, Math.floor(k * n));
       if (top !== window.__fTop) { if (window.__fTop !== undefined && sc >= B_A && sc <= B_B) dispatchEvent(new Event('pl-flick')); window.__fTop = top; }   // 사진 넘김 소리
       const s0 = 272 / 659, grow = s0 + (1 - s0) * ke;
-      const pin = Math.min(1, Math.max(0, (sc - (B_A - 0.06)) / 0.12));   // 나머지 문장이 거의 사라지자마자 가운데에 작게 나타나 바로 와다다다 넘어가며 커짐
+      // 사진은 넘김이 시작되는 순간(B_A)부터 제자리에 또렷하게만 보이고, 넘김이 끝나면 그대로 위로 빠져나가 화면 밖에서 사라짐.
+      // (전: 넘김 직전에 흐릿하고 반투명한 사진이 'a Moment' 뒤에 먼저 떠 있었고, 빠져나갈 때도 흐려지며 옅어짐
+      //  → 그 구간에서 스크롤을 멈추면 사진이 잔상처럼 남아 보였음. 흐림·반투명 중간 상태를 없앰)
+      const shown = sc >= B_A && oe < 0.999;
       fPrints.forEach((im, i) => {
-        if (i !== top) { im.style.opacity = 0; return; }   // 맨 위 한 장만 보임 (사진마다 높이가 달라 아래 장이 위아래로 삐져나오지 않게)
-        const d = top - i;
-        im.style.opacity = (pin * (1 - out)).toFixed(3);
+        if (i !== top || !shown) { if (im.style.opacity !== '0') { im.style.opacity = '0'; im.style.filter = ''; } return; }   // 맨 위 한 장만 보임 (사진마다 높이가 달라 아래 장이 위아래로 삐져나오지 않게)
+        im.style.opacity = '1';
         im.style.zIndex = String(i);
-        im.style.transform = `translate(${mdx.toFixed(1)}px, ${mdy.toFixed(1)}px) translateY(${(-oe * 95).toFixed(2)}vh) scale(${(grow * (0.92 + 0.08 * pin)).toFixed(4)})`;   // 기울기 없이 똑바로 정확히 포개짐
-        im.style.filter = window.__fl((d > 0 ? `brightness(${(1 - d * 0.2).toFixed(2)}) ` : '') + (oe > 0.01 ? `blur(${(14 * oe).toFixed(1)}px)` : pin < 1 ? `blur(${(8 * (1 - pin)).toFixed(1)}px)` : ''));
+        im.style.transform = `translate(${mdx.toFixed(1)}px, ${mdy.toFixed(1)}px) translateY(${(-oe * 95).toFixed(2)}vh) scale(${grow.toFixed(4)})`;   // 기울기 없이 똑바로 정확히 포개짐
+        if (im.style.filter) im.style.filter = '';
       });
     };
     const hlWords = [];
