@@ -3,6 +3,7 @@ import { Link, useLocation, useMatch, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import styles from './CameraDetailPage.module.css';
 import { CAMERA_DETAILS } from './cameraDetails.js';
+import NowPage from './now/NowPage.jsx';
 
 /**
  * Cameras › 카메라 상세 페이지 공통 틀 (담당: 임희지 · 브랜치: feat/cameras-now)
@@ -616,5 +617,7 @@ export default function CameraDetailPage() {
   const slug = match?.params.camera;
   const camera = slug ? CAMERA_DETAILS[slug] : null;
   if (!camera) return null;
+  /* Now 는 Figma "Cameras - NOW_re" 새 디자인(고정 장면 + 눈금자). 나머지 카메라는 공통 틀을 쓴다. */
+  if (slug === 'now') return <NowPage />;
   return <CameraDetail key={slug} slug={slug} camera={camera} />;
 }
