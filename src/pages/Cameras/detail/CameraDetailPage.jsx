@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useFocusTitles } from '@/shared/hooks/useFocusTitles.js';
 import { Link, useLocation, useMatch, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import styles from './CameraDetailPage.module.css';
@@ -180,6 +181,8 @@ function useScrollEffects(rootRef, coverRef, coverInnerRef, rowsRef, appeared, f
     const root = rootRef.current;
     if (!root || prefersReducedMotion()) return undefined;
     const wide = () => window.innerWidth >= 1200;
+    // 좁은 화면(760px 이하, CSS 와 같은 기준)에서는 기능 카드를 쌓지 않고 차례로 늘어놓으므로 행 위치를 건드리지 않는다
+    const narrow = () => window.innerWidth <= 760;
     let frame = 0;
     let items = [];
     let rowEls = [];
@@ -222,7 +225,11 @@ function useScrollEffects(rootRef, coverRef, coverInnerRef, rowsRef, appeared, f
         : null;
 
       const r = rowsRef.current;
-      if (r) {
+      if (r && narrow()) {
+        r.querySelectorAll('[data-row]').forEach((el) => (el.style.top = ''));
+        rows = null;
+        rowEls = [];
+      } else if (r) {
         const rect = r.getBoundingClientRect();
         rows = { top: rect.top + scrollY, height: rect.height };
         rowEls = [...r.querySelectorAll('[data-row]')];
@@ -474,6 +481,7 @@ function CameraDetail({ slug, camera }) {
   useSmoothScroll(done, fxRef);
   useReveal(rootRef, done);
   useScrollEffects(rootRef, coverRef, coverInnerRef, rowsRef, appeared, fxRef);
+  useFocusTitles(rootRef, 'h2, h3'); // 섹션 제목(About · Highlights · 기능 제목): 스크롤하며 은은한 흐림 → 선명 (첫 화면 h1 은 제외)
 
   /* 커버 이미지가 열리는 등장(1.35s)이 끝난 뒤부터 스크롤 값이 클립을 제어한다. */
   useEffect(() => {
