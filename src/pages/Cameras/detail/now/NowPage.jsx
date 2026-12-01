@@ -410,8 +410,8 @@ function FilterShowcase() {
                 onFocus={() => setActive(i)}
               />
             ))}
+            <p className={styles.discLabel}>{current.label}</p>
           </div>
-          <p className={styles.discLabel}>{current.label}</p>
         </div>
       </div>
     </section>

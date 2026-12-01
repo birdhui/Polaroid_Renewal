@@ -43,7 +43,7 @@
 .discs{position:relative;display:flex;align-items:center;gap:calc(30 * var(--s));width:calc(647 * var(--s));height:calc(138 * var(--s))}
 .disc{flex:none;width:calc(97 * var(--s));height:calc(96 * var(--s));border:calc(4.571 * var(--s)) solid #181818;border-radius:calc(23 * var(--s));padding:0;cursor:pointer;transition:width .4s cubic-bezier(.2,.7,.2,1),height .4s cubic-bezier(.2,.7,.2,1),border-radius .4s}
 .discOn{width:calc(139 * var(--s));height:calc(138 * var(--s));border-radius:calc(30.35 * var(--s))}
-.discLabel{position:absolute;margin:0;left:0;top:calc(174 * var(--s));font:500 calc(18 * var(--s))/calc(12 * var(--s)) 'Outfit',sans-serif;letter-spacing:calc(1 * var(--s));color:#eceef0;white-space:nowrap}
+.discLabel{position:absolute;margin:0;left:calc(17 * var(--s));top:calc(174 * var(--s));font:500 calc(18 * var(--s))/calc(12 * var(--s)) 'Outfit',sans-serif;letter-spacing:calc(1 * var(--s));color:#eceef0;white-space:nowrap}
 
 /* 4 필름 */
 .film{position:relative;height:100vh;background:#151515;display:flex;align-items:center;justify-content:center;overflow:hidden}
