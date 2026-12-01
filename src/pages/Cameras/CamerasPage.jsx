@@ -85,6 +85,11 @@ export default function CamerasPage() {
           <div className="hero-art">
             <video className="hero-img" src={heroVideo} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
           </div>
+          {/* 예전 히어로 그대로: 영상을 살짝 어둡게 덮고 가운데에 Instant Camera */}
+          <div className="hero-shade" aria-hidden="true" />
+          <p className="hero-title" aria-hidden="true">
+            Instant Camera
+          </p>
         </section>
       </div>
       <canvas className="dvfx" aria-hidden="true" />
