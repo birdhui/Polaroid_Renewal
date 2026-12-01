@@ -110,6 +110,7 @@ const FEATURES = [
 const FEATURE_LABELS = FEATURES.map((f) => f.label);
 /* 04 에서 창이 화면 전체로 열리는 구간(스크롤 진행 e 가 3 → 3 + OPEN) */
 const OPEN = 0.9;
+const DEAD = 0.12; // 04 에서 이 만큼은 창이 열리지 않아, 사진 둘레가 어긋나 보이지 않게 한다
 const E_MAX = FEATURES.length - 1 + OPEN;
 
 const FILTERS = [
@@ -189,6 +190,7 @@ function ProductScene() {
   const baseRef = useRef(null);
   const fullRef = useRef(null);
   const finalLabelRef = useRef(null);
+  const nowTagRef = useRef(null);
   const heroRef = useRef(null);
   const imgRefs = useRef([]);
   const textRefs = useRef([]);
@@ -219,7 +221,7 @@ function ProductScene() {
 
     /* 마스크: 화면 가득 → 448 창(수축), 04 에서 다시 열림 */
     const shrink = easeInOut(clamp((u - 0.9) / 1.1));
-    const openEnd = smooth(clamp((e - (FEATURES.length - 1)) / (OPEN * 0.7)), 0, 1);
+    const openEnd = smooth(clamp((e - (FEATURES.length - 1) - DEAD) / (OPEN * 0.7)), 0, 1);
     const open = Math.max(1 - shrink, openEnd);
     holeRef.current?.style.setProperty('--open', open.toFixed(4));
     baseRef.current?.style.setProperty('--open', open.toFixed(4));
@@ -247,6 +249,8 @@ function ProductScene() {
       dialRef.current.style.pointerEvents = openEnd > 0.5 ? 'none' : '';
     }
     if (finalLabelRef.current) finalLabelRef.current.style.opacity = String(openEnd);
+    /* NOW 표기는 기능 화면 내내 같은 자리에 고정 */
+    if (nowTagRef.current) nowTagRef.current.style.opacity = String(intro * (1 - openEnd));
   }, []);
 
   const tick = useCallback(() => {
@@ -276,7 +280,7 @@ function ProductScene() {
       st.snap = setTimeout(() => {
         if (stageRef.current?.hasAttribute('data-drag')) return;
         const e = st.target - INTRO;
-        if (e <= -0.4 || e >= FEATURES.length - 1 + 0.05) return;
+        if (e <= -0.4 || e >= FEATURES.length - 1 + DEAD * 0.8) return;
         const n = clamp(Math.round(e), 0, FEATURES.length - 1);
         if (Math.abs(e - n) > 0.015) goToE(n, false);
       }, 170);
@@ -368,9 +372,12 @@ function ProductScene() {
                   <span key={line}>{line}</span>
                 ))}
               </p>
-              <p className={styles.nowTag}>NOW</p>
             </div>
           ))}
+
+          <p className={styles.nowTag} ref={nowTagRef}>
+            NOW
+          </p>
 
           <p className={styles.finalLabel} ref={finalLabelRef}>
             {FEATURE_LABELS[FEATURE_LABELS.length - 1]}
