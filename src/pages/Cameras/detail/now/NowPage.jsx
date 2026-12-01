@@ -67,7 +67,7 @@ const FEATURES = [
     title: ['Self-Timer'],
     desc: ['셀프타이머를 켜고 셔터를 누르면', '잠시 뒤 자동으로 촬영됩니다.', '찍는 사람도 함께 사진 안에 들어갈 수 있습니다.'],
     label: 'Funtion 02',
-    img: { src: feature2, x: 256, y: 47, w: 950, h: 950 },
+    img: { src: feature2, x: 177, y: -1, w: 1054, h: 1054 },
     descY: 545,
     descW: 316,
   },
@@ -78,7 +78,7 @@ const FEATURES = [
     title: ['USB-C', 'Battery'],
     desc: ['USB-C로 충전하는 내장 배터리를 사용합니다..', '한 번 충전하면 필름 최대 15팩까지 찍을 수 있습니다.'],
     label: 'Funtion 03',
-    img: { src: feature3, x: 379, y: -65, w: 1037, h: 1037 },
+    img: { src: feature3, x: 557, y: 314, w: 662, h: 662 },
     descY: 545,
     descW: 350,
   },
@@ -175,6 +175,7 @@ function ProductScene() {
   const holeRef = useRef(null);
   const baseRef = useRef(null);
   const fullRef = useRef(null);
+  const finalLabelRef = useRef(null);
   const heroRef = useRef(null);
   const imgRefs = useRef([]);
   const textRefs = useRef([]);
@@ -227,7 +228,12 @@ function ProductScene() {
         txt.style.visibility = o > 0.01 ? 'visible' : 'hidden';
       }
     });
-    if (dialRef.current) dialRef.current.style.opacity = String(smooth(u, 2.15, 2.7));
+    if (dialRef.current) {
+      /* 마지막 화면(창이 열린 뒤)에서는 눈금자를 감추고 'Funtion 04' 글자만 남긴다 */
+      dialRef.current.style.opacity = String(smooth(u, 2.15, 2.7) * (1 - openEnd));
+      dialRef.current.style.pointerEvents = openEnd > 0.5 ? 'none' : '';
+    }
+    if (finalLabelRef.current) finalLabelRef.current.style.opacity = String(openEnd);
   }, []);
 
   const tick = useCallback(() => {
@@ -343,6 +349,9 @@ function ProductScene() {
             </div>
           ))}
 
+          <p className={styles.finalLabel} ref={finalLabelRef}>
+            {FEATURE_LABELS[FEATURE_LABELS.length - 1]}
+          </p>
           <div className={styles.dial} ref={dialRef} data-dial aria-label="기능 선택 눈금자">
             <canvas ref={canvasRef} />
           </div>
