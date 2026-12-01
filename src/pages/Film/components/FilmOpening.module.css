@@ -1,5 +1,6 @@
 .opening {
   --unit: calc(100vw / 1920);
+  --vertical-unit: max(var(--unit), calc(100svh / 1850));
   position: relative;
   overflow: clip;
 }
@@ -7,7 +8,7 @@
 .titleStage {
   position: sticky;
   inset-block-start: 0;
-  height: 100vh;
+  height: 100svh;
   display: grid;
   place-items: center;
   z-index: 6;
@@ -44,16 +45,16 @@
 
 .field {
   position: relative;
-  height: calc(3150 * var(--unit));
-  margin-top: -100vh;
+  height: calc(3150 * var(--vertical-unit));
+  margin-top: -100svh;
   pointer-events: none;
 }
 
 .photo {
   position: absolute;
   left: calc(var(--x) * var(--unit));
-  top: calc((var(--y) - 40) * var(--unit));
-  width: calc(var(--width) * var(--unit));
+  top: calc((var(--y) - 40) * var(--vertical-unit));
+  width: max(44px, calc(var(--width) * var(--unit)));
 }
 
 .photo:is([data-depth='0.8'], [data-depth='1']) {
