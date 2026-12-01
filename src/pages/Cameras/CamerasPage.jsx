@@ -26,6 +26,9 @@ const FONT_OUTFIT = 'https://fonts.googleapis.com/css2?family=Outfit:wght@100..9
 const FONT_PRETENDARD =
   'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
 
+/* Frame 152 의 Support 버튼: Polaroid 공식 고객지원 (새 탭) */
+const SUPPORT_URL = 'https://support.polaroid.com/hc/en-us';
+
 /* Find Your Polaroid — 카테고리 탭(cat)으로 거르고, 카드 오른쪽 위에는 난이도(level)를 보여 준다.
    사진은 위 링 캐러셀과 같은 정면 모델 이미지(Flip 은 링의 m-600 이미지). 사진·모델명을 누르면 사이트 안 상세 페이지로 */
 const CATS = ['All', 'Easy & Daily', 'Creative & fun', 'Pro & Vintage'];
@@ -164,9 +167,9 @@ export default function CamerasPage() {
           <Link to={ROUTES.compare} className="help-btn l">
             Compare
           </Link>
-          <Link to={ROUTES.film} className="help-btn r">
+          <a href={SUPPORT_URL} className="help-btn r" target="_blank" rel="noopener noreferrer">
             Support
-          </Link>
+          </a>
         </div>
       </section>
     </div>
