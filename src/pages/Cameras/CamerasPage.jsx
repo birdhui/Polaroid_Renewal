@@ -2,7 +2,9 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initCamerasMain } from './main/camerasMain.js';
+import { useFocusTitles } from '@/shared/hooks/useFocusTitles.js';
 import heroVideo from '@/assets/cameras/home/hero.mp4';
+import heroPoster from '@/assets/cameras/home/hero-poster.webp';
 import splitCamera from '@/assets/cameras/main/help-camera-split.webp';
 import styles from './CamerasPage.module.css';
 
@@ -61,6 +63,8 @@ export default function CamerasPage() {
   const navRef = useRef(navigate);
   navRef.current = navigate;
 
+  useFocusTitles(rootRef, '.ring h2, .find h2, .help-script'); // 섹션 제목: 스크롤하며 은은한 흐림 → 선명
+
   useLayoutEffect(() => {
     const api = initCamerasMain(rootRef.current, { asset, links: RING_LINKS, go: (to) => navRef.current(to) });
     return () => api.destroy();
@@ -81,7 +85,8 @@ export default function CamerasPage() {
           </h1>
           {/* 히어로: 예전 배경 영상(강가 풍경)을 화면 가득 */}
           <div className="hero-art">
-            <video className="hero-img" src={heroVideo} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+            {/* poster = 영상 첫 장면: 영상이 받아지기 전에도 회색 대신 같은 장면이 바로 보이고, 재생되면 이어서 움직임 */}
+            <video className="hero-img" src={heroVideo} poster={heroPoster} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
           </div>
           {/* 예전 히어로 그대로: 영상을 살짝 어둡게 덮고 가운데에 Instant Camera */}
           <div className="hero-shade" aria-hidden="true" />
