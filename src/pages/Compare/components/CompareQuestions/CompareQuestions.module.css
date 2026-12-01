@@ -210,7 +210,7 @@
   --title-top: var(--pad);
 
   position: absolute;
-  bottom: calc(40 * var(--ky));
+  bottom: calc(72 * var(--ky)); /* 화면 아래에서 조금 띄워 올림 (40 → 72) */
   left: 50%;
   width: calc(570 * var(--c));
   height: calc(187 * var(--c));
