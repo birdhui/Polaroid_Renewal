@@ -112,8 +112,9 @@ export default function CamerasPage() {
         </div>
       </section>
 
-      {/* 3. Find Your Polaroid */}
-      <section className="find" id="find" aria-labelledby="find-title">
+      {/* 3. Find Your Polaroid — 스크롤하면 hero 때와 같은 현상액 전환으로 덮이고, 뒤에 놓인 4번 섹션이 드러난다 */}
+      <div className="fwrap">
+        <section className="find" id="find" aria-labelledby="find-title">
         <div className="in">
           <h2 id="find-title">Find Your Polaroid.</h2>
           <p className="sub">가벼운 데일리 기록부터 정교한 아날로그 연출까지. 원하는 촬영에 맞게 골라보세요.</p>
@@ -141,10 +142,12 @@ export default function CamerasPage() {
             ))}
           </div>
         </div>
-      </section>
+        </section>
+      </div>
 
-      {/* 4. Find your camera / Find your answers (Figma Frame 152) */}
-      <section className="help" aria-label="카메라 비교와 도움말">
+      {/* 4. Find your camera / Find your answers (Figma Frame 152) — 전환 막이 걷히는 동안 화면에 멈춰 있도록 .hhold 안에서 붙어 있음 */}
+      <div className="hhold">
+        <section className="help" aria-label="카메라 비교와 도움말">
         <div className="help-l" aria-hidden="true" />
         <div className="help-r" aria-hidden="true" />
         <div className="help-box">
@@ -168,7 +171,8 @@ export default function CamerasPage() {
             Support
           </Link>
         </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }
