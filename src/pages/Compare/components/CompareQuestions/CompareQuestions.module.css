@@ -210,13 +210,13 @@
   --title-top: var(--pad);
 
   position: absolute;
-  bottom: calc(40 * var(--ky));
+  bottom: calc(72 * var(--ky)); /* 화면 아래에서 조금 띄워 올림 (40 → 72) */
   left: 50%;
   width: calc(570 * var(--c));
   height: calc(187 * var(--c));
   background: #fff;
   border: 1px solid #e7e7e7;
-  border-radius: calc(18 * var(--c));
+  border-radius: 0; /* 사각형 */
   box-shadow: 0 calc(12 * var(--c)) calc(26 * var(--c)) rgb(0 0 0 / 0.09);
   transform: translateX(-50%);
   font-family: var(--compare-font-ko);
@@ -405,119 +405,103 @@
 
 /* ---- 눈금 ---- */
 .ruler {
+  /*
+   * 눈금 (Figma 4561:2301 · 참고 영상) — 아래가 맞춰진 가는 눈금 + 가운데 긴 검은 선, 선택지 문구는 눈금 아래.
+   * 시안 비율(검은 선 65 · 큰 눈금 29 · 작은 눈금 15 · 눈금과 문구 사이 15)을 카드 높이에 맞게 줄였다.
+   * 위에서부터: 검은 선(--needle-h) → 간격(--label-gap) → 문구 줄(--label-h). 문구 줄 아랫끝이 카드 아래에서 --pad.
+   */
+  --needle-h: 40; /* 시안 비율보다 조금 낮춤 (52 → 40) */
+  --major-h: 23;
+  --minor-h: 12;
+  --label-gap: 12;
+  --label-h: 15;
+  --ruler-h: calc(var(--needle-h) + var(--label-gap) + var(--label-h));
+
   position: absolute;
-  top: calc((187 - var(--pad) - 96) * var(--c)); /* 눈금 아랫끝(눈금 줄 위에서 96)이 카드 아래에서 --pad */
+  top: calc((187 - var(--pad) - var(--ruler-h)) * var(--c));
   right: 0;
-  bottom: 0;
   left: 0;
+  height: calc(var(--ruler-h) * var(--c));
   overflow: hidden;
   cursor: grab;
   touch-action: pan-y;
   user-select: none;
   outline: none;
-  /*
-   * 시안(3510:526 · 3655:1299): 눈금은 가운데 검은 선에서 좌우 두 칸(큰 눈금 5개, 폭 약 425)까지만 보이고 양끝으로 갈수록 연해진다.
-   * 문구 줄(위 40)은 잘리지 않게 폭 전체를 보이고, 눈금 줄(그 아래)만 가운데 425 폭으로 자른다. 두 층을 합쳐(add) 쓴다.
-   */
-  mask-image:
-    linear-gradient(#000, #000),
-    linear-gradient(
-      to right,
-      transparent calc(50% - 215 * var(--c)),
-      rgb(0 0 0 / 0.35) calc(50% - 213 * var(--c)),
-      #000 calc(50% - 120 * var(--c)),
-      #000 calc(50% + 120 * var(--c)),
-      rgb(0 0 0 / 0.35) calc(50% + 213 * var(--c)),
-      transparent calc(50% + 215 * var(--c))
-    );
-  mask-position:
-    top left,
-    bottom left;
-  mask-size:
-    100% calc(40 * var(--c)),
-    100% calc(100% - 40 * var(--c));
-  mask-repeat: no-repeat;
+  /* 양끝으로 갈수록 눈금과 문구가 함께 연해진다 (참고 영상) */
+  mask-image: linear-gradient(to right, transparent 4%, #000 30%, #000 70%, transparent 96%);
 }
 
 .ruler[data-dragging='true'] {
   cursor: grabbing;
 }
 
-/* 포커스 테두리는 그리지 않는다 (시안에 없음) — 키보드로는 ← → 로 고를 수 있고, 고른 선택지는 가운데 검은 선 위 문구로 보인다 */
+/* 포커스 테두리는 그리지 않는다 (시안에 없음) — 키보드로는 ← → 로 고를 수 있고, 고른 선택지는 가운데 검은 선 아래 문구로 보인다 */
 .ruler:focus-visible {
   outline: none;
 }
 
-/* 눈금판: 가운데(카드 폭의 절반)에 선택지 0 번이 놓이고, --pos 만큼 왼쪽으로 밀린다 */
+/* 눈금판: 가운데(카드 폭의 절반)에 선택지 0 번이 놓이고, --pos 만큼 왼쪽으로 밀린다. 선택지 사이 126 (시안) */
 .track {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 50%;
   width: 0;
-  transform: translateX(calc(var(--pos) * -105 * var(--c)));
+  transform: translateX(calc(var(--pos) * -126 * var(--c)));
   will-change: transform;
 }
 
-/* 시안(3510:526): 큰 눈금 높이 51(카드 위에서 115) · 작은 눈금 높이 25(위에서 141) · 큰 눈금 사이 105 */
+/* 눈금은 모두 검은 선 아랫끝(--needle-h)에 아래를 맞춘다 · 폭 1.2 · 색은 시안의 회갈색 */
 .major,
 .minor {
   position: absolute;
-  left: calc(var(--at) * 105 * var(--c));
-  width: max(calc(1.5 * var(--c)), 1px);
-  background: #b4b4b4;
-  transform: translateX(-50%);
+  top: calc(var(--needle-h) * var(--c));
+  left: calc(var(--at) * 126 * var(--c));
+  width: 1px; /* 시안 1.2 — 화면 픽셀에 딱 맞춰야 눈금마다 굵기가 달라 보이지 않는다 */
+  background: #a59d97;
+  translate: -50% -100%;
 }
 
 .major {
-  top: calc(45 * var(--c));
-  height: calc(51 * var(--c));
+  height: calc(var(--major-h) * var(--c));
 }
 
 .minor {
-  /* --lift(0~1)는 눈금판이 움직일 때 검은 선 뒤쪽 눈금이 큰 눈금 높이(51)까지 솟는 정도. 아래쪽은 고정 */
-  top: calc((71 - 26 * var(--lift, 0)) * var(--c));
-  height: calc((25 + 26 * var(--lift, 0)) * var(--c));
-  background: #c0c0c0;
+  /* --lift(0~1): 눈금판이 움직일 때 검은 선 뒤쪽 눈금이 솟는 정도 (참고 영상) — 큰 눈금보다 조금 더 높이까지 */
+  height: calc((var(--minor-h) + 22 * var(--lift, 0)) * var(--c));
+  background: color-mix(in srgb, #6f6862 calc(var(--lift, 0) * 100%), #bdb6b0);
 }
 
 /* 가운데 검은 선: 눈금이 지나가도 항상 가운데에 있다 */
 .needle {
   position: absolute;
-  top: calc(45 * var(--c));
+  top: 0;
   left: 50%;
-  width: max(calc(2 * var(--c)), 1.5px);
-  height: calc(51 * var(--c));
+  width: 1.5px;
+  height: calc(var(--needle-h) * var(--c));
   background: #151515;
   transform: translateX(-50%);
   pointer-events: none;
 }
 
-/* 시안(3655:1340): 문구 Pretendard Medium 14 #858585 / 자간 -0.28 — 검은 선 위의 선택지는 16 #666. 멀수록 흐리고 번진다 */
+/* 선택지 문구: 눈금 아래. 검은 선 아래 온 문구만 진하고 굵게, 나머지는 연한 회색 (참고 영상) */
 .label {
   position: absolute;
-  top: calc(15 * var(--c));
-  left: calc(var(--at) * 105 * var(--c));
+  top: calc((var(--needle-h) + var(--label-gap)) * var(--c));
+  left: calc(var(--at) * 126 * var(--c));
   padding: 0;
   font-family: inherit;
-  font-size: calc((14 + 2 * var(--near, 0)) * var(--c));
+  font-size: calc(13 * var(--c));
   font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.02em;
-  color: color-mix(in srgb, #666 calc(var(--near, 0) * 100%), #858585);
+  line-height: calc(var(--label-h) * var(--c));
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, #151515 calc(var(--near, 0) * 100%), #a8a8a8);
+  -webkit-text-stroke: calc(var(--near, 0) * 0.35px) currentColor; /* 가운데 올수록 살짝 굵게 */
   white-space: nowrap;
   background: none;
   border: 0;
   cursor: pointer;
   transform: translateX(-50%);
-  transition:
-    filter 250ms ease,
-    opacity 250ms ease;
-}
-
-.label[data-distance='2'] {
-  filter: blur(1px);
-  opacity: 0.8;
 }
 
 .card[data-locked='true'] {
@@ -530,7 +514,8 @@
  * 버튼(STEP 03): 150 x 47 · 간격 9 · 위에서 99
  * YES / NO(STEP 04): 150 x 61 · 간격 37 · 위에서 94
  * 버튼: 흰 바탕 · 연회색 테두리 · 둥근 모서리, 글자 Pretendard Medium 16 #666 / 자간 -0.32
- * 선택된 버튼: 주황 #e69213 바탕 · 흰 글자 · 흰 체크 박스 안에 주황 체크
+ * 마우스를 올리거나 선택된 버튼: #151515 바탕 · 흰 글자 
+ * 카드 · 버튼 모두 모서리 없는 사각형, 버튼 안에는 글자만 (체크 박스 없음)
  */
 .choices {
   --choice-w: 117;
@@ -538,7 +523,7 @@
   --choice-gap: 11;
 
   position: absolute;
-  top: calc((187 - var(--pad) - var(--choice-h)) * var(--c)); /* 버튼 아랫끝이 카드 아래에서 --pad */
+  top: calc((187 - var(--pad) - var(--choice-h) - 14) * var(--c)); /* 버튼 아랫끝이 카드 아래에서 --pad 보다 14 위 (제목 쪽으로 조금 올림) */
   left: 50%;
   display: flex;
   gap: calc(var(--choice-gap) * var(--c));
@@ -568,12 +553,12 @@
   height: calc(var(--choice-h) * var(--c));
   padding: 0 calc(var(--choice-pad) * var(--c));
   border: 1px solid #e3e3e3;
-  border-radius: calc(10 * var(--c));
+  border-radius: 0; /* 사각형 */
   background: #fff;
   box-shadow: 0 calc(2 * var(--c)) calc(8 * var(--c)) rgb(0 0 0 / 0.05);
   color: #666;
   font-family: inherit;
-  font-size: calc(16 * var(--c)); /* 버튼과 같은 비율로 줄어야 시안의 여백이 유지된다 */
+  font-size: calc(14 * var(--c)); /* 14 (제목 18 은 그대로) — 버튼과 같은 비율로 줄어야 시안의 여백이 유지된다 */
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -585,56 +570,32 @@
     color 200ms ease;
 }
 
-.choice:hover {
-  border-color: #cfcfcf;
-}
-
 .choice[data-selected='true'] {
-  border-color: #e69213;
-  background: #e69213;
+  border-color: #151515;
+  background: #151515;
   color: #fff;
 }
 
-/* 포커스 테두리는 그리지 않는다 (시안에 없음) — 고른 버튼은 주황 바탕으로 보인다 */
+@media (hover: hover) {
+  .choice:hover {
+    border-color: #151515;
+    background: #151515;
+    color: #fff;
+  }
+
+
+  .choice:hover .answerIcon path {
+    stroke: #fff;
+  }
+}
+
+/* 포커스 테두리는 그리지 않는다 (시안에 없음) — 고른 버튼은 #151515 바탕으로 보인다 */
 .choice:focus-visible {
   outline: none;
 }
 
-/*
- * 체크 박스: 17 x 17 · 연회색 #e6e6e6 — 선택되면 흰 바탕에 주황 체크.
- * 버튼 안쪽 여백(선택 카드 14 · 버튼 17) 다음에 놓이고, 글자는 그 오른쪽 남은 공간 가운데에 온다.
- * (시안: 짧은 글자는 버튼 가운데보다 약 9 오른쪽, "다양하게"처럼 긴 글자는 박스가 왼쪽으로 붙는다)
- */
-.choiceBox {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: calc(17 * var(--c));
-  height: calc(17 * var(--c));
-  border-radius: calc(4 * var(--c));
-  background: #e6e6e6;
-  transition: background-color 200ms ease;
-}
-
 .choices[data-variant='buttons'] .choice {
   --choice-pad: 17;
-}
-
-.choice[data-selected='true'] .choiceBox {
-  background: #fff;
-}
-
-.choiceCheck {
-  width: 100%;
-  height: 100%;
-}
-
-.choiceCheck path {
-  fill: none;
-  stroke: #e69213;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .choiceLabel {
