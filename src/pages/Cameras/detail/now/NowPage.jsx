@@ -360,9 +360,39 @@ function ProductScene() {
 /* ---------------------------------------------------------------- 3 필터 */
 function FilterShowcase() {
   const ref = useReveal();
+  const wrapRef = useRef(null);
   const [active, setActive] = useState(0);
   const current = FILTERS[active];
+
+  /* 스크롤 진행도에 따라 색상이 차례대로 바뀐다 (섹션이 화면에 고정된 동안) */
+  useEffect(() => {
+    let last = -1;
+    const onScroll = () => {
+      const el = wrapRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const span = r.height - window.innerHeight;
+      const p = Math.min(1, Math.max(0, -r.top / span));
+      const idx = Math.min(FILTERS.length - 1, Math.floor(p * FILTERS.length));
+      if (idx !== last) {
+        last = idx;
+        setActive(idx);
+      }
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
+
+  /* 선택된 색상 칸의 가운데 x (선택 칸만 커지므로 앞 칸들의 폭을 더해 계산) */
+  const labelX = FILTERS.reduce((x, _, j) => (j < active ? x + 97 + 30 : x), 0) + 139 / 2;
+
   return (
+    <div className={styles.filterWrap} ref={wrapRef} style={{ height: `calc(100vh + ${FILTERS.length - 1} * 70vh)` }}>
     <section className={styles.filter} ref={ref} aria-label="Polaroid NOW filter">
       <div className={styles.box}>
         <div className={styles.filterLeftBg}>
@@ -406,15 +436,16 @@ function FilterShowcase() {
                 className={`${styles.disc} ${i === active ? styles.discOn : ''}`}
                 style={{ background: f.color }}
                 onClick={() => setActive(i)}
-                onMouseEnter={() => setActive(i)}
-                onFocus={() => setActive(i)}
               />
             ))}
-            <p className={styles.discLabel}>{current.label}</p>
+            <p className={styles.discLabel} style={{ left: `calc(${labelX} * var(--s))` }}>
+              {current.label}
+            </p>
           </div>
         </div>
       </div>
     </section>
+    </div>
   );
 }
 
