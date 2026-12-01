@@ -3,9 +3,9 @@ import styles from './CompareQuestions.module.css';
 
 /* 눈금 카드 치수(Figma 3655:1622 질문 카드, 시안 px) */
 const CARD_WIDTH = 570;
-const STEP_SPACING = 105; // 선택지 사이 간격 (큰 눈금 사이)
+const STEP_SPACING = 126; // 선택지 사이 간격 (큰 눈금 사이, Figma 4561:2301)
 const MINOR_PER_STEP = 9; // 큰 눈금 사이를 나누는 칸 수
-const EDGE_STEPS = 2; // 첫·마지막 선택지 바깥으로 눈금을 이어 그리는 간격 수
+const EDGE_STEPS = 3; // 첫·마지막 선택지 바깥으로 눈금을 이어 그리는 간격 수
 const DRAG_THRESHOLD = 4; // 이만큼(px) 이상 움직여야 드래그로 본다
 const CONFIRM_AFTER_SNAP = 450; // 놓은 뒤 눈금이 선택지에 멈추는 걸 보여 주고 다음 질문으로 넘어가기까지 (ms, 임시값)
 
