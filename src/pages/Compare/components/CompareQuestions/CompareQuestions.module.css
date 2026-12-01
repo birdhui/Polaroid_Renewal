@@ -514,8 +514,8 @@
  * 버튼(STEP 03): 150 x 47 · 간격 9 · 위에서 99
  * YES / NO(STEP 04): 150 x 61 · 간격 37 · 위에서 94
  * 버튼: 흰 바탕 · 연회색 테두리 · 둥근 모서리, 글자 Pretendard Medium 16 #666 / 자간 -0.32
- * 마우스를 올리거나 선택된 버튼: #151515 바탕 · 흰 글자 (선택되면 흰 체크 박스 안에 #151515 체크)
- * 카드 · 버튼 · 체크 박스 모두 모서리 없는 사각형
+ * 마우스를 올리거나 선택된 버튼: #151515 바탕 · 흰 글자 
+ * 카드 · 버튼 모두 모서리 없는 사각형, 버튼 안에는 글자만 (체크 박스 없음)
  */
 .choices {
   --choice-w: 117;
@@ -558,7 +558,7 @@
   box-shadow: 0 calc(2 * var(--c)) calc(8 * var(--c)) rgb(0 0 0 / 0.05);
   color: #666;
   font-family: inherit;
-  font-size: calc(16 * var(--c)); /* 버튼과 같은 비율로 줄어야 시안의 여백이 유지된다 */
+  font-size: calc(14 * var(--c)); /* 14 (제목 18 은 그대로) — 버튼과 같은 비율로 줄어야 시안의 여백이 유지된다 */
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.02em;
@@ -583,9 +583,6 @@
     color: #fff;
   }
 
-  .choice:hover .choiceBox {
-    background: #fff;
-  }
 
   .choice:hover .answerIcon path {
     stroke: #fff;
@@ -597,41 +594,8 @@
   outline: none;
 }
 
-/*
- * 체크 박스: 17 x 17 · 연회색 #e6e6e6 — 선택되면 흰 바탕에 주황 체크.
- * 버튼 안쪽 여백(선택 카드 14 · 버튼 17) 다음에 놓이고, 글자는 그 오른쪽 남은 공간 가운데에 온다.
- * (시안: 짧은 글자는 버튼 가운데보다 약 9 오른쪽, "다양하게"처럼 긴 글자는 박스가 왼쪽으로 붙는다)
- */
-.choiceBox {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: calc(17 * var(--c));
-  height: calc(17 * var(--c));
-  border-radius: 0; /* 사각형 */
-  background: #e6e6e6;
-  transition: background-color 200ms ease;
-}
-
 .choices[data-variant='buttons'] .choice {
   --choice-pad: 17;
-}
-
-.choice[data-selected='true'] .choiceBox {
-  background: #fff;
-}
-
-.choiceCheck {
-  width: 100%;
-  height: 100%;
-}
-
-.choiceCheck path {
-  fill: none;
-  stroke: #151515;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .choiceLabel {
