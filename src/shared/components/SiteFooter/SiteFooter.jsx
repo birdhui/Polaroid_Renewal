@@ -3,8 +3,7 @@ import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import logo from '@/assets/shared/images/footer-logo.svg';
 import wordmark from '@/assets/shared/images/footer-wordmark.svg';
-import signature from '@/assets/shared/images/edwin-land-signature.webp';
-import { SIGNATURE_SIZE, SIGNATURE_STROKE_WIDTH, SIGNATURE_STROKES, SIGNATURE_SWASH } from './signatureStrokes.js';
+import { SIGNATURE_INK, SIGNATURE_SIZE, SIGNATURE_STROKE_WIDTH, SIGNATURE_STROKES, SIGNATURE_SWASH } from './signatureStrokes.js';
 import styles from './SiteFooter.module.css';
 
 /**
@@ -13,6 +12,7 @@ import styles from './SiteFooter.module.css';
  * - 왼쪽 위 로고 · 소개 문구 · 저작권, 왼쪽 아래 큰 워드마크, 오른쪽 아래 링크 3열, 오른쪽 에드윈 랜드 서명
  * - 서명: 푸터가 화면에 들어오면 Edwin Land 철자 순서대로 펜으로 쓰듯 써지고, 잠시 머문 뒤 사라졌다가 다시 써지기를 반복한다.
  *   휘갈겨 쓰는 느낌: 단어마다 펜이 점점 빨라지며 쓰고(끝으로 갈수록 휙), 펜 끝에 은은한 빛이 따라가고, 다 쓴 뒤 아래에 밑줄 획을 한 번에 그어 올린다.
+ *   서명 선은 펜 압력이 느껴지는 벡터 잉크(SIGNATURE_INK): 눌러 쓴 곳은 굵고, 휙 그은 곳은 가늘고, 단어 끝은 머리카락처럼 빠진다.
  *   화면에서 벗어나면 멈추고, 움직임 줄이기 설정이면 완성된 서명(밑줄 포함)을 그대로 보여 준다.
  */
 
@@ -108,7 +108,7 @@ function useSignatureLoop(svgRef) {
         plan.push([paths[i], start, dur, lens[i], false]);
         t = start + dur;
       });
-      // 다 쓴 순간 원본 서명을 겹쳐, 획이 덮지 못한 작은 부분까지 깔끔하게 채운다
+      // 다 쓴 순간 서명 전체를 겹쳐, 획이 덮지 못한 작은 부분까지 깔끔하게 채운다
       anims.push(full.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, delay: t, fill: 'both' }));
       // 밑줄: 서명 아래를 한 번에 휙 그어 올림
       if (swash) {
@@ -229,8 +229,9 @@ export default function SiteFooter() {
               </feMerge>
             </filter>
           </defs>
-          <image href={signature} width={SIGNATURE_SIZE.w} height={SIGNATURE_SIZE.h} preserveAspectRatio="none" mask={`url(#${maskId})`} />
-          <image data-full="" href={signature} width={SIGNATURE_SIZE.w} height={SIGNATURE_SIZE.h} preserveAspectRatio="none" />
+          {/* 펜 잉크: 펜 끝(마스크 획)이 지나간 자리만 드러남 */}
+          <path d={SIGNATURE_INK} fill="#fdfdfd" fillRule="evenodd" mask={`url(#${maskId})`} />
+          <path data-full="" d={SIGNATURE_INK} fill="#fdfdfd" fillRule="evenodd" />
           <path d={SIGNATURE_SWASH.shape} fill="#fdfdfd" mask={`url(#${swashMaskId})`} />
           <circle data-nib="" className={styles.nib} r="11" filter={`url(#${glowId})`} />
         </svg>
