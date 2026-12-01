@@ -468,43 +468,28 @@
   .ysf { position: fixed; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; color: #fff; }
   .ysf.on { visibility: visible; }
   /* 프레임은 첨부받은 필름 프레임 이미지(/assets/landing/frames/frame-*.webp, 520×636) — 사진 창 자리(왼쪽 5.2% · 위 4.6% · 폭 89.5% · 높이 73.6%)에 우리 사진을 얹음 */
-  /* 마지막 섹션(깊이 갤러리 — 레퍼런스: Codrops "Scroll-Reactive 3D Gallery with Three.js, Velocity, and Mood-Based Backgrounds", Houmahani Kane, MIT)
-     사진들이 화면 안쪽으로 간격을 두고 왼쪽·오른쪽 번갈아 놓여 있고, 스크롤하면 앞으로 나아가며 한 장씩 지나감. 사진마다 어두운 분위기 배경이 바뀜.
-     끝까지 내리면 마지막 사진에서 멈추고, 푸터가 아래에서 올라오며 아래 끝이 푸터 색으로 이어짐 */
+  /* 마지막 섹션 (떠 있는 사진 — 레퍼런스: 20.kategora.com 첫 화면) */
   .gal { position: fixed; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; }
   .gal.on { visibility: visible; }
-  /* 분위기 배경: 사진마다 바탕색 + 은은하게 떠도는 빛 덩어리 두 개 (모두 어두운 톤) — 다음 사진으로 갈수록 섞여 바뀜. 앞 섹션 바탕 위로 서서히 덮임 */
-  .dg-mood { position: absolute; inset: 0; overflow: hidden; background: var(--dg-bg, #1a1917); opacity: 0; }
-  .dg-mood i { position: absolute; left: 0; top: 0; border-radius: 50%; will-change: transform; }
-  .dg-mood .b1 { width: 130vw; height: 130vh; margin: -65vh 0 0 -65vw; background: radial-gradient(closest-side, var(--dg-b1, #604c48) 0%, color-mix(in srgb, var(--dg-b1, #604c48) 55%, transparent) 45%, transparent 100%); }
-  .dg-mood .b2 { width: 101vw; height: 101vh; margin: -50.5vh 0 0 -50.5vw; background: radial-gradient(closest-side, var(--dg-b2, #0c1d1d) 0%, color-mix(in srgb, var(--dg-b2, #0c1d1d) 55%, transparent) 45%, transparent 100%); }
-  .dg-mood::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: var(--dg-lift, 0); }   /* 빠르게 스크롤하면 바탕이 살짝 밝아짐 */
-  /* 사진: 원근(시야각 45°) 안에서 깊이에 따라 커지며 다가옴 — 위치·크기·기울기·투명도는 스크립트가 매 프레임 정함 */
-  .dg { position: absolute; inset: 0; overflow: hidden; perspective-origin: 50% 50%; }
-  .dg-c { position: absolute; left: 50%; top: 50%; height: 300px; aspect-ratio: 580 / 724; margin: -150px 0 0 -120px; opacity: 0; visibility: hidden; will-change: transform, opacity; }
-  .dg-c img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; box-shadow: 0 18px 50px rgba(0, 0, 0, .45); }
-  /* 왼쪽 아래: 지금 사진 번호 */
-  .dg-idx { position: absolute; left: calc(64 * var(--u)); bottom: calc(58 * var(--u)); margin: 0; display: flex; align-items: center; gap: calc(12 * var(--u)); color: rgba(255, 255, 255, .55); opacity: 0;
-    font: 600 max(11px, calc(15 * var(--u))) / 1 'Outfit', sans-serif; letter-spacing: .24em; }
-  .dg-idx b { color: #fff; font-weight: 600; }
-  .dg-idx i { display: block; width: calc(40 * var(--u)); height: 1px; background: currentColor; }
-  @media (max-aspect-ratio: 4/5) { .dg-idx { left: calc(50vw - 44 * var(--vw)); bottom: calc(104 * var(--px)); font-size: calc(2.9 * var(--vw)); } }
-  /* 푸터와 맞닿는 아래 끝: 어두운 바탕이 푸터 색(#151515, SiteFooter)으로 이어지는 띠 — 푸터가 올라오는 동안에만 보임. 띠가 보이지 않게 천천히 짙어짐 */
-  .fl-seam { position: absolute; left: 0; right: 0; bottom: 0; height: 34vh; pointer-events: none; opacity: 0; background: linear-gradient(to bottom, rgba(21, 21, 21, 0) 0%, rgba(21, 21, 21, .02) 20%, rgba(21, 21, 21, .09) 40%, rgba(21, 21, 21, .24) 60%, rgba(21, 21, 21, .52) 80%, #151515 100%); }
-  .fl-copy { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 92vw; margin: 0; text-align: center; color: #fff; opacity: 0; will-change: opacity;
-    font: 600 calc(58 * var(--u)) / 1.3 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', sans-serif; letter-spacing: -.02em; word-break: keep-all; text-shadow: 0 0 calc(22 * var(--u)) rgba(10, 8, 6, .85), 0 0 calc(8 * var(--u)) rgba(10, 8, 6, .7); }
+  /* 마지막 섹션: 떠 있는 사진들(캔버스) 위에 문구 2줄 — 스크롤하면 사진 사이로 들어가고, 끝에서 사진들이 89 를 이룸 */
+  .fl-bg { position: absolute; inset: 0; background: #fdfcf8; pointer-events: auto; }   /* 이 섹션만 밝은 바탕 (레퍼런스의 크림빛 흰색) — 아래에서 위로 덮으며 들어옴 */
+  .fl-cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  html[data-light] .sndfix, html[data-light] .wheel { filter: invert(1); }   /* 밝은 바탕 위에서는 Sound 를 어둡게 */
+  .fl-copy { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 92vw; margin: 0; text-align: center; color: #1b1a18; opacity: 0; will-change: opacity;
+    font: 600 calc(58 * var(--u)) / 1.3 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', sans-serif; letter-spacing: -.02em; word-break: keep-all; text-shadow: 0 0 calc(22 * var(--u)) rgba(253, 252, 248, .95), 0 0 calc(8 * var(--u)) rgba(253, 252, 248, .8); }
   .fl-copy span { display: block; }
-  /* 문구 뒤 어두운 번짐: 사진이 다가와도 문구가 또렷하게 읽히게 */
-  .fl-copy::before { content: ''; position: absolute; left: 50%; top: 50%; width: min(78vw, calc(1020 * var(--u))); height: calc(330 * var(--u)); transform: translate(-50%, -50%); z-index: -1; pointer-events: none;
-    background: radial-gradient(closest-side, rgba(12, 9, 6, .62) 0%, rgba(12, 9, 6, .45) 45%, rgba(12, 9, 6, 0) 100%); }
-  /* 가운데 아래: SCROLL 안내 (히어로의 SCROLL 과 같은 글자) */
-  .fl-foot { position: absolute; left: 50%; bottom: calc(58 * var(--u)); transform: translateX(-50%); color: #fff; opacity: 0; will-change: opacity; }
-  .fl-foot .fl-cue { margin: 0; margin-right: calc(-3.6 * var(--u)); font-family: 'Outfit', sans-serif; font-size: max(11px, calc(15 * var(--u))); font-weight: 600; letter-spacing: calc(3.6 * var(--u)); line-height: 1; white-space: nowrap; opacity: .55; }
-  @media (max-aspect-ratio: 4/5) {
-    .fl-copy { font-size: calc(7 * var(--vw)); line-height: 1.4; }
-    .fl-foot { bottom: calc(104 * var(--px)); }
-    .fl-foot .fl-cue { font-size: calc(2.9 * var(--vw)); letter-spacing: .45em; margin-right: -.45em; }
-  }
+  /* 가운데 아래: 스크롤 화살표 + 설명 문구 2줄 (레퍼런스의 화살표·문구 자리) */
+  .fl-foot { position: absolute; left: 50%; bottom: calc(58 * var(--u)); transform: translateX(-50%); width: 92vw; display: flex; flex-direction: column; align-items: center; gap: calc(26 * var(--u)); color: #1b1a18; opacity: 0; will-change: opacity; }
+  .fl-arrow { width: calc(26 * var(--u)); min-width: 18px; height: auto; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; animation: flArrow 2.2s ease-in-out infinite; }
+  @keyframes flArrow { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
+  .fl-foot p { margin: 0; text-align: center; font: 400 max(13px, calc(22 * var(--u))) / 1.55 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; letter-spacing: -.01em; word-break: keep-all;
+    text-shadow: 0 0 calc(16 * var(--u)) rgba(253, 252, 248, .95), 0 0 calc(6 * var(--u)) rgba(253, 252, 248, .9); }
+  .fl-foot p span { display: block; }
+  @media (max-aspect-ratio: 4/5) { .fl-foot { bottom: calc(104 * var(--px)); gap: calc(16 * var(--px)); } .fl-foot p { font-size: calc(14 * var(--px)); } }
+  @media (prefers-reduced-motion: reduce) { .fl-arrow { animation: none; } }
+  @media (max-aspect-ratio: 4/5) { .fl-copy { font-size: calc(7 * var(--vw)); line-height: 1.4; } }
+  .fl-foot .fl-cue { margin: 0; font-family: 'Outfit', sans-serif; font-size: max(11px, calc(15 * var(--u))); font-weight: 600; opacity: .55; letter-spacing: calc(3.6 * var(--u)); margin-right: calc(-3.6 * var(--u)); line-height: 1; white-space: nowrap; }
+  @media (max-aspect-ratio: 4/5) { .fl-foot .fl-cue { font-size: calc(2.9 * var(--vw)); letter-spacing: .45em; margin-right: -.45em; } }
   .ys-prints { isolation: isolate; }   /* 사진끼리의 앞뒤 순서(z-index)가 타이틀 위로 올라오지 않게 */
   .ys-p { --pw: calc(380 * var(--u)); transform-origin: 50% 0; position: absolute; left: 0; top: 0; width: var(--pw); aspect-ratio: 520 / 636; border-radius: calc(var(--pw) * .012); will-change: transform;
     /* 얇은 종이 한 장으로 보이게: 아래로 보이던 옆면·가장자리 밝은 선·짙고 넓은 그림자를 없앰 (전에는 도톰해 보이라고 일부러 넣었던 것) */
