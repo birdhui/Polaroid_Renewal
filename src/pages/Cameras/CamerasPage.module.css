@@ -51,10 +51,13 @@
 .root :global(.ring.drag), .root :global(.ring.drag .stage), .root :global(.ring.drag .dial), .root :global(.ring.drag .cam) { cursor: grabbing; }
 
 /* ───────── 3. Find Your Polaroid ───────── */
-.root :global(.find) { position: relative; background: var(--bg); padding: calc(215 * var(--u)) max(5vw, 20px) max(200px, calc(360 * var(--u))); } /* 아래 Find your camera 섹션과의 여백 */
+/* Find → 4번 전환: hero 와 같은 방식. .fwrap 높이(섹션 높이 + 120vh)와 .find 의 sticky top(화면 아래에 섹션 끝이 닿을 때 멈춤)은 camerasMain.js 가 맞춘다 */
+.root :global(.fwrap) { position: relative; z-index: 2; }
+.root :global(.fwrap + .hhold) { position: relative; margin-top: -100vh; z-index: 1; height: calc(max(calc(1081 * var(--u)), 100vh) + 40vh); } /* 막이 걷히는 40vh 동안 4번 섹션은 제자리 */
+.root :global(.find) { position: sticky; top: 0; background: var(--bg); padding: calc(215 * var(--u)) max(5vw, 20px) max(200px, calc(360 * var(--u))); } /* 아래 Find your camera 섹션과의 여백 */
 .root :global(.find .in) { max-width: max(1000px, calc(1360 * var(--u))); margin: 0 auto; }
 .root :global(.find h2) { text-align: center; font: 600 max(32px, calc(52 * var(--u))) / 1.3 var(--out); letter-spacing: calc(-2 * var(--u)); }
-.root :global(.find .sub) { margin-top: calc(21 * var(--u)); text-align: center; font: 300 16px / 1.5 var(--pre); letter-spacing: -.06em; }
+.root :global(.find .sub) { margin-top: calc(17 * var(--u)); text-align: center; font: 300 16px / 1.5 var(--pre); letter-spacing: -.06em; }
 .root :global(.tabs) { display: flex; flex-wrap: wrap; justify-content: center; gap: max(8px, calc(13 * var(--u))); margin-top: calc(55 * var(--u)); }
 .root :global(.tabs button) { height: max(40px, calc(48 * var(--u))); padding: 0 max(18px, calc(26 * var(--u))); border-radius: 0; border: 1px solid var(--ink); font: 400 max(14px, calc(16 * var(--u))) / 1 var(--out); letter-spacing: -.03em; transition: background .25s, color .25s; }
 .root :global(.tabs button.on) { background: var(--ink); color: #fff; font-weight: 500; }
@@ -65,19 +68,19 @@
 .root :global(.card .ph) { display: block; aspect-ratio: 1; overflow: hidden; background: #ececec; }
 .root :global(.card .ph img) { width: 100%; height: 100%; object-fit: contain; transition: transform .7s cubic-bezier(.2, .7, .2, 1); }
 .root :global(.card:hover .ph img) { transform: scale(1.04); }
-.root :global(.card .row) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: calc(48 * var(--u)); } /* 사진 ↔ 모델명 48 */
+.root :global(.card .row) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: calc(26 * var(--u)); }
 .root :global(.card h3) { margin: 0; font: 600 max(20px, calc(28 * var(--u))) / 1.2 var(--out); letter-spacing: -.02em; }
-.root :global(.card .cat) { font: 400 16px / 1 var(--out); color: var(--mute); white-space: nowrap; }
+.root :global(.card .cat) { font: 400 14px / 1 var(--out); color: var(--mute); white-space: nowrap; }
 .root :global(.card h3 a:hover) { opacity: .6; }
 .root :global(.card p) { margin-top: 8px; font: 300 max(14px, calc(17 * var(--u))) / 1.55 var(--pre); letter-spacing: -.04em; color: #333; }
 
 /* ───────── 4. Find your camera / Find your answers (Figma Frame 152, 1920×1081) ─────────
    왼쪽 반은 #151515, 오른쪽 반은 흰색. 가운데에 반반 색의 Now 카메라. */
-.root :global(.help) { position: relative; height: calc(1081 * var(--u)); overflow: hidden; }
+.root :global(.help) { position: sticky; top: 0; height: max(calc(1081 * var(--u)), 100vh); overflow: hidden; } /* 화면보다 작아지지 않게(전환 때 아래가 비어 보이지 않도록), 내용은 세로 가운데 */
 .root :global(.help-l), .root :global(.help-r) { position: absolute; top: 0; bottom: 0; width: 50%; }
 .root :global(.help-l) { left: 0; background: #151515; }
 .root :global(.help-r) { right: 0; background: #fff; }
-.root :global(.help-box) { position: absolute; inset: 0; }
+.root :global(.help-box) { position: absolute; left: 0; right: 0; top: 50%; height: calc(1081 * var(--u)); transform: translateY(-50%); }
 .root :global(.help-script.l) { position: absolute; left: calc(157 * var(--u)); top: calc(283 * var(--u)); width: calc(513 * var(--u)); }
 .root :global(.help-script.r) { position: absolute; left: calc(1307 * var(--u)); top: calc(286 * var(--u)); width: calc(489 * var(--u)); }
 .root :global(.help-cam) { position: absolute; left: calc(698 * var(--u)); top: calc(279 * var(--u)); width: calc(523 * var(--u)); }
