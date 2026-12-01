@@ -3,7 +3,8 @@
  *   1→2 전환: 히어로 위로 현상액이 아래에서 굽이치며 차오름 (WebGL 셰이더, 화면 고정 캔버스 .dvfx)
  *            다 덮이면 히어로를 내려놓고, 링 섹션에 들어서며 막이 서서히 걷힌다.
  *   2 링 캐러셀: 스크롤에 따라 6개 모델이 링을 돎 (가운데만 또렷, 멀수록 흐림) + 아래 다이얼 + 좌우 드래그
- * initCamerasMain(root, { asset }) → { destroy }
+ * initCamerasMain(root, { asset, links, go }) → { destroy }
+ *   links: 링 카메라(k) → 상세 페이지 주소, go: 사이트 안 이동 함수 (가운데 카메라를 누르면 이동)
  */
 
 const CAMS = [
@@ -107,7 +108,7 @@ function createDeveloper(cv) {
   };
 }
 
-export function initCamerasMain(root, { asset }) {
+export function initCamerasMain(root, { asset, links = {}, go = null }) {
   const $ = (s, r = root) => r.querySelector(s);
   const offs = [];
   const on = (t, ev, fn, opt) => {
@@ -160,8 +161,13 @@ export function initCamerasMain(root, { asset }) {
     im.alt = c.name;
     im.className = 'cam';
     im.draggable = false;
+    const to = links[c.k];
+    if (to) im.classList.add('link');
     on(im, 'click', () => {
-      if (!dragMoved) goTo(i);
+      if (dragMoved) return;
+      // 가운데(앞) 카메라를 누르면 그 카메라의 상세 페이지로, 옆 카메라를 누르면 링이 그 카메라로 돌아옴
+      if (to && go && im.classList.contains('front')) go(to);
+      else goTo(i);
     });
     camWrap.appendChild(im);
     return im;
