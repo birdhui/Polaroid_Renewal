@@ -237,12 +237,12 @@
 }
 
 /* ───────── ← 뒤로 가기 ───────── */
-/* Cameras 메인 All Cameras 의 화살표(.wv-back)와 같은 크기·위치·움직임. 그쪽과 똑같이 1920 화면 기준 비율(--vu)로 잰다 */
+/* 크기·움직임은 1920 화면 기준 비율(--vu). 가로 위치는 서브페이지 공통 왼쪽 여백(--page-x, 1920 에서 280) */
 .back {
   --vu: calc(100vw / 1920);
   position: absolute;
   z-index: 2;
-  left: calc(27 * var(--vu));
+  left: var(--page-x);
   top: calc(75 * var(--vu));
   margin: 0;
   padding: 0;
