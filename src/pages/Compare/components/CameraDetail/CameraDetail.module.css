@@ -1,6 +1,6 @@
 /*
  * 카메라 상세 창 — 참고: Vitra Office Chair Finder 제품 상세 (1525 x 690 화면 캡처 기준 비율)
- * 왼쪽 사진 영역이 화면 폭의 약 2/3, 오른쪽 정보 영역이 나머지다. 두 영역은 따로 스크롤된다.
+ * 왼쪽 사진 영역이 화면 폭의 약 2/3, 오른쪽 정보 영역이 나머지다. 왼쪽 사진만 스크롤되고 오른쪽 정보는 고정된다.
  * 수치는 캡처를 재서 잡은 임시값이다. (Figma 시안 없음)
  */
 .overlay {
@@ -174,8 +174,8 @@
 .info {
   position: relative;
   min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  /* 오른쪽 정보 칸은 따로 스크롤되지 않는다 (휠은 왼쪽 사진으로 넘긴다) */
+  overflow: hidden;
 }
 
 .close {
