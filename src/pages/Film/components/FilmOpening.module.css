@@ -19,10 +19,10 @@
   position: relative;
   text-align: center;
   color: #151515;
-  font-size: clamp(34px, calc(100 * var(--unit)), 100vw);
-  font-weight: 500;
+  font-size: var(--fs-display);
+  font-weight: var(--fw-display);
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: var(--ls-title);
   text-decoration: none;
   pointer-events: auto;
 }
