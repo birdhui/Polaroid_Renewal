@@ -15,7 +15,7 @@
   html.lite[data-title="on"] .ui [data-r] .fw { animation-name: focusInL; }
   html.lite #three, html.lite[data-skip-intro] #three, html.lite[data-skip-intro][data-model="ready"] #three { filter: none; }
   html.lite .msg .mlines, html.lite .msg .mlines.on, html.lite .parts .ptrk p > span, html.lite .parts .ptrk p > span.on, html.lite .zx .zi, html.lite .zx.on .zi, html.lite .shot .sh-glow, html.lite .hud .marks, html.lite .hud { filter: none; }
-  html.lite .msg .mo, html.lite .msg .mk, html.lite .zx .zl, html.lite .zx .zw, html.lite .fin > *, html.lite .parts-img .pimg { will-change: auto; }
+  html.lite .msg .mo, html.lite .msg .mk, html.lite .zx .zl, html.lite .zx .zw, html.lite .parts-img .pimg { will-change: auto; }
   html, body { margin: 0; background: #000; }
   body { overflow: hidden; }
   body.scrollable { overflow: auto; }
@@ -35,6 +35,17 @@
   .dk-img { background-image: url(/assets/landing/hero/desk.webp); }
   .dk-blur { background-image: url(/assets/landing/hero/desk-blur.webp); opacity: 0; will-change: opacity; }
   .dk-dim { inset: 0; background: rgba(12, 6, 2, .2); }
+  /* 초점은 카메라에만: 카메라에서 먼 곳(왼쪽 사진들, 가장자리)은 흐린 책상 사진을 덧씌워 살짝 초점이 나가 보이게 */
+  .dk-soft { inset: -2.5%; background: url(/assets/landing/hero/desk-blur.webp) center / cover no-repeat; will-change: transform; opacity: .55;
+    -webkit-mask-image: radial-gradient(ellipse 46% 66% at 51% 54%, rgba(0, 0, 0, 0) 42%, #000 100%); mask-image: radial-gradient(ellipse 46% 66% at 51% 54%, rgba(0, 0, 0, 0) 42%, #000 100%); }
+  /* 아침 빛: 왼쪽 위 창에서 낮게 비껴 드는 옅고 맑은 빛(해 뜬 직후의 연한 금빛) + 빛이 닿지 않는 쪽은 아주 조금 푸르스름하게. 천천히 밝아졌다 잦아듦 */
+  .dk-dawn { inset: 0; mix-blend-mode: screen; will-change: opacity; animation: dkD 14s ease-in-out infinite;
+    background: linear-gradient(122deg, rgba(255, 238, 208, .5) 0%, rgba(255, 232, 196, .3) 18%, rgba(255, 226, 188, .12) 38%, rgba(255, 224, 186, 0) 58%), radial-gradient(60% 70% at 100% 100%, rgba(120, 150, 205, .1) 0%, rgba(120, 150, 205, 0) 70%); }
+  @keyframes dkD { 0%, 100% { opacity: .62; } 45% { opacity: 1; } 70% { opacity: .86; } }
+  .desk.paused .dk-dawn { animation-play-state: paused; }
+  /* 목차 자리(왼쪽 가장자리): 창틀 그림자가 은은하게 깔린 것처럼 어둡게 → 밝은 사진 위에서도 목차 글자가 읽힘 */
+  .dk-toc { inset: 0; background: linear-gradient(90deg, rgba(9, 5, 2, .62) 0%, rgba(9, 5, 2, .46) 9%, rgba(9, 5, 2, .2) 19%, rgba(9, 5, 2, 0) 30%); }
+  @media (max-aspect-ratio: 4/5) { .dk-toc { display: none; } }
   .dk-cam { left: 0; top: 0; width: 100%; height: 100%; }
   .dk-vig { inset: 0; background: radial-gradient(120% 95% at 46% 44%, rgba(0, 0, 0, 0) 38%, rgba(8, 4, 1, .34) 78%, rgba(6, 3, 1, .62) 100%); }
   .dkfx { position: fixed; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; visibility: hidden; }
@@ -61,7 +72,8 @@
   /* 1920×1080 기준 단위: 폭·높이 중 더 빠듯한 쪽에 맞춤 → 브라우저 창(주소창·탭 제외한 실제 보이는 영역)이 16:9 보다 넓든 좁든 아래 정보·Sound·SCROLL 이 잘리지 않음 */
   :root { --u: min(calc(100vw / 1920), calc(100vh / 1080)); }
   /* 16:9 보다 세로가 긴 노트북(16:10 · 1646×1029 등): 폭 기준으로 줄여야 오른쪽 텍스트가 잘리지 않음 */
-  @media (max-aspect-ratio: 4/5) { :root { --u: calc(100vw / 440); } }
+  :root { --vw: 1vw; --px: 1px; }   /* --vw: 세로 화면 무대 폭의 1% · --px: 휴대폰 기준 1px — 휴대폰은 그대로(1vw · 1px), 태블릿 세로는 맨 위 스크립트가 바꿔 넣음 */
+  @media (max-aspect-ratio: 4/5) { :root { --u: calc(var(--vw) * 100 / 440); } }
   .wordmark { position: fixed; z-index: 1; left: 50%; top: calc(50% - 206 * var(--u)); width: calc(912 * var(--u)); aspect-ratio: 912/250;
     transform: translate3d(-50%, -50%, 0); opacity: 0; pointer-events: none; }
   .wordmark img { width: 100%; height: 100%; display: block; }
@@ -87,8 +99,6 @@
   /* 오른쪽 타이포: 로고 포커스와 거의 동시에 시작해, Kinoria 처럼 길고 완만하게 떠오름 */
   [data-title="on"] .ui .col [data-oz] { animation: kIn 1.6s cubic-bezier(.3,.06,.18,1) calc(.5s + var(--kd, 0ms) * 1.1) both; }
   @keyframes kIn { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes ozO { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes ozX { from { transform: translate3d(1em, 0, 0); } to { transform: none; } }
   .ui { position: fixed; inset: 0; z-index: 5; pointer-events: none; color: #fff; font-family: 'Outfit', system-ui, sans-serif; }
   .ui p { margin: 0; }
   .ui [data-r] .fw, .ui .wheel { opacity: 0; }
@@ -145,15 +155,29 @@
     .info hr { width: calc(100% + 16 * var(--u)); }
   }
   /* 중간 폭 창(노트북 반창·아티팩트 패널): 오른쪽 텍스트가 화면 밖으로 잘리지 않게 줄바꿈 허용 */
-  @media (min-width: 769px) and (max-width: 1540px) {
+  @media (min-width: 769px) and (max-width: 1540px) and (min-aspect-ratio: 4/5) {
     .col, .info { min-width: 0; }
     .info .body, .meta span { white-space: normal; }
     .meta .sound, .meta .sound span { white-space: nowrap; }
     .rail { left: max(16px, calc(50% - 37 * var(--u))); right: 16px; width: auto; }
+    /* 오른쪽 문구 칸: 글자가 최소 크기(13px)에 걸리는 폭에서도 칸이 같이 좁아지지 않게 최소 300px — 본문은 강제 줄바꿈(<br>) 없이 칸 폭에 맞춰 고르게 흐름
+       (전: 1024~1440 에서 '…the picture / slides out, and / that's…' 처럼 들쭉날쭉 끊기고, 제목이 두 줄로 꺾이고, 아래 사양 줄이 화면 오른쪽 밖으로 잘렸음) */
+    .col { width: max(300px, calc(414 * var(--u))); }
+    .info { width: auto; }
+    .info h2 { white-space: nowrap; }
+    .info .body br { display: none; }
+    .meta > div { flex: 1 1 auto; width: auto; min-width: 0; }
+    .meta > div > span { white-space: normal; line-height: 1.4; }
   }
-  @media (max-width: 768px) {
-    .wordmark { width: 88vw; top: 17vh; }
-    .rail { left: 7vw; right: 7vw; width: auto; top: auto; bottom: 24px; } .cue, .wheel { display: none; }
+  /* 낮은 가로 화면(휴대폰 가로 등, 높이 520px 이하): 오른쪽 문구 칸이 글자 최소 크기 때문에 위로 길어져 로고와 겹치던 것 → 칸 사이 간격을 줄이고 구분선·Take one 은 숨김 */
+  @media (max-height: 520px) and (min-aspect-ratio: 4/5) {
+    .col { gap: 14px; }
+    .info h2 { margin-bottom: 8px; }
+    .info hr, .info .cta { display: none; }
+  }
+  @media (max-width: 768px), (max-aspect-ratio: 4/5) {
+    .wordmark { width: calc(88 * var(--vw)); top: 17vh; }
+    .rail { left: calc(7 * var(--vw)); right: calc(7 * var(--vw)); width: auto; top: auto; bottom: calc(24 * var(--px)); } .cue, .wheel { display: none; }
     .col { width: 100%; gap: 14vh; } .info .body, .meta span { white-space: normal; }
   }
   /* 휴대폰 히어로 — Kinoria 모바일 히어로 캡처(1206×2140)에서 잰 배치 그대로
@@ -162,20 +186,20 @@
      SCROLL: 가로 가운데 · 세로 94.6vh. 구분선·Take one·아래 사양 줄은 Kinoria 에 없어 휴대폰에서는 숨김 */
   .ui .eyebrow { display: none; }
   @media (max-aspect-ratio: 4/5) {
-    .wordmark { left: 50%; width: 87.7vw; top: calc(19.4vh + 12vw); }   /* 로고 그림의 중심 기준이라 그림 높이의 절반(12vw)을 더함 → 윗변이 19.4vh */
-    .ui .eyebrow { display: block; position: absolute; left: 5vw; top: 16.4vh; margin: 0; transform: translateY(-50%); font: 500 2.7vw / 1 'Outfit', sans-serif; letter-spacing: .12em; white-space: nowrap; color: rgba(255, 255, 255, .88); }
+    .wordmark { left: 50%; width: calc(87.7 * var(--vw)); top: calc(19.4vh + 12 * var(--vw)); }   /* 로고 그림의 중심 기준이라 그림 높이의 절반(12vw)을 더함 → 윗변이 19.4vh */
+    .ui .eyebrow { display: block; position: absolute; left: calc(50vw - 45 * var(--vw)); top: 16.4vh; margin: 0; transform: translateY(-50%); font: 500 calc(2.7 * var(--vw)) / 1 'Outfit', sans-serif; letter-spacing: .12em; white-space: nowrap; color: rgba(255, 255, 255, .88); }
     .ui .eyebrow i { font-style: normal; font-weight: 400; opacity: .4; margin: 0 .35em; }
     .rail { position: absolute; left: 0; right: 0; top: 0; bottom: 0; width: auto; height: auto; display: block; }
     .col { position: static; width: auto; min-width: 0; display: block; }
-    .info { position: absolute; left: 30.3vw; top: calc(71vh - 3.1vw); width: 63.4vw; }
-    .info h2 { margin: 0 0 3.4vw; font-size: 6.15vw; font-weight: 700; letter-spacing: .005em; line-height: 1; color: #f6e3d6; white-space: nowrap; }
-    .info .body { font-size: 3.57vw; font-weight: 400; line-height: 1.6; color: #c9a48e; white-space: normal; }
+    .info { position: absolute; left: calc(50vw - 19.7 * var(--vw)); top: calc(71vh - 3.1 * var(--vw)); width: calc(63.4 * var(--vw)); }
+    .info h2 { margin: 0 0 calc(3.4 * var(--vw)); font-size: calc(6.15 * var(--vw)); font-weight: 700; letter-spacing: .005em; line-height: 1; color: #fff; white-space: nowrap; }
+    .info .body { font-size: calc(3.57 * var(--vw)); font-weight: 400; line-height: 1.6; color: #fff; white-space: normal; }
     .info .body br, .info hr, .info .cta, .meta > div { display: none; }
     /* SCROLL 과 Sound: 같은 바닥선(bottom) · 같은 줄 높이 · 같은 글자 크기 → 글자 밑선이 정확히 같은 높이 (전: 세로 가운데만 맞춰 글자 크기 차이만큼 밑선이 어긋났음) */
-    .cue { display: block; position: absolute; left: 50%; top: auto; bottom: 5.4vh; height: 4vw; line-height: 4vw; margin: 0; transform: translateX(-50%); font-size: 2.9vw; letter-spacing: .45em; margin-right: -.45em; opacity: .55; }
-    .meta { position: absolute; right: 5vw; top: auto; bottom: 5.4vh; height: 4vw; display: block; transform: none; }
-    .meta .sound { margin: 0; height: 4vw; line-height: 4vw; font-size: 2.9vw; align-items: baseline; }
-    .meta .sound .snd-in { line-height: 4vw; }
+    .cue { display: block; position: absolute; left: 50%; top: auto; bottom: 5.4vh; height: calc(4 * var(--vw)); line-height: calc(4 * var(--vw)); margin: 0; transform: translateX(-50%); font-size: calc(2.9 * var(--vw)); letter-spacing: .45em; margin-right: -.45em; opacity: .55; }
+    .meta { position: absolute; right: 5vw; top: auto; bottom: 5.4vh; height: calc(4 * var(--vw)); display: block; transform: none; }
+    .meta .sound { margin: 0; height: calc(4 * var(--vw)); line-height: calc(4 * var(--vw)); font-size: calc(2.9 * var(--vw)); align-items: baseline; }
+    .meta .sound .snd-in { line-height: calc(4 * var(--vw)); }
   }
 
   /* HUD — Figma loading_page 위치 (베젤 프레임 기준 %) */
@@ -227,13 +251,9 @@
     transform: translateY(-50%); }
   .read .pct { position: absolute; left: 50.2%; top: 50%; transform: translate(-50%, -50%); color: var(--ha); font-weight: 700; letter-spacing: .06em; text-shadow: 0 0 calc(var(--rw) * .008) rgba(232, 85, 63, .45); }
 
-  .boot { position: fixed; inset: 0; background: #000; transition: opacity .6s linear; pointer-events: none; }
+  .boot { position: fixed; inset: 0; background: #05070b; transition: opacity .6s linear; pointer-events: none; }
   .ready .boot { opacity: 0; }
 
-  .replay { position: fixed; right: 20px; bottom: 18px; z-index: 5; font: 500 12px/1 'Outfit', system-ui;
-    letter-spacing: .2em; color: rgba(255,255,255,.55); background: none; border: 1px solid rgba(255,255,255,.25);
-    padding: 9px 12px; border-radius: 999px; cursor: pointer; }
-  .replay:hover { color: #fff; border-color: rgba(255,255,255,.6); }
   /* 인트로 숨김 상태: 로딩 캔버스·HUD·검은 덮개 제거 */
   /* 히어로 시작: 카메라가 먼저 — 살짝 아래에서 떠오르며 흐릿함이 걷히고 제자리에 안착 (로고·텍스트는 그 다음, scene.js 가 0.75초 뒤 data-title=on) */
   [data-skip-intro] #three { opacity: 0; transform: translate3d(0, 3%, 0) scale(1.04); filter: blur(12px) contrast(1.06) saturate(.86);
@@ -244,6 +264,7 @@
   [data-skip-intro][data-loader] #gl { display: block; z-index: 60; }
   [data-skip-intro][data-loader] .hud { display: block; z-index: 61; }
   [data-skip-intro][data-loader] .boot { display: block; z-index: 59; }
+  html[data-loader-wait] .boot { opacity: 1; transition: none; }   /* 카메라가 준비될 때까지는 검은 화면을 그대로 둠 (그 뒤 로딩 화면이 다 나타나면 걷힘) */
   html[data-loader] body.scrollable { overflow: hidden; }   /* 로딩 화면이 떠 있는 동안은 스크롤 잠금 */
   /* 플래시가 터질 때 화면 전체에 번지는 빛 */
   .flash-veil { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; opacity: 0; mix-blend-mode: screen; will-change: opacity; }   /* 플래시 위치에서 화면 전체로 번쩍 */
@@ -252,15 +273,15 @@
   /* 피그마 print_2 카피 — 사진이 말려 올라가며 뒤에서 블러 → 초점 (사진보다 뒤: z-index 1) */
   .story { position: fixed; z-index: 1; left: 50%; top: 50%; width: calc(778 * var(--u)); transform: translate(-50%, -50%);
     display: flex; flex-direction: column; align-items: center; gap: calc(39 * var(--u)); text-align: center; color: #fff; pointer-events: none; }
-  .story h3 { margin: 0; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: calc(45 * var(--u)); line-height: calc(55 / 45); letter-spacing: -.02em; }
+  .story h3 { margin: 0; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: calc(58 * var(--u)); line-height: calc(55 / 45); letter-spacing: -.02em; }
   .story p { margin: 0; font-family: 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif;  /* Pretendard 는 외부 CSS 차단 → 설치돼 있으면 사용, 없으면 Noto Sans KR */ font-weight: 300; font-size: max(13px, calc(18 * var(--u))); line-height: calc(26 / 18); letter-spacing: -.03em; }
   .story .sw { display: inline-block; white-space: pre; opacity: 0; }
   .story br.mb { display: none; }   /* 모바일에서만 쉼표 뒤 줄바꿈 */
-  @media (max-width: 768px) {
-    .meta { gap: 16px; } .meta > div { width: auto; min-width: 0; flex: 1; }
-    .story { width: 88vw; gap: 22px; }
-    .story h3 { font-size: 30px; line-height: 1.22; }
-    .story p { font-size: 14px; line-height: 1.6; }
+  @media (max-width: 768px), (max-aspect-ratio: 4/5) {
+    .meta { gap: calc(16 * var(--px)); } .meta > div { width: auto; min-width: 0; flex: 1; }
+    .story { width: calc(88 * var(--vw)); gap: calc(22 * var(--px)); }
+    .story h3 { font-size: calc(30 * var(--px)); line-height: 1.22; }
+    .story p { font-size: calc(14 * var(--px)); line-height: 1.6; }
     .story br.mb { display: inline; }
   }
   /* 03. 역사 — Since 1937 → 연도 드럼(1의 자리부터 뒤로 넘어감) + 연대별 도면 드로잉 → Now 실물 */
@@ -283,7 +304,7 @@
   .hist .tblk { position: absolute; left: 50%; top: var(--tb, 22%); transform: translate(-50%, -100%); text-align: center; }
   .hist .hlw .hl { position: static; display: block; line-height: 1.3; }
   .hist .cname { margin: 0 0 calc(26 * var(--u)); font-family: 'Outfit', sans-serif; font-weight: 400; font-size: max(13px, calc(18 * var(--u))); letter-spacing: .01em; opacity: 0; }
-  .hist .ctitle { margin: 0; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: calc(54 * var(--u)); line-height: 1.12; letter-spacing: -.012em; }
+  .hist .ctitle { margin: 0; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: calc(58 * var(--u)); line-height: 1.12; letter-spacing: -.012em; }
   .hist .ctitle .sw { display: inline-block; white-space: pre; opacity: 0; }
 
   /* 05. Make a Moment Last (피그마 최신 시안 · kinoria 사진 연속 넘김) */
@@ -291,7 +312,7 @@
   .film .fstack { position: absolute; left: 50%; top: 52%; width: calc(659 * var(--u)); aspect-ratio: 480 / 582; transform: translate(-50%, -50%); }
   .film .fstack img { position: absolute; left: 0; top: 50%; translate: 0 -50%; width: 100%; height: auto; border-radius: 1.7% / 1.4%; display: block; opacity: 0;   /* 사진마다 세로 비율이 달라 폭만 맞추고 세로는 원본 비율대로, 가운데 정렬 */ box-shadow: 0 calc(1 * var(--u)) calc(2 * var(--u)) rgba(0,0,0,.18), 0 calc(6 * var(--u)) calc(16 * var(--u)) rgba(0,0,0,.14);   /* 그림자는 티 안 나게: 종이 바로 아래 얇은 접지 그림자 + 아주 옅은 번짐 (전: 18u 아래로 50u 번진 50% 검정 → 사진 뒤에 어두운 판처럼 보였음) */ will-change: transform, opacity; transform-origin: 50% 50%; }
   .film .fw { position: absolute; top: 50%; left: 50%; margin: 0; font-family: 'Outfit', sans-serif; font-weight: 400; font-size: var(--mfs, calc(64 * var(--u))); line-height: 1; letter-spacing: -.014em;   /* 문장(.mlines)과 같은 자간 — 달랐을 땐 문장에서 이어받는 순간 단어 폭이 1~2px 넓어지며 글자가 움찔했음 */ white-space: nowrap; opacity: 0; will-change: transform, opacity; }
-  @media (max-aspect-ratio: 4/5) { .film .fstack { width: 70vw; } }
+  @media (max-aspect-ratio: 4/5) { .film .fstack { width: calc(70 * var(--vw)); } }
   /* 05-0. Make a Moment Last 앞 문장 (kinoria 'Thirty-six frames…' 장면): 카메라가 위에서 가운데로 폭신하게 떨어지고, 세 줄 문장이 아래에서 올라옴.
            가운데 줄의 Make · a Moment · Last 만 남고 나머지는 블러되며 사라짐 → 다음 장면의 세 단어로 그대로 이어짐 */
   .msg { position: fixed; inset: 0; z-index: 3; pointer-events: none; color: #fff; visibility: hidden; }
@@ -302,7 +323,7 @@
   .msg .mo, .msg .mk { display: inline-block; white-space: pre; will-change: opacity; }
   .msg .mk { opacity: 0; }   /* 문장 속 Make · a Moment · Last 는 자리만 잡아 주고 보이지 않음 — 처음부터 .film 의 세 단어가 그 자리에 놓여 문장과 함께 보임 (중간에 다른 글자로 바꿔 끼우지 않음) */
   @media (max-aspect-ratio: 4/5) {
-    .msg .mlines { left: 6vw; right: 6vw; text-align: center; white-space: normal; line-height: 1.1; text-wrap: balance; }
+    .msg .mlines { left: calc(50vw - 44 * var(--vw)); right: calc(50vw - 44 * var(--vw)); text-align: center; white-space: normal; line-height: 1.1; text-wrap: balance; }
     .msg .mo, .msg .mk { display: inline; white-space: normal; } .msg .mrest, .msg .mpre { display: block; }
   }
   /* 04. 부품 확대샷 (피그마 part_01~03 · kinoria 부품 장면 구성) — 1920×1080 기준 좌표를 --u 로 */
@@ -337,30 +358,30 @@
     .parts-img .pimg::after { background: none; }
     .parts .pleft, .parts .px, .parts .plist { display: none; }
     .parts .pscrim { display: block; position: absolute; left: 0; right: 0; top: 62%; bottom: 0; background: linear-gradient(rgba(9,6,3,0) 0, rgba(9,6,3,.58) 34%, rgba(9,6,3,.74) 100%); }
-    .parts .pmob { display: block; position: absolute; left: 20px; right: 20px; top: 69%; bottom: 0; font-family: 'Outfit', sans-serif; }
-    .parts .pmrow { display: flex; justify-content: space-between; align-items: baseline; line-height: 18px; }
-    .parts .pmword { display: flex; justify-content: space-between; width: 150px; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+    .parts .pmob { display: block; position: absolute; left: calc(20 * var(--px)); right: calc(20 * var(--px)); top: 69%; bottom: 0; font-family: 'Outfit', sans-serif; }
+    .parts .pmrow { display: flex; justify-content: space-between; align-items: baseline; line-height: calc(18 * var(--px)); }
+    .parts .pmword { display: flex; justify-content: space-between; width: calc(150 * var(--px)); font-size: calc(12 * var(--px)); font-weight: 600; letter-spacing: .02em; }
     .parts .pmword span { color: rgba(242,237,228,.3); } .parts .pmword span.on { color: #fff; }   /* 처음부터 회색, 순서가 오면 그 글자만 흰색으로 */
-    .parts .pmcount { font-size: 11.5px; letter-spacing: .12em; color: rgb(163,154,143); }
-    .parts .pmblk { position: absolute; left: 0; right: 0; top: 26px; opacity: 0; will-change: transform, opacity; text-shadow: 0 1px 2px rgba(0,0,0,.65), 0 0 8px rgba(0,0,0,.45); }
-    .parts .pmblk b { display: block; font-weight: 600; font-size: 11.5px; line-height: 18px; letter-spacing: .14em; color: rgb(232,181,122); }
-    .parts .pmblk h3 { margin: 3px 0 9px; font-weight: 400; font-size: 34px; line-height: 1.04; letter-spacing: -.015em; white-space: nowrap; color: #fff; }
-    .parts .pmblk i { display: block; font-style: normal; font-size: 15px; line-height: 1.4; margin-bottom: 3px; color: #fff; }
-    .parts .pmblk p { margin: 0; font-size: 14px; line-height: 1.5; color: #F2EDE4; }
+    .parts .pmcount { font-size: calc(11.5 * var(--px)); letter-spacing: .12em; color: rgb(163,154,143); }
+    .parts .pmblk { position: absolute; left: 0; right: 0; top: calc(26 * var(--px)); opacity: 0; will-change: transform, opacity; text-shadow: 0 1px 2px rgba(0,0,0,.65), 0 0 calc(8 * var(--px)) rgba(0,0,0,.45); }
+    .parts .pmblk b { display: block; font-weight: 600; font-size: calc(11.5 * var(--px)); line-height: calc(18 * var(--px)); letter-spacing: .14em; color: rgb(232,181,122); }
+    .parts .pmblk h3 { margin: calc(3 * var(--px)) 0 calc(9 * var(--px)); font-weight: 400; font-size: calc(34 * var(--px)); line-height: 1.04; letter-spacing: -.015em; white-space: nowrap; color: #fff; }
+    .parts .pmblk i { display: block; font-style: normal; font-size: calc(15 * var(--px)); line-height: 1.4; margin-bottom: calc(3 * var(--px)); color: #fff; }
+    .parts .pmblk p { margin: 0; font-size: calc(14 * var(--px)); line-height: 1.5; color: #F2EDE4; }
   }
   .hist .hl .sw { display: inline-block; white-space: pre; opacity: 0; }
-  @media (max-width: 768px) {
-    .hist .year { font-size: 60px; }
-    .hist .since { top: calc(50% - 25.4px); font-size: 15px; }   /* 모바일 간격 약 10px */
-    .hist .year { --ls: 3px; }
-    .hist .model { top: calc(50% + 170px); }
-    .hist .cc { width: 90vw; }
-    .hist .ctitle { font-size: 30px; }
-    .hist .hlw .hl { font-size: 24px; }
+  @media (max-width: 768px), (max-aspect-ratio: 4/5) {
+    .hist .year { font-size: calc(60 * var(--px)); }
+    .hist .since { top: calc(50% - calc(25.4 * var(--px))); font-size: calc(15 * var(--px)); }   /* 모바일 간격 약 10px */
+    .hist .year { --ls: calc(3 * var(--px)); }
+    .hist .model { top: calc(50% + calc(170 * var(--px))); }
+    .hist .cc { width: calc(90 * var(--vw)); }
+    .hist .ctitle { font-size: calc(30 * var(--px)); }
+    .hist .hlw .hl { font-size: calc(24 * var(--px)); }
   }
   /* 커서 (kinoria 실측): 가운데 점은 마우스를 그대로 따라가고, 네 모서리 프레임은 스프링으로 살짝 늦게 따라오며 늘었다 줄었다 함.
      마우스가 있는 기기에서만 켜짐 (html.kc-on) — 기본 커서는 숨김 */
-  html.kc-on, html.kc-on *, html.kc-on .wheel, html.kc-on .wheel.drag, html.kc-on .wheel a, html.kc-on .replay { cursor: none; }
+  html.kc-on, html.kc-on *, html.kc-on .wheel, html.kc-on .wheel.drag, html.kc-on .wheel a { cursor: none; }
   #kc-cv { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 2147483647; pointer-events: none; display: block; }
   /* 사운드 켜고 끄기 (Leica 레퍼런스처럼): 히어로의 Sound 와, 히어로가 지나간 뒤 오른쪽 아래에 남는 Sound. 켜지면 막대가 움직이고 꺼지면 낮게 멈춤 */
   .ui .meta .sound, .sndfix { pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 0; font-family: inherit; }
@@ -379,6 +400,11 @@
   .sndfix i b { width: 1.5px; background: #fff; transform-origin: bottom; animation: eq 1.1s ease-in-out infinite alternate; }
   .sndfix i b:nth-child(1) { height: 45%; animation-delay: -.3s } .sndfix i b:nth-child(2) { height: 100%; animation-delay: -.7s } .sndfix i b:nth-child(3) { height: 65%; }
   html.kc-on .ui .meta .sound, html.kc-on .sndfix { cursor: none; }
+  /* 히어로에서 마우스 옆을 따라다니는 안내: 소리가 꺼져 있는 동안만 보이고, 아무 데나 누르면 소리가 켜지며 사라짐 (레퍼런스: immersive-g.com) */
+  .sndhint { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; white-space: nowrap; color: #fff; text-shadow: 0 0 8px rgba(0, 0, 0, .45), 0 1px 2px rgba(0, 0, 0, .35); font: 400 max(11px, calc(15 * var(--u))) / 1 'Outfit', sans-serif; letter-spacing: .01em;   /* 글자 #fff (전: 배경과 반전되는 difference 라 잔디 위에서 탁하게 보였음) · 흰 카메라 위에서도 읽히게 옅은 그림자 */
+    opacity: 0; transition: opacity .45s ease; will-change: transform, opacity; }
+  .sndhint.show { opacity: 1; }
+  @media (hover: none) { .sndhint { display: none; } }
   /* 04-0. ZERO PRINTS (kinoria ZERO EXPOSURES 장면): 정면을 보며 떠 있는 블랙 카메라 앞뒤로 대형 타이포.
      앞(카메라를 살짝 가림): 숫자 + PRINTS, 아래 작은 설명 / 뒤(카메라에 가려짐): ONE PRESS · ONE PRINT, 아주 옅은 POLAROID */
   .zx { position: fixed; inset: 0; pointer-events: none; color: #fff; font-family: 'Outfit', sans-serif; visibility: hidden; }
@@ -411,23 +437,20 @@
     font-family: 'Outfit', sans-serif; font-weight: 400; font-size: max(11px, calc(16 * var(--u))); line-height: 1.45; letter-spacing: .05em; text-transform: uppercase; color: rgba(255, 246, 234, .86);
     opacity: 0; visibility: hidden; will-change: opacity, transform; }
   .dvcap.l { left: 5.7vw; text-align: left; } .dvcap.r { right: 5.7vw; text-align: right; }
-  @media (max-aspect-ratio: 4/5) { .dvcap { width: 38vw; bottom: 84px; padding-bottom: 14px; font-size: 11px; } .dvcap.l { left: 20px; } .dvcap.r { right: 20px; } }
+  @media (max-aspect-ratio: 4/5) { .dvcap { width: calc(38 * var(--vw)); bottom: calc(84 * var(--px)); padding-bottom: calc(14 * var(--px)); font-size: calc(11 * var(--px)); } .dvcap.l { left: calc(20 * var(--px)); } .dvcap.r { right: calc(20 * var(--px)); } }
   .zadj-t { color: #fff6ea; }
   .zadj-g { position: absolute; left: 0; top: 0; color: rgba(255, 238, 214, .55); opacity: 0; will-change: opacity;
     text-shadow: 0 0 .03em rgba(255,246,232,1), 0 0 .08em rgba(255,238,214,.95), 0 0 .2em rgba(248,218,182,.75), 0 0 .45em rgba(236,196,148,.55), 0 0 1em rgba(226,176,118,.38), 0 0 1.8em rgba(220,160,96,.22); }
   .zadj-a { position: absolute; left: -35%; right: -35%; top: -180%; bottom: -220%; opacity: 0; will-change: opacity;   /* 글자 뒤로 화면 전체가 은은하게 밝아지는 빛 */
     background: radial-gradient(50% 50% at 50% 42%, rgba(224,209,189,.2), rgba(224,200,170,.08) 45%, rgba(224,209,189,0) 75%); }
   @media (max-aspect-ratio: 4/5) {
-    .zx .zd { font-size: 15vw; } .zx .zsub { font-size: 4.4vw; } .zx .zsub i { width: 8.8em; }   /* 두 단어 사이를 넓혀 카메라 양옆으로 — 카메라 뒤에 깔려 안쪽 끝만 살짝 가려짐 */
-    .zx .zb { font-size: 3.1vw; white-space: nowrap; line-height: 1.5; letter-spacing: .02em; } .zx br.zmb { display: inline; } .zghost { width: 60vw; top: 26%; }
+    .zx .zd { font-size: calc(15 * var(--vw)); } .zx .zsub { font-size: calc(4.4 * var(--vw)); } .zx .zsub i { width: 8.8em; }   /* 두 단어 사이를 넓혀 카메라 양옆으로 — 카메라 뒤에 깔려 안쪽 끝만 살짝 가려짐 */
+    .zx .zb { font-size: calc(3.1 * var(--vw)); white-space: nowrap; line-height: 1.5; letter-spacing: .02em; } .zx br.zmb { display: inline; } .zghost { width: calc(60 * var(--vw)); top: 26%; }
   }
   /* 히어로 오른쪽 문구 — 흰색이 아닌 따뜻한 빛(투명도 없이 불투명).
      카메라 그늘진 면의 베이지(실측 #B5ABA1)보다 살짝 진한 #A89E94 를 기준색으로 — 주황·노란 기운 없이 카메라 색과 맞춤.
      본문 = 기준색 그대로 #A89E94 · 제목·Take = 기준색을 흰색과 반반 섞은 #D4CFCA */
-  :root { --point: 240, 161, 55; }
-  .info h2 { color: #D4CFCA; }
-  .info .body { color: #A89E94; }
-  .info .cta .take { color: #D4CFCA; }
+  .info h2, .info .body, .info .cta, .info .cta .take { color: #fff; }   /* 오른쪽 문구(THERE IS ONLY ONE · 본문 · Take one): 잔디 배경 위에서 잘 보이게 흰색 (전: #D4CFCA · #A89E94) */
   /* ===== SHOT: 사용자 경험 섹션 (피그마 레이아웃 · kinoria 인터랙션) — DEVELOPED 섬광 뒤 흰 화면에서 드러남 ===== */
   /* DEVELOPED 끝의 섬광 (kinoria EXPOSED): 글씨가 있는 자리에서 따뜻한 빛이 점점 세지며 퍼져 화면을 덮음. 처음부터 끝까지 같은 따뜻한 톤 (앰버 → 크림)
      — 전: 글씨 빛이 차가운 흰색으로 바뀌고 화면 전체가 회색빛으로 한꺼번에 밝아져 톤이 중간에 바뀌었음 */
@@ -445,48 +468,28 @@
   .ysf { position: fixed; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; color: #fff; }
   .ysf.on { visibility: visible; }
   /* 프레임은 첨부받은 필름 프레임 이미지(/assets/landing/frames/frame-*.webp, 520×636) — 사진 창 자리(왼쪽 5.2% · 위 4.6% · 폭 89.5% · 높이 73.6%)에 우리 사진을 얹음 */
-  /* 필름 사진 갤러리 (마지막): 한 장 뒤에 겹쳐 있던 사진들이 스크롤에 따라 펼쳐지고, 마우스를 움직이면 살짝 따라 움직임 */
+  /* 마지막 섹션 (떠 있는 사진 — 레퍼런스: 20.kategora.com 첫 화면) */
   .gal { position: fixed; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; }
   .gal.on { visibility: visible; }
-  /* 성장 타임라인 갤러리 — betteroff THE LOOKBACK 의 Timeline 보기를 분석해 같은 구조로 만듦
-     위: 타이틀 2줄 · 가운데: 사진 한 줄(같은 폭, 사이 간격 일정, 크기·밝기 차이 없음) · 아래: 눈금 다이얼(사진 1장 = 눈금 9칸, 사진이 시작되는 칸은 긴 눈금 + 연도)
-     사진 줄은 목표 위치를 조금 늦게 따라가고, 그 차이만큼 사진이 세로축으로 살짝 돌아감(빠르게 넘길수록 더 기움). 화면 가운데를 지나는 눈금은 길고 진해짐 */
-  .tl-head { position: absolute; left: 50%; top: 13.5vh; transform: translateX(-50%); width: 92vw; margin: 0; text-align: center; color: #fff; will-change: opacity; }
-  .tl-head .ey { display: block; margin-bottom: calc(18 * var(--u)); font: 400 max(11px, calc(15 * var(--u))) / 1 'Outfit', sans-serif; letter-spacing: .32em; color: rgba(255, 255, 255, .55); font-variant-numeric: tabular-nums; }
-  .tl-head .tt { display: block; font: 600 max(17px, calc(40 * var(--u))) / 1.34 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', sans-serif; letter-spacing: -.02em; word-break: keep-all; }   /* 다른 한글 타이틀('이어온 시간을 지나…')과 같은 글꼴, 굵기는 600 */
-  .tl-head .tt span { display: block; }
-  .tl-row { position: absolute; left: 0; top: 56%; display: flex; align-items: center; gap: var(--tg, 20px); will-change: transform; }
-  .tl-it { position: relative; flex: none; width: var(--tw, 281px); margin: 0; will-change: transform; }
-  .tl-it img { display: block; width: 100%; height: auto; border-radius: 1.7% / 1.4%; user-select: none; -webkit-user-drag: none;
-    box-shadow: 0 calc(var(--tw, 281px) * .05) calc(var(--tw, 281px) * .11) rgba(0, 0, 0, .45), 0 2px 4px rgba(0, 0, 0, .3); }
-  .tl-it .lb { position: absolute; left: 0; overflow: hidden; font: 400 max(10px, calc(12 * var(--u))) / 1.2 'Outfit', sans-serif; letter-spacing: .14em; color: rgba(255, 255, 255, .8); font-variant-numeric: tabular-nums; }
-  .tl-it .lb.n { bottom: 100%; margin-bottom: 12px; } .tl-it .lb.y { top: 100%; margin-top: 12px; }
-  .tl-it .lb b { display: block; font-weight: 400; transition: transform .7s cubic-bezier(.19, 1, .22, 1); }
-  .tl-it .lb.n b { transform: translateY(105%); } .tl-it .lb.y b { transform: translateY(-105%); }
-  .tl-it.show .lb b { transform: none; }
-  .tl-dial { position: absolute; left: 0; right: 0; bottom: 10.5vh; height: 92px; }   /* Sound 버튼보다 위 */
-  .tl-dial canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
-  @media (max-aspect-ratio: 4/5) { .tl-head { top: 15vh; } .tl-head .ey { margin-bottom: 12px; } .tl-head .tt { font-size: 4.7vw; line-height: 1.45; } .tl-row { top: 52%; } .tl-dial { bottom: 11.5vh; } }
-  /* 마지막 카메라 장면: 카메라 위 핵심 문구 · 왼쪽 소개 문장 · 오른쪽 세 줄 */
-  /* 마지막 섹션의 바탕: 푸터와 같은 색(#151515), 오로라 없음. 위쪽 경계는 직선 — 갤러리 아래에서 그대로 밀고 올라옴 (카메라 캔버스보다 아래 층) */
-  .finbg { position: fixed; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; background: rgb(21 21 21 / .999); will-change: transform; }   /* #151515 — 푸터와 같은 이유로 아주 살짝만 투명하게 (완전 불투명이면 테스트 환경에서 위쪽 오로라가 검게 나옴) */
-  .fin { position: fixed; inset: 0; z-index: 4; pointer-events: none; visibility: hidden; color: #fff; }
-  .fin.on { visibility: visible; }
-  .fin > * { position: absolute; margin: 0; will-change: opacity, transform, filter; }
-  .fin-t { left: 50%; top: calc(50% - 170 * var(--u)); transform: translateX(-50%); white-space: nowrap; text-align: center;
-    font-family: 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-weight: 300; font-size: calc(40 * var(--u)); line-height: 1.3; letter-spacing: -.03em; }
-  .fin-l, .fin-r { top: calc(50% + 96 * var(--u)); font-family: 'Outfit', sans-serif; font-weight: 300; font-size: max(13px, calc(18 * var(--u))); line-height: calc(26 / 18); letter-spacing: -.01em; }
-  .fin-l { left: max(24px, calc(50% - 896 * var(--u))); }
-  .fin-r { right: max(24px, calc(50% - 896 * var(--u) + 90 * var(--u))); list-style: none; padding: 0; display: flex; flex-direction: column; gap: calc(14 * var(--u)); }
-  .fin-r li { display: flex; align-items: center; gap: calc(12 * var(--u)); white-space: nowrap; }
-  .fin-r svg { width: calc(24 * var(--u)); height: calc(24 * var(--u)); min-width: 16px; min-height: 16px; flex: none; }
-  @media (max-aspect-ratio: 4/5) {
-    .fin-t { top: 24%; font-size: calc(26 * var(--u)); }
-    .fin-l { left: 50%; top: auto; bottom: 23%; width: 84vw; margin-left: -42vw; text-align: center; font-size: 14px; }
-    .fin-l br { display: none; }
-    .fin-r { right: auto; left: 50%; top: auto; bottom: 10.5%; gap: 6px; font-size: 14px; }
-    .fin-r li { gap: 8px; }
-  }
+  /* 마지막 섹션: 떠 있는 사진들(캔버스) 위에 문구 2줄 — 스크롤하면 사진 사이로 들어가고, 끝에서 사진들이 89 를 이룸 */
+  .fl-bg { position: absolute; inset: 0; background: #fdfcf8; pointer-events: auto; }   /* 이 섹션만 밝은 바탕 (레퍼런스의 크림빛 흰색) — 아래에서 위로 덮으며 들어옴 */
+  .fl-cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  html[data-light] .sndfix, html[data-light] .wheel { filter: invert(1); }   /* 밝은 바탕 위에서는 Sound 를 어둡게 */
+  .fl-copy { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 92vw; margin: 0; text-align: center; color: #1b1a18; opacity: 0; will-change: opacity;
+    font: 600 calc(58 * var(--u)) / 1.3 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', sans-serif; letter-spacing: -.02em; word-break: keep-all; text-shadow: 0 0 calc(22 * var(--u)) rgba(253, 252, 248, .95), 0 0 calc(8 * var(--u)) rgba(253, 252, 248, .8); }
+  .fl-copy span { display: block; }
+  /* 가운데 아래: 스크롤 화살표 + 설명 문구 2줄 (레퍼런스의 화살표·문구 자리) */
+  .fl-foot { position: absolute; left: 50%; bottom: calc(58 * var(--u)); transform: translateX(-50%); width: 92vw; display: flex; flex-direction: column; align-items: center; gap: calc(26 * var(--u)); color: #1b1a18; opacity: 0; will-change: opacity; }
+  .fl-arrow { width: calc(26 * var(--u)); min-width: 18px; height: auto; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; animation: flArrow 2.2s ease-in-out infinite; }
+  @keyframes flArrow { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
+  .fl-foot p { margin: 0; text-align: center; font: 400 max(13px, calc(22 * var(--u))) / 1.55 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; letter-spacing: -.01em; word-break: keep-all;
+    text-shadow: 0 0 calc(16 * var(--u)) rgba(253, 252, 248, .95), 0 0 calc(6 * var(--u)) rgba(253, 252, 248, .9); }
+  .fl-foot p span { display: block; }
+  @media (max-aspect-ratio: 4/5) { .fl-foot { bottom: calc(104 * var(--px)); gap: calc(16 * var(--px)); } .fl-foot p { font-size: calc(14 * var(--px)); } }
+  @media (prefers-reduced-motion: reduce) { .fl-arrow { animation: none; } }
+  @media (max-aspect-ratio: 4/5) { .fl-copy { font-size: calc(7 * var(--vw)); line-height: 1.4; } }
+  .fl-foot .fl-cue { margin: 0; font-family: 'Outfit', sans-serif; font-size: max(11px, calc(15 * var(--u))); font-weight: 600; opacity: .55; letter-spacing: calc(3.6 * var(--u)); margin-right: calc(-3.6 * var(--u)); line-height: 1; white-space: nowrap; }
+  @media (max-aspect-ratio: 4/5) { .fl-foot .fl-cue { font-size: calc(2.9 * var(--vw)); letter-spacing: .45em; margin-right: -.45em; } }
   .ys-prints { isolation: isolate; }   /* 사진끼리의 앞뒤 순서(z-index)가 타이틀 위로 올라오지 않게 */
   .ys-p { --pw: calc(380 * var(--u)); transform-origin: 50% 0; position: absolute; left: 0; top: 0; width: var(--pw); aspect-ratio: 520 / 636; border-radius: calc(var(--pw) * .012); will-change: transform;
     /* 얇은 종이 한 장으로 보이게: 아래로 보이던 옆면·가장자리 밝은 선·짙고 넓은 그림자를 없앰 (전에는 도톰해 보이라고 일부러 넣었던 것) */
@@ -500,17 +503,17 @@
   /* 사진 면의 은은한 광택: 비스듬한 빛 띠가 사진 위에 얹힘. 위치(--gl)는 사진이 움직이거나 마우스를 움직이면 조금씩 흘러감 */
   .ys-p i::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; mix-blend-mode: screen;
     background: linear-gradient(118deg, rgba(255, 255, 255, 0) 24%, rgba(255, 255, 255, .2) 41%, rgba(255, 255, 255, .06) 49%, rgba(255, 255, 255, 0) 62%) var(--gl, 38%) var(--gl, 38%) / 260% 260% no-repeat; }
-  .ys-p i.crop { background-size: 110.1% auto; background-position: 50% 23.3%; }   /* 흰 테두리까지 있는 필름 사진(480×582)에서 사진 부분만 */
   /* 타이틀·설명글은 'From Moment to Memory' 스토리 장면(.story)과 같은 서체·크기·간격 */
   .ys-copy { position: absolute; left: 50%; top: 50%; width: calc(778 * var(--u)); transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: calc(39 * var(--u)); text-align: center; color: #fff; }
-  .ys-copy h2 { margin: 0; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: calc(45 * var(--u)); line-height: calc(55 / 45); letter-spacing: -.02em; white-space: nowrap; }
+  .ys-copy h2 { margin: 0; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: calc(58 * var(--u)); line-height: calc(55 / 45); letter-spacing: -.02em; white-space: nowrap; }
   .ys-sub { margin: 0; font-family: 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-weight: 300;
-    font-size: max(13px, calc(18 * var(--u))); line-height: calc(26 / 18); letter-spacing: -.03em; white-space: nowrap; }
+    font-size: max(13px, calc(18 * var(--u))); line-height: calc(26 / 18); letter-spacing: -.03em; white-space: nowrap;
+    text-shadow: 0 0 calc(14 * var(--u)) rgba(10, 8, 6, .7), 0 1px 3px rgba(10, 8, 6, .55); }   /* 흰 테두리 사진이 뒤로 지나가도 읽히게 */
   .ys-sub:empty { display: none; }
-  @media (max-aspect-ratio: 4/5) { .ys-p { --pw: calc(210 * var(--u)); } .ys-copy { width: 88vw; gap: 18px; } .ys-copy h2 { font-size: calc(34 * var(--u)); } .ys-sub { font-size: 14px; line-height: 1.6; }   /* 휴대폰에서도 문장(~다.)마다 줄바꿈 → 2줄 */ }
-  .sh-glow { position: absolute; left: 50%; top: calc(48 * var(--u)); width: calc(560 * var(--u)); height: calc(70 * var(--u)); transform: translateX(-50%);
+  @media (max-aspect-ratio: 4/5) { .ys-p { --pw: calc(210 * var(--u)); } .ys-copy { width: calc(88 * var(--vw)); gap: calc(18 * var(--px)); } .ys-copy h2 { font-size: calc(34 * var(--u)); } .ys-sub { font-size: calc(14 * var(--px)); line-height: 1.6; }   /* 휴대폰에서도 문장(~다.)마다 줄바꿈 → 2줄 */ }
+  .sh-glow { position: absolute; left: 50%; top: calc(95 * var(--u)); width: calc(493 * var(--u)); height: calc(62 * var(--u)); transform: translateX(-50%);
     background: radial-gradient(50% 50% at 50% 50%, rgba(255, 196, 120, .85), rgba(232, 150, 70, .35) 45%, rgba(0, 0, 0, 0) 75%); filter: blur(calc(10 * var(--u))); opacity: calc(.85 * var(--ui, 1)); }
-  .sh-vf { position: absolute; left: 50%; top: calc(134 * var(--u)); width: calc(778 * var(--u)); height: calc(783 * var(--u));   /* 안쪽 창(710×718)이 카메라 아이피스 유리와 같은 비율(거의 정사각형) → 마지막 장면에서 실제 유리와 그대로 포개짐 */ transform: translateX(-50%);
+  .sh-vf { position: absolute; left: 50%; top: calc(134 * var(--u)); width: calc(778 * var(--u)); height: calc(783 * var(--u));   /* 안쪽 창(710×718)이 카메라 아이피스 유리와 같은 비율(거의 정사각형) → 마지막 장면에서 실제 유리와 그대로 포개짐 */ transform: translateX(-50%) scale(.88);   /* 뷰파인더 전체(테두리·창·버튼)를 가운데 기준 88% 로 — 원래 크기 778×783 의 비율은 그대로 */
     border-radius: calc(96 * var(--u)); background: #0a0806;
     box-shadow: 0 0 0 calc(1.5 * var(--u)) rgba(255, 190, 120, .16), 0 calc(-2 * var(--u)) calc(30 * var(--u)) rgba(255, 170, 90, .14), inset 0 0 calc(40 * var(--u)) rgba(0, 0, 0, .9); transition: opacity .45s ease; }
   .sh-vf::before { content: ''; position: absolute; inset: calc(-1.5 * var(--u)); border-radius: inherit; pointer-events: none; padding: calc(1.5 * var(--u));
@@ -541,14 +544,10 @@
   .sh-ghost { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .25s ease; box-shadow: inset 0 0 0 2px rgba(233, 191, 134, .75); }   /* 다중 노출의 첫 장을 찍은 뒤: 테두리로 '한 장 더' 를 알림 */
   .sh-ghost.on { opacity: 1; }
   .sh-ss.big { top: 50%; transform: translate(-50%, -50%); font-size: calc(96 * var(--u)); font-weight: 300; letter-spacing: 0; color: #fff3e4; text-shadow: 0 0 calc(24 * var(--u)) rgba(0, 0, 0, .55); }
-  .sh-dial { display: none; }   /* 줌 눈금: 줌 기능을 뺐으므로 숨김 */
-  .sh-zv { position: absolute; left: 50%; bottom: calc(44 * var(--u)); transform: translateX(-50%); font: 500 calc(15 * var(--u))/1 'Outfit', sans-serif; letter-spacing: .06em; color: #f3d3a6;
-    opacity: 0; transition: opacity .3s ease; white-space: nowrap; }
-  .sh-zv.on { opacity: 1; }
   .sh-ss { position: absolute; left: 50%; top: calc(30 * var(--u)); transform: translateX(-50%); font: 600 calc(18 * var(--u))/1 'Outfit', sans-serif; letter-spacing: .08em; color: #f3d3a6;
     opacity: 0; transition: opacity .2s ease; }
   .sh-ss.on { opacity: 1; }
-  .sh-thumbs { position: absolute; left: calc(50% - 650 * var(--u)); top: calc(333 * var(--u)); display: flex; flex-direction: column; gap: calc(17 * var(--u)); }
+  .sh-thumbs { position: absolute; left: calc(50% - 603 * var(--u)); top: calc(333 * var(--u));   /* 뷰파인더가 줄어든 만큼(한쪽 47) 안쪽으로 */ display: flex; flex-direction: column; gap: calc(17 * var(--u)); }
   .sh-thumbs button { position: relative; width: calc(90 * var(--u)); height: calc(90 * var(--u)); padding: 0; border: 0; background: #000; cursor: pointer; }
   .sh-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: .3; transition: opacity .35s ease; }
   .sh-thumbs button.on img { opacity: 1; }
@@ -558,7 +557,7 @@
       linear-gradient(#fff, #fff) left bottom / calc(12 * var(--u)) 2px, linear-gradient(#fff, #fff) left bottom / 2px calc(12 * var(--u)),
       linear-gradient(#fff, #fff) right bottom / calc(12 * var(--u)) 2px, linear-gradient(#fff, #fff) right bottom / 2px calc(12 * var(--u)); background-repeat: no-repeat; }
   .sh-thumbs button.on::before { opacity: 1; }
-  .sh-info { box-sizing: border-box; position: absolute; left: calc(50% + 511 * var(--u)); top: calc(345 * var(--u)); width: calc(222 * var(--u)); color: #fff; transition: opacity .4s ease; }
+  .sh-info { box-sizing: border-box; position: absolute; left: calc(50% + 464 * var(--u)); top: calc(345 * var(--u)); width: calc(222 * var(--u)); color: #fff; transition: opacity .4s ease; }
   .sh-st { display: flex; align-items: center; gap: calc(28 * var(--u)); margin: 0 0 calc(44 * var(--u)); font-weight: 600; font-size: calc(16 * var(--u)); letter-spacing: .3em; color: #d9b48a; white-space: nowrap; }
   .sh-st::after { content: ''; flex: 1; height: 2px; background: #c9a27a; }
   .sh-st b { font-weight: 600; color: #d9b48a; }
@@ -568,16 +567,9 @@
   .sh-hr { height: 2px; background: #c9a27a; margin: calc(44 * var(--u)) 0 calc(36 * var(--u)); }
   .sh-tag { margin: 0; font-size: calc(17.5 * var(--u)); line-height: 1.7; letter-spacing: .18em; color: #d9b48a; font-weight: 400; white-space: nowrap; }
   .sh-fade { transition: opacity .25s ease; }
-  .sh-bar { position: absolute; left: 50%; top: calc(955 * var(--u)); transform: translateX(-50%); width: calc(860 * var(--u)); display: flex; align-items: center; gap: calc(38 * var(--u)); }
+  .sh-bar { position: absolute; left: 50%; top: calc(908 * var(--u)); transform: translateX(-50%); width: calc(860 * var(--u)); display: flex; align-items: center; gap: calc(38 * var(--u)); }
   .sh-help { display: flex; align-items: center; gap: calc(18 * var(--u)); background: none; border: 0; color: #fff; padding: 0; cursor: pointer; font: 500 calc(16 * var(--u))/1 'Outfit', sans-serif; letter-spacing: .12em; white-space: nowrap; }
   .sh-help i { width: calc(34 * var(--u)); height: calc(34 * var(--u)); border: 1.5px solid #fff; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: calc(18 * var(--u)); font-weight: 500; letter-spacing: 0; }
-  .sh-dial { position: relative; width: calc(336 * var(--u)); height: calc(46 * var(--u)); flex: none; }
-  .sh-dial .tk { position: absolute; left: 0; right: 0; top: calc(16 * var(--u)); height: calc(10 * var(--u)); border-bottom: 1.5px solid rgba(255, 255, 255, .55);
-    background: repeating-linear-gradient(90deg, rgba(255, 255, 255, .55) 0 1.5px, transparent 1.5px calc(336 * var(--u) / 30)); }
-  .sh-dial .tri { position: absolute; top: 0; width: 0; height: 0; border-left: calc(6 * var(--u)) solid transparent; border-right: calc(6 * var(--u)) solid transparent; border-top: calc(9 * var(--u)) solid #fff; transform: translateX(-50%); }
-  .sh-dial .nums { position: absolute; left: 0; right: 0; top: calc(30 * var(--u)); }
-  .sh-dial .nums span { position: absolute; transform: translateX(-50%); font-size: calc(15 * var(--u)); font-weight: 600; color: rgba(255, 255, 255, .45); transition: color .3s ease; }
-  .sh-dial .nums span.on { color: #fff; }
   .sh-left { display: flex; align-items: center; gap: calc(16 * var(--u)); font-weight: 600; font-size: calc(17 * var(--u)); letter-spacing: .22em; white-space: nowrap; color: #fff; }
   .sh-left .dots { display: flex; gap: calc(9 * var(--u)); }
   .sh-left .dots i { width: calc(14 * var(--u)); height: calc(14 * var(--u)); border-radius: 50%; border: 1.5px solid #fff; box-sizing: border-box; transition: background .25s ease, border-color .25s ease; }
@@ -588,7 +580,7 @@
   /* How to use (kinoria): 뷰파인더를 어둡게 낮추고 오른쪽에 4단계 카드 */
   .shot.tut .sh-vf, .shot.tut .sh-thumbs { opacity: .3; }
   .shot.tut .sh-info { opacity: 0; }
-  .sh-tut { box-sizing: border-box; position: absolute; left: calc(50% + 470 * var(--u)); top: calc(330 * var(--u)); width: calc(372 * var(--u)); padding: calc(26 * var(--u)) calc(26 * var(--u)) calc(24 * var(--u));
+  .sh-tut { box-sizing: border-box; position: absolute; left: calc(50% + 423 * var(--u)); top: calc(330 * var(--u)); width: calc(372 * var(--u)); padding: calc(26 * var(--u)) calc(26 * var(--u)) calc(24 * var(--u));
     border-radius: calc(14 * var(--u)); background: rgba(16, 13, 10, .94); border: 1px solid rgba(255, 220, 180, .14); box-shadow: 0 calc(20 * var(--u)) calc(60 * var(--u)) rgba(0, 0, 0, .5);
     opacity: 0; visibility: hidden; transform: translateY(calc(10 * var(--u))); transition: opacity .35s ease, transform .35s ease, visibility 0s linear .35s; }
   .shot.tut .sh-tut { opacity: 1; visibility: visible; transform: none; transition: opacity .35s ease, transform .35s ease; }
@@ -607,6 +599,17 @@
   .sh-tut .skip { background: none; border: 0; color: #d6cfc7; padding: calc(10 * var(--u)) 0; }
   .sh-tut .next { background: #e3b37c; border: 0; color: #1a120b; padding: calc(12 * var(--u)) calc(22 * var(--u)); border-radius: 999px; }
   .sh-tut .next:hover { background: #f0c48e; }
+  /* 안내선: 카드에서 지금 단계의 버튼(1단계는 가운데 초점 프레임)까지 선을 이어 어디를 눌러 보면 되는지 알려 줌. 직접 해 보면 '다음' 버튼이 은은하게 맥박치며 다음 설명으로 이끔 */
+  .sh-lead { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; opacity: 0; transition: opacity .3s ease; }
+  .shot.tut .sh-lead.on { opacity: 1; }
+  .sh-lead .ln { fill: none; stroke: #e3b37c; stroke-width: 1.5; stroke-dasharray: 1; stroke-linejoin: round; }
+  .sh-lead .s { fill: #e3b37c; }
+  .sh-lead.nl .ln, .sh-lead.nl .s { display: none; }
+  .sh-lead .o, .sh-lead .p { fill: none; stroke: #e3b37c; stroke-width: 1.5; }
+  .sh-lead .p { transform-box: fill-box; transform-origin: center; animation: shLeadP 1.8s ease-out infinite; }
+  @keyframes shLeadP { from { transform: scale(1); opacity: .9; } to { transform: scale(1.75); opacity: 0; } }
+  .sh-tut .next.nudge { animation: shNudge 1.5s ease-out infinite; }
+  @keyframes shNudge { from { box-shadow: 0 0 0 0 rgba(227, 179, 124, .6); } to { box-shadow: 0 0 0 calc(12 * var(--u)) rgba(227, 179, 124, 0); } }
   /* 가이드는 한글 · Pretendard. 이 미리보기에서는 외부 글꼴 CSS 를 불러올 수 없어, Pretendard 가 없는 기기에서는 기기의 한글 고딕(Apple SD Gothic Neo · 맑은 고딕)으로 보임
      — 글자가 일부만 들어 있는 Noto Sans KR 조각 글꼴은 일부러 빼서 글자마다 글꼴이 섞이지 않게 함. 한글에는 영문용 넓은 자간을 쓰지 않음 */
   .sh-tut, .sh-help span { --f-kr: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; }
@@ -616,27 +619,82 @@
   .sh-tut .bt button { font: 600 calc(13.5 * var(--u))/1 var(--f-kr); letter-spacing: 0; }
   .sh-help span { font-family: var(--f-kr); font-weight: 500; letter-spacing: 0; }
   @media (max-aspect-ratio: 4/5) {
-    .sh-glow { top: 7vh; width: 80vw; }
-    .sh-vf { top: 10vh; width: 94vw; height: 84vw; border-radius: 9vw; }
-    .sh-in { inset: 2.6vw; border-radius: 7vw; }
-    .sh-thumbs { left: 50%; top: calc(10vh + 88vw); transform: translateX(-50%); flex-direction: row; gap: 3vw; }
-    .sh-thumbs button { width: 15vw; height: 15vw; }
-    .sh-info { left: 6vw; top: calc(10vh + 107vw); width: 88vw; }
-    .sh-st { margin-bottom: 3vw; } .sh-dl { grid-template-columns: 30vw 1fr; row-gap: 1.6vw; } .sh-hr, .sh-tag { display: none; }
-    .sh-bar { top: auto; bottom: 5vh; width: 92vw; gap: 3vw; justify-content: space-between; } .sh-dial { display: none; }
+    .sh-glow { top: calc(7vh + 5 * var(--vw)); width: calc(70 * var(--vw)); }
+    .sh-vf { top: 10vh; width: calc(94 * var(--vw)); height: calc(84 * var(--vw)); border-radius: calc(9 * var(--vw)); }
+    .sh-in { inset: calc(2.6 * var(--vw)); border-radius: calc(7 * var(--vw)); }
+    .sh-thumbs { left: 50%; top: calc(10vh + 83 * var(--vw)); transform: translateX(-50%); flex-direction: row; gap: calc(3 * var(--vw)); }
+    .sh-thumbs button { width: calc(15 * var(--vw)); height: calc(15 * var(--vw)); }
+    .sh-info { left: calc(50vw - 44 * var(--vw)); top: calc(10vh + 102 * var(--vw)); width: calc(88 * var(--vw)); }
+    .sh-st { margin-bottom: calc(3 * var(--vw)); } .sh-dl { grid-template-columns: calc(30 * var(--vw)) 1fr; row-gap: calc(1.6 * var(--vw)); } .sh-hr, .sh-tag { display: none; }
+    .sh-bar { top: auto; bottom: 5vh; width: calc(92 * var(--vw)); gap: calc(3 * var(--vw)); justify-content: space-between; }
     /* 휴대폰: 한 줄에 다 들어오게 글자·간격을 줄임. 롤을 다 쓰면(ROLL DONE + NEW ROLL) 'How to use' 는 ? 아이콘만 남김 → 오른쪽이 잘리지 않음 */
-    .sh-help { font-size: 12px; letter-spacing: .06em; gap: 8px; } .sh-help i { width: 26px; height: 26px; font-size: 14px; }
-    .sh-left { font-size: 12px; letter-spacing: .14em; gap: 8px; } .sh-left .dots { gap: 4px; } .sh-left .dots i { width: 8px; height: 8px; }
+    .sh-help { font-size: calc(12 * var(--px)); letter-spacing: .06em; gap: calc(8 * var(--px)); } .sh-help i { width: calc(26 * var(--px)); height: calc(26 * var(--px)); font-size: calc(14 * var(--px)); }
+    .sh-left { font-size: calc(12 * var(--px)); letter-spacing: .14em; gap: calc(8 * var(--px)); } .sh-left .dots { gap: calc(4 * var(--px)); } .sh-left .dots i { width: calc(8 * var(--px)); height: calc(8 * var(--px)); }
     .sh-bar.done .sh-left .dots { display: none; }
-    .sh-ss.big { font-size: 22vw; }
-    .sh-new { font-size: 12px; letter-spacing: .12em; gap: 6px; } .sh-new i { width: 22px; height: 22px; font-size: 12px; }
+    .sh-ss.big { font-size: calc(22 * var(--vw)); }
+    .sh-new { font-size: calc(12 * var(--px)); letter-spacing: .12em; gap: calc(6 * var(--px)); } .sh-new i { width: calc(22 * var(--px)); height: calc(22 * var(--px)); font-size: calc(12 * var(--px)); }
     .sh-bar.done .sh-help span { display: none; }
-    .sh-tut { left: 4vw; top: auto; bottom: 12vh; width: 92vw; }
+    .sh-tut { left: calc(50vw - 46 * var(--vw)); top: auto; bottom: 12vh; width: calc(92 * var(--vw)); }
   }
+
+  
+  
+  
+  
+  
+   
+  
+  
+  
+   
+   
+  
+  /* 밝은 배경 구간(히어로 뒤 ~ 컬러 장면 black 전, html[data-lt]): 흰 글씨였던 것들을 #151515 로 */
+  .story, .hist, .wheel a, .wheel .tk, .sndfix, .sndfix i b { transition: color .8s ease, background-color .8s ease, filter .8s ease; }
+  html[data-lt] .story, html[data-lt] .hist { color: #151515; }
+  /* 글자색을 배경 밝기에 맞춰 매 프레임 연속으로 (scene.js 가 --ink 를 넣음): 밝을 땐 #151515, black 으로 배경이 어두워지는 만큼 흰색으로 — 배경과 같은 속도로 함께 바뀜
+     (전: 밝음/어두움 두 상태를 .8초 전환으로 바꿔서, 그 사이 블러 글자가 예전 색을 읽어 흰색 → 검정 → 흰색으로 튀었음) */
+  html .story, html .hist { color: rgb(var(--ink, 255, 255, 255)); transition: none; }
+  html[data-lt] .hist .draw svg { filter: brightness(.083); }   /* 흰 선 도면 → #151515 */
+  html[data-lt]:not([data-hl]) .wheel .tk { background: #151515; }
+  html[data-lt]:not([data-hl]) .wheel a { color: #8c8c8c; } html[data-lt]:not([data-hl]) .wheel a.on, html[data-lt]:not([data-hl]) .wheel a:hover { color: #151515; }   /* 목차는 히어로(어두운 책상)에서는 흰색 그대로 */
+  html[data-lt] .sndfix { color: #151515; } html[data-lt] .sndfix i b { background: #151515; }
+
+  /* 잔디 히어로: 책상 사진·빛 효과 대신 잔디 캔버스(scene.js 가 그림). 왼쪽 목차 쪽 어둡게(.dk-toc)만 남김 */
+  .desk > canvas.dk-grass { inset: 0; width: 100%; height: 100%; display: none; }
+  html[data-grass] .desk > canvas.dk-grass { display: block; }
+  html[data-grass] .desk > i:not(.dk-toc):not(.dk-vig), html[data-grass] .desk > .dk-cam, html[data-grass] .dkfx { display: none; }
+  html[data-grass] .desk { background: #142010; }
+
+  /* 잔디 히어로의 카메라만 따로 한 겹 더: 큰 로고(z 1) 위에 카메라를 올려 로고가 카메라 뒤로 살짝 가려지게 (scene.js 의 #three 와 같은 높이) */
+  .dk-grass-top { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; display: none; }
+  html[data-grass] .dk-grass-top { display: block; }
+
+  /* '다시 오지 않는 날을' 아래: 화살표 대신 히어로와 같은 SCROLL (글꼴·크기·굵기·자간·투명도 동일, 색은 밝은 배경에 맞춰 이 구간 글자색) */
+
+  /* 잔디 히어로 포스터: 3D(카메라 모델·잔디)가 준비되기 전까지 같은 장면을 미리 찍어 둔 그림으로 보여 줌 → 로딩 화면이 바로 뜨고 창 너머로 히어로가 비침.
+     잔디 캔버스가 첫 장면을 그리면(data-grass-live) 걷힘. 로딩 화면이 초점을 맞추기 전까지는 흐리게 */
+  .desk > picture.dk-poster { position: absolute; inset: 0; display: none; }
+  .desk > picture.dk-poster img { width: 100%; height: 100%; object-fit: cover; display: block; transition: opacity .6s ease; }
+  html[data-grass] .desk > picture.dk-poster { display: block; }
+  html[data-grass-live] .desk > picture.dk-poster img { opacity: 0; }
+  html[data-loader] .desk > picture.dk-poster img { filter: blur(16px); }   /* (전: scale 1.04 — 실제 장면으로 바뀔 때 4% 줄어 보였음) */
+  /* 가로 화면: 실제 3D 구도는 16:9 를 기준으로 화면 안에 '다 들어오게' 맞춤(16:10 은 폭 기준, 더 넓은 화면은 높이 기준) → 포스터도 contain 으로 똑같이 맞춰야
+     실제 장면으로 바뀔 때 카메라 크기가 딱 줄어들지 않음 (전: cover → 16:10 노트북에서 포스터 속 카메라가 약 11% 크게 보였다가 줄어듦).
+     남는 위아래(또는 양옆) 여백은 같은 그림을 크게 흐려 깔아 채움 */
+  @media (min-aspect-ratio: 4/5) { .desk > picture.dk-poster img { object-fit: contain; } }
+  .desk > img.dk-poster-bg { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(36px); display: none; transition: opacity .6s ease; }
+  @media (min-aspect-ratio: 4/5) { html[data-grass] .desk > img.dk-poster-bg { display: block; } }
+  html[data-grass-live] .desk > img.dk-poster-bg { opacity: 0; }
+  html[data-grass] .desk { visibility: visible; }
+
+  /* ── 모바일 메뉴 (가로 767px 이하): 헤더 메뉴를 MENU 버튼 하나로 접고, 누르면 오른쪽에서 어두운 패널이 열림 ── */
+  
+  
   /* SHOT 뷰파인더 유리 안에서는 공통 커서(SiteCursor)를 숨김 — 마우스를 따라다니는 초점 프레임과 겹치지 않게. 판단은 landingUi.js 가 하고 <html> 에 vf-in 을 닮 */
   html.vf-in #kc-cv { visibility: hidden; }
   /* 시작 로딩 화면(뷰파인더 프레임)이 떠 있는 동안에는 공통 헤더를 숨김 — 헤더 컴포넌트는 건드리지 않고 랜딩 쪽에서만 처리 */
   html[data-page="landing"][data-loader] header { visibility: hidden; }
   /* 공통 푸터: 랜딩의 장면들은 화면에 고정된 층이라, 스크롤 끝에서 올라오는 푸터가 그 위를 덮도록 겹침 순서만 올림 (푸터 컴포넌트는 건드리지 않음).
-     푸터가 올라온 만큼 타임라인 갤러리도 같이 위로 밀려 올라감 (3D 엔진의 __ftOv) */
+     푸터가 올라온 만큼 갤러리도 같이 위로 밀려 올라감 (3D 엔진의 __ftOv) */
   html[data-page="landing"] footer { position: relative; z-index: 45; }
