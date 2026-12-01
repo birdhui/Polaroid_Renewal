@@ -14,6 +14,28 @@
   --font-sans: system-ui, -apple-system, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
+  /* ───────── 서브페이지 공통 레이아웃 (기준: Cameras 메인 Find) ─────────
+     1920 화면에서 본문 1360px · 양옆 280px. 화면이 좁아지면 본문은 1000px 까지만 줄고, 가장자리는 5vw(최소 20px) 남김 */
+  --page-pad: max(5vw, 20px);                           /* 화면 가장자리 최소 여백 */
+  --page-max: max(1000px, calc(1360 * 100vw / 1920));   /* 본문 최대 폭 */
+  --page-x: max(var(--page-pad), calc((100vw - var(--page-max)) / 2));   /* 가장자리에 붙는 요소의 좌우 여백 (1920 → 280px) */
+
+  /* ───────── 서브페이지 공통 글자 크기 (1920 기준 · 화면 폭에 비례 · 앞 숫자는 모바일 최소) ───────── */
+  --fs-display: max(34px, calc(100 * 100vw / 1920));    /* 페이지 첫 제목 100 */
+  --fs-h1: max(32px, calc(52 * 100vw / 1920));          /* 섹션 제목 52 */
+  --fs-h2: max(20px, calc(36 * 100vw / 1920));          /* 소제목 36 */
+  --fs-body: max(14px, calc(18 * 100vw / 1920));        /* 본문 18 */
+  --fs-caption: max(12px, calc(14 * 100vw / 1920));     /* 캡션 · 라벨 14 */
+  --fw-display: 500;
+  --fw-title: 600;                                      /* 섹션 제목 · 소제목 */
+  --ls-title: -0.04em;                                  /* 페이지 첫 제목 · 섹션 제목 (100 → -4px, 52 → 약 -2px) */
+  --ls-sub: -0.02em;                                    /* 소제목 */
+  --lh-display: 1;
+  --lh-title: 1.3;
+  --lh-body: 1.55;
+  --font-title: 'Outfit', 'Pretendard Variable', Pretendard, system-ui, sans-serif;   /* 영문 제목 (Outfit 은 각 페이지에서 불러옴) */
+  --font-body: 'Pretendard Variable', Pretendard, system-ui, -apple-system, 'Apple SD Gothic Neo', sans-serif;
+
   /* Spacing (4px 단위) */
   --space-1: 4px;
   --space-2: 8px;
