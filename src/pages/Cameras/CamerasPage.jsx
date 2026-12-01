@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initCamerasMain } from './main/camerasMain.js';
 import heroBase from '@/assets/cameras/home/hero-billboard-base.webp';
@@ -32,6 +32,14 @@ const SUPPORT_URL = 'https://support.polaroid.com/hc/en-us';
 /* Find Your Polaroid — 카테고리 탭(cat)으로 거르고, 카드 오른쪽 위에는 난이도(level)를 보여 준다.
    사진은 위 링 캐러셀과 같은 정면 모델 이미지(Flip 은 링의 m-600 이미지). 사진·모델명을 누르면 사이트 안 상세 페이지로 */
 const CATS = ['All', 'Easy & Daily', 'Creative & fun', 'Pro & Vintage'];
+/* 링 캐러셀: 가운데(앞) 카메라를 누르면 사이트 안 상세 페이지로. 상세 페이지가 없는 600 은 연결하지 않음 */
+const RING_LINKS = {
+  mod: ROUTES.camerasMod,
+  now: ROUTES.camerasNow,
+  'now-plus': ROUTES.camerasNowPlus,
+  go: ROUTES.camerasGo,
+  i2: ROUTES.camerasI2,
+};
 const CARDS = [
   { k: 'now', level: 'Beginner', img: 'm-now', name: 'Now', cat: 'Easy & Daily', to: ROUTES.camerasNow, desc: '두 개의 렌즈가 알아서 초점을 맞추는, 가장 쉬운 즉석 카메라.' },
   { k: 'go', level: 'Beginner', img: 'm-go', name: 'Go', cat: 'Easy & Daily', to: ROUTES.camerasGo, desc: '주머니에 쏙 들어가는 크기. 여행과 일상을 가볍게 기록해요.' },
@@ -53,9 +61,12 @@ const CARDS = [
 export default function CamerasPage() {
   const rootRef = useRef(null);
   const [cat, setCat] = useState('All');
+  const navigate = useNavigate();
+  const navRef = useRef(navigate);
+  navRef.current = navigate;
 
   useLayoutEffect(() => {
-    const api = initCamerasMain(rootRef.current, { asset });
+    const api = initCamerasMain(rootRef.current, { asset, links: RING_LINKS, go: (to) => navRef.current(to) });
     return () => api.destroy();
   }, []);
 
