@@ -7,6 +7,7 @@ const STEP_SPACING = 105; // 선택지 사이 간격 (큰 눈금 사이)
 const MINOR_PER_STEP = 9; // 큰 눈금 사이를 나누는 칸 수
 const EDGE_STEPS = 2; // 첫·마지막 선택지 바깥으로 눈금을 이어 그리는 간격 수
 const DRAG_THRESHOLD = 4; // 이만큼(px) 이상 움직여야 드래그로 본다
+const CONFIRM_AFTER_SNAP = 450; // 놓은 뒤 눈금이 선택지에 멈추는 걸 보여 주고 다음 질문으로 넘어가기까지 (ms, 임시값)
 
 /* 눈금 움직임 (Vitra 타임라인 눈금 참고) — 임시값, 느낌 보면서 조절 */
 const FOLLOW_DRAG_MS = 70; // 끄는 동안 손가락을 따라오는 지연(작을수록 딱 붙는다)
@@ -27,7 +28,8 @@ function Chevron({ direction }) {
 /**
  * 눈금 카드 — 좌우 화살표 + 질문 제목 + 끌어서 고르는 눈금.
  * 눈금(큰 눈금 = 선택지)을 좌우로 끌면 가운데 검은 선에 가장 가까운 선택지가 골라지고, 놓으면 그 자리에 딱 맞게 멈춘다.
- * 선택은 ">" 로 확정한다. 키보드는 눈금에 포커스를 두고 ← → 로 고른다.
+ * 끌다가 놓거나 선택지 문구를 누르면, 눈금이 그 선택지에 멈춘 뒤 바로 다음 질문(마지막이면 결과)으로 넘어간다.
+ * 키보드는 눈금에 포커스를 두고 ← → 로 고르고, ">" 나 Enter 로 확정한다.
  */
 export default function RulerCard({ title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, rise = false }) {
   const rulerRef = useRef(null);
@@ -38,6 +40,12 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
   const motion = useRef({ target: index, current: index, energy: 0, direction: 1, frame: 0, time: 0, dragging: false });
   const [dragging, setDragging] = useState(false);
   const last = options.length - 1;
+  const confirmTimer = useRef(0);
+  const confirmLater = (picked) => {
+    clearTimeout(confirmTimer.current);
+    confirmTimer.current = setTimeout(() => onConfirm(picked), CONFIRM_AFTER_SNAP);
+  };
+  useEffect(() => () => clearTimeout(confirmTimer.current), []);
 
   /* 프레임마다: 눈금판을 손가락 쪽으로 부드럽게 끌어오고, 움직이는 속도만큼 검은 선 뒤쪽 눈금을 솟게 하고, 가까운 문구를 키운다 */
   const render = useCallback(() => {
@@ -107,6 +115,7 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
 
   const onPointerDown = (event) => {
     if (locked || event.button > 0) return;
+    clearTimeout(confirmTimer.current);
     drag.current = { startX: event.clientX, startPosition: motion.current.target, moved: false };
     event.currentTarget.setPointerCapture(event.pointerId);
   };
@@ -124,15 +133,17 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
     const nearest = Math.round(Math.min(last, Math.max(0, next)));
     if (nearest !== index) onIndexChange(nearest);
   };
-  const onPointerUp = () => {
+  const onPointerUp = (event) => {
     const state = drag.current;
     drag.current = null;
     if (!state) return;
     setDragging(false);
     motion.current.dragging = false;
     if (state.moved) {
-      motion.current.target = Math.round(Math.min(last, Math.max(0, motion.current.target))); // 놓으면 가까운 선택지에 딱 맞게 멈춘다
+      const picked = Math.round(Math.min(last, Math.max(0, motion.current.target)));
+      motion.current.target = picked; // 놓으면 가까운 선택지에 딱 맞게 멈춘다
       kick();
+      if (event.type === 'pointerup') confirmLater(picked); // 멈춘 뒤 바로 다음 질문으로
     }
   };
   const onKeyDown = (event) => {
@@ -141,6 +152,7 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
     else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') choose(index + 1);
     else if (event.key === 'Home') choose(0);
     else if (event.key === 'End') choose(last);
+    else if (event.key === 'Enter') onConfirm();
     else return;
     event.preventDefault();
   };
@@ -164,7 +176,7 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
         type="button"
         className={styles.arrow}
         data-side="right"
-        onClick={onConfirm}
+        onClick={() => onConfirm()}
         disabled={locked}
         aria-label={isLast ? '선택 완료하고 결과 보기' : '선택하고 다음 질문'}
       >
@@ -209,7 +221,11 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
               className={styles.label}
               style={{ '--at': optionIndex }}
               data-distance={Math.min(2, Math.abs(optionIndex - index))}
-              onClick={() => !locked && choose(optionIndex)}
+              onClick={() => {
+                if (locked) return;
+                choose(optionIndex);
+                confirmLater(optionIndex);
+              }}
             >
               {option.rulerLabel ?? option.label}
             </button>

@@ -97,12 +97,21 @@
   transition: filter 500ms ease;
 }
 
+/* 가운데 추천 카메라 3대가 나온 화면: 나머지 카메라는 약하게 흐리게 깔아 둔다 (blur 6px) */
+.stage[data-picks='true'] .camera:not(.cameraPick) {
+  filter: blur(6px);
+}
+
 .stage[data-focus='true'] .camera:not([data-focused='true']) {
   opacity: calc(var(--op, 1) * 0.45);
   filter: grayscale(0.65);
   transition:
     filter 500ms ease,
     opacity 500ms ease;
+}
+
+.stage[data-focus='true'][data-picks='true'] .camera:not(.cameraPick) {
+  filter: grayscale(0.65) blur(6px);
 }
 
 .stage[data-focus='true'] .cameraPick:not([data-focused='true']) {
