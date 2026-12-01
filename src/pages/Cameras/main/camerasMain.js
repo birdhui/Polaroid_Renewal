@@ -2,7 +2,6 @@
  * Cameras 메인 화면 연출 (담당: 정준혁)
  *   1→2 전환: 히어로 위로 현상액이 아래에서 굽이치며 차오름 (WebGL 셰이더, 화면 고정 캔버스 .dvfx)
  *            다 덮이면 히어로를 내려놓고, 링 섹션에 들어서며 막이 서서히 걷힌다.
- *   3→4 전환: Find Your Polaroid 끝에서 같은 전환으로 Find your camera/answers 섹션이 드러난다.
  *   2 링 캐러셀: 스크롤에 따라 6개 모델이 링을 돎 (가운데만 또렷, 멀수록 흐림) + 아래 다이얼 + 좌우 드래그
  * initCamerasMain(root, { asset }) → { destroy }
  */
@@ -131,33 +130,12 @@ export function initCamerasMain(root, { asset }) {
   const ring = $('#ring');
   const dvCanvas = $('.dvfx');
   const DV = createDeveloper(dvCanvas);
-  /* 3→4 전환: Find 섹션 끝이 화면 아래에 닿으면 멈추고(sticky), 그 뒤 120vh 동안 같은 현상액이 차올라 덮는다 */
-  const fwrap = $('.fwrap');
-  const find = $('#find');
-  const hhold = $('.hhold');
-  function sizeFind() {
-    const h = find.offsetHeight;
-    find.style.top = `${Math.min(0, innerHeight - h)}px`;
-    fwrap.style.height = `${h + innerHeight * 1.2}px`;
-  }
-  sizeFind();
-  const ro = new ResizeObserver(sizeFind); // 탭으로 카드 수가 바뀌거나 창 크기가 바뀌면 다시 맞춤
-  ro.observe(find);
-  on(window, 'resize', sizeFind);
-
   function drawDV() {
     const p = clamp((scrollY - hwrap.offsetTop) / (hwrap.offsetHeight - innerHeight));
     hero.style.setProperty('--hp', p.toFixed(3));
     hero.style.visibility = p >= 1 ? 'hidden' : ''; // 다 덮이면 히어로는 내려놓고, 뒤에 자리 잡은 링 섹션이 드러남
     const op = 1 - clamp((scrollY - ring.offsetTop) / (innerHeight * 0.4));
-    const fStart = fwrap.offsetTop + find.offsetHeight - innerHeight; // Find 섹션 끝이 화면 아래에 닿는 지점
-    const p2 = clamp((scrollY - fStart) / (innerHeight * 1.2));
-    find.style.visibility = p2 >= 1 ? 'hidden' : '';
-    const op2 = 1 - clamp((scrollY - hhold.offsetTop) / (innerHeight * 0.4));
-    if (DV) {
-      if (p2 > 0) DV(p2, op2);
-      else DV(p, op);
-    }
+    if (DV) DV(p, op);
   }
 
   /* ───────── 2. 링 캐러셀 ───────── */
@@ -378,7 +356,6 @@ export function initCamerasMain(root, { asset }) {
       rafs.forEach((id) => cancelAnimationFrame(id));
       rafs.clear();
       offs.forEach((f) => f());
-      ro.disconnect();
       dvCanvas.style.visibility = 'hidden';
     },
   };
