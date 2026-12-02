@@ -73,15 +73,18 @@
 .page :global(.intro){position:absolute;inset:0;z-index:6;display:grid;place-items:center;opacity:0;will-change:filter,opacity}
 .page :global(.quote){margin:0;padding:0 24px;text-align:center;color:#151515;font:600 max(20px,calc(47 * var(--u)))/1.3 var(--en);letter-spacing:-1px;white-space:nowrap;will-change:transform}
 .page :global(.hist){--ink:#151515;position:absolute;inset:0;z-index:7;opacity:0;color:var(--ink);background:#fff;overflow:hidden}
-.page :global(.dial){position:absolute;left:var(--page-gutter);top:50%;width:calc(120 * var(--u));height:calc(388 * var(--u));min-height:240px;transform:translateY(-50%);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:5}
-.page :global(.dial::before){content:"";position:absolute;inset:-24px -12px -24px -30px}
+/* 왼쪽 조리개 휠 — 메인(Landing) 조리개 목차(.wheel)와 같은 크기·눈금·글자.
+   밝은 배경이므로 메인이 밝은 장면에서 쓰는 색(눈금 #151515 · 글자 #8c8c8c, 가운데·hover #151515)을 씀 */
+.page :global(.dial){position:absolute;left:calc(48 * var(--u));top:50%;width:calc(112 * var(--u));height:calc(1080 * var(--u));transform:translateY(-50%);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;z-index:5}
 .page :global(.dial.drag){cursor:grabbing}
+.page :global(.dial.drag a){pointer-events:none}
 .page :global(.dial:focus-visible){outline:none}
-.page :global(.dial:focus-visible .yr){outline:1.5px solid var(--ink);outline-offset:6px}
-.page :global(.ticks){position:absolute;left:0;top:50%}
-.page :global(.tk){position:absolute;left:0;top:0;width:1px;height:1px;transform-origin:0 50%;will-change:transform,opacity}
-.page :global(.yr){position:absolute;left:calc(26 * var(--u));top:50%;transform:translateY(-50%);width:calc(56 * var(--u));height:1.15em;line-height:1.15;
-  font:500 max(16px,calc(22 * var(--u)))/1 var(--en);color:var(--ink);font-variant-numeric:tabular-nums}
+.page :global(.dial:focus-visible a.on){outline:1.5px solid var(--ink);outline-offset:6px}
+.page :global(.ticks){position:absolute;inset:0}
+.page :global(.dial .tk){position:absolute;left:0;top:0;height:1px;background:#151515;transform-origin:0 50%;will-change:transform,opacity}
+.page :global(.dial a){position:absolute;left:0;top:0;width:calc(56 * var(--u));text-align:center;font:400 max(11px,calc(13 * var(--u)))/1 var(--en);color:#8c8c8c;text-decoration:none;white-space:nowrap;cursor:pointer;transform-origin:50% 50%;will-change:transform,opacity;transition:color .45s}
+.page :global(.dial a.on){color:#151515;font-size:max(12px,calc(14 * var(--u)))}
+.page :global(.dial a:hover){color:#151515}
 .page :global(.stack){display:grid}
 .page :global(.stack>*){grid-area:1/1}
 .page :global(.ch){pointer-events:none;opacity:0;will-change:filter,opacity,transform}
@@ -153,8 +156,8 @@
 .page :global(.hl){white-space:normal;font-size:22px;letter-spacing:-1px}
 .page :global(.bd){margin-top:16px;font-size:13px;white-space:normal}
 .page :global(.bd br){display:none}
-.page :global(.dial){left:10px;height:240px}
-.page :global(.yr){display:none}
+.page :global(.dial){left:10px}
+.page :global(.dial a){display:none}
 .page :global(.marq){top:44vh;font-size:56px}
 .page :global(.land){left:-10vw;width:120vw;top:auto;bottom:0}
 .page :global(.q-en){top:auto;bottom:22vh;padding:0 20px}
