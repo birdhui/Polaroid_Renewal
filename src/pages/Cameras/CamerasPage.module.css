@@ -53,9 +53,10 @@
 .root :global(.meta.swap b), .root :global(.meta.swap span) { animation: cmSwap .5s cubic-bezier(.2, .7, .2, 1); }
 @keyframes cmSwap { from { opacity: 0; transform: translateY(8px); } }
 /* 다이얼: 가운데 고정 눈금, 눈금이 흘러감, 마우스 근처 솟음, 드래그 가능 */
+/* 다이얼: 모델 간격 121px(좁은 화면은 폭의 13.5%) · 가운데 ±400px(좁은 화면은 ±43%) 는 또렷, 그 밖은 흐려짐 → 모델 이름 6개가 이 안에 들어옴 */
 .root :global(.dial) { position: absolute; left: 0; right: 0; top: calc(912 * var(--s)); height: 92px; cursor: grab; touch-action: pan-y;
-  -webkit-mask-image: linear-gradient(90deg, transparent calc(50% - 470px), #000 calc(50% - 330px), #000 calc(50% + 330px), transparent calc(50% + 470px));
-          mask-image: linear-gradient(90deg, transparent calc(50% - 470px), #000 calc(50% - 330px), #000 calc(50% + 330px), transparent calc(50% + 470px)); }
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(50% - min(480px, 49%)), #000 calc(50% - min(400px, 43%)), #000 calc(50% + min(400px, 43%)), transparent calc(50% + min(480px, 49%)));
+          mask-image: linear-gradient(90deg, transparent calc(50% - min(480px, 49%)), #000 calc(50% - min(400px, 43%)), #000 calc(50% + min(400px, 43%)), transparent calc(50% + min(480px, 49%))); }
 .root :global(.dial canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .root :global(.ring.drag), .root :global(.ring.drag .stage), .root :global(.ring.drag .dial), .root :global(.ring.drag .cam) { cursor: grabbing; }
 
@@ -100,6 +101,10 @@
 .root :global(.help-btn:hover) { opacity: .8; }
 .root :global(.help-btn.l) { left: calc(413.5 * var(--u)); background: #fff; color: #19140c; }
 .root :global(.help-btn.r) { left: calc(1574.5 * var(--u)); background: #151515; color: #fff; }
+/* Support: Compare 페이지 "찾아보기" 버튼과 같은 호버 — 바탕색과 글자색이 서로 바뀐다 (흰 바탕이 되어도 버튼 모양이 보이게 1px 테두리) */
+.root :global(.help-btn.r) { border: 1px solid #151515; transition: background-color .2s ease, color .2s ease; }
+.root :global(.help-btn.r:hover) { opacity: 1; background: #fff; color: #151515; }
+.root :global(.help-btn.r:focus-visible) { outline: 2px solid #151515; outline-offset: 3px; }
 
 @media (max-width: 760px) {
   .root :global(.grid) { grid-template-columns: minmax(0, 1fr); }
