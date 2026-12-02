@@ -10,12 +10,12 @@
  */
 
 const CAMS = [
-  // 다이얼 순서: MOD · NOW · NOW+ · GO · 600 · I-2
+  // 다이얼 순서: MOD · NOW · NOW+ · GO · FLIP · I-2
   { k: 'mod', name: 'Polaroid MOD', label: 'MOD', desc: '앱 없이 다이얼 하나로 즐기는 4가지 아날로그 효과' },
   { k: 'now', name: 'Polaroid NOW', label: 'NOW', desc: '셔터만 누르면 끝, 오리지널 입문 카메라' },
   { k: 'now-plus', name: 'Polaroid NOW+', label: 'NOW+', desc: '앱과 렌즈 필터로 확장되는 무궁무진한 연출' },
   { k: 'go', name: 'Polaroid GO', label: 'GO', desc: '주머니에 쏙, 휴대성을 생각한 즉석카메라' },
-  { k: '600', name: 'Polaroid 600', label: '600', desc: '8090년대 아날로그 감성을 그대로' },
+  { k: 'flip', img: '600', name: 'Polaroid Flip', label: 'FLIP', desc: '플래시를 열면 바로 촬영, 4개의 렌즈로 가까이도 멀리도 또렷하게' },   // 이미지는 m-600 (Flip 정면)
   { k: 'i2', name: 'Polaroid I-2', label: 'I-2', desc: '가장 선명한 렌즈와 완벽한 수동 제어' },
 ];
 
@@ -60,16 +60,21 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
   const stage = $('.ring .stage');
   camWrap.innerHTML = '';
   let dragMoved = false;
-  // 지금 보여 줄 모델 위치(0 = MOD … N-1 = I-2). 스크롤과 묶지 않고, 드래그·클릭·자동 넘김으로 바뀐다
+  // 지금 보여 줄 모델 위치. 무한 루프라 끝이 없는 실수로 두고(… -1 = I-2, 0 = MOD, 1 = NOW … 6 = 다시 MOD …),
+  // 화면에 그릴 때만 N 으로 나눈 나머지를 쓴다. 스크롤과 묶지 않고, 드래그·클릭·자동 넘김으로 바뀐다
   let target = 0;
   const ringP = () => target;
+  const mod = (v) => ((v % N) + N) % N;
+  // 모델 i 로 갈 때 링을 가까운 쪽으로 돌림 (I-2 → MOD 는 한 칸 앞으로)
   const goTo = (i) => {
-    target = clamp(i, 0, N - 1);
+    let d = mod(i - target);
+    if (d > N / 2) d -= N;
+    target += d;
   };
 
   const els = CAMS.map((c, i) => {
     const im = new Image();
-    im.src = asset(`m-${c.k}`);
+    im.src = asset(`m-${c.img || c.k}`);
     im.alt = c.name;
     im.className = 'cam';
     im.draggable = false;
@@ -113,7 +118,7 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
       el.classList.toggle('front', ad < 0.5);
     });
     DIAL.e = p;
-    const a = Math.round(p);
+    const a = mod(Math.round(p));
     if (a !== shown) {
       shown = a;
       meta.classList.remove('swap');
@@ -125,14 +130,16 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
   }
 
   /* ───────── 다이얼 ─────────
-     눈금 11px 간격 · 모델 하나 = 9칸 · 9칸마다 긴 눈금(22px)+모델명 · 나머지 12px · 기본 투명도 .25
+     눈금 11px 간격 · 모델 하나 = 11칸(121px) · 11칸마다 긴 눈금(22px)+모델명 · 나머지 12px · 기본 투명도 .25
+     모델 이름은 한 번에 6개(모델 수만큼)만: 지금 모델 기준 왼쪽 2개 ~ 오른쪽 3개. 같은 이름이 양 끝에 겹쳐 보이지 않게,
+     창 밖으로 나가는 이름은 흐려지며 사라지고 들어오는 이름은 흐리게 나타남
      가운데 눈금은 50px 까지 자라며 진해지고, 마우스 근처 눈금은 최대 +18px 솟음 (110px 범위) */
   const dialCv = $('canvas', dial);
   const DIAL = { e: 0 };
   const TK = 11;
-  const PER = 9;
-  const LAST = (N - 1) * PER;
-  const PAD = PER * 3;
+  const PER = 11;
+  // 좁은 화면에서도 이름 6개가 다 들어오게 눈금 간격을 줄임 (모델 간격 = 다이얼 폭의 13.5% 이하)
+  const tk = () => Math.min(TK, (dial.clientWidth * 0.135) / PER);
   let dctx = null;
   let dW = 0;
   let dH = 0;
@@ -170,18 +177,20 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
     if (!dctx) return;
     dctx.clearRect(0, 0, dW, dH);
     const e = DIAL.e;
-    const off = e * PER * TK - dW / 2;
-    const center = Math.round((off + dW / 2) / TK);
-    const i0 = Math.floor(off / TK) - 2;
-    const i1 = Math.ceil((off + dW) / TK) + 2;
+    const TKn = tk();
+    const SP = TKn * PER;
+    const off = e * PER * TKn - dW / 2;
+    const center = Math.round((off + dW / 2) / TKn);
+    const i0 = Math.floor(off / TKn) - 2;
+    const i1 = Math.ceil((off + dW) / TKn) + 2;
     const hover = mX >= 0 && mY > r.top - 24 && mY < r.bottom + 10;
     dctx.strokeStyle = '#151515';
     dctx.fillStyle = '#151515';
     dctx.textAlign = 'center';
     dctx.textBaseline = 'top';
-    for (let i = Math.max(-PAD, i0); i <= Math.min(LAST + PAD, i1); i++) {
-      const x = i * TK - off;
-      const major = i % PER === 0 && i >= 0 && i <= LAST;
+    for (let i = i0; i <= i1; i++) {   // 눈금도 끝없이 이어짐 (모델 이름이 MOD … I-2, MOD … 로 되풀이)
+      const x = i * TKn - off;
+      const major = i % PER === 0;
       const base = major ? 22 : 12;
       let target = 0;
       if (i === center) target = 50 - base;
@@ -200,14 +209,17 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
       dctx.moveTo(px, 60);
       dctx.lineTo(px, 60 - hgt);
       dctx.stroke();
-      if (major) {
+      const rel = i / PER - e;   // 지금 모델에서 몇 칸 떨어진 이름인지 (왼쪽 -, 오른쪽 +)
+      const win = clamp((rel + 3) / 0.7) * clamp((3.7 - rel) / 0.7);   // 왼쪽 -2 ~ 오른쪽 +3 의 6개만 보임
+      if (major && win > 0.01) {
         const near = 1 - clamp(Math.abs(i - e * PER) / PER);
-        dctx.globalAlpha = 0.42 + 0.58 * near;
+        dctx.globalAlpha = (0.42 + 0.58 * near) * win;
         dctx.font = `${near > 0.5 ? 600 : 400} 10px 'Outfit', sans-serif`;
-        dctx.fillText(CAMS[i / PER].label.split('').join(' '), px, 74);
+        dctx.fillText(SP >= 80 ? CAMS[mod(i / PER)].label.split('').join(' ') : CAMS[mod(i / PER)].label, px, 74);   // 좁으면 글자 사이를 띄우지 않음
       }
     }
     dctx.globalAlpha = 1;
+    if (grow.size > 400) for (const k of grow.keys()) if (k < i0 - 40 || k > i1 + 40) grow.delete(k);   // 지나간 눈금 기록은 비움
   }
 
   /* ───────── 드래그: 다이얼·카메라 영역을 좌우로 끌면 모델이 넘어감 (놓으면 가까운 모델로 맞춤) ───────── */
@@ -231,20 +243,19 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
         /* 무시 */
       }
     }
-    const unit = drag.onDial ? TK * PER : Math.max(160, innerWidth * 0.18); // 다이얼은 눈금 9칸 = 한 모델, 카메라 영역은 화면 18%
-    target = clamp(drag.p - dx / unit, 0, N - 1);
+    const unit = drag.onDial ? tk() * PER : Math.max(160, innerWidth * 0.18); // 다이얼은 눈금 9칸 = 한 모델, 카메라 영역은 화면 18%
+    target = drag.p - dx / unit;   // 끝 없이 계속 넘어감
     ev.preventDefault();
   }, { passive: false });
   const endDrag = (ev) => {
     if (!drag || (ev && ev.pointerId !== drag.id)) return;
-    if (dragMoved) goTo(Math.round(target)); // 놓으면 가까운 모델로 맞춤
+    if (dragMoved) target = Math.round(target); // 놓으면 가까운 모델로 맞춤
     else if (drag.onDial && ev && ev.type === 'pointerup') {
       // 다이얼 클릭: 누른 자리의 모델로 이동 (pointercancel = 터치로 세로 스크롤을 시작한 경우 → 모델을 바꾸지 않음)
       markUser();
       const r = dial.getBoundingClientRect();
-      const off = DIAL.e * PER * TK - r.width / 2;
-      const i = Math.round((ev.clientX - r.left + off) / TK / PER);
-      goTo(clamp(i, 0, N - 1));
+      const off = DIAL.e * PER * tk() - r.width / 2;
+      target = Math.round((ev.clientX - r.left + off) / tk() / PER);   // 누른 눈금 자리 그대로 (양옆으로 이어진 다음 바퀴 포함)
     }
     ring.classList.remove('drag');
     drag = null;
@@ -263,14 +274,14 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
     ev.preventDefault();
     markUser();
     const unit = ev.deltaMode === 1 ? 16 : 1;
-    target = clamp(target + (ev.deltaX * unit) / Math.max(240, innerWidth * 0.25), 0, N - 1);
+    target += (ev.deltaX * unit) / Math.max(240, innerWidth * 0.25);
     clearTimeout(wheelT);
-    wheelT = setTimeout(() => goTo(Math.round(target)), 140);
+    wheelT = setTimeout(() => { target = Math.round(target); }, 140);
   }, { passive: false });
   offs.push(() => clearTimeout(wheelT));
 
   /* ───────── 자동 넘김 ─────────
-     섹션이 35% 이상 보이면 AUTO_FIRST 뒤 첫 넘김, 이후 AUTO_STEP 마다 한 모델씩. 끝에 닿으면 방향을 바꿈.
+     섹션이 35% 이상 보이면 AUTO_FIRST 뒤 첫 넘김, 이후 AUTO_STEP 마다 한 모델씩 같은 방향으로 계속 돎 (I-2 다음은 다시 MOD).
      사용자가 직접 넘기면(드래그·다이얼·카메라 클릭·가로 밀기) AUTO_RESUME 동안 멈춤. 탭이 숨겨졌거나 동작 줄이기 설정이면 돌지 않음 */
   const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const AUTO_FIRST = 1200;
@@ -278,7 +289,6 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
   const AUTO_RESUME = 5000;
   let inView = false;
   let autoAt = 0; // 다음 자동 넘김 시각 (0 = 아직 예약 안 됨)
-  let autoDir = 1;
   let autoMove = false; // 지금 움직임이 자동 넘김이면 조금 더 천천히 돈다
   let userAt = -Infinity;
   function markUser() {
@@ -301,9 +311,7 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
       return;
     }
     if (now < autoAt || Math.abs(target - rp) > 0.01) return;
-    const cur = Math.round(target);
-    if (cur + autoDir < 0 || cur + autoDir > N - 1) autoDir = -autoDir;
-    target = cur + autoDir;
+    target = Math.round(target) + 1;
     autoMove = true;
     autoAt = now + AUTO_STEP;
   }
@@ -314,6 +322,7 @@ export function initCamerasMain(root, { asset, links = {}, go = null }) {
   drawRing(rp);
   function frame(now) {
     autoTick(now);
+    if (Math.abs(rp) > N * 50 && !drag) { const k = Math.round(rp / N) * N; rp -= k; target -= k; drawn -= k; }   // 오래 돌아도 숫자가 커지지 않게 (보이는 건 같음)
     rp += (target - rp) * (autoMove ? 0.07 : 0.14);
     if (Math.abs(target - rp) < 1e-4) rp = target;
     if (rp !== drawn) {
