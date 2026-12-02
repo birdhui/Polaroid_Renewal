@@ -20,7 +20,7 @@
 .featureText{position:absolute;inset:0;pointer-events:none;will-change:transform,opacity}
 .modelTag{position:absolute;left:calc(957.5 * var(--s));top:calc(283 * var(--s));margin:0;transform:translate(-50%,-50%);text-align:center;font:100 calc(25 * var(--s))/calc(30 * var(--s)) 'Outfit',sans-serif;color:#fff;white-space:nowrap;opacity:0;pointer-events:none}
 .featureNum{position:absolute;top:calc(var(--cy) * var(--s));right:calc((1920 - var(--r)) * var(--s));margin:0;transform:translateY(-50%);text-align:right;font:200 calc(130 * var(--s))/1 'Outfit',sans-serif;color:#fff;white-space:nowrap}
-.featureTitle{position:absolute;top:calc(var(--t) * var(--s));right:calc((1920 - var(--r)) * var(--s));margin:0;text-align:right;font:600 calc(65 * var(--s))/calc(var(--lh, 80) * var(--s)) 'Outfit',sans-serif;color:#fff;white-space:nowrap}
+.featureTitle{position:absolute;top:calc(var(--t) * var(--s));right:calc((1920 - var(--r)) * var(--s));margin:0;text-align:right;font:600 calc(52 * var(--s))/calc(var(--lh, 80) * .8 * var(--s)) 'Outfit',sans-serif;letter-spacing:calc(-2 * var(--s));color:#fff;white-space:nowrap} /* 섹션 제목 52 (전 65, 줄 간격도 같은 비율로) */
 .featureTitle span{display:block}
 .featureDesc{position:absolute;left:calc(var(--l) * var(--s));top:calc(var(--cy) * var(--s));width:calc(var(--w) * var(--s));margin:0;transform:translateY(-50%);font:300 calc(20 * var(--s))/calc(30 * var(--s)) 'Pretendard Variable',Pretendard,sans-serif;letter-spacing:calc(-2 * var(--s));color:#fff;white-space:nowrap}
 .featureDesc span{display:block}
@@ -46,7 +46,7 @@
 .filterRightWrap{position:absolute;left:calc(960 * var(--s));top:0;width:50vw;height:calc(1080 * var(--s))}
 .filterRight{position:absolute;left:calc(50% - 323.5 * var(--s));top:calc(234 * var(--s));width:calc(647 * var(--s));display:flex;flex-direction:column;align-items:center;gap:calc(115 * var(--s))}
 .filterRight>.eyebrow{margin-bottom:calc(-96 * var(--s))}
-.filterHeading{margin:0;text-align:center;font:600 calc(60 * var(--s))/1.25 'Outfit','Pretendard Variable',sans-serif;letter-spacing:calc(-3 * var(--s));color:#fff;white-space:nowrap}
+.filterHeading{margin:0;text-align:center;font:600 calc(52 * var(--s))/1.25 'Outfit','Pretendard Variable',sans-serif;letter-spacing:calc(-2 * var(--s));color:#fff;white-space:nowrap}
 .discs{position:relative;display:flex;align-items:center;gap:calc(30 * var(--s));width:calc(647 * var(--s));height:calc(138 * var(--s))}
 .disc{flex:none;width:calc(97 * var(--s));height:calc(96 * var(--s));border:calc(4.571 * var(--s)) solid #181818;border-radius:calc(23 * var(--s));padding:0;cursor:pointer;transition:width .4s cubic-bezier(.2,.7,.2,1),height .4s cubic-bezier(.2,.7,.2,1),border-radius .4s}
 .discOn{width:calc(139 * var(--s));height:calc(138 * var(--s));border-radius:calc(30.35 * var(--s))}
@@ -56,7 +56,7 @@
 .film{position:relative;height:100vh;background:#262626;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .filmIntro{position:absolute;left:calc(340.5 * var(--s));top:calc(142 * var(--s));display:flex;flex-direction:column;align-items:flex-start;opacity:0;transform:translateY(calc(40 * var(--s)));transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
 .filmIntro .eyebrow{text-align:left}
-.filmHeading{margin:calc(9 * var(--s)) 0 0;font:600 calc(80 * var(--s))/1.1 'Outfit',sans-serif;color:#fff;white-space:nowrap}
+.filmHeading{margin:calc(9 * var(--s)) 0 0;font:600 calc(52 * var(--s))/1.2 'Outfit',sans-serif;letter-spacing:calc(-2 * var(--s));color:#fff;white-space:nowrap} /* 섹션 제목 52 (전 80) */
 .filmText{margin:calc(44 * var(--s)) 0 0;font:300 calc(22 * var(--s))/1.5 'Pretendard Variable',Pretendard,sans-serif;letter-spacing:calc(-0.8 * var(--s));color:#fff;white-space:nowrap}
 .filmText b{font-weight:600}
 .outlineBtn{display:flex;align-items:center;justify-content:center;width:calc(160 * var(--s));height:calc(48 * var(--s));margin-top:calc(52 * var(--s));border:1px solid #fff;color:#fff;text-decoration:none;font:500 calc(14 * var(--s))/normal 'Pretendard Variable',Pretendard,sans-serif;transition:background .3s,color .3s}
@@ -94,7 +94,7 @@
 /* 6 다른 카메라 */
 .discover{position:relative;height:100vh;background:#262626;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .discoverIntro{position:absolute;left:calc(515.5 * var(--s));top:calc(238 * var(--s));width:calc(889 * var(--s));display:flex;flex-direction:column;align-items:center;opacity:0;transform:translateY(calc(40 * var(--s)));transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
-.discoverHeading{margin:calc(9 * var(--s)) 0 0;font:600 calc(80 * var(--s))/1.1 'Outfit',sans-serif;color:#fff;white-space:nowrap}
+.discoverHeading{margin:calc(9 * var(--s)) 0 0;font:600 calc(52 * var(--s))/1.2 'Outfit',sans-serif;letter-spacing:calc(-2 * var(--s));color:#fff;white-space:nowrap} /* 섹션 제목 52 (전 80) */
 .discoverText{margin:calc(44 * var(--s)) 0 0;text-align:center;font:300 calc(22 * var(--s))/1.5 'Pretendard Variable',Pretendard,sans-serif;letter-spacing:calc(-0.8 * var(--s));color:#fff}
 .cameraRow{position:absolute;left:calc(270 * var(--s));top:calc(653 * var(--s));width:calc(1380 * var(--s));display:flex;align-items:flex-end;gap:calc(134 * var(--s));opacity:0;transform:translateY(calc(40 * var(--s)));transition:opacity .9s .15s cubic-bezier(.16,1,.3,1),transform .9s .15s cubic-bezier(.16,1,.3,1)}
 .discover.in .discoverIntro,.discover.in .cameraRow{opacity:1;transform:none}
