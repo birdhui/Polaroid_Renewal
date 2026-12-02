@@ -97,7 +97,7 @@
 .root :global(.help-copy) { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap; font: 500 var(--fs-body) / normal var(--pre); letter-spacing: -1px; }
 .root :global(.help-copy.l) { left: calc(413.5 * var(--u)); top: calc(582 * var(--u)); color: #fff; }
 .root :global(.help-copy.r) { left: calc(1575 * var(--u)); top: calc(586 * var(--u)); color: #151515; }
-.root :global(.help-btn) { position: absolute; top: calc(737 * var(--u)); transform: translateX(-50%); width: calc(137 * var(--u)); min-width: 96px; height: calc(41 * var(--u)); min-height: 32px; display: grid; place-items: center; font: 500 var(--fs-caption) / 1 var(--pre); letter-spacing: -1px; transition: opacity .25s; }
+.root :global(.help-btn) { position: absolute; top: calc(737 * var(--u)); transform: translateX(-50%); width: calc(137 * var(--u)); min-width: 96px; height: calc(41 * var(--u)); min-height: 32px; display: grid; place-items: center; font: 500 var(--fs-caption) / 1 var(--out); letter-spacing: -1px; transition: opacity .25s; } /* Compare · Support 버튼 글꼴은 Outfit */
 .root :global(.help-btn:hover) { opacity: .8; }
 .root :global(.help-btn.l) { left: calc(413.5 * var(--u)); background: #fff; color: #19140c; }
 .root :global(.help-btn.r) { left: calc(1574.5 * var(--u)); background: #151515; color: #fff; }
