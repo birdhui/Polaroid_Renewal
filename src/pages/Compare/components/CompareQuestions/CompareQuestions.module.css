@@ -242,7 +242,7 @@
   --dot-step: calc(18.9 * var(--c));
 
   position: absolute;
-  bottom: max(calc(72 * var(--ky) - 43 * var(--c)), 10px);
+  bottom: max(calc(72 * var(--ky) - 32 * var(--c)), 14px); /* 카드 아랫면에서 점 가운데까지 32 (43 에서 올림) */
   left: 50%;
   display: flex;
   gap: calc(var(--dot-step) - var(--dot));
@@ -340,10 +340,15 @@
   width: max(calc(var(--arrow-h) * var(--c)), 34px); /* 높이와 같게 정사각형 */
 }
 
-/* 다음: 'Next' + 화살표 (시안 112 x 42, 왼쪽 여백 17 · 오른쪽 15) */
+/* 다음: 'Next' + 화살표 — 글자 왼쪽 끝과 화살표 선 오른쪽 끝이 상자 안에서 같은 여백이 되게 가운데 정렬 */
 .arrow[data-side='right'] {
   right: calc(var(--pad) * var(--c));
-  padding: 0 calc(8.1 * var(--c)) 0 calc(9.2 * var(--c));
+  padding: 0 calc(10 * var(--c));
+}
+
+/* 화살표 그림 오른쪽의 빈 공간(24 칸 중 7)만큼 당겨, 눈에 보이는 선 기준으로 가운데가 맞게 한다 */
+.arrow[data-side='right'] .chevron {
+  margin-right: calc(-6.6 * var(--c));
 }
 
 .arrowLabel {
