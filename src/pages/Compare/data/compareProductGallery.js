@@ -57,6 +57,16 @@ const PHOTOS = {
   i2: { front: i2Front, angle: i2Angle, side: i2Side, back: i2Back, lifestyle: i2Lifestyle },
 };
 
+/*
+ * 360° 돌려 보기용 사진 (한 바퀴 60장, 6도 간격, 첫 장이 정면) — 있는 모델은 상세 창에 정면 한 장 대신 360° 보기만 보여 준다.
+ * I-2: Polaroid 미국 공식 제품 페이지 360° 뷰의 렌더 60장 (투명 배경, 800px WebP 로 줄임)
+ */
+const SPIN_FRAMES = {
+  i2: Object.entries(import.meta.glob('@/assets/compare/detail/i2-360/*.webp', { eager: true, import: 'default' }))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([, src]) => src),
+};
+
 /**
  * 모델의 상세 사진 목록 [{ view, label, kind, src, front }] — front: 정면 사진(임시로 넣은 자리 포함)인지 (frontSrc 를 주면 정면 사진을 그 사진으로 바꾼다) — src 가 null 이면 "준비 중"
  * 사선·측면·후면 사진을 받기 전까지는 그 자리에 정면 사진을 임시로 넣는다. (이때 label 은 실제 사진에 맞게 '정면'으로 둔다)
@@ -67,6 +77,9 @@ export function getProductGallery(productId, frontSrc = null) {
   // frontSrc: 질문 화면에서 누른 카메라의 사진(색상) — 상세 창에서도 같은 색 카메라가 보이게 정면 사진을 바꿔 쓴다
   // 정면은 항상 누른 카메라 사진과 같게 한다 (질문 화면 카메라 · 결과 카드 사진 그대로). 상세 전용 정면 사진은 frontSrc 가 없을 때만 쓴다.
   const photos = frontSrc ? { ...base, front: frontSrc } : base;
+  // 360° 사진이 있는 모델: 사선·측면·후면·일상 사진 없이 정면 자리 한 장에서 돌려 본다
+  const spin = SPIN_FRAMES[productId];
+  if (spin?.length) return [{ ...VIEWS[0], kind: 'spin', src: spin[0], frames: spin, front: true }];
   return VIEWS.map((item) => {
     if (photos[item.view]) return { ...item, src: photos[item.view], front: item.view === 'front' };
     if (item.kind === 'product' && photos.front) return { ...item, label: '정면', src: photos.front, front: true };
