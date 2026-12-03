@@ -18,8 +18,11 @@
 .root :global(.sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ───────── 1. Hero ─────────
-   배경 영상을 화면 가득(위·아래·양옆 여백 없이 cover). 스크롤하면 그대로 위로 지나가고 다음 섹션이 이어진다. */
-.root :global(.hwrap) { position: relative; z-index: 2; }
+   배경 영상을 화면 가득(위·아래·양옆 여백 없이 cover). 히어로는 그 자리에 머물고, 스크롤하면 다음 섹션이 아래에서 올라와 덮는다. */
+/* 히어로는 화면 위쪽에 고정(sticky)되고, 뒤따르는 섹션들이 그 위로 아래에서 올라와 덮는다 */
+.root :global(.hwrap) { position: sticky; top: 0; z-index: 0; }
+.root :global(.ring), .root :global(.find), .root :global(.help) { z-index: 1; }
+.root :global(.help) { background: var(--bg); }
 .root :global(.hero) { position: relative; height: 100vh; min-height: 560px; overflow: hidden; background: #6f6656; } /* 회색(#ecebe7) 대신 영상 첫 장면의 평균색 — poster 가 뜨기 전 아주 잠깐도 회색으로 번쩍이지 않게 */
 /* pointer-events:none → 공통 헤더의 밝기 판단이 영상 대신 히어로 바탕색(영상 평균색, 어두움)을 보게 함 → 영상 위 헤더는 흰 글씨 */
 .root :global(.hero-art) { position: absolute; inset: 0; pointer-events: none; }
@@ -28,9 +31,19 @@
 .root :global(video.hero-img) { inset: auto; left: 0; top: -8%; width: 100%; height: 116%; }
 /* 예전 히어로의 가운데 제목(1920 기준 140px · Outfit 500)과 영상 위 옅은 그늘. 들어오면 0.8초에 걸쳐 나타남 */
 .root :global(.hero-shade) { position: absolute; inset: 0; background: rgb(0 0 0 / .18); pointer-events: none; }
-.root :global(.hero-title) { position: absolute; left: 50%; top: 50%; translate: -50% -50%; margin: 0; color: #fff; font: var(--fw-display) var(--fs-display) / var(--lh-display) 'Outfit', sans-serif; letter-spacing: var(--ls-title); white-space: nowrap; pointer-events: none; animation: cmHeroTitle .8s ease .15s both; }
+/* 제목 + 보조문구 묶음을 화면 가운데에 */
+.root :global(.hero-head) { position: absolute; left: 50%; top: 50%; translate: -50% -50%; text-align: center; pointer-events: none; }
+.root :global(.hero-title) { margin: 0; color: #fff; font: var(--fw-display) var(--fs-display) / var(--lh-display) 'Outfit', sans-serif; letter-spacing: var(--ls-title); white-space: nowrap; pointer-events: none; animation: cmHeroTitle .8s ease .15s both; }
 @keyframes cmHeroTitle { from { opacity: 0; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .root :global(.hero-title) { animation: none; } }
+.root :global(.hero-sub) { margin: max(12px, calc(28 * var(--u))) 0 0; color: #fff; font: 400 max(16px, calc(24 * var(--u))) / 1.4 var(--pre); letter-spacing: -.02em; white-space: nowrap; animation: cmHeroTitle .8s ease .35s both; } /* 제목보다 0.2초 늦게 나타남 */
+/* 뷰파인더 모서리: 흰 L자 4개 (위는 헤더 아래로 비켜 둠) */
+.root :global(.hero-vf) { position: absolute; inset: max(88px, calc(116 * var(--u))) max(20px, calc(52 * var(--u))) max(24px, calc(82 * var(--u))); pointer-events: none; animation: cmHeroTitle .8s ease .15s both; }
+.root :global(.hero-vf i) { position: absolute; width: max(18px, calc(30 * var(--u))); height: max(18px, calc(30 * var(--u))); border: 0 solid rgb(255 255 255 / .9); }
+.root :global(.hero-vf .tl) { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; }
+.root :global(.hero-vf .tr) { right: 0; top: 0; border-right-width: 2px; border-top-width: 2px; }
+.root :global(.hero-vf .bl) { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; }
+.root :global(.hero-vf .br) { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; }
+@media (prefers-reduced-motion: reduce) { .root :global(.hero-title), .root :global(.hero-sub), .root :global(.hero-vf) { animation: none; } }
 .root :global(.hero-ink) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* 손글씨 마스크 획: 획마다 정해진 시점(t)과 길이(dur)에 따라 순서대로 그려짐 */
 .root :global(.hero-ink path) { fill: none; stroke: #fff; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation-name: cmInk; animation-timing-function: linear; animation-fill-mode: forwards; }
@@ -73,8 +86,8 @@
 .root :global(.grid) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: max(40px, calc(80 * var(--u))) calc(32 * var(--u)); margin-top: calc(80 * var(--u)); } /* 카드 줄 간격 80(위 제목과의 간격과 같게) · 좌우 간격 32 */
 .root :global(.card) { animation: cmCardIn .45s cubic-bezier(.2, .7, .2, 1) var(--d, 0ms) both; }
 @keyframes cmCardIn { from { opacity: 0; transform: translateY(24px); } }
-.root :global(.card .ph) { display: block; aspect-ratio: 1; overflow: hidden; background: #ececec; }
-.root :global(.card .ph img) { width: 100%; height: 100%; object-fit: contain; transition: transform .7s cubic-bezier(.2, .7, .2, 1); }
+.root :global(.card .ph) { display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; background: #ececec; }
+.root :global(.card .ph img) { width: 80%; height: 80%; object-fit: contain; transition: transform .7s cubic-bezier(.2, .7, .2, 1); } /* 카메라를 칸의 80% 크기로 */
 .root :global(.card:hover .ph img) { transform: scale(1.04); }
 .root :global(.card .row) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: calc(26 * var(--u)); }
 .root :global(.card h3) { margin: 0; font: var(--fw-title) var(--fs-h2) / 1.2 var(--out); letter-spacing: var(--ls-sub); }
