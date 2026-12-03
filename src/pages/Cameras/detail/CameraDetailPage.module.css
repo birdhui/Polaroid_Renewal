@@ -337,6 +337,36 @@
   background: linear-gradient(180deg, #9fb0c4 0%, #b9c4cf 45%, #d9d3c6 100%);
 }
 
+/* 커버 사진 위 워드마크 + 카피 (해당 카메라에 camera.cover.overlay 가 있을 때만) */
+.coverOverlay {
+  position: absolute;
+  left: 4.4%;
+  bottom: 5.9%;
+  width: 54.6%;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  color: #fff;
+}
+
+.coverOverlayName {
+  margin: 0 0 calc(40 * var(--u)) 0;
+  font-family: var(--f-out);
+  font-weight: 500;
+  font-size: calc(129.46 * var(--u));
+  line-height: 1;
+  letter-spacing: -0.0182em;
+}
+
+.coverOverlayCaption {
+  margin: 0;
+  font-family: var(--f-pre);
+  font-weight: 300;
+  font-size: calc(28.25 * var(--u));
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
 /* ───────── 01 About ───────── */
 .about {
   position: relative;
