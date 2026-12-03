@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CameraDetail, { containRect, detailFrontRect } from '@/pages/Compare/components/CameraDetail/CameraDetail.jsx';
 import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
 import {
@@ -10,6 +10,7 @@ import {
   getTrio,
 } from '@/pages/Compare/data/compareFinderCameras.js';
 import ChoiceCard from './ChoiceCard.jsx';
+import CompareGuide from './CompareGuide.jsx';
 import RulerCard from './RulerCard.jsx';
 import styles from './CompareQuestions.module.css';
 
@@ -116,6 +117,12 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
     if (stepIndex > 0) rise.current = false;
   }, [stepIndex]);
   const counting = counted !== step.id;
+
+  // 첫 질문 안내 (Figma 4861:2494): 찾아보기로 처음 들어와 아직 아무것도 답하지 않았을 때만 보여 준다.
+  // 어두운 곳을 누르거나, 첫 질문에서 선택지를 고르면(답하면) 내려간다.
+  const [guideOpen, setGuideOpen] = useState(() => stepIndex === 0 && !answers[step.id]);
+  const showGuide = guideOpen && stepIndex === 0 && !answers[step.id] && touchedStep !== step.id && !counting;
+  const closeGuide = useCallback(() => setGuideOpen(false), []);
   useEffect(() => {
     const timer = setTimeout(() => setCounted(step.id), COUNTER_HOLD);
     return () => clearTimeout(timer);
@@ -335,7 +342,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
   }, [grid]);
 
   return (
-    <section className={styles.questions} aria-label="카메라 찾기 질문">
+    <section className={styles.questions} aria-label="카메라 찾기 질문" data-compare-questions="">
       <div className={styles.scene} aria-hidden="true">
         <div ref={stageRef} className={styles.stage} data-focus={Boolean(focusCamera)} data-opening={flight?.kind === 'open' || Boolean(detailId)} data-picks={pickIds.length > 0}>
           {FINDER_CAMERAS.map((camera, index) => (
@@ -376,6 +383,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
           ))}
         </ul>
       ) : null}
+      {showGuide ? <CompareGuide cardSelector="[data-compare-questions] [data-kind]" total={steps.length} onClose={closeGuide} /> : null}
       {detailId ? (
         <CameraDetail
           productId={detailId}

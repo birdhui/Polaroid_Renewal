@@ -1,0 +1,180 @@
+/*
+ * 첫 질문 안내 (Figma 4861:2494) — 시안 수치는 1920 화면 기준 질문 카드 배율(--c)로 환산했다.
+ * 막 rgba(0,0,0,.5) · 문구 Pretendard Medium 흰색 · 흰 모서리 표시 · 아래 화살표 두 개
+ */
+.guide {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay, 1000);
+  pointer-events: none;
+  animation: guide-in 450ms ease both;
+}
+
+@keyframes guide-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 옅은 검은 막 — 카드 자리만 뚫려 있다 (뚫린 곳은 눌러도 카드로 간다) */
+.dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.5);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+/* 카드 둘레 흰 모서리 표시: 카드 밖으로 7.6 떨어져, 가로 66 · 세로 53 길이 */
+.corners {
+  position: absolute;
+  --gap: calc(7.6 * var(--c));
+  --arm-x: calc(66 * var(--c));
+  --arm-y: calc(53 * var(--c));
+  --line: 2px;
+}
+
+.corners span {
+  position: absolute;
+  width: var(--arm-x);
+  height: var(--arm-y);
+  border: 0 solid #fff;
+}
+
+.corners [data-corner='tl'] {
+  top: calc(var(--gap) * -1);
+  left: calc(var(--gap) * -1);
+  border-top-width: var(--line);
+  border-left-width: var(--line);
+}
+
+.corners [data-corner='tr'] {
+  top: calc(var(--gap) * -1);
+  right: calc(var(--gap) * -1);
+  border-top-width: var(--line);
+  border-right-width: var(--line);
+}
+
+.corners [data-corner='bl'] {
+  bottom: calc(var(--gap) * -1);
+  left: calc(var(--gap) * -1);
+  border-bottom-width: var(--line);
+  border-left-width: var(--line);
+}
+
+.corners [data-corner='br'] {
+  right: calc(var(--gap) * -1);
+  bottom: calc(var(--gap) * -1);
+  border-right-width: var(--line);
+  border-bottom-width: var(--line);
+}
+
+/* 카드 위 안내: 문구 → 22 → 화살표 → 25 → 카드 */
+.lead {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: calc(25 * var(--c));
+  transform: translateX(-50%);
+}
+
+.text {
+  margin: 0;
+  font-family: var(--compare-font-ko, var(--font-body));
+  font-size: max(calc(15.2 * var(--c)), 14px);
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* 아래 화살표 두 개 — 위 화살표가 먼저, 이어서 아래 화살표가 그려지고 함께 사라진 뒤 다시 반복 */
+.arrows {
+  position: relative;
+  width: calc(19.5 * var(--c));
+  height: calc(25 * var(--c));
+  margin-top: calc(22 * var(--c));
+}
+
+.arrow {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: calc(11.4 * var(--c));
+  overflow: visible;
+}
+
+.arrow:first-child {
+  top: 0;
+}
+
+.arrow:last-child {
+  bottom: 0;
+}
+
+.arrow path {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  animation: arrow-draw 1.8s ease-in-out infinite;
+}
+
+.arrow:last-child path {
+  animation-name: arrow-draw-late;
+}
+
+/* 위 화살표: 0~25% 그려지고, 75~90% 사라진다 */
+@keyframes arrow-draw {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  25%,
+  75% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  90%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+/* 아래 화살표: 위 화살표가 다 그려진 뒤(25~50%) 그려지고, 함께 사라진다 */
+@keyframes arrow-draw-late {
+  0%,
+  25% {
+    stroke-dashoffset: 1;
+    opacity: 1;
+  }
+  50%,
+  75% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  90%,
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide {
+    animation: none;
+  }
+
+  .arrow path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
