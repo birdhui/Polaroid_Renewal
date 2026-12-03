@@ -71,8 +71,6 @@ const SMALL_SLOT = {
  * null 은 빈 자리. 격자에 없는 카메라는 처음엔 보이지 않다가 추천 배치로 바뀔 때 나타난다.
  */
 const GRID_COLUMNS = [200, 470, 800, 1120, 1450, 1720];
-/** 3번째 줄 가운데 두 대는 안내 문구와 겹치지 않게 양옆으로 조금 벌린다 */
-const ROW3_MIDDLE = [760, 1160];
 const GRID_ROWS = [165, 415, 660, 875];
 const GRID_LAYOUT = [
   ['i2', 'goTeal', 'goWhiteA', 'goPurple', 'nowPlusWhite', 'nowPlusCoralA'],
@@ -83,9 +81,7 @@ const GRID_LAYOUT = [
 const GRID_SLOT = {};
 GRID_LAYOUT.forEach((row, rowIndex) =>
   row.forEach((id, colIndex) => {
-    if (!id) return;
-    const middle = rowIndex === 2 && (colIndex === 2 || colIndex === 3);
-    GRID_SLOT[id] = { cx: middle ? ROW3_MIDDLE[colIndex - 2] : GRID_COLUMNS[colIndex], cy: GRID_ROWS[rowIndex] };
+    if (id) GRID_SLOT[id] = { cx: GRID_COLUMNS[colIndex], cy: GRID_ROWS[rowIndex] };
   }),
 );
 
