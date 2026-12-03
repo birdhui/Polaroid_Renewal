@@ -5,6 +5,7 @@ import SiteHeader from '@/shared/components/SiteHeader/SiteHeader.jsx';
 import SiteFooter from '@/shared/components/SiteFooter/SiteFooter.jsx';
 import ScrollToTop from '@/shared/components/ScrollToTop/ScrollToTop.jsx';
 import PageFocusIn from '@/shared/components/PageFocusIn/PageFocusIn.jsx';
+import SiteScrollbar from '@/shared/components/SiteScrollbar/SiteScrollbar.jsx';
 import { lazyPage } from '@/app/pageLoaders.js';
 import LandingPage from '@/pages/Landing/LandingPage.jsx';
 import NotFoundPage from '@/pages/NotFound/NotFoundPage.jsx';
@@ -23,6 +24,7 @@ function BareLayout() {
       <SiteFooter />
       <ScrollToTop />
       <PageFocusIn />
+      <SiteScrollbar />
     </>
   );
 }
