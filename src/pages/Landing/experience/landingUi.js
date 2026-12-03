@@ -291,7 +291,7 @@ export function mountLandingUi(signal) {
       const vw = innerWidth, vh = innerHeight, d = Math.min(2, devicePixelRatio || 1), cw = Math.round(vw * d), chh = Math.round(vh * d);
       if (hcv.width !== cw || hcv.height !== chh) { hcv.width = cw; hcv.height = chh; }
       hx.setTransform(d, 0, 0, d, 0, 0); hx.clearRect(0, 0, vw, vh); if (alpha <= 0.004) return;
-      const land = vw / vh >= 1, rw = Math.min(vw * 0.797, vh * 0.514) * (land ? 0.87 : 1), rh = rw * 592 / 961, cx = vw / 2, cy = vh * (land ? 0.515 : 0.525);   // 가로 화면: 줄어든 뷰파인더 창에 맞춰 표시도 같은 비율로 줄이고 창 가운데에 둠
+      const land = vw / vh >= 1, swv = land ? vw : (window.__SW ? window.__SW() : vw), rw = Math.min(swv * 0.797, vh * 0.514) * (land ? 0.87 : 1), rh = rw * 592 / 961, cx = vw / 2, cy = vh * (land ? 0.515 : 0.525);   // 가로 화면: 줄어든 뷰파인더 창에 맞춰 표시도 같은 비율로 줄이고 창 가운데에 둠
       const R = defocus * rw * 0.034, N = R < 0.5 ? 1 : 20;                               // 번짐 반경 (가장 흐릴 때 사각형 폭의 3.4%)
       const s = 1 + 0.03 * defocus, dx = Math.sin(t * 1.3) * rw * 0.004 * defocus, dy = Math.cos(t * 0.9 + 0.7) * rw * 0.003 * defocus;   // 초점이 나간 만큼 살짝 커지고 떠다님
       const pct = `${Math.round(shown * 100)}%`, needle = shown * 11;
@@ -353,7 +353,9 @@ export function mountLandingUi(signal) {
       const land = vw / vh >= 1, VSX = land ? 0.87 : 1, VSY = land ? 0.76 : 1;   /* 뷰파인더 창을 아주 살짝 키움 (전 0.82 · 0.715, 약 6%) */   /* 조금 더 줄임 (전: 0.885 · 0.77 → 약 7% 작게, 같은 비율) */
       // 창이 열려 지나가는 동안에는 프레임이 원래 크기(화면을 다 덮는 크기)로 돌아오며 커짐 → 줄어든 프레임의 네모난 끝이 화면 안에 남지 않고, 전처럼 화면 전체에서 빠져나감
       const ex = ss(clamp(exit / CFG.dollyEnd)), vsx = VSX + (1 - VSX) * ex, vsy = VSY + (1 - VSY) * ex;
-      const fw0 = land ? Math.max(vw, vh * BEZEL.w / BEZEL.h) : vw * (BEZEL.w / 814) * 0.94, fw = fw0 * vsx, fh = fw0 * BEZEL.h / BEZEL.w * vsy, kx = fw / BEZEL.w, ky = fh / BEZEL.h;
+      // 세로 화면은 무대 폭(__SW) 기준 — 휴대폰은 화면 폭 그대로, 태블릿 세로는 히어로 카메라와 같은 무대 폭 (전: 화면 폭 기준이라 태블릿에서는 창이 화면 가득 커지고 그 너머 카메라도 히어로보다 훨씬 크게 보였음)
+      const swv = land ? vw : (window.__SW ? window.__SW() : vw);
+      const fw0 = land ? Math.max(vw, vh * BEZEL.w / BEZEL.h) : swv * (BEZEL.w / 814) * 0.94, fw = fw0 * vsx, fh = fw0 * BEZEL.h / BEZEL.w * vsy, kx = fw / BEZEL.w, ky = fh / BEZEL.h;
       const fx = land ? vw / 2 - BEZEL.cx * kx : (vw - fw) / 2, fy = land ? vh / 2 - BEZEL.cy * ky : (vh - fh) / 2;
       const sc = CFG.depth.map((z) => z / Math.max(z - exit, 0.02));
       gl.viewport(0, 0, cw, ch); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(prog);
@@ -911,7 +913,7 @@ export function mountLandingUi(signal) {
         });
       }
     };
-    // 05. Make a Moment Last: 가운데 작은 카메라 앞에 사진이 나타나 스크롤에 맞춰 와다다다 바뀌며 커지고,
+    // 05. Make a Moment Last: 가운데 작은 카메라 앞에 사진이 나타나 스크롤에 맞춰 와다다다 바뀌다가 마지막 몇 장은 점점 느려지며(따다다닥) 멈추고, 사진은 커지고,
     //     세 단어(Make · a Moment · Last)는 사진이 커질수록 양옆으로 벌어지며 옅어짐. 마지막 사진은 위로 빠져나감
     const FL = document.querySelector('.film');
     const fPrints = [...FL.querySelectorAll('.fstack img')];
@@ -939,6 +941,11 @@ export function mountLandingUi(signal) {
     addEventListener('resize', fitMsg); (document.fonts ? document.fonts.ready : Promise.resolve()).then(fitMsg); fitMsg();
     const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     let fGapM = null, fFinT = 0, fTgt = -1, fV0 = 0, fT0 = 0;
+    // 사진 넘김 박자: 앞쪽 사진들은 빠르게 와다다다 넘어가고, 마지막 6장은 넘어가는 간격이 1.38배씩 길어지며 따다다다닥 멈춤
+    //   (전: 18장이 모두 같은 간격). 마지막 사진은 넘김 진행 92% 에서 놓이고 끝까지 머묾. fBound[i] = i+1 번째 사진이 맨 위로 오는 진행값
+    const F_SLOW = 6, F_R = 1.38, F_END = 0.92;
+    const fBound = (() => { const T = fPrints.length - 1, w = []; for (let i = 0; i < T; i++) { const j = i - (T - F_SLOW) + 1; w.push(j > 0 ? Math.pow(F_R, j) : 1); }
+      const sum = w.reduce((x, y) => x + y, 0); let acc = 0; return w.map((x) => (acc += x) / sum * F_END); })();
     window.__film = (sc) => {
       // ── 문장 장면 ──
       const mOn = sc > M_UP[0] - 0.05 && sc < M_OUT[1] + 0.05;
@@ -1006,17 +1013,19 @@ export function mountLandingUi(signal) {
         if (fin < 0.999) w.style.filter = window.__fl(`blur(${(10 * (1 - fin)).toFixed(2)}px)`);   // 문장과 같은 블러 → 또렷
       });
       // 사진: 나머지 문장이 사라지면 가운데에 작게 나타나고, 넘김 동안 맨 위 사진이 바뀌며 커짐 (272 → 659px, 1920 기준)
-      const n = fPrints.length, top = sc < B_A ? 0 : Math.min(n - 1, Math.floor(k * n));
+      let top = 0; if (sc >= B_A) while (top < fBound.length && k >= fBound[top]) top++;
       if (top !== window.__fTop) { if (window.__fTop !== undefined && sc >= B_A && sc <= B_B) dispatchEvent(new Event('pl-flick')); window.__fTop = top; }   // 사진 넘김 소리
       const s0 = 272 / 659, grow = s0 + (1 - s0) * ke;
-      const pin = Math.min(1, Math.max(0, (sc - (B_A - 0.06)) / 0.12));   // 나머지 문장이 거의 사라지자마자 가운데에 작게 나타나 바로 와다다다 넘어가며 커짐
+      // 사진은 넘김이 시작되는 순간(B_A)부터 제자리에 또렷하게만 보이고, 넘김이 끝나면 그대로 위로 빠져나가 화면 밖에서 사라짐.
+      // (전: 넘김 직전에 흐릿하고 반투명한 사진이 'a Moment' 뒤에 먼저 떠 있었고, 빠져나갈 때도 흐려지며 옅어짐
+      //  → 그 구간에서 스크롤을 멈추면 사진이 잔상처럼 남아 보였음. 흐림·반투명 중간 상태를 없앰)
+      const shown = sc >= B_A && oe < 0.999;
       fPrints.forEach((im, i) => {
-        if (i !== top) { im.style.opacity = 0; return; }   // 맨 위 한 장만 보임 (사진마다 높이가 달라 아래 장이 위아래로 삐져나오지 않게)
-        const d = top - i;
-        im.style.opacity = (pin * (1 - out)).toFixed(3);
+        if (i !== top || !shown) { if (im.style.opacity !== '0') { im.style.opacity = '0'; im.style.filter = ''; } return; }   // 맨 위 한 장만 보임 (사진마다 높이가 달라 아래 장이 위아래로 삐져나오지 않게)
+        im.style.opacity = '1';
         im.style.zIndex = String(i);
-        im.style.transform = `translate(${mdx.toFixed(1)}px, ${mdy.toFixed(1)}px) translateY(${(-oe * 95).toFixed(2)}vh) scale(${(grow * (0.92 + 0.08 * pin)).toFixed(4)})`;   // 기울기 없이 똑바로 정확히 포개짐
-        im.style.filter = window.__fl((d > 0 ? `brightness(${(1 - d * 0.2).toFixed(2)}) ` : '') + (oe > 0.01 ? `blur(${(14 * oe).toFixed(1)}px)` : pin < 1 ? `blur(${(8 * (1 - pin)).toFixed(1)}px)` : ''));
+        im.style.transform = `translate(${mdx.toFixed(1)}px, ${mdy.toFixed(1)}px) translateY(${(-oe * 95).toFixed(2)}vh) scale(${grow.toFixed(4)})`;   // 기울기 없이 똑바로 정확히 포개짐
+        if (im.style.filter) im.style.filter = '';
       });
     };
     const hlWords = [];
@@ -1468,7 +1477,6 @@ export function mountLandingUi(signal) {
     function fire() {
       flashT = performance.now(); flashK = mode.flash ? 0.92 : 0.5; FL.style.background = mode.flash ? '#fff' : '#000';   // 플래시 켬: 흰 빛이 번쩍 · 끔: 셔터가 닫히듯 잠깐 어두워짐
       window.dispatchEvent(new Event('pl-shot'));
-      if (tutStep === 0) nudge();
       if (mode.dbl && !dblFirst) {                                       // 다중 노출의 첫 장: 필름은 아직 나오지 않음
         const c = document.createElement('canvas'); c.width = CV.width; c.height = CV.height; c.getContext('2d').drawImage(CV, 0, 0);
         dblFirst = c; GH.classList.add('on'); setSS('1 / 2'); return;
@@ -1493,7 +1501,7 @@ export function mountLandingUi(signal) {
       b.classList.toggle('on', mode[m]); b.setAttribute('aria-pressed', mode[m]);
       if (m === 'timer' && !mode.timer && timerT > 0) cancelTimer();
       if (m === 'dbl' && !mode.dbl && dblFirst) { dropDbl(); setSS(null); }
-      if (tutStep > 0 && TUT_M[tutStep] === m) nudge();
+      if (tutStep >= 0 && TUT_M[tutStep] === m) nudge();
       window.dispatchEvent(new Event('pl-zoom'));
     }));
     S.querySelector('.sh-modes').addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -1523,12 +1531,9 @@ export function mountLandingUi(signal) {
     addEventListener('scroll', () => { clearTimeout(snapTO); snapTO = setTimeout(() => { const sc = window.__scS || 0; if (!vis || sc < SH_A - 0.05) return; const q = (sc - SH_A) / SH_STEP; const n = Math.round(clamp(q, 0, SHOTS.length - 1)); if (Math.abs(q - n) > 0.04 && q < SHOTS.length - 1 + 0.3) goShot(n); }, 170); }, { passive: true });
 
     // How to use
-    // 안내 4단계 — 모두 Polaroid Now Gen 3 에 실제로 있는 기능 (전: 둘러보기 · 줌 · 촬영 · 셔터 속도 — 줌과 셔터 속도 조절은 Now 에 없음)
+    // 안내 3단계 — 모두 Polaroid Now Gen 3 에 실제로 있는 기능. 첫 단계(구도 잡고 한 장 찍기)는 빼고 바로 플래시부터 (전: 4단계)
     const KF = 'Pretendard Variable, Pretendard, Apple SD Gothic Neo, Malgun Gothic, sans-serif';
     const TUT = [
-      { t: '구도 잡고, 한 장', x: '마우스 오른쪽 버튼을 누른 채 좌우로 끌어 구도를 잡고, 화면을 클릭해 찍습니다. 필름 한 팩은 여덟 장입니다.',
-        ic: `<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M24 40V26h14M96 40V26H82M24 80v14h14M96 80v14H82"/><text x="60" y="66" text-anchor="middle" fill="currentColor" stroke="none" font-family="Outfit" font-weight="400" font-size="20" letter-spacing="5">][</text><text x="60" y="114" text-anchor="middle" fill="currentColor" stroke="none" font-family="Outfit" font-weight="600" font-size="11" letter-spacing="2">8 LEFT</text></svg>
-             <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2"><path d="M28 60l-8 10 8 10M92 60l8 10-8 10"/><rect x="40" y="30" width="40" height="66" rx="20"/><path d="M60 30v22M40 52h40"/><path d="M41 52v-2a19 19 0 0 1 19-19v21z" fill="currentColor" opacity=".55" stroke="none"/></svg>` },
       { t: '플래시', x: '플래시 버튼으로 켜고 끕니다. 켜 두면 찍는 순간 빛이 터져 사진이 더 밝고 또렷하게 남습니다.',
         ic: `<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2"><circle cx="60" cy="60" r="30"/><path d="M66 38 48 62h11l-3 20 18-25H62z" fill="currentColor" stroke="none"/><path d="M60 14v8M60 98v8M14 60h8M98 60h8M27 27l6 6M87 87l6 6M27 93l6-6M87 33l6-6" stroke-linecap="round"/></svg>
              <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2"><circle cx="60" cy="60" r="30" opacity=".5"/><path d="M66 38 48 62h11l-3 20 18-25H62z" opacity=".5"/><path d="M30 30l60 60" stroke-linecap="round"/></svg>` },
@@ -1539,14 +1544,10 @@ export function mountLandingUi(signal) {
         ic: `<svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2"><rect x="18" y="22" width="56" height="56" rx="4"/><rect x="46" y="44" width="56" height="56" rx="4"/><rect x="46" y="44" width="28" height="34" fill="currentColor" opacity=".35" stroke="none"/></svg>
              <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2"><text x="60" y="72" text-anchor="middle" fill="currentColor" stroke="none" font-family="Outfit" font-weight="500" font-size="30" letter-spacing="2">1 / 2</text></svg>` },
     ];
-    if (matchMedia('(pointer: coarse)').matches) {   // 터치 기기 문구
-      TUT[0].x = '화면 위에서 좌우로 끌어 구도를 잡고, 한 번 탭해 찍습니다. 필름 한 팩은 여덟 장입니다.';
-    }
     const TC = S.querySelector('.sh-tut'), TN = TC.querySelector('.n'), TPG = [...TC.querySelectorAll('.pg i')], TH3 = TC.querySelector('h3'), TIC = TC.querySelector('.ic'), TTX = TC.querySelector('.tx'), TNX = TC.querySelector('.next');
     let tutStep = -1, tutSeen = false;
-    // 안내선: 단계마다 가리키는 기능 버튼 — 1단계는 지금 켜져 있는 기능 버튼, 2~4단계는 그 단계의 기능 버튼.
-    //   (전: 1단계는 가운데 초점 표시를 가리켰는데, 그 표시가 마우스를 따라다녀서 선도 같이 움직였음 → 제자리에 있는 버튼에 바로 그어지게)
-    const TUT_M = [null, 'flash', 'timer', 'dbl'];
+    // 안내선: 단계마다 그 단계의 기능 버튼(플래시 · 타이머 · 다중 노출)에 바로 그어짐
+    const TUT_M = ['flash', 'timer', 'dbl'];
     let leadEl = null;   // 지금 선이 가리키는 버튼 — 바뀌면 선을 다시 그어 보여 줌
     function drawIn() {
       LN.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: 650, delay: 120, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'backwards' });   // 선이 카드에서 버튼 쪽으로 그어짐
@@ -1558,8 +1559,8 @@ export function mountLandingUi(signal) {
     function lead() {
       const t = TUT_M[tutStep], cr = TC.getBoundingClientRect(), hr = TH3.getBoundingClientRect();
       const u = innerWidth / innerHeight < 0.8 ? window.__SW() / 440 : Math.min(innerWidth / 1920, innerHeight / 1080);   // CSS --u 와 같은 식 (세로 화면은 무대 폭 기준)
-      const el = t ? MB[tutStep - 1] : (MB.find((m) => m.classList.contains('on')) || MB[0]);
-      if (el !== leadEl) { if (leadEl) drawIn(); leadEl = el; }   // 1단계에서 다른 기능을 켜면 그 버튼으로 다시 그어짐
+      const el = MB.find((m) => m.dataset.m === t) || MB[0];
+      if (el !== leadEl) { if (leadEl) drawIn(); leadEl = el; }
       const b = el.getBoundingClientRect(), tx = b.left + b.width / 2, ty = b.top + b.height / 2, rr = b.width / 2 + 6 * u;
       if (!cr.width || (tx > cr.left && tx < cr.right && ty > cr.top && ty < cr.bottom)) { LD.classList.remove('on'); return; }   // 카드에 가려지면 숨김
       const K = 1.85;   // 꺾인 뒤 비스듬한 선의 기울기
@@ -1653,7 +1654,8 @@ export function mountLandingUi(signal) {
   /* =====================================================================
      Your Style, Your Film — 마지막 장면
      · 카메라가 위로 빠져나가며 화면이 그 아래로 내려가면, 지금까지의 사진이 아래에서 한 장씩 올라와 타이틀 둘레에 자리 잡음
-     · 사진: SHOT 에서 직접 찍은 장면(최근 것부터) + 필름 장면의 사진들 / 프레임 색: Polaroid Now 컬러
+     · 사진: SHOT 에서 직접 찍은 사진이 있으면 그 사진만(최근 것부터, 최대 8장), 한 장도 없으면 기본 사진 5장 / 프레임 색: Polaroid Now 컬러
+     · 장수에 맞춘 구도: 1장 → 화면 가운데 아래에서 크게 올라옴 · 2장 → 타이틀 양옆에 크게 번갈아 · 3장 이상 → 들쭉날쭉 배치(좌우로 조금 더 벌림)
      · 스크롤에 직접 묶여 있어 올리면 다시 내려감. 자리 잡은 뒤에도 스크롤에 따라 아주 천천히 위로 흐름
      ===================================================================== */
   (() => {
@@ -1665,18 +1667,20 @@ export function mountLandingUi(signal) {
     const P_A = O.OUT_C - 0.1, P_STEP = 0.17, P_DUR = 1.15, T_A = P_A + 0.3, T_B = P_A + 0.68, PB = (O.OUT_B || 23.5) + 0.3;   // PB: 첫 사진이 카메라 뒤에서 움직이기 시작하는 시각
     // 프레임 색 (Now 컬러: 페블 화이트 · 블랙 · 아틱 블루 · 옐로 · 핑크 · 틸 · 코럴)
     const FC = ['white', 'duo', 'mint', 'black', 'teal', 'duo', 'white', 'mint', 'black'];   // 프레임 이미지 (같은 프레임이 연달아 나오지 않게)
-    // 기본 사진: SHOT 장면 + 필름 장면 사진 (직접 찍은 사진이 있으면 그것부터)
+    // 기본 사진: 직접 찍은 사진이 한 장도 없을 때만 보여 줌
     const DEF = [['def-1', 900 / 1297], ['def-2', 900 / 1062], ['def-3', 900 / 1146], ['def-4', 900 / 1135], ['def-5', 900 / 1130]];   // [파일, 가로÷세로] — /assets/landing/ys/
     // 가로 위치(화면 비율) · 기울기(deg) · 크기 — 타이틀 양옆을 번갈아. 크기가 클수록 조금 더 빨리 올라감 (앞에 있는 느낌)
     // 두 줄로 나란히 떨어지지 않게: 가로 위치·크기·기울기·나오는 간격을 모두 들쭉날쭉하게 (가운데 쪽으로도 들어와 타이틀 뒤를 지나감)
     const LAND = [[0.31, -14, 1.25], [0.66, 9, 0.82], [0.19, 5, 0.7], [0.54, -6, 1.4], [0.81, 11, 0.9], [0.4, 3, 0.74], [0.71, -11, 1.18], [0.25, 13, 0.85], [0.6, -4, 1.05]];
     const PORT = [[0.3, -12, 1.2], [0.72, 8, 0.85], [0.46, 4, 0.72], [0.64, -7, 1.3], [0.22, 10, 0.9], [0.78, -3, 0.76], [0.5, -10, 1.15], [0.33, 12, 0.85], [0.68, -5, 1]];
     const OFF = [0, 0.13, 0.36, 0.47, 0.75, 0.84, 1.02, 1.24, 1.36];   // 장마다 나오는 시점 (간격이 일정하지 않게)
+    const ONE_L = [[0.5, -3, 1.45]], ONE_P = [[0.5, -3, 1.3]];                      // 1장: 가운데 아래에서 크게
+    const TWO_L = [[0.26, -7, 1.3], [0.74, 6, 1.25]], TWO_P = [[0.31, -6, 1.1], [0.69, 6, 1.05]];   // 2장: 타이틀 양옆에 크게, 번갈아
     let items = [], builtV = -1, on = false;
     function build() {
       const R = window.__rolls || [];
       PR.textContent = ''; items = [];
-      const shots = Math.min(8, R.length), n = Math.max(DEF.length, shots);   // 최소 5장: 찍은 사진(최근 것부터, 최대 8장)이 5장보다 적으면 모자란 만큼 기본 사진으로 채움 — 0장 → 기본 5장, 3장 → 찍은 3 + 기본 2, 5~8장 → 찍은 사진만
+      const shots = Math.min(8, R.length), n = shots || DEF.length;   // 찍은 사진이 있으면 그 사진만 (전: 5장보다 적으면 기본 사진으로 채워 최소 5장), 없으면 기본 5장   // 최소 5장: 찍은 사진(최근 것부터, 최대 8장)이 5장보다 적으면 모자란 만큼 기본 사진으로 채움 — 0장 → 기본 5장, 3장 → 찍은 3 + 기본 2, 5~8장 → 찍은 사진만
       for (let i = 0; i < n; i++) {
         const el = document.createElement('div'); let ar = 520 / 636;
         if (i < shots) { el.className = 'ys-p'; el.style.setProperty('--fr', `url("/assets/landing/frames/frame-${FC[i]}.webp")`); const im = document.createElement('i'); im.style.backgroundImage = `url("${R[i]}")`; el.appendChild(im); }
@@ -1690,9 +1694,13 @@ export function mountLandingUi(signal) {
       if (!want) { if (on) { on = false; Y.classList.remove('on'); } if (sc > 21 && builtV !== (window.__rollsV || 0)) build(); return; }   // 사진은 SHOT 섹션에 들어온 뒤에 준비 (첫 화면 로딩과 겹치지 않게)
       if (!items.length) build();
       if (!on) { on = true; Y.classList.add('on'); }
-      const W = innerWidth, H = innerHeight, port = W / H < 0.8, L = port ? PORT : LAND, w0 = items[0].el.offsetWidth || 232;   // 크기는 쓰기 전에 한 번만 읽음
+      const W = innerWidth, H = innerHeight, port = W / H < 0.8, w0 = items[0].el.offsetWidth || 232;
+      // 장수에 맞춘 자리 [가로 위치, 기울기, 크기]: 1장은 가운데에 크게, 2장은 양옆에 크게, 3장 이상은 기본 배치를 좌우로 조금 더 벌림
+      const nI = items.length, L = nI === 1 ? (port ? ONE_P : ONE_L) : nI === 2 ? (port ? TWO_P : TWO_L) : (port ? PORT : LAND).map(([x, r, k]) => [clamp(0.5 + (x - 0.5) * (port ? 1.1 : 1.15), port ? 0.2 : 0.1, port ? 0.8 : 0.9), r, k]);   // 크기는 쓰기 전에 한 번만 읽음
       // 한 장씩: 앞 사진이 올라가기 시작한 뒤 STEP 만큼 스크롤해야 다음 장이 나옴 (전: 0.07~0.18 간격으로 여러 장이 한꺼번에 쏟아졌음). 마지막 장도 갤러리 전에 다 지나가도록 장수에 맞춰 간격을 줄임
-      const P_ONE = 1.55, STEP = items.length > 1 ? Math.min(0.42, ((O.GAL_A || 26.5) - 0.05 - PB - P_ONE / 0.94) / (items.length - 1)) : 0;
+      // 한 장이 화면을 지나가는 길이(P_ONE)와 다음 장까지의 간격(STEP): 장수가 적을수록 천천히 오래 보이게 — 1장은 이 장면 내내 천천히 올라오고,
+      //   2장은 둘째 장이 첫 장이 1/3쯤 올라갔을 때 나옴. 3장 이상은 P_ONE 을 1.55 → 1.3 으로 줄인 만큼 간격을 더 벌림 (전: 8장이면 화면 높이의 약 9%마다 한 장 → 약 14%)
+      const P_ONE = nI === 1 ? 2.6 : nI === 2 ? 2.0 : 1.3, STEP = nI > 1 ? Math.min(0.72, ((O.GAL_A || 26.5) - 0.05 - PB - P_ONE / 0.94) / (nI - 1)) : 0;
       items.forEach((it, i) => {
         const [fx, rot, k] = L[i], s0 = PB + i * STEP, h = w0 * k / it.ar;
         const q = (sc - s0) / (P_ONE / (0.75 + 0.25 * k));                  // 0: 카메라 뒤 → 1: 화면 위로 다 빠져나감 (스크롤에 직접 묶임)

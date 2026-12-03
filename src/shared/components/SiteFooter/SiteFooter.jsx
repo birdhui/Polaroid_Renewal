@@ -10,10 +10,11 @@ import styles from './SiteFooter.module.css';
  * 공통 Footer (Figma 2158:1056, Cameras Now 시안과 같은 1920×1080 화면) — 메인(Landing)을 뺀 모든 서브페이지에 쓴다.
  * (공통 파일, 담당: 정준혁)
  * - 왼쪽 위 로고 · 소개 문구 · 저작권, 왼쪽 아래 큰 워드마크, 오른쪽 아래 링크 3열, 오른쪽 에드윈 랜드 서명
- * - 서명: 푸터가 화면에 들어오면 Edwin Land 철자 순서대로 펜으로 쓰듯 써지고, 잠시 머문 뒤 사라졌다가 다시 써지기를 반복한다.
+ * - 서명: 푸터가 화면에 들어오면 Edwin Land 철자 순서대로 펜으로 쓰듯 한 번 써지고, 다 쓴 서명은 그대로 남는다 (반복하지 않음).
+ *   위로 올라가 서명이 화면에서 완전히 벗어났다가 다시 내려오면 그때 처음부터 다시 써진다. (보고 있는 동안 지워지지 않게, 완전히 벗어났을 때만 비움)
  *   휘갈겨 쓰는 느낌: 단어마다 펜이 점점 빨라지며 쓰고(끝으로 갈수록 휙), 펜 끝에 은은한 빛이 따라가고, 다 쓴 뒤 아래에 밑줄 획을 한 번에 그어 올린다.
  *   서명 선은 펜 압력이 느껴지는 벡터 잉크(SIGNATURE_INK): 눌러 쓴 곳은 굵고, 휙 그은 곳은 가늘고, 단어 끝은 머리카락처럼 빠진다.
- *   화면에서 벗어나면 멈추고, 움직임 줄이기 설정이면 완성된 서명(밑줄 포함)을 그대로 보여 준다.
+ *   움직임 줄이기 설정이면 완성된 서명(밑줄 포함)을 그대로 보여 준다.
  */
 
 const TAGLINE = ['지나간 순간을, 손에 남는 한 장으로.', '89년을 지나온 폴라로이드는 오늘도 당신이 간직하고 싶은 순간을 한 장의 사진에 담습니다.'];
@@ -45,11 +46,7 @@ const WORD_GAP_MS = 150; // Edwin 과 Land 사이에 펜을 떼는 시간
 const SWASH_GAP_MS = 70; // 서명을 다 쓰고 밑줄을 긋기 전 잠깐
 const SWASH_MS = 320; // 밑줄을 그어 올리는 시간 (처음에 빠르고 끝에서 살짝 풀림)
 const SWASH_EASE = 'cubic-bezier(.33, 1, .68, 1)'; // = easeOutCubic (펜 끝 빛도 같은 곡선으로 따라감)
-const HOLD_MS = 2600; // 다 쓴 뒤 머무는 시간
-const FADE_MS = 700; // 사라지는 시간
-const REST_MS = 500; // 다시 쓰기 전 쉬는 시간
-
-function useSignatureLoop(svgRef) {
+function useSignatureWrite(svgRef) {
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return undefined;
@@ -61,15 +58,25 @@ function useSignatureLoop(svgRef) {
     const eff = (s) => (s.fast ? s.len / RETRACE_SPEED : s.len);
     const total = SIGNATURE_STROKES.reduce((sum, s) => sum + eff(s), 0);
     const wordLen = SIGNATURE_STROKES.reduce((m, s) => ((m[s.word] = (m[s.word] || 0) + eff(s)), m), []);
+    // 획 길이를 실제 길이(px 단위)로 재서 점선 간격으로 쓴다.
+    // (전: pathLength="1" 로 길이를 1로 맞추고 점선 '1 1' 을 썼는데, iOS 사파리는 마스크 안 경로의 pathLength 를 무시해
+    //  점선이 1px 간격으로 잘게 끊겨 서명이 회색 점선처럼 깨져 보였음)
     const lens = paths.map((p) => p.getTotalLength());
     const swashLen = swash ? swash.getTotalLength() : 0;
+    const dash = (p, L) => {
+      p.style.strokeDasharray = `${L} ${L}`;
+    };
+    paths.forEach((p, i) => dash(p, lens[i]));
+    if (swash) dash(swash, swashLen);
+    const hideStrokes = () => {
+      paths.forEach((p, i) => (p.style.strokeDashoffset = String(lens[i])));
+      if (swash) swash.style.strokeDashoffset = String(swashLen);
+    };
     let anims = [];
-    let timer = 0;
     let raf = 0;
     let running = false;
 
     const clear = () => {
-      window.clearTimeout(timer);
       window.cancelAnimationFrame(raf);
       anims.forEach((a) => a.cancel());
       anims = [];
@@ -83,7 +90,7 @@ function useSignatureLoop(svgRef) {
       svg.style.opacity = '1';
     };
 
-    const cycle = () => {
+    const write = () => {
       clear();
       svg.style.opacity = '1';
       full.style.opacity = '0';
@@ -104,7 +111,7 @@ function useSignatureLoop(svgRef) {
         const b = wordStart + W * Math.pow(wordDone / wordLen[s.word], SPEED_CURVE);
         const start = Math.max(t, a);
         const dur = Math.max(12, b - start);
-        anims.push(paths[i].animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: dur, delay: start, easing: 'linear', fill: 'both' }));
+        anims.push(paths[i].animate([{ strokeDashoffset: lens[i] }, { strokeDashoffset: 0 }], { duration: dur, delay: start, easing: 'linear', fill: 'both' }));
         plan.push([paths[i], start, dur, lens[i], false]);
         t = start + dur;
       });
@@ -113,12 +120,11 @@ function useSignatureLoop(svgRef) {
       // 밑줄: 서명 아래를 한 번에 휙 그어 올림
       if (swash) {
         t += SWASH_GAP_MS;
-        anims.push(swash.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: SWASH_MS, delay: t, easing: SWASH_EASE, fill: 'both' }));
+        anims.push(swash.animate([{ strokeDashoffset: swashLen }, { strokeDashoffset: 0 }], { duration: SWASH_MS, delay: t, easing: SWASH_EASE, fill: 'both' }));
         plan.push([swash, t, SWASH_MS, swashLen, true]);
         t += SWASH_MS;
       }
-      anims.push(svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, delay: t + HOLD_MS, fill: 'both', easing: 'ease' }));
-      timer = window.setTimeout(() => running && cycle(), t + HOLD_MS + FADE_MS + REST_MS);
+      // 다 쓴 뒤에는 그대로 둔다 (전: 2.6초 머문 뒤 사라졌다가 다시 쓰기를 계속 반복). 마지막 모습은 fill: 'both' 로 유지됨
       // 펜 끝 빛: 지금 쓰고 있는 획의 끝을 따라감 (펜을 뗀 사이에는 꺼짐)
       if (nib) {
         const t0 = performance.now();
@@ -146,24 +152,23 @@ function useSignatureLoop(svgRef) {
       return undefined;
     }
 
-    // 처음에는 비어 있다가, 화면에 들어오면 처음부터 쓰기 시작한다
-    paths.forEach((p) => (p.style.strokeDashoffset = '1'));
-    if (swash) swash.style.strokeDashoffset = '1';
+    // 처음에는 비어 있다가, 서명이 60% 이상 보이면 처음부터 한 번 쓴다.
+    // 서명이 화면에서 완전히 벗어나면(위로 스크롤해 올라가면) 비워 두고, 다시 내려와 보이면 그때 다시 쓴다
+    hideStrokes();
     full.style.opacity = '0';
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !running) {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6 && !running) {
           running = true;
-          cycle();
+          write();
         } else if (!entry.isIntersecting && running) {
           running = false;
           clear();
-          paths.forEach((p) => (p.style.strokeDashoffset = '1'));
-          if (swash) swash.style.strokeDashoffset = '1';
+          hideStrokes();
           full.style.opacity = '0';
         }
       },
-      { threshold: 0.6 },
+      { threshold: [0, 0.6] },
     );
     io.observe(svg);
     return () => {
@@ -179,7 +184,7 @@ export default function SiteFooter() {
   const maskId = `sig-${useId().replace(/:/g, '')}`;
   const swashMaskId = `${maskId}-sw`;
   const glowId = `${maskId}-glow`;
-  useSignatureLoop(svgRef);
+  useSignatureWrite(svgRef);
 
   return (
     <footer className={styles.footer}>
@@ -210,7 +215,6 @@ export default function SiteFooter() {
                   key={s.d}
                   data-stroke=""
                   d={s.d}
-                  pathLength="1"
                   className={styles.maskStroke}
                   strokeWidth={SIGNATURE_STROKE_WIDTH}
                 />
@@ -218,7 +222,7 @@ export default function SiteFooter() {
             </mask>
             {/* 밑줄 획: 중심선을 따라 펜이 지나간 자리만 드러남 */}
             <mask id={swashMaskId} maskUnits="userSpaceOnUse" x="0" y="300" width={SIGNATURE_SIZE.w} height="400">
-              <path data-swash="" d={SIGNATURE_SWASH.line} pathLength="1" className={styles.maskStroke} strokeWidth={SIGNATURE_STROKE_WIDTH} />
+              <path data-swash="" d={SIGNATURE_SWASH.line} className={styles.maskStroke} strokeWidth={SIGNATURE_STROKE_WIDTH} />
             </mask>
             {/* 펜 끝 빛: 작고 밝은 점 + 넓게 번지는 빛 */}
             <filter id={glowId} x="-200%" y="-200%" width="500%" height="500%">

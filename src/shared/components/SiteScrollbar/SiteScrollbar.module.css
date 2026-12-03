@@ -1,0 +1,31 @@
+/*
+ * 페이지 스크롤바 (SiteScrollbar.jsx) — 화면 오른쪽에 막대만 떠 있다 (바탕 줄 없음).
+ * 너비 15px · #151515, 뒤 배경이 어두우면 #fff (PM 시안·요청). 헤더(메뉴 패널 포함) 바로 아래 층.
+ */
+.bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: calc(var(--z-header) - 1);
+  width: 15px;
+  height: 100%;
+  pointer-events: none; /* 막대가 없는 곳은 아래 화면을 그대로 누를 수 있게 */
+}
+
+.bar[hidden] {
+  display: none;
+}
+
+.thumb {
+  width: 100%;
+  background: #151515;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  will-change: transform;
+  transition: background-color 0.3s ease;
+}
+
+.bar[data-tone='dark'] .thumb {
+  background: #fff;
+}

@@ -44,7 +44,35 @@ const easeOut = t => 1 - Math.pow(1 - t, 3);
 const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const bellAt = (x, c, w) => Math.exp(-Math.pow((x - c) / w, 2));
 const B = reduced ? 0 : 1;               // 블러 사용 여부
-let U = 1, vh = innerHeight, vw = innerWidth;
+/* 휴대폰·태블릿(터치 기기, 폭 600 미만): CSS filter:blur 를 쓰지 않는다 (랜딩과 같은 기준).
+   모바일 사파리는 매 프레임 값이 바뀌는 filter:blur 층을 그때마다 다시 그려야 해서, 화면 가득한 연도 섹션·큰 글자에 블러가 걸리는 구간에서 버벅였음.
+   글자는 text-shadow 로 같은 흐림을 흉내 내고(textBlur), 글자가 아닌 것(연도 섹션 전체·사진)은 흐림 없이 투명도·크기 변화만 남긴다. */
+const LITE = matchMedia('(pointer: coarse)').matches || innerWidth < 600;
+const tbColor = new WeakMap();
+function textBlur(el, px) {
+  const s = el.style;
+  if (!LITE) { s.filter = px > 0.05 ? `blur(${px.toFixed(2)}px)` : 'none'; return; }
+  if (!(px > 0.05)) { if (s.textShadow) { s.color = ''; s.textShadow = ''; } return; }
+  let c = tbColor.get(el);
+  if (!c) {                                    // 원래 글자색을 한 번만 읽어 둠
+    const was = s.color; s.color = '';
+    c = (getComputedStyle(el).color.match(/[\d.]+/g) || [255, 255, 255]).map(Number); if (c.length < 4) c[3] = 1;
+    s.color = was; tbColor.set(el, c);
+  }
+  const [r, g, b, a] = c, k = Math.min(1, px / 5);
+  s.color = `rgba(${r},${g},${b},${(a * (1 - 0.92 * k)).toFixed(3)})`;
+  s.textShadow = `0 0 ${px.toFixed(2)}px rgba(${r},${g},${b},${(a * (0.45 + 0.55 * k)).toFixed(3)})`;
+}
+/* 레이아웃 기준 화면 높이: 휴대폰은 스크롤할 때 주소창이 접혔다 펴지며 innerHeight 가 계속 바뀌는데, 그때마다 layout() 을 다시 하면
+   전체 길이(약 20화면)가 한꺼번에 늘었다 줄고 장면 위치가 통째로 밀려 화면이 튀고 떨렸음 (주소창 80px → 길이 약 1,900px 변화).
+   그래서 터치 기기에서는 CSS 100vh 와 같은 '가장 큰 화면 높이'를 기준으로 쓰고, 폭은 그대로이고 높이만 조금 바뀐 resize 는 무시한다. */
+const COARSE = matchMedia('(pointer: coarse)').matches;
+const vhProbe = document.createElement('i');
+vhProbe.setAttribute('aria-hidden', 'true');
+vhProbe.style.cssText = `position:absolute;left:0;top:0;width:0;height:${window.CSS?.supports?.('height', '100lvh') ? '100lvh' : '100vh'};visibility:hidden;pointer-events:none`;
+root.appendChild(vhProbe);
+const viewH = () => (COARSE ? Math.max(innerHeight, vhProbe.offsetHeight || 0) : innerHeight);
+let U = 1, vh = viewH(), vw = innerWidth;
 
 /* ================= DOM 생성 ================= */
 // Since + 연도는 한 자리에 고정하고, 숫자만 다이얼처럼 굴러가며 바뀐다.
@@ -72,7 +100,7 @@ function yearFX(host) {
     e.style.visibility = o > 0.004 ? 'visible' : 'hidden';
     e.style.opacity = o.toFixed(3);
     e.style.transform = `translate3d(0,${y.toFixed(2)}%,0)`;
-    e.style.filter = b > 0.05 ? `blur(${b.toFixed(2)}px)` : 'none';
+    textBlur(e, b);
     if (left !== undefined) e.style.left = left + 'px';
   };
   // q: 0 → 1 (이전 → 다음). 나가는 숫자는 0~0.6, 들어오는 숫자는 0.4~1 구간에서 움직임
@@ -133,7 +161,7 @@ const photos = [...root.querySelectorAll('#heroFrame .ph')].map(el => {
    0 ─ Hero(연도) ─ 1.4k ─ Film ─ 4.4k ─ 질문 ─ F0 ─ 플래시 ─ Why 쓰기·머물기 ─ 퇴장 ─ chStart ─ 연도 7개 ─ Q0 ─ 인용 ─ C0 ─ 클로징 ─ END */
 let F0, flashLen, whyLen, introLen, chStart, WS, WE, step, Q0, QLEN, C0, END;
 function layout() {
-  vh = innerHeight; vw = innerWidth;
+  vh = viewH(); vw = innerWidth;
   U = vw <= 820 ? vw / 820 : Math.min(vw / 1920, vh / 1080);
   const k = vh;
   // Since 1937 → 폴라로이드 사진 4장이 천천히 현상되듯 나타남 → 긴 페이지처럼 위로 올라가며 Film 등장
@@ -206,7 +234,7 @@ function heroUpdate() {
   const o = $('origin');
   const blur = Math.max(1 - hero.focus, out);
   o.style.opacity = (clamp(hero.focus * 1.3) * (1 - out)).toFixed(3);
-  o.style.filter = B && blur > 0.002 ? `blur(${(blur * 20).toFixed(2)}px)` : 'none';
+  textBlur(o, B * blur * 20);
   o.style.transform = `translate(-50%,-50%) scale(${(1 + 0.035 * blur * B).toFixed(4)})`;   // .frame 가운데 정렬 유지
   o.style.visibility = out >= 1 ? 'hidden' : 'visible';
   // 폴라로이드 4장 (Figma 2046:2383): 한 장씩 차례로 가운데 줄에 조용히 내려놓는 느낌.
@@ -216,12 +244,12 @@ function heroUpdate() {
     ph.el.style.transform = `translate3d(${(r * ph.fx * U).toFixed(1)}px,${(r * ph.fy * U).toFixed(1)}px,0) rotate(${(ph.rot + r * ph.frot).toFixed(2)}deg) scale(${(1 + 0.03 * r).toFixed(4)})`;
     ph.card.style.opacity = easeOut(clamp(d * 1.6)).toFixed(3);
     ph.img.style.filter = d >= 1 ? 'none'
-      : `sepia(${(0.55 * r).toFixed(3)}) saturate(${(0.35 + 0.65 * e).toFixed(3)}) brightness(${(1 + 0.6 * r).toFixed(3)}) contrast(${(0.6 + 0.4 * e).toFixed(3)}) blur(${(r * 3 * B).toFixed(2)}px)`;
+      : `sepia(${(0.55 * r).toFixed(3)}) saturate(${(0.35 + 0.65 * e).toFixed(3)}) brightness(${(1 + 0.6 * r).toFixed(3)}) contrast(${(0.6 + 0.4 * e).toFixed(3)})` + (LITE ? '' : ` blur(${(r * 3 * B).toFixed(2)}px)`);   // 터치 기기는 흐림만 빼고 현상되는 색 변화는 그대로
   });
   // 가운데 문구: 사진이 현상되는 사이 초점이 맞으며 자연스럽게 이어짐
   const c = easeOut(clamp((p - 0.3) / 0.6)), mc = $('momentsCopy');   // 문구가 먼저 초점이 맞고, 이어서 사진이 한 장씩 모임
   mc.style.opacity = c.toFixed(3);
-  mc.style.filter = B && c < 1 ? `blur(${((1 - c) * 10).toFixed(2)}px)` : 'none';
+  textBlur(mc, B * (1 - c) * 10);
   mc.style.transform = `translate3d(0,${((1 - c) * 18 * U).toFixed(1)}px,0)`;
   $('cue').style.visibility = p > 0.08 ? 'hidden' : 'visible';
 }
@@ -283,7 +311,7 @@ function applyFlash(f) {
   const aOut = easeInOut(clamp(f / 0.2));
   const pa = $('preA');
   pa.style.opacity = (preIn * (1 - aOut)).toFixed(3);
-  pa.style.filter = B && aOut > 0 ? `blur(${(aOut * 10).toFixed(2)}px)` : 'none';
+  textBlur(pa, B * aOut * 10);
   // 섬광: 화면 가운데 한 점에서 터져 빛이 바깥으로 흘러 퍼지고, 그대로 밝은 화면으로 이어짐 (스크롤 위치에 연결)
   const burst = clamp((f - 0.2) / 0.5);
   const pop = $('pop');
@@ -315,13 +343,14 @@ function applyIntro(t, w) {
     qt.style.maskImage = m; qt.style.webkitMaskImage = m;
   }
   qt.style.transform = 'none';
-  q.style.filter = B && qFade > 0 ? `blur(${(qFade * 14).toFixed(2)}px)` : 'none';
+  if (LITE) textBlur(qt, B * qFade * 14);                        // 터치 기기: 글자에만 text-shadow 흐림
+  else q.style.filter = B && qFade > 0 ? `blur(${(qFade * 14).toFixed(2)}px)` : 'none';
   q.style.transform = 'none';
   q.style.opacity = (clamp(r * 6) * (1 - qFade)).toFixed(3);   // 투명도는 바로 차오르고, 드러나는 정도는 위의 마스크가 맡음
   q.style.visibility = (qFade >= 1 || r <= 0) ? 'hidden' : 'visible';
   const a = clamp((t - 0.3) / 0.3), h = $('hist');
   h.style.opacity = a;
-  h.style.filter = a >= 1 ? 'none' : `blur(${(14 * (1 - a) * B).toFixed(2)}px)`;
+  h.style.filter = a >= 1 || LITE ? 'none' : `blur(${(14 * (1 - a) * B).toFixed(2)}px)`;   // 터치 기기: 화면 가득한 섹션은 흐림 없이 투명도·크기로만
   h.style.transform = a >= 1 ? 'none' : `scale(${(1 - 0.04 * (1 - a) * B).toFixed(4)})`;
   reveal = clamp((t - 0.55) / 0.4);
   // 구분선은 연도와 함께 흐린 상태에서 한 번에 나타남 (가운데에서 펼쳐지는 효과 없음)
@@ -393,7 +422,7 @@ function quoteUpdate(sy) {
   [$('qEn'), $('qKr')].forEach((el, i) => {
     const qq = easeOut(clamp((p - 0.28 - i * 0.06) / 0.25));
     el.style.opacity = qq;
-    el.style.filter = `blur(${((1 - qq) * 10 * B).toFixed(2)}px)`;
+    textBlur(el, (1 - qq) * 10 * B);
   });
 }
 const closeSpans = [...root.querySelectorAll('#sClose span')];
@@ -404,7 +433,7 @@ function closeUpdate(sy) {
   closeSpans.forEach((el, i) => {
     const a = easeOut(clamp((sy - C0 - (0.25 + 0.22 * i) * vh) / (0.5 * vh)));
     el.style.opacity = a.toFixed(3);
-    el.style.filter = a < 1 ? `blur(${((1 - a) * 12 * B).toFixed(2)}px)` : 'none';
+    textBlur(el, a < 1 ? (1 - a) * 12 * B : 0);
     el.style.transform = `translateY(${((1 - a) * 14).toFixed(1)}px)`;
   });
 }
@@ -587,7 +616,12 @@ listen(dial, 'keydown', e => {
 let resizeId = null;
 addEventListener('resize', () => {
   if (resizeId !== null) return;
-  resizeId = window.requestAnimationFrame(() => { resizeId = null; if (!disposed) layout(); });
+  resizeId = window.requestAnimationFrame(() => {
+    resizeId = null;
+    if (disposed) return;
+    if (COARSE && innerWidth === vw && Math.abs(viewH() - vh) < vh * 0.3) return;   // 주소창·툴바가 접히고 펴진 것 → 다시 계산하지 않음 (위 viewH 설명)
+    layout();
+  });
 });
 document.fonts?.ready.then(() => { if (!disposed) layout(); });
 layout();
@@ -598,7 +632,7 @@ requestAnimationFrame(frame);
  return () => {
   disposed = true;
   controller.abort();
-  $('ticks')?.replaceChildren();
+  vhProbe.remove();
   window.cancelAnimationFrame(frameId);
   if (resizeId !== null) window.cancelAnimationFrame(resizeId);
   timers.forEach(window.clearTimeout);

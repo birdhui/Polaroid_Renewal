@@ -1,18 +1,21 @@
 /**
  * Cameras 메인 화면 연출 (담당: 정준혁)
- *   1→2 전환: 히어로 위로 현상액이 아래에서 굽이치며 차오름 (WebGL 셰이더, 화면 고정 캔버스 .dvfx)
- *            다 덮이면 히어로를 내려놓고, 링 섹션에 들어서며 막이 서서히 걷힌다.
- *   2 링 캐러셀: 스크롤에 따라 6개 모델이 링을 돎 (가운데만 또렷, 멀수록 흐림) + 아래 다이얼 + 좌우 드래그
- * initCamerasMain(root, { asset }) → { destroy }
+ *   2 링 캐러셀: 6개 모델이 링을 돎 (가운데만 또렷, 멀수록 흐림) + 아래 다이얼.
+ *     페이지 스크롤은 막지 않는다(섹션을 그냥 지나갈 수 있음). 모델은 좌우 드래그(터치는 가로 스와이프) · 다이얼 클릭 · 옆 카메라 클릭 ·
+ *     트랙패드 가로 밀기로 넘긴다.
+ *     자동 넘김: 섹션이 화면에 보이면 한 모델씩 천천히 저절로 넘어가 가로로 넘길 수 있다는 걸 보여 준다
+ *     (끝 모델에 닿으면 방향을 바꿔 되돌아옴 · 사용자가 직접 넘기면 잠시 멈췄다가 다시 시작 · 동작 줄이기 설정이면 끔).
+ * initCamerasMain(root, { asset, links, go }) → { destroy }
+ *   links: 링 카메라(k) → 상세 페이지 주소, go: 사이트 안 이동 함수 (가운데 카메라를 누르면 이동)
  */
 
 const CAMS = [
-  // 다이얼 순서: MOD · NOW · NOW+ · GO · 600 · I-2
+  // 다이얼 순서: MOD · NOW · NOW+ · GO · FLIP · I-2
   { k: 'mod', name: 'Polaroid MOD', label: 'MOD', desc: '앱 없이 다이얼 하나로 즐기는 4가지 아날로그 효과' },
   { k: 'now', name: 'Polaroid NOW', label: 'NOW', desc: '셔터만 누르면 끝, 오리지널 입문 카메라' },
   { k: 'now-plus', name: 'Polaroid NOW+', label: 'NOW+', desc: '앱과 렌즈 필터로 확장되는 무궁무진한 연출' },
   { k: 'go', name: 'Polaroid GO', label: 'GO', desc: '주머니에 쏙, 휴대성을 생각한 즉석카메라' },
-  { k: '600', name: 'Polaroid 600', label: '600', desc: '8090년대 아날로그 감성을 그대로' },
+  { k: 'flip', img: '600', name: 'Polaroid Flip', label: 'FLIP', desc: '플래시를 열면 바로 촬영, 4개의 렌즈로 가까이도 멀리도 또렷하게' },   // 이미지는 m-600 (Flip 정면)
   { k: 'i2', name: 'Polaroid I-2', label: 'I-2', desc: '가장 선명한 렌즈와 완벽한 수동 제어' },
 ];
 
@@ -27,87 +30,13 @@ const SLOT = {
   3: { x: 960, y: 360, h: 110, b: 10, o: 0, z: 1 },
 };
 
+// 맨 앞(가운데) 카메라 중심의 세로 위치 (.cams 기준, 1920×1080 단위). 히어로 → 링 슬라이드의 목적지 계산에 씀
+export const FRONT_Y = SLOT[0].y;
+
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
-/* 현상액 전환 셰이더. 차오르는 면은 다음 섹션 바탕색(#fffffd)과 같게 해서, 막이 걷힐 때 이음새가 보이지 않게 한다 */
-const DV_FRAG = `#version 300 es
-precision highp float; out vec4 o;
-uniform vec2 uRes; uniform float uP, uT;
-float h(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
-float vn(vec2 p){ p*=2.3;
-  float a=sin(p.x*1.31+1.7*sin(p.y*.83+.6)+.9), b=sin(p.y*1.57+1.5*sin(p.x*.71+2.1)+4.2), c=sin((p.x+p.y)*.93+1.2*sin((p.x-p.y)*.67+1.4));
-  return .5+(a+b+c)*(1./6.); }
-void main(){
-  vec2 uv=gl_FragCoord.xy/uRes; float asp=uRes.x/uRes.y, x=uv.x*asp;
-  float wp=uP, we=mix(wp, 1.-pow(1.-wp,1.4), .5);
-  float fy=-.34+1.62*we;
-  float wob=(vn(vec2(x*.8+uT*.04,.7+wp*.9))-.5)*.30+(vn(vec2(x*2.4+1.3,3.1+wp*1.5))-.5)*.10;
-  float fing=pow(vn(vec2(x*1.9,9.3)),4.)*.26*sin(3.14159*clamp(wp*1.25,0.,1.));
-  float yv=uv.y-wob-fing, ew=.06+.06*(1.-wp);
-  float cov=1.-smoothstep(fy-ew,fy+ew,yv);
-  float bd=(yv-fy)/(.09+.05*(1.-wp)), band=exp(-bd*bd)*smoothstep(0.,.08,wp)*smoothstep(1.,.85,wp);
-  vec3 fill=vec3(1.,1.,.992);
-  vec3 wet=vec3(.62,.70,.74);
-  float aw=band*.55*(1.-cov*.5);
-  vec3 col=fill*cov + wet*aw*(1.-cov);
-  float al=cov + aw*(1.-cov);
-  col+=(h(gl_FragCoord.xy+fract(uT*7.)*211.)-.5)*(1.6/255.)*al;
-  o=vec4(col, al);
-}`;
-
-function createDeveloper(cv) {
-  const gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false });
-  if (!gl) return null;
-  const sh = (ty, src) => {
-    const s = gl.createShader(ty);
-    gl.shaderSource(s, src);
-    gl.compileShader(s);
-    return s;
-  };
-  const pr = gl.createProgram();
-  gl.attachShader(pr, sh(gl.VERTEX_SHADER, '#version 300 es\nin vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }'));
-  gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, DV_FRAG));
-  gl.linkProgram(pr);
-  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
-  gl.useProgram(pr);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const la = gl.getAttribLocation(pr, 'a');
-  gl.enableVertexAttribArray(la);
-  gl.vertexAttribPointer(la, 2, gl.FLOAT, false, 0, 0);
-  const U = { uRes: gl.getUniformLocation(pr, 'uRes'), uP: gl.getUniformLocation(pr, 'uP'), uT: gl.getUniformLocation(pr, 'uT') };
-  const t0 = performance.now();
-  let vis = false;
-  return (p, op) => {
-    if (!(p > 0) || op <= 0.001) {
-      if (vis) {
-        vis = false;
-        cv.style.visibility = 'hidden';
-      }
-      return;
-    }
-    const w = Math.max(2, Math.round(innerWidth / 2));
-    const h = Math.max(2, Math.round(innerHeight / 2));
-    if (cv.width !== w || cv.height !== h) {
-      cv.width = w;
-      cv.height = h;
-    }
-    if (!vis) {
-      vis = true;
-      cv.style.visibility = 'visible';
-    }
-    cv.style.opacity = op.toFixed(3);
-    gl.viewport(0, 0, w, h);
-    gl.useProgram(pr);
-    gl.uniform2f(U.uRes, w, h);
-    gl.uniform1f(U.uP, Math.min(1, p));
-    gl.uniform1f(U.uT, (performance.now() - t0) / 1000);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-  };
-}
-
-export function initCamerasMain(root, { asset }) {
+export function initCamerasMain(root, { asset, links = {}, go = null }) {
   const $ = (s, r = root) => r.querySelector(s);
   const offs = [];
   const on = (t, ev, fn, opt) => {
@@ -124,21 +53,8 @@ export function initCamerasMain(root, { asset }) {
     rafs.add(id);
   };
 
-  /* ───────── 1→2 전환 ───────── */
-  const hwrap = $('.hwrap');
-  const hero = $('.hero');
-  const ring = $('#ring');
-  const dvCanvas = $('.dvfx');
-  const DV = createDeveloper(dvCanvas);
-  function drawDV() {
-    const p = clamp((scrollY - hwrap.offsetTop) / (hwrap.offsetHeight - innerHeight));
-    hero.style.setProperty('--hp', p.toFixed(3));
-    hero.style.visibility = p >= 1 ? 'hidden' : ''; // 다 덮이면 히어로는 내려놓고, 뒤에 자리 잡은 링 섹션이 드러남
-    const op = 1 - clamp((scrollY - ring.offsetTop) / (innerHeight * 0.4));
-    if (DV) DV(p, op);
-  }
-
   /* ───────── 2. 링 캐러셀 ───────── */
+  const ring = $('#ring');
   const N = CAMS.length;
   const box = $('.ring .box');
   const camWrap = $('.cams', box);
@@ -147,21 +63,31 @@ export function initCamerasMain(root, { asset }) {
   const stage = $('.ring .stage');
   camWrap.innerHTML = '';
   let dragMoved = false;
-  const HOLD = () => innerHeight * 0.6; // 진입 후 60vh 동안은 첫 모델에 멈춰 있음 → 전환 막이 걷힐 때 한 장면이 또렷하게 보임
-  const END = () => innerHeight * 0.6; // 마지막 모델(I-2)에서도 60vh 동안 멈춤 → 다이얼 선이 I-2 에 자리 잡은 뒤에 다음 섹션으로 넘어감
-  const span = () => ring.offsetHeight - innerHeight - HOLD() - END();
-  const ringP = () => clamp((scrollY - ring.offsetTop - HOLD()) / span()) * (N - 1);
-  const scrollForP = (p) => ring.offsetTop + HOLD() + (span() * p) / (N - 1);
-  const goTo = (i) => scrollTo({ top: scrollForP(i), behavior: 'smooth' });
+  // 지금 보여 줄 모델 위치. 무한 루프라 끝이 없는 실수로 두고(… -1 = I-2, 0 = MOD, 1 = NOW … 6 = 다시 MOD …),
+  // 화면에 그릴 때만 N 으로 나눈 나머지를 쓴다. 스크롤과 묶지 않고, 드래그·클릭·자동 넘김으로 바뀐다
+  let target = 0;
+  const ringP = () => target;
+  const mod = (v) => ((v % N) + N) % N;
+  // 모델 i 로 갈 때 링을 가까운 쪽으로 돌림 (I-2 → MOD 는 한 칸 앞으로)
+  const goTo = (i) => {
+    let d = mod(i - target);
+    if (d > N / 2) d -= N;
+    target += d;
+  };
 
   const els = CAMS.map((c, i) => {
     const im = new Image();
-    im.src = asset(`m-${c.k}`);
+    im.src = asset(`m-${c.img || c.k}`);
     im.alt = c.name;
     im.className = 'cam';
     im.draggable = false;
+    const to = links[c.k];
+    if (to) im.classList.add('link');
     on(im, 'click', () => {
-      if (!dragMoved) goTo(i);
+      if (dragMoved) return;
+      // 가운데(앞) 카메라를 누르면 그 카메라의 상세 페이지로, 옆 카메라를 누르면 링이 그 카메라로 돌아옴
+      if (to && go && im.classList.contains('front')) go(to);
+      else goTo(i);
     });
     camWrap.appendChild(im);
     return im;
@@ -187,7 +113,7 @@ export function initCamerasMain(root, { asset }) {
       el.style.transform = `translate(calc(${(s.x - w / 2).toFixed(1)} * var(--s)), calc(${(s.y - s.h / 2).toFixed(1)} * var(--s)))`;
       // 초점: 가운데만 또렷하고, 멀어질수록 빠르게 흐려짐
       const ad = Math.abs(d);
-      const bl = 11 * Math.pow(Math.min(ad, 1), 1.35) + 7 * Math.max(0, ad - 1); // 옆 카메라 흐림 (이전 18·12 에서 약하게)
+      const bl = 5.5 * Math.pow(Math.min(ad, 1), 1.35) + 3.5 * Math.max(0, ad - 1); // 옆 카메라 흐림 (11·7 에서 50% 낮춤)
       const fog = Math.min(ad, 2) / 2;
       el.style.filter = bl > 0.2 ? `blur(calc(${bl.toFixed(2)} * var(--s))) saturate(${(1 - 0.25 * fog).toFixed(3)}) brightness(${(1 + 0.06 * fog).toFixed(3)})` : 'none';
       el.style.opacity = (s.o * (1 - 0.22 * Math.min(ad, 1))).toFixed(3);
@@ -195,7 +121,7 @@ export function initCamerasMain(root, { asset }) {
       el.classList.toggle('front', ad < 0.5);
     });
     DIAL.e = p;
-    const a = Math.round(p);
+    const a = mod(Math.round(p));
     if (a !== shown) {
       shown = a;
       meta.classList.remove('swap');
@@ -207,14 +133,16 @@ export function initCamerasMain(root, { asset }) {
   }
 
   /* ───────── 다이얼 ─────────
-     눈금 11px 간격 · 모델 하나 = 9칸 · 9칸마다 긴 눈금(22px)+모델명 · 나머지 12px · 기본 투명도 .25
+     눈금 11px 간격 · 모델 하나 = 11칸(121px) · 11칸마다 긴 눈금(22px)+모델명 · 나머지 12px · 기본 투명도 .25
+     모델 이름은 한 번에 6개(모델 수만큼)만: 지금 모델 기준 왼쪽 2개 ~ 오른쪽 3개. 같은 이름이 양 끝에 겹쳐 보이지 않게,
+     창 밖으로 나가는 이름은 흐려지며 사라지고 들어오는 이름은 흐리게 나타남
      가운데 눈금은 50px 까지 자라며 진해지고, 마우스 근처 눈금은 최대 +18px 솟음 (110px 범위) */
   const dialCv = $('canvas', dial);
   const DIAL = { e: 0 };
   const TK = 11;
-  const PER = 9;
-  const LAST = (N - 1) * PER;
-  const PAD = PER * 3;
+  const PER = 11;
+  // 좁은 화면에서도 이름 6개가 다 들어오게 눈금 간격을 줄임 (모델 간격 = 다이얼 폭의 13.5% 이하)
+  const tk = () => Math.min(TK, (dial.clientWidth * 0.135) / PER);
   let dctx = null;
   let dW = 0;
   let dH = 0;
@@ -252,18 +180,20 @@ export function initCamerasMain(root, { asset }) {
     if (!dctx) return;
     dctx.clearRect(0, 0, dW, dH);
     const e = DIAL.e;
-    const off = e * PER * TK - dW / 2;
-    const center = Math.round((off + dW / 2) / TK);
-    const i0 = Math.floor(off / TK) - 2;
-    const i1 = Math.ceil((off + dW) / TK) + 2;
+    const TKn = tk();
+    const SP = TKn * PER;
+    const off = e * PER * TKn - dW / 2;
+    const center = Math.round((off + dW / 2) / TKn);
+    const i0 = Math.floor(off / TKn) - 2;
+    const i1 = Math.ceil((off + dW) / TKn) + 2;
     const hover = mX >= 0 && mY > r.top - 24 && mY < r.bottom + 10;
     dctx.strokeStyle = '#151515';
     dctx.fillStyle = '#151515';
     dctx.textAlign = 'center';
     dctx.textBaseline = 'top';
-    for (let i = Math.max(-PAD, i0); i <= Math.min(LAST + PAD, i1); i++) {
-      const x = i * TK - off;
-      const major = i % PER === 0 && i >= 0 && i <= LAST;
+    for (let i = i0; i <= i1; i++) {   // 눈금도 끝없이 이어짐 (모델 이름이 MOD … I-2, MOD … 로 되풀이)
+      const x = i * TKn - off;
+      const major = i % PER === 0;
       const base = major ? 22 : 12;
       let target = 0;
       if (i === center) target = 50 - base;
@@ -282,20 +212,23 @@ export function initCamerasMain(root, { asset }) {
       dctx.moveTo(px, 60);
       dctx.lineTo(px, 60 - hgt);
       dctx.stroke();
-      if (major) {
+      const rel = i / PER - e;   // 지금 모델에서 몇 칸 떨어진 이름인지 (왼쪽 -, 오른쪽 +)
+      const win = clamp((rel + 3) / 0.7) * clamp((3.7 - rel) / 0.7);   // 왼쪽 -2 ~ 오른쪽 +3 의 6개만 보임
+      if (major && win > 0.01) {
         const near = 1 - clamp(Math.abs(i - e * PER) / PER);
-        dctx.globalAlpha = 0.42 + 0.58 * near;
+        dctx.globalAlpha = (0.42 + 0.58 * near) * win;
         dctx.font = `${near > 0.5 ? 600 : 400} 10px 'Outfit', sans-serif`;
-        dctx.fillText(CAMS[i / PER].label.split('').join(' '), px, 74);
+        dctx.fillText(SP >= 80 ? CAMS[mod(i / PER)].label.split('').join(' ') : CAMS[mod(i / PER)].label, px, 74);   // 좁으면 글자 사이를 띄우지 않음
       }
     }
     dctx.globalAlpha = 1;
+    if (grow.size > 400) for (const k of grow.keys()) if (k < i0 - 40 || k > i1 + 40) grow.delete(k);   // 지나간 눈금 기록은 비움
   }
 
   /* ───────── 드래그: 다이얼·카메라 영역을 좌우로 끌면 모델이 넘어감 (놓으면 가까운 모델로 맞춤) ───────── */
   let drag = null;
   on(stage, 'pointerdown', (ev) => {
-    if (ev.button !== 0 || (ev.pointerType === 'touch' && !ev.target.closest('.dial'))) return; // 터치는 다이얼에서만 (세로 스크롤 방해 X)
+    if (ev.button !== 0) return; // 터치는 가로로 밀 때만 넘어감 (.stage 가 touch-action: pan-y 라 세로 스크롤은 그대로)
     drag = { x: ev.clientX, p: ringP(), id: ev.pointerId, onDial: !!ev.target.closest('.dial') };
     dragMoved = false;
   });
@@ -305,6 +238,7 @@ export function initCamerasMain(root, { asset }) {
     if (!dragMoved && Math.abs(dx) < 4) return;
     if (!dragMoved) {
       dragMoved = true;
+      markUser();
       ring.classList.add('drag');
       try {
         stage.setPointerCapture(drag.id);
@@ -312,20 +246,19 @@ export function initCamerasMain(root, { asset }) {
         /* 무시 */
       }
     }
-    const unit = drag.onDial ? TK * PER : Math.max(160, innerWidth * 0.18); // 다이얼은 눈금 9칸 = 한 모델, 카메라 영역은 화면 18%
-    const p = clamp(drag.p - dx / unit, 0, N - 1);
-    scrollTo({ top: scrollForP(p), behavior: 'instant' });
+    const unit = drag.onDial ? tk() * PER : Math.max(160, innerWidth * 0.18); // 다이얼은 눈금 9칸 = 한 모델, 카메라 영역은 화면 18%
+    target = drag.p - dx / unit;   // 끝 없이 계속 넘어감
     ev.preventDefault();
   }, { passive: false });
   const endDrag = (ev) => {
     if (!drag || (ev && ev.pointerId !== drag.id)) return;
-    if (dragMoved) scrollTo({ top: scrollForP(Math.round(ringP())), behavior: 'smooth' });
-    else if (drag.onDial && ev) {
-      // 다이얼 클릭: 누른 자리의 모델로 이동
+    if (dragMoved) target = Math.round(target); // 놓으면 가까운 모델로 맞춤
+    else if (drag.onDial && ev && ev.type === 'pointerup') {
+      // 다이얼 클릭: 누른 자리의 모델로 이동 (pointercancel = 터치로 세로 스크롤을 시작한 경우 → 모델을 바꾸지 않음)
+      markUser();
       const r = dial.getBoundingClientRect();
-      const off = DIAL.e * PER * TK - r.width / 2;
-      const i = Math.round((ev.clientX - r.left + off) / TK / PER);
-      goTo(clamp(i, 0, N - 1));
+      const off = DIAL.e * PER * tk() - r.width / 2;
+      target = Math.round((ev.clientX - r.left + off) / tk() / PER);   // 누른 눈금 자리 그대로 (양옆으로 이어진 다음 바퀴 포함)
     }
     ring.classList.remove('drag');
     drag = null;
@@ -335,16 +268,70 @@ export function initCamerasMain(root, { asset }) {
   };
   on(window, 'pointerup', endDrag);
   on(window, 'pointercancel', endDrag);
+  on(camWrap, 'click', () => markUser()); // 옆 카메라 클릭으로 넘긴 경우
+
+  /* 트랙패드 가로 밀기: 가로 움직임이 더 클 때만 링을 돌리고(세로 스크롤은 막지 않음), 멈추면 가까운 모델로 맞춤 */
+  let wheelT = 0;
+  on(stage, 'wheel', (ev) => {
+    if (ev.ctrlKey || Math.abs(ev.deltaX) <= Math.abs(ev.deltaY)) return;
+    ev.preventDefault();
+    markUser();
+    const unit = ev.deltaMode === 1 ? 16 : 1;
+    target += (ev.deltaX * unit) / Math.max(240, innerWidth * 0.25);
+    clearTimeout(wheelT);
+    wheelT = setTimeout(() => { target = Math.round(target); }, 140);
+  }, { passive: false });
+  offs.push(() => clearTimeout(wheelT));
+
+  /* ───────── 자동 넘김 ─────────
+     섹션이 35% 이상 보이면 AUTO_FIRST 뒤 첫 넘김, 이후 AUTO_STEP 마다 한 모델씩 같은 방향으로 계속 돎 (I-2 다음은 다시 MOD).
+     사용자가 직접 넘기면(드래그·다이얼·카메라 클릭·가로 밀기) AUTO_RESUME 동안 멈춤. 탭이 숨겨졌거나 동작 줄이기 설정이면 돌지 않음 */
+  const REDUCE = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const AUTO_FIRST = 1200;
+  const AUTO_STEP = 2600;
+  const AUTO_RESUME = 5000;
+  let inView = false;
+  let autoAt = 0; // 다음 자동 넘김 시각 (0 = 아직 예약 안 됨)
+  let autoMove = false; // 지금 움직임이 자동 넘김이면 조금 더 천천히 돈다
+  let userAt = -Infinity;
+  function markUser() {
+    userAt = performance.now();
+    autoAt = 0;
+    autoMove = false;
+  }
+  const io = new IntersectionObserver(([en]) => {
+    inView = en.isIntersecting;
+  }, { threshold: 0.35 });
+  io.observe(stage);
+  offs.push(() => io.disconnect());
+  function autoTick(now) {
+    if (REDUCE || !inView || drag || document.hidden || now - userAt < AUTO_RESUME) {
+      autoAt = 0;
+      return;
+    }
+    if (!autoAt) {
+      autoAt = now + AUTO_FIRST;
+      return;
+    }
+    if (now < autoAt || Math.abs(target - rp) > 0.01) return;
+    target = Math.round(target) + 1;
+    autoMove = true;
+    autoAt = now + AUTO_STEP;
+  }
 
   /* ───────── loop ───────── */
   let rp = ringP();
+  let drawn = rp;
   drawRing(rp);
   function frame(now) {
-    const target = ringP();
-    rp += (target - rp) * 0.14;
+    autoTick(now);
+    if (Math.abs(rp) > N * 50 && !drag) { const k = Math.round(rp / N) * N; rp -= k; target -= k; drawn -= k; }   // 오래 돌아도 숫자가 커지지 않게 (보이는 건 같음)
+    rp += (target - rp) * (autoMove ? 0.07 : 0.14);
     if (Math.abs(target - rp) < 1e-4) rp = target;
-    drawDV();
-    drawRing(rp);
+    if (rp !== drawn) {
+      drawn = rp;
+      drawRing(rp); // 링이 움직일 때만 다시 배치
+    }
     drawDial(now);
     raf(frame);
   }
@@ -356,7 +343,6 @@ export function initCamerasMain(root, { asset }) {
       rafs.forEach((id) => cancelAnimationFrame(id));
       rafs.clear();
       offs.forEach((f) => f());
-      dvCanvas.style.visibility = 'hidden';
     },
   };
 }

@@ -1,13 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
-import { initCamerasMain } from './main/camerasMain.js';
-import heroBase from '@/assets/cameras/home/hero-billboard-base.webp';
-import heroInk from '@/assets/cameras/home/hero-billboard-ink.webp';
-import BILLBOARD_STROKES from './data/billboardStrokes.json';
+import { initCamerasMain, FRONT_Y } from './main/camerasMain.js';
+import { useFocusTitles } from '@/shared/hooks/useFocusTitles.js';
+import heroVideo from '@/assets/cameras/home/hero.mp4';
+import heroPoster from '@/assets/cameras/home/hero-poster.webp';
 import splitCamera from '@/assets/cameras/main/help-camera-split.webp';
-import scriptFindCamera from '@/assets/cameras/main/script-find-camera.webp';
-import scriptFindAnswers from '@/assets/cameras/main/script-find-answers.webp';
 import styles from './CamerasPage.module.css';
 
 /** src/assets/cameras/main 의 이미지 주소 (파일 이름 → URL) */
@@ -31,32 +29,200 @@ const SUPPORT_URL = 'https://support.polaroid.com/hc/en-us';
 
 /* Find Your Polaroid — 카테고리 탭(cat)으로 거르고, 카드 오른쪽 위에는 난이도(level)를 보여 준다.
    사진은 위 링 캐러셀과 같은 정면 모델 이미지(Flip 은 링의 m-600 이미지). 사진·모델명을 누르면 사이트 안 상세 페이지로 */
-const CATS = ['All', 'Easy & Daily', 'Creative & fun', 'Pro & Vintage'];
+const CATS = ['All', '일상용', '크리에이티브', '전문가용'];
+/* 링 캐러셀: 가운데(앞) 카메라를 누르면 사이트 안 상세 페이지로 */
+const RING_LINKS = {
+  mod: ROUTES.camerasMod,
+  now: ROUTES.camerasNow,
+  'now-plus': ROUTES.camerasNowPlus,
+  go: ROUTES.camerasGo,
+  flip: ROUTES.camerasFlip,
+  i2: ROUTES.camerasI2,
+};
 const CARDS = [
-  { k: 'now', level: 'Beginner', img: 'm-now', name: 'Now', cat: 'Easy & Daily', to: ROUTES.camerasNow, desc: '두 개의 렌즈가 알아서 초점을 맞추는, 가장 쉬운 즉석 카메라.' },
-  { k: 'go', level: 'Beginner', img: 'm-go', name: 'Go', cat: 'Easy & Daily', to: ROUTES.camerasGo, desc: '주머니에 쏙 들어가는 크기. 여행과 일상을 가볍게 기록해요.' },
-  { k: 'now-plus', level: 'Beginner', img: 'm-now-plus', name: 'Now+', cat: 'Creative & fun', to: ROUTES.camerasNowPlus, desc: '앱 연동과 5가지 렌즈 필터로 즐기는 크리에이티브 모드.' },
-  { k: 'mod', level: 'Beginner', img: 'm-mod', name: 'MOD', cat: 'Creative & fun', to: ROUTES.camerasMod, desc: '다이얼 하나로 바꾸는 4가지 아날로그 효과. 앱이 필요 없어요.' },
-  { k: 'flip', level: 'Intermediate', img: 'm-600', name: 'Flip', cat: 'Creative & fun', to: ROUTES.camerasFlip, desc: '거리 센서와 플립 플래시로 가까이도, 멀리도 또렷하게.' },
-  { k: 'i2', level: 'Advanced', img: 'm-i2', name: 'I-2', cat: 'Pro & Vintage', to: ROUTES.camerasI2, desc: '조리개·셔터를 직접 다루는, 가장 정교한 폴라로이드.' },
+  { k: 'now', level: 'Beginner', img: 'm-now', name: 'Now', cat: '일상용', to: ROUTES.camerasNow, desc: '두 개의 렌즈가 알아서 초점을 맞추는, 가장 쉬운 즉석 카메라.' },
+  { k: 'go', level: 'Beginner', img: 'm-go', name: 'Go', cat: '일상용', to: ROUTES.camerasGo, desc: '주머니에 쏙 들어가는 크기. 여행과 일상을 가볍게 기록해요.' },
+  { k: 'now-plus', level: 'Beginner', img: 'm-now-plus', name: 'Now+', cat: '크리에이티브', to: ROUTES.camerasNowPlus, desc: '앱 연동과 5가지 렌즈 필터로 즐기는 크리에이티브 모드.' },
+  { k: 'mod', level: 'Beginner', img: 'm-mod', name: 'MOD', cat: '크리에이티브', to: ROUTES.camerasMod, desc: '다이얼 하나로 바꾸는 4가지 아날로그 효과. 앱이 필요 없어요.' },
+  { k: 'flip', level: 'Intermediate', img: 'm-600', name: 'Flip', cat: '크리에이티브', to: ROUTES.camerasFlip, desc: '거리 센서와 플립 플래시로 가까이도, 멀리도 또렷하게.' },
+  { k: 'i2', level: 'Advanced', img: 'm-i2', name: 'I-2', cat: '전문가용', to: ROUTES.camerasI2, desc: '조리개·셔터를 직접 다루는, 가장 정교한 폴라로이드.' },
 ];
 
 /**
  * Cameras — 카메라 메인 페이지 (담당: 정준혁)
- *   1 Hero 빌보드 이미지(화면 가득) → 현상액이 아래에서 차오르는 전환
- *   2 카메라 링 캐러셀 + 다이얼 (Every moment of your daily life, with Polaroid.)
+ *   1 Hero 배경 영상(화면 가득)
+ *   2 카메라 링 캐러셀 + 다이얼 (Every moment of your daily life, with Polaroid.) — 스크롤을 막지 않고, 드래그·클릭으로 모델을 넘김
  *   3 Find Your Polaroid (카테고리 필터, 처음엔 All)
  *   4 Find your camera / Find your answers (Figma Frame 152) → (공통 푸터)
  * 헤더·푸터는 router 의 BareLayout 이 두는 공통 SiteHeader·SiteFooter 를 쓴다.
- * 1·2 의 움직임(전환 셰이더, 링, 다이얼, 드래그)은 ./main/camerasMain.js 가 맡는다.
+ * 2 의 움직임(링, 다이얼, 드래그)은 ./main/camerasMain.js 가 맡는다.
  */
 export default function CamerasPage() {
   const rootRef = useRef(null);
   const [cat, setCat] = useState('All');
+  const navigate = useNavigate();
+  const navRef = useRef(navigate);
+  navRef.current = navigate;
+
+  useFocusTitles(rootRef, '.ring h2, .find h2, .help-script'); // 섹션 제목: 스크롤하며 은은한 흐림 → 선명
 
   useLayoutEffect(() => {
-    const api = initCamerasMain(rootRef.current, { asset });
+    const api = initCamerasMain(rootRef.current, { asset, links: RING_LINKS, go: (to) => navRef.current(to) });
     return () => api.destroy();
+  }, []);
+
+  // 히어로는 화면에 고정되고 다음 섹션(링)이 아래에서 올라와 덮는다.
+  // 링이 화면을 다 덮으면 보이지 않는 배경 영상은 멈추고, 다시 드러나면 이어서 재생한다.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const ring = root.querySelector('.ring');
+    const video = root.querySelector('video.hero-img');
+    if (!ring || !video) return undefined;
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const covered = ring.getBoundingClientRect().top <= 0;
+      if (covered && !video.paused) video.pause();
+      else if (!covered && video.paused) video.play().catch(() => {});
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  /*
+   * 히어로 → 링 슬라이드
+   * 히어로에서 아래로 스크롤(휠·트랙패드·터치·키보드)하면,
+   * 링 섹션이 아래에서 올라와 "맨 앞 카메라 = 화면 가운데"가 되는 곳까지 한 번에 미끄러져 멈춘다.
+   * 그 자리에서 위로 스크롤하면 다시 히어로로 미끄러져 올라간다. 그 아래로는 평소 스크롤 그대로.
+   */
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const stage = root.querySelector('.ring .stage');
+    if (!stage || !stage.querySelector('.cams')) return undefined;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const DUR = 1100; // 미끄러지는 시간(ms)
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    let raf = 0;
+    let busy = false;
+    let quiet = false; // 슬라이드 직후 이어지는 트랙패드 관성 휠은 멈출 때까지 흘려보냄
+    let lastWheel = 0;
+
+    // 목적지: 링 맨 앞 카메라 자리의 가운데가 화면 가운데에 오는 스크롤 위치
+    // (링이 도는 중에도 흔들리지 않게 실제 이미지가 아니라 자리표(FRONT_Y)로 계산.
+    //  .cams 폭 = 1920 × --s 이므로 폭 / 1920 이 데스크톱 · 세로 화면 모두의 배율)
+    const cams = stage.querySelector('.cams');
+    const target = () => {
+      const r = cams.getBoundingClientRect();
+      const cy = r.top + FRONT_Y * (r.width / 1920);
+      return Math.max(0, Math.round(window.scrollY + cy - window.innerHeight / 2));
+    };
+    const to = (y) => window.scrollTo({ top: y, behavior: 'instant' });
+    const go = (y) => {
+      cancelAnimationFrame(raf);
+      if (reduce.matches) {
+        to(y);
+        return;
+      }
+      const from = window.scrollY;
+      const t0 = performance.now();
+      busy = true;
+      const step = (now) => {
+        const t = Math.min(1, (now - t0) / DUR);
+        to(from + (y - from) * ease(t));
+        if (t < 1) raf = requestAnimationFrame(step);
+        else {
+          busy = false;
+          quiet = true;
+        }
+      };
+      raf = requestAnimationFrame(step);
+    };
+    // dir > 0: 아래로, dir < 0: 위로. 슬라이드할 구간이면 목적지를, 아니면 null
+    const slideTo = (dir) => {
+      const y = window.scrollY;
+      const T = target();
+      if (dir > 0 && y < T - 2) return T;
+      if (dir < 0 && y > 2 && y <= T + 2) return 0;
+      return null;
+    };
+
+    const onWheel = (e) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // 확대·가로 밀기(링 돌리기)는 그대로
+      const now = performance.now();
+      const gap = now - lastWheel;
+      lastWheel = now;
+      if (busy || (quiet && gap < 180)) {
+        e.preventDefault();
+        return;
+      }
+      quiet = false;
+      const y = slideTo(Math.sign(e.deltaY));
+      if (y === null) return;
+      e.preventDefault();
+      go(y);
+    };
+
+    let ty = null;
+    let held = false;
+    const onTouchStart = (e) => {
+      ty = e.touches[0].clientY;
+      held = false;
+    };
+    const onTouchMove = (e) => {
+      if (ty === null) return;
+      if (busy) {
+        e.preventDefault();
+        return;
+      }
+      const d = ty - e.touches[0].clientY;
+      if (held || (Math.abs(d) > 6 && slideTo(Math.sign(d)) !== null)) {
+        held = true;
+        e.preventDefault();
+      }
+    };
+    const onTouchEnd = (e) => {
+      if (held && ty !== null) {
+        const d = ty - e.changedTouches[0].clientY;
+        const y = Math.abs(d) > 30 ? slideTo(Math.sign(d)) : null;
+        if (y !== null) go(y);
+      }
+      ty = null;
+      held = false;
+    };
+
+    const KEYS = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1 };
+    const onKey = (e) => {
+      const el = e.target;
+      if (!(e.key in KEYS) || e.altKey || e.ctrlKey || e.metaKey || el.closest?.('input, textarea, select, [contenteditable]')) return;
+      if (busy) {
+        e.preventDefault();
+        return;
+      }
+      const y = slideTo(e.key === ' ' && e.shiftKey ? -1 : KEYS[e.key]);
+      if (y === null) return;
+      e.preventDefault();
+      go(y);
+    };
+
+    window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('keydown', onKey);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('keydown', onKey);
+    };
   }, []);
 
   const cards = CARDS.filter((c) => cat === 'All' || c.cat === cat);
@@ -66,37 +232,34 @@ export default function CamerasPage() {
       <link rel="stylesheet" href={FONT_OUTFIT} />
       <link rel="stylesheet" href={FONT_PRETENDARD} />
 
-      {/* 1. Hero — 빌보드 이미지 한 장을 화면 가득 (스크롤하면 다음 섹션이 아래에서 차오르며 덮는다) */}
+      {/* 1. Hero — 배경 영상을 화면 가득 */}
       <div className="hwrap">
         <section className="hero" aria-labelledby="cameras-hero-title">
           <h1 id="cameras-hero-title" className="sr-only">
             Polaroid Instant Camera
           </h1>
+          {/* 히어로: 예전 배경 영상(강가 풍경)을 화면 가득 */}
           <div className="hero-art">
-            <img
-              className="hero-img"
-              src={heroBase}
-              alt="나뭇잎 그림자가 드리운 흰 벽의 Polaroid 빌보드: 나무 위에 선 아이의 폴라로이드 사진 양옆에 'Less getting tracked, more getting lost' 손글씨"
-              width="1672"
-              height="941"
-              decoding="async"
-              fetchPriority="high"
-            />
-            {/* 빌보드의 손글씨: 글씨 획을 따라 펜으로 쓰듯 그려진다 (글씨 층을 획 모양 마스크로 드러냄). 사진과 같은 cover 배치 */}
-            <svg className="hero-ink" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-              <defs>
-                <mask id="cm-billboard-ink" maskUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941">
-                  {BILLBOARD_STROKES.map((st, i) => (
-                    <path key={i} d={st.d} pathLength="1" style={{ animationDelay: `${st.t}s`, animationDuration: `${st.dur}s` }} />
-                  ))}
-                </mask>
-              </defs>
-              <image href={heroInk} width="1672" height="941" mask="url(#cm-billboard-ink)" />
-            </svg>
+            {/* poster = 영상 첫 장면: 영상이 받아지기 전에도 회색 대신 같은 장면이 바로 보이고, 재생되면 이어서 움직임 */}
+            <video className="hero-img" src={heroVideo} poster={heroPoster} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
+          </div>
+          {/* 예전 히어로 그대로: 영상을 살짝 어둡게 덮고 가운데에 Instant Camera */}
+          <div className="hero-shade" aria-hidden="true" />
+          <div className="hero-head">
+            <p className="hero-title" aria-hidden="true">
+              Instant Camera
+            </p>
+            <p className="hero-sub">당신의 일상에 어울리는 카메라를 만나보세요.</p>
+          </div>
+          {/* 뷰파인더 모서리 4개 */}
+          <div className="hero-vf" aria-hidden="true">
+            <i className="tl" />
+            <i className="tr" />
+            <i className="bl" />
+            <i className="br" />
           </div>
         </section>
       </div>
-      <canvas className="dvfx" aria-hidden="true" />
 
       {/* 2. 카메라 링 캐러셀 + 다이얼 */}
       <section className="ring" id="ring" aria-label="카메라 둘러보기">
@@ -151,8 +314,8 @@ export default function CamerasPage() {
         <div className="help-l" aria-hidden="true" />
         <div className="help-r" aria-hidden="true" />
         <div className="help-box">
-          <img className="help-script l" src={scriptFindCamera} alt="Find your camera." loading="lazy" />
-          <img className="help-script r" src={scriptFindAnswers} alt="Find your answers." loading="lazy" />
+          <h2 className="help-script l">Find your camera.</h2>
+          <h2 className="help-script r">Find your answers.</h2>
           <img className="help-cam" src={splitCamera} alt="" loading="lazy" />
           <p className="help-copy l">
             어떤 폴라로이드가 나에게 맞을까요?

@@ -23,25 +23,26 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: calc(64 * var(--u));
   width: 100%;
-  max-width: calc(1680 * var(--u));
+  max-width: none;
   margin: 0 auto;
-  padding: calc(88 * var(--u)) 0 calc(140 * var(--u));
+  /* 좌우 여백은 서브페이지 공통 여백(--page-x, 1920 에서 280) */
+  padding: calc(88 * var(--u)) var(--page-x) calc(140 * var(--u));
 }
 
-/* 제목 줄: 가운데 "Best matches", 왼쪽 끝(카드 왼쪽 끝과 같은 선)에 ← */
+/* 제목 줄: 가운데 "Best matches", 왼쪽 끝(공통 여백 선 = 카드 왼쪽 끝)에 ← */
 .headingRow {
   position: relative;
   width: 100%;
-  max-width: calc(1680 * var(--u));
+  max-width: none;
   margin: 0 auto;
-  padding-top: calc(150 * var(--u));
+  padding: calc(150 * var(--u)) var(--page-x) 0;
 }
 
 /* ← (Figma 3686:2104: Pretendard Regular 40) — 누르면 마지막 질문으로 돌아간다 */
 .back {
   position: absolute;
   bottom: 0;
-  left: 0;
+  left: var(--page-x);
   display: flex;
   align-items: center;
   height: max(calc(70 * var(--u)), 40px);

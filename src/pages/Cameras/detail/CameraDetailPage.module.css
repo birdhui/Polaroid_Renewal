@@ -1,11 +1,15 @@
 /*
- * 카메라 상세 공통 틀 — Figma Now Gen 3(3472:5464) 외 6종 프레임 (프레임 너비 1646.29). 모든 길이는 --u(= 화면 너비 / 1646.29) 배수라
- * 화면 너비에 비례해 같은 모양으로 변한다. 헤더는 이번 범위에서 제외.
+ * 카메라 상세 공통 틀 — Figma Now Gen 3(3472:5464) 외 6종 프레임 (프레임 너비 1646.29, 좌우 여백 22.865, 본문 너비 1600.56).
+ * 좌우 여백은 서브페이지 공통 여백(--page-x, 1920 에서 280)을 쓰고, 그 안의 본문 배치는 --u(= 본문 너비 / 1600.56) 배수라
+ * 본문 너비에 비례해 같은 모양으로 변한다. 글자 크기는 공통 토큰(--fs-*)을 쓴다.
+ * 커버 이미지 높이만 화면 전체 너비 기준(--fu = 화면 너비 / 1646.29)으로 잰다(스크롤하면 화면 끝까지 펼쳐지므로).
+ * 헤더는 이번 범위에서 제외.
  */
 .page {
-  --u: calc(100cqw / 1646.29);
+  --pad: var(--page-x);
+  --u: calc((100cqw - 2 * var(--pad)) / 1600.56);
+  --fu: calc(100cqw / 1646.29);
   --gut: calc(11.4325 * var(--u));
-  --pad: calc(22.865 * var(--u));
   --gray: #cacfcb;
   --f-out: 'Outfit', 'Pretendard Variable', 'Pretendard', sans-serif;
   --f-pre: 'Pretendard Variable', 'Pretendard', 'Outfit', sans-serif;
@@ -114,8 +118,8 @@
   gap: calc(9.04 * var(--u));
   font-family: var(--f-out);
   font-weight: 400;
-  font-size: calc(16 * var(--u));
-  line-height: calc(19.21 * var(--u));
+  font-size: var(--fs-body);
+  line-height: 1.2;
   text-transform: uppercase;
 }
 
@@ -184,8 +188,9 @@
   height: calc(13.71 * var(--u));
 }
 
+/* 괄호 표시는 여백 칸의 안쪽 끝(본문 모서리)에 붙는다 */
 .topLeft {
-  left: 0;
+  left: calc(var(--pad) - 22.86 * var(--u));
   top: 0;
 }
 .topLeft::before {
@@ -198,7 +203,7 @@
 }
 
 .topRight {
-  right: 0;
+  right: calc(var(--pad) - 22.86 * var(--u));
   top: 0;
 }
 .topRight::before {
@@ -211,7 +216,7 @@
 }
 
 .bottomLeft {
-  left: 0;
+  left: calc(var(--pad) - 22.86 * var(--u));
   bottom: 0;
 }
 .bottomLeft::before {
@@ -224,7 +229,7 @@
 }
 
 .bottomRight {
-  right: 0;
+  right: calc(var(--pad) - 22.86 * var(--u));
   bottom: 0;
 }
 .bottomRight::before {
@@ -237,12 +242,12 @@
 }
 
 /* ───────── ← 뒤로 가기 ───────── */
-/* Cameras 메인 All Cameras 의 화살표(.wv-back)와 같은 크기·위치·움직임. 그쪽과 똑같이 1920 화면 기준 비율(--vu)로 잰다 */
+/* 크기·움직임은 1920 화면 기준 비율(--vu). 가로 위치는 서브페이지 공통 왼쪽 여백(--page-x, 1920 에서 280) */
 .back {
   --vu: calc(100vw / 1920);
   position: absolute;
   z-index: 2;
-  left: calc(27 * var(--vu));
+  left: var(--page-x);
   top: calc(75 * var(--vu));
   margin: 0;
   padding: 0;
@@ -264,7 +269,6 @@
   flex-direction: column;
   align-items: center;
   gap: calc(22.85 * var(--u));
-  height: calc(1512.56 * var(--u));
   padding-top: calc(361.27 * var(--u));
 }
 
@@ -274,12 +278,11 @@
   flex-direction: column;
   justify-content: flex-end;
   width: calc(1600.57 * var(--u));
-  height: calc(227.92 * var(--u));
-  /* 참고 사이트처럼 굵기는 한 가지(400)로 두고 색으로만 위계를 준다. 크기는 한글 폭에 맞춰 키웠다 */
-  font-weight: 600;
-  font-size: calc(50 * var(--u));
-  line-height: calc(60 * var(--u));
-  letter-spacing: -0.05em;
+  /* 참고 사이트처럼 굵기는 한 가지로 두고 색으로만 위계를 준다 */
+  font-weight: var(--fw-title);
+  font-size: var(--fs-h1);
+  line-height: var(--lh-title);
+  letter-spacing: var(--ls-title);
   white-space: nowrap;
 }
 
@@ -308,7 +311,7 @@
   position: relative;
   flex: none;
   width: 100%;
-  height: calc(900.52 * var(--u));
+  height: calc(900.52 * var(--fu));
   overflow: hidden;
   /* 등장 전: 가운데에서 열린다(스크롤 스크립트가 이후 클립을 제어) */
   clip-path: inset(50% 40cqw 0);
@@ -350,10 +353,10 @@
   align-self: start;
   width: calc(1500 * var(--u));
   font-family: var(--f-out);
-  font-weight: 600;
-  font-size: calc(60 * var(--u));
-  letter-spacing: -0.06em;
-  line-height: calc(75 * var(--u));
+  font-weight: var(--fw-title);
+  font-size: var(--fs-h1);
+  letter-spacing: var(--ls-title);
+  line-height: var(--lh-title);
   white-space: nowrap;
 }
 
@@ -367,8 +370,8 @@
   grid-row: 2;
   width: calc(711 * var(--u));
   font-weight: 500;
-  font-size: calc(17 * var(--u));
-  line-height: calc(25 * var(--u));
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   letter-spacing: -0.04em;
 }
 
@@ -401,23 +404,23 @@
 
 .page .stackTitle {
   position: absolute;
-  left: calc(425.86 * var(--u));
+  left: calc(var(--pad) + 402.995 * var(--u)); /* 프레임 425.86 */
   top: calc(194.34 * var(--u));
-  font-weight: 600;
-  font-size: calc(56 * var(--u));
-  line-height: calc(68 * var(--u));
-  letter-spacing: -0.05em;
+  font-weight: var(--fw-title);
+  font-size: var(--fs-h1);
+  line-height: var(--lh-title);
+  letter-spacing: var(--ls-title);
   white-space: nowrap;
 }
 
 .page .stackText {
   position: absolute;
-  left: calc(1156 * var(--u));
+  left: calc(var(--pad) + 1133.135 * var(--u)); /* 프레임 1156 */
   top: calc(400 * var(--u));
   width: calc(467 * var(--u));
   font-weight: 500;
-  font-size: calc(17 * var(--u));
-  line-height: calc(23 * var(--u));
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   letter-spacing: -0.04em;
 }
 
@@ -454,8 +457,8 @@
   top: calc(22.87 * var(--u));
   font-family: var(--f-out);
   font-weight: 400;
-  font-size: calc(41.2 * var(--u));
-  line-height: calc(45.27 * var(--u));
+  font-size: var(--fs-h2);
+  line-height: var(--lh-title);
   letter-spacing: -0.03em;
   white-space: nowrap;
 }
@@ -472,8 +475,8 @@
 .page .rowText {
   position: absolute;
   font-weight: 500;
-  font-size: calc(15 * var(--u));
-  line-height: calc(21 * var(--u));
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   letter-spacing: -0.07em;
 }
 
@@ -504,8 +507,8 @@
   position: absolute;
   left: 0;
   top: calc(300 * var(--u));
-  font-size: calc(14 * var(--u));
-  line-height: calc(24 * var(--u));
+  font-size: var(--fs-caption);
+  line-height: var(--lh-body);
   letter-spacing: -0.01em;
   color: rgba(0, 0, 0, 0.7);
   white-space: nowrap;
@@ -557,15 +560,186 @@
 .linkTitle {
   font-family: var(--f-out);
   font-weight: 400;
-  font-size: calc(41.2 * var(--u));
-  line-height: calc(45.27 * var(--u));
+  font-size: var(--fs-h2);
+  line-height: var(--lh-title);
 }
 
 .page .linkText {
   font-weight: 600;
-  font-size: calc(20 * var(--u));
-  line-height: calc(30 * var(--u));
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
   letter-spacing: -0.04em;
+}
+
+/* ───────── 좁은 화면(760px 이하) ─────────
+   1600 기준 배치를 그대로 줄이면 글이 칸보다 커서 넘치고 겹쳐서(기능 카드·Tip·하단 링크), 한 줄로 차례로 쌓는다.
+   글자는 공통 토큰: 긴 한국어 문장 제목은 소제목(--fs-h2) · 본문 --fs-body · Tip·링크 설명은 --fs-caption.
+   기능 카드는 겹쳐 쌓는 대신 위에서 아래로 늘어놓는다(행 위치를 정하는 스크립트도 이 폭에서는 쉼). */
+@media (max-width: 760px) {
+  .back {
+    top: 72px;
+    font-size: 24px;
+    line-height: 1;
+  }
+
+  .cover {
+    gap: 20px;
+    padding-top: 112px;
+  }
+
+  .page .coverHeading {
+    width: auto;
+    padding: 0 var(--pad);
+    align-self: stretch;
+    font-size: var(--fs-h2);
+    letter-spacing: var(--ls-sub);
+    white-space: normal;
+  }
+
+  .about {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+    column-gap: 8px;
+    row-gap: 16px;
+    padding-top: 96px;
+  }
+
+  .page .aboutTitle,
+  .aboutSubtitle,
+  .page .aboutText {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    width: auto;
+  }
+
+  .page .aboutTitle {
+    font-size: var(--fs-h2);
+    letter-spacing: var(--ls-sub);
+    white-space: normal;
+  }
+
+  .aboutSubtitle {
+    margin-top: 8px;
+  }
+
+  .aboutImage {
+    grid-row: auto;
+    height: auto;
+    aspect-ratio: 1;
+    margin-top: 16px;
+  }
+
+  .aboutImageLeft {
+    grid-column: 1;
+  }
+
+  .aboutImageRight {
+    grid-column: 2;
+  }
+
+  .stack {
+    height: auto;
+    padding: 96px var(--pad) 0;
+  }
+
+  .stackSubtitle,
+  .page .stackTitle,
+  .page .stackText,
+  .rows,
+  .card {
+    position: static;
+    width: auto;
+    height: auto;
+  }
+
+  .page .stackTitle {
+    margin-top: 16px;
+    font-size: var(--fs-h2);
+    letter-spacing: var(--ls-sub);
+    white-space: normal;
+  }
+
+  .page .stackText {
+    margin-top: 12px;
+  }
+
+  .rows {
+    margin-top: 32px;
+  }
+
+  .row {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: auto;
+    margin: 0;
+    padding: 16px 0 32px;
+    border-top-width: 1px;
+  }
+
+  .rowTitle,
+  .rowImage,
+  .page .rowText,
+  .tip {
+    position: static;
+    width: auto;
+  }
+
+  .rowTitle {
+    font-size: var(--fs-h2);
+    white-space: normal;
+  }
+
+  .rowImage {
+    position: relative; /* 안의 사진 자리(.ph, absolute)가 이 칸을 기준으로 */
+    height: auto;
+    aspect-ratio: 525.9 / 457.53;
+    margin-top: 4px;
+  }
+
+  .page .rowText {
+    letter-spacing: -0.04em;
+  }
+
+  .tip {
+    font-size: var(--fs-caption);
+    white-space: normal;
+  }
+
+  /* 하단 링크(Compatible Film → Film 페이지, Find & Compare → Compare 페이지): 칸을 꽉 채운 줄 단위 버튼, 글씨는 한 단계 작게 */
+  .links {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 72px var(--pad) 56px;
+  }
+
+  .linksList {
+    width: auto;
+    gap: 0;
+  }
+
+  .link {
+    gap: 6px;
+    padding: 16px 0;
+    border-top: 1px solid var(--gray);
+  }
+
+  .link:last-child {
+    border-bottom: 1px solid var(--gray);
+  }
+
+  .linkTitle {
+    font-size: var(--fs-body);
+    font-weight: 500;
+  }
+
+  .page .linkText {
+    font-size: var(--fs-caption);
+    font-weight: 400;
+    color: rgba(0, 0, 0, 0.6);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

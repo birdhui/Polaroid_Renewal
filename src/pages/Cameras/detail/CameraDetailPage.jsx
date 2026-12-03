@@ -1,13 +1,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useFocusTitles } from '@/shared/hooks/useFocusTitles.js';
 import { Link, useLocation, useMatch, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import styles from './CameraDetailPage.module.css';
 import { CAMERA_DETAILS } from './cameraDetails.js';
+import NowPage from './now/NowPage.jsx';
 
 /**
  * Cameras › 카메라 상세 페이지 공통 틀 (담당: 임희지 · 브랜치: feat/cameras-now)
  * /cameras/now · now-plus · flip · i2 · mod · go 가 모두 이 컴포넌트를 쓰고, 문구는 cameraDetails.js 에서 카메라별로 받는다.
- * 디자인: Figma "Now Gen 3"(3472:5464)와 같은 구조의 카메라 6종 프레임. 좌표·글자 크기는 프레임 너비 1646 기준으로 두고 화면 너비에 비례해 변한다(--u).
+ * 디자인: Figma "Now Gen 3"(3472:5464)와 같은 구조의 카메라 6종 프레임. 좌우 여백은 공통 여백(--page-x)이고, 본문 좌표는 프레임 본문 너비 1600.56 기준으로 두고 본문 너비에 비례해 변한다(--u).
  * 화면 동작은 참고 사이트(telhaclarke.com.au/process)의 스크롤·텍스트 인터랙션을 같은 수치로 직접 구현했다.
  *  - 관성 스크롤: 휠 1회마다 1.2s, easing 1-(1-t)^5
  *  - 문구: 줄 단위로 감싸 아래에서 올라옴(expo.out 1.2s). 제목 stagger 0.1s · 본문 0.08s, 요소 상단이 화면 90% 지점에 닿을 때 한 번 실행
@@ -86,7 +88,7 @@ const FONT_STYLESHEETS = [
   'https://fonts.googleapis.com/css2?family=Outfit:wght@300..700&display=swap',
 ];
 
-const UNIT_BASE = 1646.29; // Figma 프레임 너비
+const CONTENT_BASE = 1600.56; // Figma 프레임 너비 1646.29 에서 좌우 여백(22.865 × 2)을 뺀 본문 너비
 const clamp = (v, a = 0, b = 1) => Math.min(Math.max(v, a), b);
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -179,19 +181,25 @@ function useScrollEffects(rootRef, coverRef, coverInnerRef, rowsRef, appeared, f
     const root = rootRef.current;
     if (!root || prefersReducedMotion()) return undefined;
     const wide = () => window.innerWidth >= 1200;
+    // 좁은 화면(760px 이하, CSS 와 같은 기준)에서는 기능 카드를 쌓지 않고 차례로 늘어놓으므로 행 위치를 건드리지 않는다
+    const narrow = () => window.innerWidth <= 760;
     let frame = 0;
     let items = [];
     let rowEls = [];
     let cover = null;
     let rows = null;
     let u = 1;
+    let pad = 0;
     let lastY = -1;
     let lastShift = NaN;
 
     const layout = () => {
       const scrollY = window.scrollY;
       lastShift = NaN;
-      u = root.clientWidth / UNIT_BASE;
+      // 좌우 여백(--pad = --page-x)과 본문 단위(--u)를 CSS 와 같게 맞춘다. 여백은 카드 행의 margin 에서 px 로 읽는다
+      const firstRow = rowsRef.current && rowsRef.current.querySelector('[data-row]');
+      pad = firstRow ? parseFloat(getComputedStyle(firstRow).marginLeft) || 0 : 0;
+      u = (root.clientWidth - 2 * pad) / CONTENT_BASE;
       items = [...root.querySelectorAll('[data-parallax]')]
         .map((box) => {
           const el = box.querySelector('[data-parallax-el]');
@@ -217,7 +225,11 @@ function useScrollEffects(rootRef, coverRef, coverInnerRef, rowsRef, appeared, f
         : null;
 
       const r = rowsRef.current;
-      if (r) {
+      if (r && narrow()) {
+        r.querySelectorAll('[data-row]').forEach((el) => (el.style.top = ''));
+        rows = null;
+        rowEls = [];
+      } else if (r) {
         const rect = r.getBoundingClientRect();
         rows = { top: rect.top + scrollY, height: rect.height };
         rowEls = [...r.querySelectorAll('[data-row]')];
@@ -246,7 +258,7 @@ function useScrollEffects(rootRef, coverRef, coverInnerRef, rowsRef, appeared, f
         const end = cover.top + cover.height - vh;
         const p = clamp((scrollY - start) / (end - start || 1));
         cover.box.style.transition = 'none';
-        cover.box.style.clipPath = `inset(0px ${((1 - p) * 22.865 * u).toFixed(2)}px)`;
+        cover.box.style.clipPath = `inset(0px ${((1 - p) * pad).toFixed(2)}px)`;
         cover.inner.style.transition = 'none';
         cover.inner.style.transform = `scale(${(1.015 - 0.015 * p).toFixed(5)})`;
       }
@@ -469,6 +481,7 @@ function CameraDetail({ slug, camera }) {
   useSmoothScroll(done, fxRef);
   useReveal(rootRef, done);
   useScrollEffects(rootRef, coverRef, coverInnerRef, rowsRef, appeared, fxRef);
+  useFocusTitles(rootRef, 'h2, h3'); // 섹션 제목(About · Highlights · 기능 제목): 스크롤하며 은은한 흐림 → 선명 (첫 화면 h1 은 제외)
 
   /* 커버 이미지가 열리는 등장(1.35s)이 끝난 뒤부터 스크롤 값이 클립을 제어한다. */
   useEffect(() => {
@@ -616,5 +629,7 @@ export default function CameraDetailPage() {
   const slug = match?.params.camera;
   const camera = slug ? CAMERA_DETAILS[slug] : null;
   if (!camera) return null;
+  /* Now 는 Figma "Cameras - NOW_re" 새 디자인(고정 장면 + 눈금자). 나머지 카메라는 공통 틀을 쓴다. */
+  if (slug === 'now') return <NowPage />;
   return <CameraDetail key={slug} slug={slug} camera={camera} />;
 }
