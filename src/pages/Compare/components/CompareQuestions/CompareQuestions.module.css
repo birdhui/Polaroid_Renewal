@@ -234,77 +234,46 @@
 }
 
 /*
- * ---- 질문 번호 "2 / 5" (Figma 3537:838) ----
- * 질문 카드와 같은 자리·크기(570 x 187)의 카드 가운데에 놓는다.
- * 앞 번호 40 / 슬래시 40(연회색 #e0e0e0, 9.71° 기울임) / 전체 수 28, 모두 Pretendard SemiBold · 자간 -0.9
+ * 질문 진행 점 (Figma 4910:2563) — 카드 아래 가운데. 점 지름 22 · 간격 35 (시안 1920 기준 카드 1054 폭 → 카드 배율로 환산)
+ * 회색 점 위에 검은 점 하나가 겹쳐 있고, 질문이 바뀌면 다음 자리로 미끄러져 옮겨 간다.
  */
-.counterCard {
-  /* 질문 카드와 같은 자리·크기 */
-}
+.dots {
+  --dot: calc(11.9 * var(--c));
+  --dot-step: calc(18.9 * var(--c));
 
-.counterGroup {
   position: absolute;
-  top: 50%;
+  bottom: max(calc(72 * var(--ky) - 43 * var(--c)), 10px);
   left: 50%;
-  width: calc(65 * var(--c));
-  height: calc(47 * var(--c));
-  transform: translate(-50%, -50%); /* 숫자 덩어리를 카드 정가운데에 */
-}
-
-.counterNow,
-.counterTotal,
-.counterSlashBox {
-  position: absolute;
-  margin: 0;
-  font-weight: 600;
-  line-height: normal;
-  letter-spacing: -0.9px;
-  white-space: nowrap;
-  color: #000;
-}
-
-/* 아래 좌표는 세 글자가 이루는 덩어리(폭 65 · 높이 47)의 왼쪽 위 기준 — 글자끼리의 간격은 시안 그대로, 덩어리 전체를 카드 정중앙에 둔다 */
-.counterNow {
-  top: calc(-8 * var(--c));
-  left: 0;
-  font-size: calc(40 * var(--c));
-}
-
-.counterSlashBox {
-  top: 0;
-  left: calc(26.4 * var(--c)); /* 사선이 앞 숫자와 뒤 숫자 사이 정가운데에 오게 (화면에서 재서 맞춤) */
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: calc(19.223 * var(--c));
-  height: calc(39.648 * var(--c));
-  font-size: calc(40 * var(--c));
-  color: #e0e0e0;
+  gap: calc(var(--dot-step) - var(--dot));
+  translate: -50% 50%;
 }
 
-/*
- * 사선: 글자("/") 대신 선 — 굵기 4px, 색은 그대로(#e0e0e0)
- * 끝은 둥글지 않고 "/" 글자처럼 위아래를 수평으로 자른 평행사변형이다.
- * 선 기울기(약 21°)에서 굵기 4px 가 되도록 가로 폭은 4.28px (양쪽 2.14px).
- */
-.counterSlash {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: currentColor;
-  clip-path: polygon(
-    calc(15.6% - 2.14px) 93.3%,
-    calc(15.6% + 2.14px) 93.3%,
-    calc(84.3% + 2.14px) 6.6%,
-    calc(84.3% - 2.14px) 6.6%
-  );
+.dot {
+  width: var(--dot);
+  height: var(--dot);
+  background: #adaaa9;
+  border-radius: 50%;
 }
 
-.counterTotal {
-  top: calc(20 * var(--c));
-  left: calc(46 * var(--c));
-  font-size: calc(28 * var(--c));
+.dotActive {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--dot);
+  height: var(--dot);
+  background: #151515;
+  border-radius: 50%;
+  transform: translateX(calc(var(--step) * var(--dot-step)));
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .dotActive {
+    transition: none;
+  }
+}
+
 
 /* 시안: Pretendard SemiBold 18 / 자간 -0.9 / 검정 */
 .title {
