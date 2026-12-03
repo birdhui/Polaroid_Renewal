@@ -347,7 +347,7 @@
 }
 
 .arrow[data-side='right'] {
-  right: calc(var(--pad) * var(--c));
+  right: calc((var(--pad) - 16) * var(--c)); /* 제목과 겹치지 않게 카드 끝 쪽으로 조금 더 (여백 34 → 18) */
   padding-right: calc(var(--circle) * 0.34);
 }
 
