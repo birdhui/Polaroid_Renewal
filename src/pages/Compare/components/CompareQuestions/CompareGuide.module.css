@@ -1,6 +1,6 @@
 /*
  * 첫 질문 안내 (Figma 4861:2494) — 시안 수치는 1920 화면 기준 질문 카드 배율(--c)로 환산했다.
- * 막 rgba(0,0,0,.5) · 문구 Pretendard Medium 흰색 · 흰 모서리 표시 · 아래 화살표 두 개
+ * 막 rgba(0,0,0,.5) · 문구 Pretendard Medium 흰색 · 아래 화살표 두 개
  */
 .guide {
   position: fixed;
@@ -10,8 +10,7 @@
   cursor: pointer;
 }
 
-/* 막은 처음부터 깔려 있다. 모서리·문구·화살표만 카드가 멈춘 뒤 서서히 나타난다 */
-.corners,
+/* 막은 처음부터 깔려 있다. 문구·화살표만 카드가 멈춘 뒤 서서히 나타난다 */
 .lead {
   animation: guide-in 450ms ease both;
 }
@@ -27,50 +26,6 @@
   position: absolute;
   inset: 0;
   background: rgb(0 0 0 / 0.5);
-}
-
-/* 카드 둘레 흰 모서리 표시: 카드 밖으로 7.6 떨어져, 가로 66 · 세로 53 길이 */
-.corners {
-  position: absolute;
-  --gap: calc(7.6 * var(--c));
-  --arm-x: calc(66 * var(--c));
-  --arm-y: calc(53 * var(--c));
-  --line: 2px;
-}
-
-.corners span {
-  position: absolute;
-  width: var(--arm-x);
-  height: var(--arm-y);
-  border: 0 solid #fff;
-}
-
-.corners [data-corner='tl'] {
-  top: calc(var(--gap) * -1);
-  left: calc(var(--gap) * -1);
-  border-top-width: var(--line);
-  border-left-width: var(--line);
-}
-
-.corners [data-corner='tr'] {
-  top: calc(var(--gap) * -1);
-  right: calc(var(--gap) * -1);
-  border-top-width: var(--line);
-  border-right-width: var(--line);
-}
-
-.corners [data-corner='bl'] {
-  bottom: calc(var(--gap) * -1);
-  left: calc(var(--gap) * -1);
-  border-bottom-width: var(--line);
-  border-left-width: var(--line);
-}
-
-.corners [data-corner='br'] {
-  right: calc(var(--gap) * -1);
-  bottom: calc(var(--gap) * -1);
-  border-right-width: var(--line);
-  border-bottom-width: var(--line);
 }
 
 /* 카드 위 안내: 문구 → 22 → 화살표 → 25 → 카드 */
@@ -173,7 +128,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .corners,
   .lead {
     animation: none;
   }
