@@ -114,6 +114,7 @@ export default function CompareHero({ onStart, leaving = false, mode = 'hero' })
           </p>
         ) : (
           <>
+            <p className={styles.eyebrow}>Find &amp; Compare</p>
             <h1 className={styles.heroTitle}>Which Polaroid camera is right for you?</h1>
             <p className={styles.sub}>
               나에게 맞는 카메라를 찾고,
