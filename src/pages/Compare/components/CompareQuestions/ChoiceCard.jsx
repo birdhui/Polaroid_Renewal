@@ -32,7 +32,7 @@ function AnswerIcon({ name }) {
  * 키보드 ← → 로 고를 때는 넘어가지 않고, ">" 나 Enter·Space 로 확정한다.
  * 키보드는 버튼 묶음(radiogroup) 안에서 ← → 로 고른다.
  */
-export default function ChoiceCard({ variant, title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, rise = false, picked = true }) {
+export default function ChoiceCard({ variant, title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, picked = true }) {
   const buttons = useRef([]);
   const last = options.length - 1;
 
@@ -53,7 +53,7 @@ export default function ChoiceCard({ variant, title, options, index, onIndexChan
   };
 
   return (
-    <div className={`${styles.card} ${rise ? styles.cardRise : ''}`} data-kind="choice" data-locked={locked}>
+    <div className={styles.card} data-kind="choice" data-locked={locked}>
       <button type="button" className={styles.arrow} data-side="left" onClick={onBack} disabled={!canGoBack || locked} aria-label="이전 질문">
         <Chevron direction="left" />
       </button>

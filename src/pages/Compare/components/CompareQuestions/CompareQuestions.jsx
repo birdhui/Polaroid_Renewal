@@ -109,13 +109,8 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
 
   // 질문이 열리면 질문 번호를 잠깐 보여 준다. 번호를 보여 준 질문의 id 를 기억해 두고, 다른 질문이 열리면 다시 보여 준다.
   // 카메라는 번호가 보이는 동안에도 이 질문의 첫 선택지에 어울리는 배치로 한 번만 움직인다. (번호 때문에 다시 모였다 퍼지지 않는다)
-  // 맨 처음 질문은 번호 없이 바로 질문부터 보여 주고, 눈금 카드가 아래에서 올라온다.
-  const firstStepId = useRef(step.id);
+  // 맨 처음 질문은 번호 없이 바로 질문부터 보여 준다. 질문 카드는 처음부터 제자리에 놓여 있다 (올라오는 모션 없음).
   const [counted, setCounted] = useState(step.id);
-  const rise = useRef(true); // 첫 질문의 카드가 올라오는 모션 — 다음 질문으로 간 뒤에는 쓰지 않는다
-  useEffect(() => {
-    if (stepIndex > 0) rise.current = false;
-  }, [stepIndex]);
   const counting = counted !== step.id;
 
   // 첫 질문 안내 (Figma 4861:2494): 찾아보기로 처음 들어와 아직 아무것도 답하지 않았을 때만 보여 준다.
@@ -429,7 +424,6 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         onBack={onBack}
         onConfirm={(picked) => onChoose(step.id, step.options[Number.isInteger(picked) ? picked : index].id)}
         isLast={stepIndex === steps.length - 1}
-        rise={rise.current && step.id === firstStepId.current}
       />
       )}
     </section>
