@@ -17,8 +17,9 @@
   background: rgb(0 0 0 / 0.5);
 }
 
-/* 카드 위 안내: 문구 → 22 → 화살표 → 25 → 카드 */
+/* 카드 위 안내: 문구 → 22 → 화살표 → 25 → 카드. 막이 다 좁혀진 뒤 서서히 나타난다 */
 .lead {
+  animation: lead-in 400ms ease both;
   position: absolute;
   display: flex;
   flex-direction: column;
@@ -116,7 +117,17 @@
   }
 }
 
+@keyframes lead-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .lead {
+    animation: none;
+  }
+
   .arrow path {
     animation: none;
     stroke-dashoffset: 0;

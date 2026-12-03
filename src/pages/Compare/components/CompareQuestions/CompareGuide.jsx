@@ -4,14 +4,18 @@ import styles from './CompareGuide.module.css';
 
 /*
  * 첫 질문 안내 (Figma 4861:2494)
- * 찾아보기를 누르고 질문 화면으로 넘어오면 처음부터 화면 전체에 옅은 검은 막을 깔고, 질문 카드 자리만 밝게 뚫어 둔다.
+ * 찾아보기를 누르고 질문 화면으로 넘어오면, 화면 가장자리에서부터 옅은 검은 막이 안쪽으로 좁혀 들어와
+ * 질문 카드 자리만 밝게 남는다 (스포트라이트 · 아이리스 인). 다 좁혀진 뒤 문구와 화살표가 나타난다.
  * 카드 위에 안내 문구와 아래로 향하는 화살표 두 개(위 → 아래 순서로 반복해서 그려진다).
  *
  * - 막은 카드 자리만 뚫려 보이지만, 안내가 떠 있는 동안에는 화면 어디를 눌러도(카드 위도) 안내만 닫힌다.
  *   카드의 선택지는 안내가 닫힌 뒤에 누를 수 있다. Esc 로도 닫힌다.
- * - 문구·화살표는 카드 바로 위에 붙어 카드와 함께 올라오고, 매 프레임 카드 자리를 따라간다.
+ * - 뚫린 자리·문구·화살표는 매 프레임 카드 자리를 따라간다 (화면 크기가 바뀌어도).
  */
 const CARD_W = 570; // 질문 카드 시안 폭 — 카드 실제 폭 / 570 = 카드 배율(c)
+const CLOSE_IN = 750; // 스포트라이트가 화면 가장자리에서 질문 카드로 좁혀지는 시간 (ms, 임시값)
+const easeOut = (t) => 1 - (1 - t) ** 3;
+const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function Chevron({ className }) {
   return (
@@ -23,13 +27,16 @@ function Chevron({ className }) {
 
 export default function CompareGuide({ cardSelector, total, onClose }) {
   const [rect, setRect] = useState(null);
+  const [progress, setProgress] = useState(() => (reduceMotion() ? 1 : 0)); // 0: 화면 전체가 밝음 → 1: 카드 자리만 밝음
 
-  // 카드 자리 재기 — 매 프레임 카드 자리를 확인해 뚫린 자리와 문구가 카드를 따라간다.
-  // 카드가 아래에서 올라오는 동안에도, 화면 크기가 바뀐 뒤에도 그대로 붙어 있다.
+  // 매 프레임: 좁혀지는 진행도를 올리고, 카드 자리를 다시 재서 뚫린 자리와 문구가 카드를 따라가게 한다.
   useEffect(() => {
     let frame = 0;
     let last = '';
-    const tick = () => {
+    let start = 0;
+    const tick = (now) => {
+      if (!start) start = now;
+      setProgress((value) => (value >= 1 ? 1 : Math.min(1, (now - start) / CLOSE_IN)));
       const card = document.querySelector(cardSelector);
       if (card) {
         const box = card.getBoundingClientRect();
@@ -56,15 +63,20 @@ export default function CompareGuide({ cardSelector, total, onClose }) {
   const W = window.innerWidth;
   const H = window.innerHeight;
   const { left, top, width, height } = rect ?? { left: 0, top: 0, width: CARD_W, height: 0 };
-  const right = left + width;
-  const bottom = top + height;
-  // 화면 전체 사각형에서 카드 자리를 뺀 모양 (evenodd 로 구멍). 카드를 아직 못 찾았으면 구멍 없이 전체를 덮는다.
-  const hole = rect ? `path(evenodd, 'M0 0H${W}V${H}H0Z M${left} ${top}H${right}V${bottom}H${left}Z')` : 'none';
+  // 뚫린 자리: 화면 전체 크기에서 시작해 카드 자리로 좁혀진다
+  const e = easeOut(progress);
+  const hx1 = left * e;
+  const hy1 = top * e;
+  const hx2 = W + (left + width - W) * e;
+  const hy2 = H + (top + height - H) * e;
+  // 화면 전체 사각형에서 뚫린 자리를 뺀 모양 (evenodd 로 구멍). 카드를 아직 못 찾았으면 막을 그리지 않는다.
+  const hole = `path(evenodd, 'M0 0H${W}V${H}H0Z M${hx1} ${hy1}H${hx2}V${hy2}H${hx1}Z')`;
+  const done = progress >= 1;
 
   return createPortal(
     <div className={styles.guide} style={{ '--c': `${width / CARD_W}px` }} onClick={onClose}>
-      <div className={styles.dim} style={{ clipPath: hole }} aria-hidden="true" />
-      {rect ? (
+      {rect ? <div className={styles.dim} style={{ clipPath: hole }} aria-hidden="true" /> : null}
+      {rect && done ? (
         <div className={styles.lead} style={{ left: left + width / 2, bottom: H - top }} role="note">
           <p className={styles.text}>
             질문에 답할 때마다 추천 카메라가 달라져요.
