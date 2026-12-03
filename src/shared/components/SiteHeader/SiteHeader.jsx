@@ -1,5 +1,5 @@
-import { useEffect, useRef } from 'react';
-import { Link, NavLink } from 'react-router';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router';
 import { NAV_ITEMS, ROUTES } from '@/app/routes.js';
 import { preloadAllPages, preloadLanding, preloadPage } from '@/app/pageLoaders.js';
 import wordmark from '@/assets/shared/images/logo-polaroid-wordmark.svg';
@@ -9,11 +9,15 @@ import styles from './SiteHeader.module.css';
  * 공통 헤더 (GNB) — History 페이지에서 만든 GNB(Figma 2442:2691)를 모든 페이지에 적용한다. (공통 파일, 담당: 모진아)
  * - 왼쪽 워드마크 로고 → Landing, 오른쪽 메뉴 4개 History · Cameras · Film · Compare
  * - 메뉴 호버: Figma 'GNB / Menu Item (Roll)' 2128:1214 — 같은 글자 3줄을 쌓아 두고 항상 위로만 굴린다.
+ * - 누르는 범위: 로고·메뉴는 보이는 글자보다 넓게 눌린다 (둘레 투명 여백, 값은 SiteHeader.module.css). 점 커서로도 쉽게 누르게
  *   들어오면 한 줄 위, 나가면 한 줄 더 위로 굴린 뒤 처음 자리로 순간 복귀(보이는 글자는 같아 티 나지 않음).
  *   React 상태 없이 Web Animations 로 움직여 다시 그리기·끊김이 없다.
  * - 스크롤: 내리는 동안 위로 숨었다가, 스크롤이 멈추거나 위로 올리면 다시 내려온다. 맨 위에서는 항상 보인다.
  * - 색: 헤더 바로 아래 배경이 밝으면 검정, 어두우면 흰색으로 자동 전환한다.
  *   페이지가 헤더에 data-history-theme="light" | "dark" 를 달면 그 값을 우선한다 (History 가 사용).
+ * - 좁은 화면(760px 이하): 메뉴 4개를 늘어놓지 않고 오른쪽 'Menu' 버튼 하나로 접는다.
+ *   누르면 화면 전체를 덮는 메뉴(#151515 바탕 · 흰 글자)가 열리고 버튼은 'Close' 로 바뀐다.
+ *   메뉴를 고르거나 · Close · Esc · 페이지 이동 · 화면이 넓어지면 닫힌다. 열려 있는 동안 페이지 스크롤은 멈춘다.
  */
 
 // Figma 메뉴 순서. 공통 routes.js 의 NAV_ITEMS 순서(…Compare·Film)는 그대로 두고 화면 순서만 정한다
@@ -25,6 +29,8 @@ const ROLL_MS = 520; // 한 줄 굴리는 시간
 const ROLL_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const HIDE_AFTER_PX = 80; // 맨 위에서 이만큼 내려오기 전에는 숨기지 않는다
 const SHOW_IDLE_MS = 1200; // 스크롤이 이만큼(1.2초) 멈춰 있어야 다시 보여 준다 — 220ms 는 잠깐만 멈춰도 바로 내려와 거슬렸음 (위로 스크롤하면 기다리지 않고 바로 보임)
+
+const COMPACT_MQ = '(max-width: 760px)'; // 이 폭 이하에서는 메뉴를 Menu 버튼 하나로 접는다 (CSS 의 같은 값과 맞출 것)
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -91,15 +97,18 @@ function RollLink({ label, path }) {
   return (
     // 링크가 위로 움직여도 판정이 흔들리지 않도록, 고정된 li 에서 들어오고 나감을 받는다
     <li className={styles.item} onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave}>
+      {/* 링크(a)는 움직이지 않고 둘레에 투명한 여백을 둬 누르는 범위를 넓힌다. 굴러가는 글자는 안쪽 span 만 움직이고, 한 줄 칸(window)으로 잘라 보여 준다 */}
       <NavLink
-        ref={ref}
         to={path}
         className={styles.link}
-        data-text={label}
         onFocus={(e) => e.currentTarget.matches(':focus-visible') && enter()}
         onBlur={leave}
       >
-        {label}
+        <span className={styles.window}>
+          <span ref={ref} className={styles.roll} data-text={label}>
+            {label}
+          </span>
+        </span>
       </NavLink>
     </li>
   );
@@ -198,9 +207,52 @@ function useHeaderBehavior(headerRef) {
   }, [headerRef]);
 }
 
+/* ── 좁은 화면 메뉴 (열기·닫기, 스크롤 멈춤, Esc) ── */
+function useCompactMenu() {
+  const [open, setOpen] = useState(false);
+  const btnRef = useRef(null);
+  const { pathname } = useLocation();
+
+  // 페이지를 옮기면 닫는다
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  // 화면이 넓어져 메뉴가 다시 펼쳐지면 닫는다
+  useEffect(() => {
+    const mq = window.matchMedia?.(COMPACT_MQ);
+    if (!mq) return undefined;
+    const onChange = () => !mq.matches && setOpen(false);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // 열려 있는 동안: 페이지 스크롤을 멈추고, Esc 로 닫으면 버튼으로 초점을 돌려준다
+  useEffect(() => {
+    if (!open) return undefined;
+    const html = document.documentElement;
+    const prev = html.style.overflow;
+    html.style.overflow = 'hidden';
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setOpen(false);
+      btnRef.current?.focus();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      html.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  return { open, setOpen, btnRef };
+}
+
 export default function SiteHeader() {
   const headerRef = useRef(null);
   useHeaderBehavior(headerRef);
+  const { open, setOpen, btnRef } = useCompactMenu();
+  const panelId = useId();
 
   // 화면이 한가해지면 서브페이지 코드를 미리 받아 둔다 (메뉴를 누르면 기다림 없이 바로 넘어가게)
   useEffect(() => {
@@ -217,7 +269,7 @@ export default function SiteHeader() {
   }, []);
 
   return (
-    <header ref={headerRef} className={styles.header} data-tone="light">
+    <header ref={headerRef} className={styles.header} data-tone="light" data-open={open ? 'true' : undefined}>
       {/* 메뉴 글꼴 Outfit Light (History GNB 와 같음). React 19 가 <head> 로 올리고 한 번만 불러온다 */}
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
       <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300&display=swap" precedence="default" />
@@ -230,7 +282,8 @@ export default function SiteHeader() {
         style={{ '--logo': `url("${wordmark}")` }}
         onPointerEnter={preloadLanding}
       >
-        Polaroid
+        {/* 로고 모양(mask)은 안쪽 span 에만 — 링크 둘레 투명 여백까지 눌리게 (mask 는 그린 곳 밖을 누를 수 없게 자름) */}
+        <span className={styles.logoMark} />
       </Link>
       <nav aria-label="주요 메뉴">
         <ul className={styles.list}>
@@ -239,6 +292,30 @@ export default function SiteHeader() {
           ))}
         </ul>
       </nav>
+      {/* 좁은 화면: 메뉴 4개 대신 버튼 하나 → 누르면 화면 전체 메뉴 */}
+      <button
+        ref={btnRef}
+        type="button"
+        className={styles.menuBtn}
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {open ? 'Close' : 'Menu'}
+      </button>
+      <div id={panelId} className={styles.panel} hidden={!open}>
+        <nav aria-label="주요 메뉴 (모바일)">
+          <ul className={styles.panelList}>
+            {MENU.map(({ label, path }) => (
+              <li key={path}>
+                <NavLink to={path} className={styles.panelLink} onClick={() => setOpen(false)} onPointerEnter={() => preloadPage(path)}>
+                  {label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </div>
     </header>
   );
 }

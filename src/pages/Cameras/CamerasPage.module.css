@@ -3,9 +3,13 @@
  * 화면 연출 모듈(main/camerasMain.js)이 클래스 이름으로 요소를 찾으므로 클래스는 :global 로 두되,
  * 모두 .root(이 페이지의 바깥 div) 아래로 묶어 다른 페이지에는 적용되지 않게 했다.
  * 1920 디자인 기준 단위: --u = 100vw / 1920
+ * 글자 크기·굵기·자간은 공통 토큰(src/shared/styles/variables.css · docs/styleguide.md)을 따른다
  */
 .root :global(*), .root :global(*::before), .root :global(*::after) { box-sizing: border-box; }
-.root { --u: calc(100vw / 1920); --ink: #151515; --mute: #8b8178; --bg: #fffffd; --out: 'Outfit', 'Pretendard Variable', Pretendard, system-ui, sans-serif; --pre: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif; }
+.root { --u: calc(100vw / 1920); --s: min(calc(100vw / 1920), calc(100vh / 1080));
+  /* 섹션 사이 여백: 앞 섹션 내용 끝 ~ 다음 섹션 내용 시작이 1920 기준 300 (작은 화면은 비율대로, 최소 160px) */
+  --sec-gap: max(160px, calc(300 * var(--u)));
+  --ink: #151515; --mute: #8b8178; --bg: #fff; --out: 'Outfit', 'Pretendard Variable', Pretendard, system-ui, sans-serif; --pre: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif; }
 .root { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: var(--pre); -webkit-font-smoothing: antialiased; overflow-x: clip; }
 .root :global(img) { display: block; max-width: none; user-select: none; -webkit-user-drag: none; }
 .root :global(a) { color: inherit; text-decoration: none; }
@@ -14,81 +18,145 @@
 .root :global(.sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ───────── 1. Hero ─────────
-   빌보드 이미지를 화면 가득(위·아래·양옆 여백 없이 cover).
-   hero 는 220vh 틀 안에서 붙어 있고, 120vh 를 내리는 동안 현상액이 아래에서 굽이치며 차올라 덮는다(.dvfx).
-   다 덮이면 뒤에 미리 자리 잡은 링 섹션이 드러난다. */
-.root :global(.hwrap) { position: relative; z-index: 2; height: calc(100vh + 120vh); }
-.root :global(.hwrap + .dvfx + .ring) { margin-top: -100vh; z-index: 1; }
-.root :global(.hero) { position: sticky; top: 0; height: 100vh; min-height: 560px; overflow: hidden; background: #ecebe7; }
-/* pointer-events:none → 공통 헤더의 밝기 판단이 사진(=어두움)이 아니라 밝은 바탕색을 보게 함 (밝은 벽이라 검은 글씨가 맞음) */
-.root :global(.hero-art) { position: absolute; inset: 0; pointer-events: none; transform: scale(calc(1 + var(--hp, 0) * .04)); }
+   배경 영상을 화면 가득(위·아래·양옆 여백 없이 cover). 히어로는 그 자리에 머물고, 스크롤하면 다음 섹션이 아래에서 올라와 덮는다. */
+/* 히어로는 화면 위쪽에 고정(sticky)되고, 뒤따르는 섹션들이 그 위로 아래에서 올라와 덮는다 */
+.root :global(.hwrap) { position: sticky; top: 0; z-index: 0; }
+.root :global(.ring), .root :global(.find), .root :global(.help) { z-index: 1; }
+.root :global(.help) { background: var(--bg); }
+.root :global(.hero) { position: relative; height: 100vh; min-height: 560px; overflow: hidden; background: #6f6656; } /* 회색(#ecebe7) 대신 영상 첫 장면의 평균색 — poster 가 뜨기 전 아주 잠깐도 회색으로 번쩍이지 않게 */
+/* pointer-events:none → 공통 헤더의 밝기 판단이 영상 대신 히어로 바탕색(영상 평균색, 어두움)을 보게 함 → 영상 위 헤더는 흰 글씨 */
+.root :global(.hero-art) { position: absolute; inset: 0; pointer-events: none; }
 .root :global(.hero-img) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; pointer-events: none; }
+/* 영상은 예전 히어로처럼 위아래로 8%씩 더 크게 깔아 둠 → 영상 오른쪽 아래 끝의 KlingAI 로고가 화면 밖으로 잘려 보이지 않음 */
+.root :global(video.hero-img) { inset: auto; left: 0; top: -8%; width: 100%; height: 116%; }
+/* 예전 히어로의 가운데 제목(1920 기준 140px · Outfit 500)과 영상 위 옅은 그늘. 들어오면 0.8초에 걸쳐 나타남 */
+.root :global(.hero-shade) { position: absolute; inset: 0; background: rgb(0 0 0 / .18); pointer-events: none; }
+/* 제목 + 보조문구 묶음을 화면 가운데에 */
+.root :global(.hero-head) { position: absolute; left: 50%; top: 50%; translate: -50% -50%; text-align: center; pointer-events: none; }
+.root :global(.hero-title) { margin: 0; color: #fff; font: var(--fw-display) var(--fs-display) / var(--lh-display) 'Outfit', sans-serif; letter-spacing: var(--ls-title); white-space: nowrap; pointer-events: none; animation: cmHeroTitle .8s ease .15s both; }
+@keyframes cmHeroTitle { from { opacity: 0; } to { opacity: 1; } }
+.root :global(.hero-sub) { margin: max(12px, calc(28 * var(--u))) 0 0; color: #fff; font: 400 max(16px, calc(24 * var(--u))) / 1.4 var(--pre); letter-spacing: -.02em; white-space: nowrap; animation: cmHeroTitle .8s ease .35s both; } /* 제목보다 0.2초 늦게 나타남 */
+/* 뷰파인더 모서리: 흰 L자 4개 (위는 헤더 아래로 비켜 둠) */
+.root :global(.hero-vf) { position: absolute; inset: max(88px, calc(116 * var(--u))) max(20px, calc(52 * var(--u))) max(24px, calc(82 * var(--u))); pointer-events: none; animation: cmHeroTitle .8s ease .15s both; }
+.root :global(.hero-vf i) { position: absolute; width: max(18px, calc(30 * var(--u))); height: max(18px, calc(30 * var(--u))); border: 0 solid rgb(255 255 255 / .9); }
+.root :global(.hero-vf .tl) { left: 0; top: 0; border-left-width: 2px; border-top-width: 2px; }
+.root :global(.hero-vf .tr) { right: 0; top: 0; border-right-width: 2px; border-top-width: 2px; }
+.root :global(.hero-vf .bl) { left: 0; bottom: 0; border-left-width: 2px; border-bottom-width: 2px; }
+.root :global(.hero-vf .br) { right: 0; bottom: 0; border-right-width: 2px; border-bottom-width: 2px; }
+@media (prefers-reduced-motion: reduce) { .root :global(.hero-title), .root :global(.hero-sub), .root :global(.hero-vf) { animation: none; } }
 .root :global(.hero-ink) { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 /* 손글씨 마스크 획: 획마다 정해진 시점(t)과 길이(dur)에 따라 순서대로 그려짐 */
 .root :global(.hero-ink path) { fill: none; stroke: #fff; stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1; stroke-dashoffset: 1; animation-name: cmInk; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes cmInk { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .root :global(.hero-ink path) { animation: none; stroke-dashoffset: 0; } }
-.root :global(.dvfx) { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; visibility: hidden; }
 
-/* ───────── 2. 링 캐러셀 + 다이얼 ───────── */
-.root :global(.ring) { position: relative; height: calc(100vh + 60vh + 5 * 70vh + 60vh); background: var(--bg); } /* 화면 + 처음 멈춤 60vh + 모델 5칸 + 끝 멈춤 60vh */
-.root :global(.ring .stage) { position: sticky; top: 0; height: 100vh; overflow: hidden; cursor: grab; }
-/* 1920×1080 한 화면 기준 배치 (헤더 아래 제목 → 카메라 → 이름 → 다이얼) */
-.root :global(.box) { --s: min(calc(100vw / 1920), calc(100vh / 1080)); position: absolute; left: 50%; top: 50%; width: calc(1920 * var(--s)); height: calc(1080 * var(--s)); transform: translate(-50%, -50%); }
-.root :global(.box h2) { position: absolute; left: 50%; top: calc(108 * var(--s)); transform: translateX(-50%); width: calc(700 * var(--s)); text-align: center; font: 600 calc(56 * var(--s)) / 1.3 var(--out); letter-spacing: calc(-2 * var(--s)); text-wrap: balance; }
+/* ───────── 2. 링 캐러셀 + 다이얼 ─────────
+   스크롤을 붙잡지 않는 한 화면짜리 섹션. 모델은 드래그·다이얼·옆 카메라 클릭으로 넘긴다(main/camerasMain.js) */
+.root :global(.ring) { position: relative; padding-top: calc(var(--sec-gap) - 108 * var(--s)); background: var(--bg); } /* 히어로 끝 ~ 제목(상자 위 108) = --sec-gap */
+.root :global(.ring .stage) { position: relative; height: calc(1080 * var(--s)); overflow-x: clip; cursor: grab; touch-action: pan-y; } /* 터치: 가로로 밀면 모델이 넘어가고, 세로 스크롤은 그대로 */
+/* 1920×1080 한 화면 기준 배치 (제목 → 카메라 → 이름 → 다이얼). --s 는 .root 에 있음 */
+.root :global(.box) { position: absolute; left: 50%; top: 0; width: calc(1920 * var(--s)); height: calc(1080 * var(--s)); transform: translateX(-50%); }
+.root :global(.box h2) { position: absolute; left: 50%; top: calc(108 * var(--s)); transform: translateX(-50%); width: calc(700 * var(--s)); text-align: center; font: var(--fw-title) calc(52 * var(--s)) / var(--lh-title) var(--out); letter-spacing: var(--ls-title); text-wrap: balance; }
 .root :global(.cam) { position: absolute; left: 0; top: 0; will-change: transform, filter, opacity; transform-origin: 50% 50%; cursor: pointer; }
 .root :global(.cam.front) { cursor: default; }
+.root :global(.cam.front.link) { cursor: pointer; }   /* 가운데 카메라를 누르면 상세 페이지로 */
 .root :global(.meta) { position: absolute; left: 50%; top: calc(812 * var(--s)); transform: translateX(-50%); width: calc(900 * var(--s)); text-align: center; }
-.root :global(.meta b) { display: block; font: 600 calc(32 * var(--s)) / 1.25 var(--out); letter-spacing: calc(-.5 * var(--s)); color: #000; }
-.root :global(.meta span) { display: block; margin-top: calc(14 * var(--s)); font: 300 calc(23 * var(--s)) / 1.4 var(--pre); letter-spacing: calc(-.8 * var(--s)); color: #000; }
+.root :global(.meta b) { display: block; font: var(--fw-title) calc(36 * var(--s)) / 1.25 var(--out); letter-spacing: var(--ls-sub); color: #000; }
+.root :global(.meta span) { display: block; margin-top: calc(14 * var(--s)); font: 300 calc(18 * var(--s)) / var(--lh-body) var(--pre); letter-spacing: calc(-.8 * var(--s)); color: #000; }
 .root :global(.meta.swap b), .root :global(.meta.swap span) { animation: cmSwap .5s cubic-bezier(.2, .7, .2, 1); }
 @keyframes cmSwap { from { opacity: 0; transform: translateY(8px); } }
 /* 다이얼: 가운데 고정 눈금, 눈금이 흘러감, 마우스 근처 솟음, 드래그 가능 */
+/* 다이얼: 모델 간격 121px(좁은 화면은 폭의 13.5%) · 가운데 ±400px(좁은 화면은 ±43%) 는 또렷, 그 밖은 흐려짐 → 모델 이름 6개가 이 안에 들어옴 */
 .root :global(.dial) { position: absolute; left: 0; right: 0; top: calc(912 * var(--s)); height: 92px; cursor: grab; touch-action: pan-y;
-  -webkit-mask-image: linear-gradient(90deg, transparent calc(50% - 470px), #000 calc(50% - 330px), #000 calc(50% + 330px), transparent calc(50% + 470px));
-          mask-image: linear-gradient(90deg, transparent calc(50% - 470px), #000 calc(50% - 330px), #000 calc(50% + 330px), transparent calc(50% + 470px)); }
+  -webkit-mask-image: linear-gradient(90deg, transparent calc(50% - min(480px, 49%)), #000 calc(50% - min(400px, 43%)), #000 calc(50% + min(400px, 43%)), transparent calc(50% + min(480px, 49%)));
+          mask-image: linear-gradient(90deg, transparent calc(50% - min(480px, 49%)), #000 calc(50% - min(400px, 43%)), #000 calc(50% + min(400px, 43%)), transparent calc(50% + min(480px, 49%))); }
 .root :global(.dial canvas) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .root :global(.ring.drag), .root :global(.ring.drag .stage), .root :global(.ring.drag .dial), .root :global(.ring.drag .cam) { cursor: grabbing; }
 
 /* ───────── 3. Find Your Polaroid ───────── */
-.root :global(.find) { position: relative; background: var(--bg); padding: calc(215 * var(--u)) max(5vw, 20px) max(200px, calc(360 * var(--u))); } /* 아래 Find your camera 섹션과의 여백 */
+.root :global(.find) { position: relative; background: var(--bg); padding: calc(var(--sec-gap) - 168 * var(--s) + 84px) max(5vw, 20px) var(--sec-gap); }
+/* 위: 다이얼 글자 끝(상자 위 912 + 84px) ~ Find 제목 = --sec-gap · 아래: 카드 끝 ~ Find your camera 띠 = --sec-gap */
 .root :global(.find .in) { max-width: max(1000px, calc(1360 * var(--u))); margin: 0 auto; }
-.root :global(.find h2) { text-align: center; font: 600 max(32px, calc(52 * var(--u))) / 1.3 var(--out); letter-spacing: calc(-2 * var(--u)); }
-.root :global(.find .sub) { margin-top: calc(17 * var(--u)); text-align: center; font: 300 16px / 1.5 var(--pre); letter-spacing: -.06em; }
+.root :global(.find h2) { text-align: center; font: var(--fw-title) var(--fs-h1) / var(--lh-title) var(--out); letter-spacing: var(--ls-title); }
+.root :global(.find .sub) { margin-top: calc(17 * var(--u)); text-align: center; font: 300 var(--fs-body) / var(--lh-body) var(--pre); letter-spacing: -.06em; }
 .root :global(.tabs) { display: flex; flex-wrap: wrap; justify-content: center; gap: max(8px, calc(13 * var(--u))); margin-top: calc(55 * var(--u)); }
-.root :global(.tabs button) { height: max(40px, calc(48 * var(--u))); padding: 0 max(18px, calc(26 * var(--u))); border-radius: 0; border: 1px solid var(--ink); font: 400 max(14px, calc(16 * var(--u))) / 1 var(--out); letter-spacing: -.03em; transition: background .25s, color .25s; }
+.root :global(.tabs button) { height: max(40px, calc(48 * var(--u))); padding: 0 max(18px, calc(26 * var(--u))); border-radius: 0; border: 1px solid var(--ink); font: 400 var(--fs-caption) / 1 var(--out); letter-spacing: -.03em; transition: background .25s, color .25s; }
 .root :global(.tabs button.on) { background: var(--ink); color: #fff; font-weight: 500; }
 .root :global(.tabs button:not(.on):hover) { background: rgb(21 21 21 / .06); }
-.root :global(.grid) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: max(20px, calc(32 * var(--u))) calc(32 * var(--u)); margin-top: calc(80 * var(--u)); } /* 카드 좌우 간격 32 */
+.root :global(.grid) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: max(40px, calc(80 * var(--u))) calc(32 * var(--u)); margin-top: calc(80 * var(--u)); } /* 카드 줄 간격 80(위 제목과의 간격과 같게) · 좌우 간격 32 */
 .root :global(.card) { animation: cmCardIn .45s cubic-bezier(.2, .7, .2, 1) var(--d, 0ms) both; }
 @keyframes cmCardIn { from { opacity: 0; transform: translateY(24px); } }
-.root :global(.card .ph) { display: block; aspect-ratio: 1; overflow: hidden; background: #ececec; }
-.root :global(.card .ph img) { width: 100%; height: 100%; object-fit: contain; transition: transform .7s cubic-bezier(.2, .7, .2, 1); }
+.root :global(.card .ph) { display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; background: #ececec; }
+.root :global(.card .ph img) { width: 80%; height: 80%; object-fit: contain; transition: transform .7s cubic-bezier(.2, .7, .2, 1); } /* 카메라를 칸의 80% 크기로 */
 .root :global(.card:hover .ph img) { transform: scale(1.04); }
 .root :global(.card .row) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: calc(26 * var(--u)); }
-.root :global(.card h3) { margin: 0; font: 600 max(20px, calc(28 * var(--u))) / 1.2 var(--out); letter-spacing: -.02em; }
-.root :global(.card .cat) { font: 400 14px / 1 var(--out); color: var(--mute); white-space: nowrap; }
+.root :global(.card h3) { margin: 0; font: var(--fw-title) var(--fs-h2) / 1.2 var(--out); letter-spacing: var(--ls-sub); }
+.root :global(.card .cat) { font: 400 var(--fs-caption) / 1 var(--out); color: var(--mute); white-space: nowrap; }
 .root :global(.card h3 a:hover) { opacity: .6; }
-.root :global(.card p) { margin-top: 8px; font: 300 max(14px, calc(17 * var(--u))) / 1.55 var(--pre); letter-spacing: -.04em; color: #333; }
+.root :global(.card p) { margin-top: 8px; font: 300 var(--fs-body) / var(--lh-body) var(--pre); letter-spacing: -.04em; color: #333; }
 
 /* ───────── 4. Find your camera / Find your answers (Figma Frame 152, 1920×1081) ─────────
-   왼쪽 반은 #151515, 오른쪽 반은 흰색. 가운데에 반반 색의 Now 카메라. */
+   왼쪽 반은 #151515, 오른쪽 반(Support)은 #F0F0F0. 가운데에 반반 색의 Now 카메라.
+   제목은 손글씨 이미지 대신 Outfit 글자로 (아래 안내 문구와 같은 가운데 축). */
 .root :global(.help) { position: relative; height: calc(1081 * var(--u)); overflow: hidden; }
 .root :global(.help-l), .root :global(.help-r) { position: absolute; top: 0; bottom: 0; width: 50%; }
 .root :global(.help-l) { left: 0; background: #151515; }
-.root :global(.help-r) { right: 0; background: #fff; }
+.root :global(.help-r) { right: 0; background: #f0f0f0; } /* Support 쪽: 페이지 바탕(#fff)과 구분되게 */
 .root :global(.help-box) { position: absolute; inset: 0; }
-.root :global(.help-script.l) { position: absolute; left: calc(157 * var(--u)); top: calc(283 * var(--u)); width: calc(513 * var(--u)); }
-.root :global(.help-script.r) { position: absolute; left: calc(1307 * var(--u)); top: calc(286 * var(--u)); width: calc(489 * var(--u)); }
+.root :global(.help-script) { position: absolute; top: calc(470 * var(--u)); transform: translateX(-50%); margin: 0; white-space: nowrap; font: var(--fw-title) calc(52 * var(--u)) / var(--lh-title) var(--out); letter-spacing: var(--ls-title); } /* 섹션 제목 52 (이 띠는 화면 폭에 비례해 줄어드므로 최소 크기 없이 함께 줄어듦) */
+.root :global(.help-script.l) { left: calc(413.5 * var(--u)); color: #fff; }
+.root :global(.help-script.r) { left: calc(1575 * var(--u)); color: #151515; }
 .root :global(.help-cam) { position: absolute; left: calc(698 * var(--u)); top: calc(279 * var(--u)); width: calc(523 * var(--u)); }
-.root :global(.help-copy) { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap; font: 500 16px / normal var(--pre); letter-spacing: -1px; }
+.root :global(.help-copy) { position: absolute; transform: translateX(-50%); text-align: center; white-space: nowrap; font: 500 var(--fs-body) / normal var(--pre); letter-spacing: -1px; }
 .root :global(.help-copy.l) { left: calc(413.5 * var(--u)); top: calc(582 * var(--u)); color: #fff; }
 .root :global(.help-copy.r) { left: calc(1575 * var(--u)); top: calc(586 * var(--u)); color: #151515; }
-.root :global(.help-btn) { position: absolute; top: calc(737 * var(--u)); transform: translateX(-50%); width: calc(137 * var(--u)); min-width: 96px; height: calc(41 * var(--u)); min-height: 32px; display: grid; place-items: center; font: 500 max(12px, calc(14 * var(--u))) / 1 var(--pre); letter-spacing: -1px; transition: opacity .25s; }
+.root :global(.help-btn) { position: absolute; top: calc(737 * var(--u)); transform: translateX(-50%); width: calc(137 * var(--u)); min-width: 96px; height: calc(41 * var(--u)); min-height: 32px; display: grid; place-items: center; font: 500 var(--fs-caption) / 1 var(--out); letter-spacing: -1px; transition: opacity .25s; } /* Compare · Support 버튼 글꼴은 Outfit */
 .root :global(.help-btn:hover) { opacity: .8; }
 .root :global(.help-btn.l) { left: calc(413.5 * var(--u)); background: #fff; color: #19140c; }
 .root :global(.help-btn.r) { left: calc(1574.5 * var(--u)); background: #151515; color: #fff; }
+/* Support: Compare 페이지 "찾아보기" 버튼과 같은 호버 — 바탕색과 글자색이 서로 바뀐다 (흰 바탕이 되어도 버튼 모양이 보이게 1px 테두리) */
+.root :global(.help-btn.r) { border: 1px solid #151515; transition: background-color .2s ease, color .2s ease; }
+.root :global(.help-btn.r:hover) { opacity: 1; background: #fff; color: #151515; }
+.root :global(.help-btn.r:focus-visible) { outline: 2px solid #151515; outline-offset: 3px; }
 
 @media (max-width: 760px) {
   .root :global(.grid) { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ───────── 좁은 화면 · 세로 화면: 링 캐러셀 ─────────
+   1920×1080 한 화면을 통째로 줄이면 휴대폰에서 카메라가 손톱만 해져서(390 폭에서 가운데 카메라 약 130px),
+   세로 화면에서는 카메라 배치 폭을 1200 기준으로 키우고(양옆 카메라가 화면 안에 들어오는 최대 크기),
+   제목·이름·설명은 공통 글자 토큰(섹션 제목 · 소제목 · 본문)으로, 위에서부터 차례로 쌓는다. */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) {
+  .root { --s: calc(100vw / 1200); }
+  .root :global(.ring) { padding-top: var(--sec-gap); }
+  .root :global(.ring .stage) { height: auto; }
+  .root :global(.box) { position: relative; left: auto; top: auto; width: 100%; height: auto; transform: none; }
+  .root :global(.box h2) { position: relative; left: auto; top: auto; transform: none; width: auto; max-width: 640px; margin: 0 auto; padding: 0 var(--page-pad); font-size: var(--fs-h1); }
+  /* 카메라 자리: 1920 기준 y 250~810 구간만 보이는 높이로 잡고 그만큼 위로 당김 (카메라 좌표는 camerasMain.js 가 --s 로 계산) */
+  .root :global(.cams) { position: relative; top: calc(-250 * var(--s)); width: calc(1920 * var(--s)); height: calc(560 * var(--s)); margin: 24px 0 0 calc(50% - 960 * var(--s)); }
+  .root :global(.meta) { position: relative; left: auto; top: auto; transform: none; width: auto; margin: 12px var(--page-pad) 0; }
+  .root :global(.meta b) { font-size: var(--fs-h2); }
+  .root :global(.meta span) { margin-top: 8px; font-size: var(--fs-body); letter-spacing: -0.04em; }
+  .root :global(.dial) { position: relative; top: auto; margin-top: 24px; }
+  .root :global(.find) { padding-top: calc(var(--sec-gap) - 8px); } /* 다이얼 글자 끝(다이얼 위 84px) ~ Find 제목 = --sec-gap */
+}
+
+/* ───────── 좁은 화면: Find your camera / Find your answers ─────────
+   1920 비율로 줄이면 글자는 깨지고 안내 문구(고정 크기)는 반쪽 밖으로 넘쳐서, 좌우 반반 배경은 그대로 두고
+   가운데 위에 반반 카메라 → 아래에 양쪽 제목(Outfit) · 안내 문구(Pretendard) · 버튼을 칸에 맞춰 쌓는다 */
+@media (max-width: 760px) {
+  .root :global(.help) { height: auto; }
+  .root :global(.help-box) { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "cam cam" "hl hr" "cl cr" "bl br"; justify-items: center; align-items: start; padding: 48px 0 56px; text-align: center; }
+  .root :global(.help-box > *) { position: static; transform: none; }
+  .root :global(.help-cam) { grid-area: cam; width: min(48vw, 260px); margin-bottom: 24px; }
+  .root :global(.help-script) { width: 100%; padding: 0 12px; white-space: normal; font-size: var(--fs-h2); letter-spacing: var(--ls-sub); line-height: 1.2; }
+  .root :global(.help-script.l) { grid-area: hl; }
+  .root :global(.help-script.r) { grid-area: hr; }
+  .root :global(.help-copy) { width: 100%; margin-top: 10px; padding: 0 14px; white-space: normal; font-size: var(--fs-caption); line-height: 1.5; letter-spacing: -0.02em; }
+  .root :global(.help-copy.l) { grid-area: cl; }
+  .root :global(.help-copy.r) { grid-area: cr; }
+  .root :global(.help-btn) { width: auto; min-width: 0; height: 36px; min-height: 0; margin-top: 18px; padding: 0 20px; font-size: var(--fs-caption); letter-spacing: -0.02em; }
+  .root :global(.help-btn.l) { grid-area: bl; }
+  .root :global(.help-btn.r) { grid-area: br; }
 }
