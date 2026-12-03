@@ -166,7 +166,7 @@
 .copy {
   /* 시안: 영문 제목 윗면이 화면 위에서 454 (1080 기준) — 그 위의 'Find & Compare' 줄 만큼 위로 올려 제목 자리는 그대로 */
   position: absolute;
-  top: calc(454 * var(--ky) - 13px - max(calc(43 * var(--u)), 24px));
+  top: calc(454 * var(--ky) - 18px - max(calc(43 * var(--u)), 24px));
   left: 0;
   right: 0;
   display: flex;
@@ -208,11 +208,11 @@
   letter-spacing: -0.0225em;
 }
 
-/* 제목 위 작은 영문 — Outfit Regular 13 */
+/* 제목 위 작은 영문 — Outfit Regular 18 */
 .eyebrow {
   margin: 0 0 max(calc(43 * var(--u)), 24px);
   font-family: var(--compare-font-en);
-  font-size: 13px;
+  font-size: 18px;
   font-weight: 400;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -238,11 +238,11 @@
   }
 }
 
-/* 제목 아래 한글 안내 — 14 · Pretendard Light, Cameras 페이지 안내 문구와 같은 짜임 */
+/* 제목 아래 한글 안내 — 16 · Pretendard Light, Cameras 페이지 안내 문구와 같은 짜임 */
 .sub {
   margin: calc(17 * var(--u)) 0 0;
   font-family: var(--compare-font-ko);
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 300;
   line-height: var(--lh-body);
   letter-spacing: -0.06em;
