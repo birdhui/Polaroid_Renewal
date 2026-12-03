@@ -4,6 +4,14 @@
  * 눈금 카드(--c)는 시안 비율 그대로 --k 를 따라 줄고, 좁은 화면에서는 화면 폭에 맞춘다.
  */
 .questions {
+  /*
+   * 질문 카드 안 여백 — 카드와 카드 아래 진행 점(.dots)이 함께 쓴다.
+   * 상하좌우 여백(--pad)이 모두 같다: 위 = 이전·다음 원 윗끝, 좌우 = 원 바깥끝, 아래 = 진행 점 아랫끝.
+   * 아래에서부터: 여백(--pad) → 진행 점(--dot-d) → 간격(--dot-gap) → 버튼·눈금 아랫끝.
+   */
+  --pad: 40;
+  --dot-d: 6;
+  --dot-gap: 17;
   --hero-h: max(100svh, 560px);
   --kx: max(calc(100cqw / 1920), 0.5px);
   --ky: max(calc(var(--hero-h) / 1080), 0.5px);
@@ -206,10 +214,9 @@
    * 카드 안쪽 여백 — 위(질문 제목 윗줄)·아래(버튼·눈금 아랫끝)·왼쪽·오른쪽(화살표 바깥끝)이 모두 같다. 모든 질문 카드가 같은 값을 쓴다.
    * 아래 값들은 이 여백(--pad)과 카드 높이(--card-h)에서 계산한다.
    */
-  --pad: 44; /* 34 에서 상하좌우 10 씩 늘림 */
   --card-w: 610; /* 570 + 좌우 20 */
-  --card-h: 207; /* 187 + 상하 10 */
-  --title-top: var(--pad);
+  --card-h: 213;
+  --title-top: calc(var(--pad) + 5); /* 제목 줄 가운데 = 원(34) 가운데 → 원 윗끝이 --pad */
 
   position: absolute;
   bottom: calc(72 * var(--ky)); /* 화면 아래에서 조금 띄워 올림 (40 → 72) */
@@ -240,11 +247,11 @@
  * 회색 점 위에 검은 점 하나가 겹쳐 있고, 질문이 바뀌면 다음 자리로 미끄러져 옮겨 간다.
  */
 .dots {
-  --dot: calc(6 * var(--c));
+  --dot: calc(var(--dot-d) * var(--c));
   --dot-step: calc(13.4 * var(--c));
 
   position: absolute;
-  bottom: calc(72 * var(--ky) + 25 * var(--c)); /* 카드 안쪽, 카드 아랫면에서 점 가운데까지 25 */
+  bottom: calc(72 * var(--ky) + (var(--pad) + var(--dot-d) / 2) * var(--c)); /* 점 아랫끝이 카드 아랫면에서 --pad */
   left: 50%;
   display: flex;
   gap: calc(var(--dot-step) - var(--dot));
@@ -421,7 +428,7 @@
   --ruler-h: calc(var(--needle-h) + var(--label-gap) + var(--label-h));
 
   position: absolute;
-  top: calc((var(--card-h) - var(--pad) - 10 - var(--ruler-h)) * var(--c)); /* 아래 진행 점 자리만큼 10 올림 */
+  top: calc((var(--card-h) - var(--pad) - var(--dot-d) - var(--dot-gap) - var(--ruler-h)) * var(--c)); /* 문구 줄 아랫끝이 진행 점 위 --dot-gap */
   right: 0;
   left: 0;
   height: calc(var(--ruler-h) * var(--c));
@@ -526,7 +533,7 @@
   --choice-gap: 11;
 
   position: absolute;
-  top: calc((var(--card-h) - var(--pad) - var(--choice-h) - 14) * var(--c)); /* 버튼 아랫끝이 카드 아래에서 --pad 보다 14 위 (제목 쪽으로 조금 올림) */
+  top: calc((var(--card-h) - var(--pad) - var(--dot-d) - var(--dot-gap) - var(--choice-h)) * var(--c)); /* 버튼 아랫끝이 진행 점 위 --dot-gap */
   left: 50%;
   display: flex;
   gap: calc(var(--choice-gap) * var(--c));
