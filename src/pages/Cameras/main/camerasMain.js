@@ -30,6 +30,9 @@ const SLOT = {
   3: { x: 960, y: 360, h: 110, b: 10, o: 0, z: 1 },
 };
 
+// 맨 앞(가운데) 카메라 중심의 세로 위치 (.cams 기준, 1920×1080 단위). 히어로 → 링 슬라이드의 목적지 계산에 씀
+export const FRONT_Y = SLOT[0].y;
+
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
