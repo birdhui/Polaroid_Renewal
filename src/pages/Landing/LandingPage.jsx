@@ -20,6 +20,9 @@ const FONT_PRELOADS = [
   'https://fonts.gstatic.com/l/font?kit=PbyxFmXiEBPT4ITbgNA5Cgms3VYcOA-vvnIzzrQyeLHyGXfK1WAS0NWiB8p9dC0WmAyRLYlSQIiI894NZpO-pJ2jx8D0EdcI2XIJKpt5qCA38W4l9bd0_HSglYGWpFNdxb6tNEMnNtqXlpCh1BdYkpxC_SLaUzzHy2a2J9MCd11SaYsvhlmKaWWoyvmBTAWEDo38ljMmiL1ZS9XxiZL5JT-1SJgp4pElbWwQUc08q8fpciMiNmTZ3Q2MKaFcEO8Rnu-mscfnz3TKDcTJrBiMwoG1-kSHu78LM0w8N9wBKyJDDcTGOXU8nOd48JMyRFqZ__sZNhUfn8NnhL7YabKDRj9lxDS12glIyS6NtFvePfo&skey=87e7ee645936e2c7&v=v40',
 ];
 
+/** SHOT '사용 방법' 안내·버튼의 한글은 사이트 공통 본문 서체 Pretendard (Cameras 와 같은 CSS). 랜딩의 나머지 한글은 위의 Noto Sans KR 그대로 */
+const FONT_PRETENDARD = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
+
 /**
  * Landing — 브랜드 첫 진입 화면 (담당: 곽세희)
  *
@@ -57,6 +60,9 @@ export default function LandingPage() {
       document.head.appendChild(link);
       return link;
     });
+    const pretendard = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: FONT_PRETENDARD });
+    pretendard.dataset.landing = '';
+    document.head.appendChild(pretendard);
 
     const style = document.createElement('style');
     style.dataset.landing = '';
@@ -112,6 +118,7 @@ export default function LandingPage() {
 
       style.remove();
       preloads.forEach((link) => link.remove());
+      pretendard.remove();
       HTML_DATASET_KEYS.forEach((key) => delete html.dataset[key]);
       ['lt', 'hl', 'grass', 'grassLive'].forEach((key) => delete html.dataset[key]);
       HTML_STYLE_VARS.forEach((name) => html.style.removeProperty(name));
