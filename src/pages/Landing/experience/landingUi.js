@@ -1996,13 +1996,26 @@ export function mountLandingUi(signal) {
     }
     /* 별도 스레드로 흐림을 계산할 수 있으면 카메라가 뜬 직후부터 미리 받아 계산해 둠 (못 쓰면 전처럼 장면 21 에서 시작) */
     window.__afterReady(() => { if (blurWorker()) load(); });
+    /* 갤러리 칸(.gal-pin): 장면 A 조금 앞(아직 숨어 있는 구간)부터 페이지 끝까지. 그 안에서 갤러리가 화면 위에 붙어 있다가 끝에서 푸터와 함께 올라감.
+       장면 값은 스크롤을 살짝 늦게 따라가므로 넉넉히 앞(0.6)에서 시작해, 빨리 스크롤해도 보이는 동안은 항상 화면 위에 붙어 있게 함 */
+    const PIN = G.parentElement && G.parentElement.classList.contains('gal-pin') ? G.parentElement : null, TRK = document.getElementById('track');
+    let pinKey = '';
+    function fitPin() {
+      if (!PIN || !TRK || !window.__sc2u) return;
+      const vh = window.__VH ? window.__VH() : innerHeight, span = window.__SPAN || 5, th = TRK.offsetHeight, k = th + 'x' + vh + 'x' + innerHeight;
+      if (k === pinKey) return; pinKey = k;
+      const cb = PIN.offsetParent || document.body, cbTop = cb.getBoundingClientRect().top + scrollY;
+      const end = TRK.getBoundingClientRect().top + scrollY + th, start = Math.min(end - innerHeight, window.__sc2u(A - 0.6) * vh * span);
+      PIN.style.top = (start - cbTop).toFixed(1) + 'px'; PIN.style.height = (end - start).toFixed(1) + 'px';
+    }
     window.__gal = (sc) => {
+      fitPin();
       const want = sc > A - 0.03;
       if (!want) { if (on) { on = false; G.classList.remove('on'); lastT = 0; lastSc = null; T = 0; if (light) { light = false; delete root.dataset.light; } } if (sc > 21 && sc < A) load(); return; }
       load();
       if (!on) { on = true; G.classList.add('on'); zT = 0.3; zV = 0.05; lastY = null; }                                   /* 들어올 때 안으로 살짝 빨려 들다가 잦아듦 (레퍼런스의 시작 속도는 1.5 — 너무 빨라 0.5 로) */
       const now = performance.now(), dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016; lastT = now;
-      const fo = window.__ftOv || 0, gt = fo > 0.5 ? `0 ${(-fo).toFixed(1)}px` : ''; if (G.style.translate !== gt) G.style.translate = gt;   /* 푸터가 올라온 높이만큼 같이 위로 */
+      const fo = window.__ftOv || 0;   /* 푸터가 올라온 높이 (갤러리는 이제 페이지와 함께 스크롤되므로 따로 올리지 않음 — 아래 Sound 색 판단에만 씀) */
       /* 밝은 섹션이 아래에서 위로 덮으며 들어오고, 끝에서는 아래부터 위로 걷히며 어두운 배경(과 사진 더미 장면)이 다시 드러남 */
       const rev = sm(rg(A - 0.03, A + 0.42, sc)), cp = rev >= 0.999 ? '' : `inset(${((1 - rev) * 100).toFixed(2)}% 0 0 0)`; if (G.style.clipPath !== cp) G.style.clipPath = cp;
       /* 사진 더미 장면도 같은 밝은 바탕에서 이어짐: 바탕은 끝까지 그대로 두고, 떠 있던 사진과 문구만 서서히 물러남 (전: 밝은 바탕이 걷히고 어두운 배경으로 바뀌어 앞 장면과 끊겨 보였음) */
