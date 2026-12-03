@@ -91,9 +91,12 @@ export default function CamerasPage() {
           </div>
           {/* 예전 히어로 그대로: 영상을 살짝 어둡게 덮고 가운데에 Instant Camera */}
           <div className="hero-shade" aria-hidden="true" />
-          <p className="hero-title" aria-hidden="true">
-            Instant Camera
-          </p>
+          <div className="hero-head">
+            <p className="hero-title" aria-hidden="true">
+              Instant Camera
+            </p>
+            <p className="hero-sub">당신의 일상에 어울리는 카메라를 만나보세요.</p>
+          </div>
         </section>
       </div>
 
