@@ -342,14 +342,14 @@
    * 시안 수치(1920 화면 기준 카드 1054 폭)를 카드 배율(--c)로 환산: 높이 22.7 · 화살표 22.7 · 글자 15.1
    * 마우스를 올리거나 누르는 동안(키보드 포커스 포함)은 색이 반대로 (흰 바탕 · 검은 글자)
    */
-  --arrow-h: 22.7;
+  --arrow-h: 31; /* 시안 22.7 + 위아래 여백 약 4 씩 */
 
   position: absolute;
   top: calc((var(--title-top) + 12 - var(--arrow-h) / 2) * var(--c));
   display: flex;
   align-items: center;
   justify-content: center;
-  height: max(calc(var(--arrow-h) * var(--c)), 24px);
+  height: max(calc(var(--arrow-h) * var(--c)), 30px);
   padding: 0;
   font-family: var(--compare-font-ko);
   color: #fff;
@@ -365,10 +365,10 @@
     opacity 200ms ease;
 }
 
-/* 이전: 화살표만 있는 정사각형에 가까운 상자 (시안 44 x 42) */
+/* 이전: 화살표만 있는 정사각형 상자 (시안 44 x 42 비율) */
 .arrow[data-side='left'] {
   left: calc(var(--pad) * var(--c));
-  width: max(calc(23.8 * var(--c)), 25px);
+  width: max(calc(var(--arrow-h) * var(--c)), 30px); /* 높이와 같게 정사각형 */
 }
 
 /* 다음: 'Next' + 화살표 (시안 112 x 42, 왼쪽 여백 17 · 오른쪽 15) */
