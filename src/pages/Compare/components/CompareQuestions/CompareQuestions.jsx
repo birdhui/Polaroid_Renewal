@@ -370,7 +370,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
           ))}
         </ul>
       ) : null}
-      {showGuide ? <CompareGuide cardSelector="[data-compare-questions] [data-kind]" total={steps.length} onClose={closeGuide} /> : null}
+      {showGuide ? <CompareGuide cardSelector="[data-compare-questions] [data-kind]" onClose={closeGuide} /> : null}
       {detailId ? (
         <CameraDetail
           productId={detailId}

@@ -25,7 +25,7 @@ function Chevron({ className }) {
   );
 }
 
-export default function CompareGuide({ cardSelector, total, onClose }) {
+export default function CompareGuide({ cardSelector, onClose }) {
   const [rect, setRect] = useState(null);
   const [progress, setProgress] = useState(() => (reduceMotion() ? 1 : 0)); // 0: 화면 전체가 밝음 → 1: 카드 자리만 밝음
 
@@ -81,9 +81,7 @@ export default function CompareGuide({ cardSelector, total, onClose }) {
           <p className={styles.text}>
             질문에 답할 때마다 추천 카메라가 달라져요.
             <br />
-            {total}개의 질문을 마치면
-            <br />
-            최종 추천 3대를 확인할 수 있어요.
+            모든 질문을 마치면 최종 추천 3대를 확인할 수 있어요.
           </p>
           <span className={styles.arrows} aria-hidden="true">
             <Chevron className={styles.arrow} />
