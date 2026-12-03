@@ -17,10 +17,11 @@ const ENERGY_RELEASE_MS = 240; // 멈춘 뒤 솟은 눈금이 가라앉는 시�
 const LIFT_RANGE = 0.5; // 검은 선 뒤쪽으로 눈금이 솟는 범위(선택지 단위, 눈금 약 5개)
 const LABEL_RANGE = 0.6; // 문구가 커지기 시작하는 거리(선택지 단위)
 
+/* 이전 / 다음 버튼 화살표 (Figma 4910:2550 · 4910:2553, akar-icons chevron) */
 function Chevron({ direction }) {
   return (
-    <svg className={styles.chevron} viewBox="0 0 12 22" focusable="false" aria-hidden="true">
-      <path d={direction === 'left' ? 'M10 1.5 1.5 11 10 20.5' : 'M2 1.5 10.5 11 2 20.5'} />
+    <svg className={styles.chevron} viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+      <path d={direction === 'left' ? 'M15 4 7 12l8 8' : 'M9 4l8 8-8 8'} />
     </svg>
   );
 }
@@ -180,6 +181,7 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
         disabled={locked}
         aria-label={isLast ? '선택 완료하고 결과 보기' : '선택하고 다음 질문'}
       >
+        <span className={styles.arrowLabel}>Next</span>
         <Chevron direction="right" />
       </button>
 

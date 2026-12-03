@@ -337,27 +337,68 @@
 
 /* 시안: 화살표(8 × 18)는 질문 제목과 같은 줄, 카드 양쪽 안쪽에 있다 */
 .arrow {
+  /*
+   * 이전 / 다음 버튼 (Figma 4910:2553 · 4910:2550) — #151515 검은 사각형 + 흰 화살표, 다음은 'Next' 글자 포함.
+   * 시안 수치(1920 화면 기준 카드 1054 폭)를 카드 배율(--c)로 환산: 높이 22.7 · 화살표 22.7 · 글자 15.1
+   * 마우스를 올리거나 누르는 동안(키보드 포커스 포함)은 색이 반대로 (흰 바탕 · 검은 글자)
+   */
+  --arrow-h: 22.7;
+
   position: absolute;
-  top: calc((var(--title-top) + 12) * var(--c) - 22px);
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
+  top: calc((var(--title-top) + 12 - var(--arrow-h) / 2) * var(--c));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: max(calc(var(--arrow-h) * var(--c)), 24px);
   padding: 0;
-  color: #000;
-  background: none;
-  border: 0;
+  font-family: var(--compare-font-ko);
+  color: #fff;
+  background: #151515;
+  border: 1px solid #151515;
+  border-radius: 0;
   cursor: pointer;
-  transition: opacity 200ms ease;
+  transition:
+    color 200ms ease,
+    background-color 200ms ease,
+    opacity 200ms ease;
 }
 
-/* 화살표(폭 8)의 바깥끝이 카드 끝에서 --pad 만큼 들어온 자리 — 누르는 영역(44px)의 가운데가 화살표 가운데 */
+/* 이전: 화살표만 있는 정사각형에 가까운 상자 (시안 44 x 42) */
 .arrow[data-side='left'] {
-  left: calc((var(--pad) + 4) * var(--c) - 22px);
+  left: calc(var(--pad) * var(--c));
+  width: max(calc(23.8 * var(--c)), 25px);
 }
 
+/* 다음: 'Next' + 화살표 (시안 112 x 42, 왼쪽 여백 17 · 오른쪽 15) */
 .arrow[data-side='right'] {
-  right: calc((var(--pad) + 4) * var(--c) - 22px);
+  right: calc(var(--pad) * var(--c));
+  padding: 0 calc(8.1 * var(--c)) 0 calc(9.2 * var(--c));
+}
+
+.arrowLabel {
+  font-size: max(calc(15.1 * var(--c)), 13px);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  /* 시안처럼 글자와 화살표가 살짝 겹쳐 붙는다 (-12 → 카드 배율) */
+  margin-right: calc(-2.5 * var(--c));
+}
+
+.arrow:not(:disabled):active,
+.arrow:not(:disabled):focus-visible {
+  color: #151515;
+  background: #fff;
+}
+
+@media (hover: hover) {
+  .arrow:not(:disabled):hover {
+    color: #151515;
+    background: #fff;
+  }
+}
+
+.arrow:focus-visible {
+  outline: none;
 }
 
 .arrow:disabled {
@@ -365,21 +406,17 @@
   cursor: default;
 }
 
-.arrow:not(:disabled):hover .chevron {
-  transform: scale(1.12);
-}
-
 .chevron {
-  width: max(calc(8 * var(--c)), 7px);
-  height: max(calc(18 * var(--c)), 15px);
+  flex: none;
+  width: max(calc(22.7 * var(--c)), 20px);
+  height: max(calc(22.7 * var(--c)), 20px);
   overflow: visible;
-  transition: transform 160ms ease;
 }
 
 .chevron path {
   fill: none;
   stroke: currentColor;
-  stroke-width: 2; /* 시안 화살표 굵기 */
+  stroke-width: 1.6; /* akar-icons 2 → 상자 크기에 맞게 조금 가늘게 */
   stroke-linecap: round;
   stroke-linejoin: round;
 }
