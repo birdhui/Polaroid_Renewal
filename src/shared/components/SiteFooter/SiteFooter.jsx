@@ -10,10 +10,11 @@ import styles from './SiteFooter.module.css';
  * 공통 Footer (Figma 2158:1056, Cameras Now 시안과 같은 1920×1080 화면) — 메인(Landing)을 뺀 모든 서브페이지에 쓴다.
  * (공통 파일, 담당: 정준혁)
  * - 왼쪽 위 로고 · 소개 문구 · 저작권, 왼쪽 아래 큰 워드마크, 오른쪽 아래 링크 3열, 오른쪽 에드윈 랜드 서명
- * - 서명: 푸터가 화면에 들어오면 Edwin Land 철자 순서대로 펜으로 쓰듯 써지고, 잠시 머문 뒤 사라졌다가 다시 써지기를 반복한다.
+ * - 서명: 푸터가 화면에 들어오면 Edwin Land 철자 순서대로 펜으로 쓰듯 한 번 써지고, 다 쓴 서명은 그대로 남는다 (반복하지 않음).
+ *   위로 올라가 서명이 화면에서 완전히 벗어났다가 다시 내려오면 그때 처음부터 다시 써진다. (보고 있는 동안 지워지지 않게, 완전히 벗어났을 때만 비움)
  *   휘갈겨 쓰는 느낌: 단어마다 펜이 점점 빨라지며 쓰고(끝으로 갈수록 휙), 펜 끝에 은은한 빛이 따라가고, 다 쓴 뒤 아래에 밑줄 획을 한 번에 그어 올린다.
  *   서명 선은 펜 압력이 느껴지는 벡터 잉크(SIGNATURE_INK): 눌러 쓴 곳은 굵고, 휙 그은 곳은 가늘고, 단어 끝은 머리카락처럼 빠진다.
- *   화면에서 벗어나면 멈추고, 움직임 줄이기 설정이면 완성된 서명(밑줄 포함)을 그대로 보여 준다.
+ *   움직임 줄이기 설정이면 완성된 서명(밑줄 포함)을 그대로 보여 준다.
  */
 
 const TAGLINE = ['지나간 순간을, 손에 남는 한 장으로.', '89년을 지나온 폴라로이드는 오늘도 당신이 간직하고 싶은 순간을 한 장의 사진에 담습니다.'];
@@ -45,11 +46,7 @@ const WORD_GAP_MS = 150; // Edwin 과 Land 사이에 펜을 떼는 시간
 const SWASH_GAP_MS = 70; // 서명을 다 쓰고 밑줄을 긋기 전 잠깐
 const SWASH_MS = 320; // 밑줄을 그어 올리는 시간 (처음에 빠르고 끝에서 살짝 풀림)
 const SWASH_EASE = 'cubic-bezier(.33, 1, .68, 1)'; // = easeOutCubic (펜 끝 빛도 같은 곡선으로 따라감)
-const HOLD_MS = 2600; // 다 쓴 뒤 머무는 시간
-const FADE_MS = 700; // 사라지는 시간
-const REST_MS = 500; // 다시 쓰기 전 쉬는 시간
-
-function useSignatureLoop(svgRef) {
+function useSignatureWrite(svgRef) {
   useEffect(() => {
     const svg = svgRef.current;
     if (!svg) return undefined;
@@ -76,12 +73,10 @@ function useSignatureLoop(svgRef) {
       if (swash) swash.style.strokeDashoffset = String(swashLen);
     };
     let anims = [];
-    let timer = 0;
     let raf = 0;
     let running = false;
 
     const clear = () => {
-      window.clearTimeout(timer);
       window.cancelAnimationFrame(raf);
       anims.forEach((a) => a.cancel());
       anims = [];
@@ -95,7 +90,7 @@ function useSignatureLoop(svgRef) {
       svg.style.opacity = '1';
     };
 
-    const cycle = () => {
+    const write = () => {
       clear();
       svg.style.opacity = '1';
       full.style.opacity = '0';
@@ -129,8 +124,7 @@ function useSignatureLoop(svgRef) {
         plan.push([swash, t, SWASH_MS, swashLen, true]);
         t += SWASH_MS;
       }
-      anims.push(svg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE_MS, delay: t + HOLD_MS, fill: 'both', easing: 'ease' }));
-      timer = window.setTimeout(() => running && cycle(), t + HOLD_MS + FADE_MS + REST_MS);
+      // 다 쓴 뒤에는 그대로 둔다 (전: 2.6초 머문 뒤 사라졌다가 다시 쓰기를 계속 반복). 마지막 모습은 fill: 'both' 로 유지됨
       // 펜 끝 빛: 지금 쓰고 있는 획의 끝을 따라감 (펜을 뗀 사이에는 꺼짐)
       if (nib) {
         const t0 = performance.now();
@@ -158,14 +152,15 @@ function useSignatureLoop(svgRef) {
       return undefined;
     }
 
-    // 처음에는 비어 있다가, 화면에 들어오면 처음부터 쓰기 시작한다
+    // 처음에는 비어 있다가, 서명이 60% 이상 보이면 처음부터 한 번 쓴다.
+    // 서명이 화면에서 완전히 벗어나면(위로 스크롤해 올라가면) 비워 두고, 다시 내려와 보이면 그때 다시 쓴다
     hideStrokes();
     full.style.opacity = '0';
     const io = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && !running) {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.6 && !running) {
           running = true;
-          cycle();
+          write();
         } else if (!entry.isIntersecting && running) {
           running = false;
           clear();
@@ -173,7 +168,7 @@ function useSignatureLoop(svgRef) {
           full.style.opacity = '0';
         }
       },
-      { threshold: 0.6 },
+      { threshold: [0, 0.6] },
     );
     io.observe(svg);
     return () => {
@@ -189,7 +184,7 @@ export default function SiteFooter() {
   const maskId = `sig-${useId().replace(/:/g, '')}`;
   const swashMaskId = `${maskId}-sw`;
   const glowId = `${maskId}-glow`;
-  useSignatureLoop(svgRef);
+  useSignatureWrite(svgRef);
 
   return (
     <footer className={styles.footer}>

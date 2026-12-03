@@ -9,6 +9,7 @@ import styles from './SiteHeader.module.css';
  * 공통 헤더 (GNB) — History 페이지에서 만든 GNB(Figma 2442:2691)를 모든 페이지에 적용한다. (공통 파일, 담당: 모진아)
  * - 왼쪽 워드마크 로고 → Landing, 오른쪽 메뉴 4개 History · Cameras · Film · Compare
  * - 메뉴 호버: Figma 'GNB / Menu Item (Roll)' 2128:1214 — 같은 글자 3줄을 쌓아 두고 항상 위로만 굴린다.
+ * - 누르는 범위: 로고·메뉴는 보이는 글자보다 넓게 눌린다 (둘레 투명 여백, 값은 SiteHeader.module.css). 점 커서로도 쉽게 누르게
  *   들어오면 한 줄 위, 나가면 한 줄 더 위로 굴린 뒤 처음 자리로 순간 복귀(보이는 글자는 같아 티 나지 않음).
  *   React 상태 없이 Web Animations 로 움직여 다시 그리기·끊김이 없다.
  * - 스크롤: 내리는 동안 위로 숨었다가, 스크롤이 멈추거나 위로 올리면 다시 내려온다. 맨 위에서는 항상 보인다.
@@ -96,15 +97,18 @@ function RollLink({ label, path }) {
   return (
     // 링크가 위로 움직여도 판정이 흔들리지 않도록, 고정된 li 에서 들어오고 나감을 받는다
     <li className={styles.item} onPointerEnter={onPointerEnter} onPointerLeave={onPointerLeave}>
+      {/* 링크(a)는 움직이지 않고 둘레에 투명한 여백을 둬 누르는 범위를 넓힌다. 굴러가는 글자는 안쪽 span 만 움직이고, 한 줄 칸(window)으로 잘라 보여 준다 */}
       <NavLink
-        ref={ref}
         to={path}
         className={styles.link}
-        data-text={label}
         onFocus={(e) => e.currentTarget.matches(':focus-visible') && enter()}
         onBlur={leave}
       >
-        {label}
+        <span className={styles.window}>
+          <span ref={ref} className={styles.roll} data-text={label}>
+            {label}
+          </span>
+        </span>
       </NavLink>
     </li>
   );
@@ -278,7 +282,8 @@ export default function SiteHeader() {
         style={{ '--logo': `url("${wordmark}")` }}
         onPointerEnter={preloadLanding}
       >
-        Polaroid
+        {/* 로고 모양(mask)은 안쪽 span 에만 — 링크 둘레 투명 여백까지 눌리게 (mask 는 그린 곳 밖을 누를 수 없게 자름) */}
+        <span className={styles.logoMark} />
       </Link>
       <nav aria-label="주요 메뉴">
         <ul className={styles.list}>
