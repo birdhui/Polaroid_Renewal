@@ -7,8 +7,8 @@ import styles from './CompareGuide.module.css';
  * 찾아보기를 누르고 첫 질문 카드가 올라오면, 화면 전체에 옅은 검은 막을 깔고 질문 카드만 밝게 뚫어 둔다.
  * 카드 둘레에 흰 모서리 표시, 카드 위에 안내 문구와 아래로 향하는 화살표 두 개(위 → 아래 순서로 반복해서 그려진다).
  *
- * - 막은 카드 자리만 뚫려 있어(clip-path) 카드는 그대로 누를 수 있다.
- * - 어두운 곳을 누르거나 Esc 를 누르면 닫힌다. 첫 질문에 답하면 부모가 이 안내를 내린다.
+ * - 막은 카드 자리만 뚫려 보이지만, 안내가 떠 있는 동안에는 화면 어디를 눌러도(카드 위도) 안내만 닫힌다.
+ *   카드의 선택지는 안내가 닫힌 뒤에 누를 수 있다. Esc 로도 닫힌다.
  * - 카드가 다 올라온 뒤(카드 자신의 애니메이션이 끝난 뒤) 나타나고, 그 뒤로도 매 프레임 카드 자리를 따라간다.
  */
 const CARD_W = 570; // 질문 카드 시안 폭 — 카드 실제 폭 / 570 = 카드 배율(c)
@@ -66,8 +66,8 @@ export default function CompareGuide({ cardSelector, total, onClose }) {
   const hole = rect ? `path(evenodd, 'M0 0H${W}V${H}H0Z M${left} ${top}H${right}V${bottom}H${left}Z')` : 'none';
 
   return createPortal(
-    <div className={styles.guide} data-settled={settled} style={{ '--c': `${width / CARD_W}px` }}>
-      <div className={styles.dim} style={{ clipPath: hole }} onClick={onClose} aria-hidden="true" />
+    <div className={styles.guide} data-settled={settled} style={{ '--c': `${width / CARD_W}px` }} onClick={onClose}>
+      <div className={styles.dim} style={{ clipPath: hole }} aria-hidden="true" />
       {settled ? (
         <>
           <div className={styles.corners} style={{ left, top, width, height }} aria-hidden="true">
