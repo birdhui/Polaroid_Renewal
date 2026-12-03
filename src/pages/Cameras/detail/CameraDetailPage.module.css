@@ -345,14 +345,17 @@
   position: absolute;
   left: calc(var(--pad) + 56 * var(--u));
   bottom: calc(53.17 * var(--fu));
-  width: calc(743 * var(--u));
+  /* 카피는 줄바꿈을 고정값(camera.cover.overlay.caption 배열)으로 넣으므로,
+     폭은 줄이 다시 꺾이지 않게 넉넉히 두고 실제 줄 끊김은 <br/> 이 맡는다 */
+  width: calc(1500 * var(--u));
   display: flex;
   flex-direction: column;
   pointer-events: none;
   color: #fff;
 }
 
-.coverOverlayName {
+/* .page p { font-weight: 500 } 보다 우선하도록 .page 를 붙여 specificity 를 맞춘다 */
+.page .coverOverlayName {
   margin: 0 0 calc(29.16 * var(--fu)) 0;
   font-family: var(--f-out);
   font-weight: 500;
@@ -361,7 +364,7 @@
   letter-spacing: -0.0182em;
 }
 
-.coverOverlayCaption {
+.page .coverOverlayCaption {
   margin: 0;
   font-family: var(--f-pre);
   font-weight: 300;

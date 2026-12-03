@@ -513,7 +513,14 @@ function CameraDetail({ slug, camera }) {
               /* parallax 로 늘어나는 .ph 가 아니라 실제 보이는 크기와 같은 .coverInner 기준으로 고정 */
               <div className={styles.coverOverlay}>
                 <p className={styles.coverOverlayName}>{camera.cover.overlay.name}</p>
-                <p className={styles.coverOverlayCaption}>{camera.cover.overlay.caption}</p>
+                <p className={styles.coverOverlayCaption}>
+                  {camera.cover.overlay.caption.map((line, i) => (
+                    <span key={line}>
+                      {i > 0 && <br />}
+                      {line}
+                    </span>
+                  ))}
+                </p>
               </div>
             )}
           </div>
