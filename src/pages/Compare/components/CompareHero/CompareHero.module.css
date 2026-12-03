@@ -208,11 +208,11 @@
   letter-spacing: -0.0225em;
 }
 
-/* 히어로 영문 제목 — 한 줄, 다른 서브페이지 섹션 제목과 같은 공통 토큰 (52 · 600 · Outfit) */
+/* 히어로 영문 제목 — 한 줄 · 32 · 600 · Outfit */
 .heroTitle {
   margin: 0;
   font-family: var(--compare-font-display);
-  font-size: var(--fs-h1);
+  font-size: 32px; /* 화면 크기와 관계없이 32 */
   font-weight: var(--fw-title);
   line-height: var(--lh-title);
   letter-spacing: var(--ls-title);
