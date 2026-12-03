@@ -208,6 +208,37 @@
   letter-spacing: -0.0225em;
 }
 
+/* 히어로 영문 제목 — 한 줄, 다른 서브페이지 섹션 제목과 같은 공통 토큰 (52 · 600 · Outfit) */
+.heroTitle {
+  margin: 0;
+  font-family: var(--compare-font-display);
+  font-size: var(--fs-h1);
+  font-weight: var(--fw-title);
+  line-height: var(--lh-title);
+  letter-spacing: var(--ls-title);
+  white-space: nowrap;
+}
+
+/* 좁은 화면에서는 한 줄에 다 들어가지 않으므로 줄바꿈을 허용한다 */
+@media (max-width: 760px) {
+  .heroTitle {
+    padding: 0 20px;
+    white-space: normal;
+  }
+}
+
+/* 제목 아래 한글 안내 — 본문 토큰 (18 · Pretendard Light), Cameras 페이지 안내 문구와 같은 짜임 */
+.sub {
+  margin: calc(17 * var(--u)) 0 0;
+  font-family: var(--compare-font-ko);
+  font-size: var(--fs-body);
+  font-weight: 300;
+  line-height: var(--lh-body);
+  letter-spacing: -0.06em;
+  color: #151515;
+  word-break: keep-all;
+}
+
 /* 시안: 137 x 41 검정 버튼 / Pretendard 14 흰색 / 자간 -1 · 문구와 73 간격 */
 .cta {
   margin-top: calc(74 * var(--u));
