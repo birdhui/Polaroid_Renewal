@@ -1814,16 +1814,71 @@ export function mountLandingUi(signal) {
       }
       /* 또렷한 사진용 축소본(절반씩 줄인 단계들): 큰 원본을 작은 크기로 바로 줄여 그리면, 사진이 천천히 움직이거나 크기가 조금씩 변할 때 어느 화소를 집느냐가 프레임마다 달라져 사진 속 무늬와 테두리가 자글자글 떨림.
          특히 휴대폰(사진이 작고, 사파리는 고품질 축소를 지원하지 않음)에서 심함 → 그릴 크기보다 조금 큰 단계를 골라 그리면 거의 1:1 로 그려져 떨리지 않음 */
-      const mips = []; let mw = Math.min(im.naturalWidth, LITE ? 256 : 384), src = im;
+      return { ar, lv: out, mips: mipsOf(im) };
+    }
+    function mipsOf(im) {
+      const ar = im.naturalHeight / im.naturalWidth, mips = []; let mw = Math.min(im.naturalWidth, LITE ? 256 : 384), src = im;
       while (mw >= 12) { const c = document.createElement('canvas'); c.width = Math.round(mw); c.height = Math.round(mw * ar); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height); mips.push(c); src = c; mw /= 2; }
-      return { ar, lv: out, mips };
+      return mips;
+    }
+    /* 흐림 단계 계산을 별도 스레드(Web Worker)에서 — 위 levels() 의 흐림 단계와 같은 계산을 OffscreenCanvas 로 해서 결과 그림(ImageBitmap)만 돌려받음.
+       (또렷한 사진용 축소본 mipsOf 는 원래 그림과 똑같게 이 스레드에서 — 한 장에 10ms 남짓이라 한 장씩 나눠 만들면 멈칫하지 않음)
+       전: 화면을 그리는 스레드에서 사진 한 장에 0.1초씩, 18장을 SHOT 섹션이 열리는 순간(장면 21)부터 계산 → SHOT 첫 진입이 1초가량 멈추고 끊겼음 (두 번째 진입부터는 이미 계산돼 정상).
+       이제 카메라가 뜬 직후부터 다른 스레드에서 미리 계산해 두므로 화면은 멈추지 않음. OffscreenCanvas·Worker 를 못 쓰는 브라우저는 전처럼 이 스레드에서 계산 */
+    function galleryBlurWorker() {
+      const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+      function boxBlur(d, w, h, r) {
+        const t = new Float32Array(d.length), n = r * 2 + 1;
+        for (let pass = 0; pass < 3; pass++) {
+          for (let y = 0; y < h; y++) for (let c = 0; c < 4; c++) { let s = 0; const o = y * w * 4 + c; for (let x = -r; x <= r; x++) s += d[o + clamp(x, 0, w - 1) * 4]; for (let x = 0; x < w; x++) { t[o + x * 4] = s / n; s += d[o + Math.min(w - 1, x + r + 1) * 4] - d[o + Math.max(0, x - r) * 4]; } }
+          for (let x = 0; x < w; x++) for (let c = 0; c < 4; c++) { let s = 0; const o = x * 4 + c; for (let y = -r; y <= r; y++) s += t[o + clamp(y, 0, h - 1) * w * 4]; for (let y = 0; y < h; y++) { d[o + y * w * 4] = s / n; s += t[o + Math.min(h - 1, y + r + 1) * w * 4] - t[o + Math.max(0, y - r) * w * 4]; } }
+        }
+      }
+      self.onmessage = (e) => {
+        const { id, bm, LV, PAD, BW, MAXW } = e.data;
+        const SIG = (L) => 0.2 * Math.pow(2, L - LV), nw = bm.width, ar = bm.height / nw, lv = [null], tr = [];
+        for (let L = 1; L <= LV; L++) {
+          const sig = SIG(L), iw = Math.round(clamp(5.2 / sig, 4, MAXW)), ih = Math.max(4, Math.round(iw * ar)), pr = Math.min(PAD / BW, 3.3 * sig + 0.012), pad = Math.ceil(iw * pr), w = iw + pad * 2, h = ih + pad * 2, f = iw / nw;
+          const c = new OffscreenCanvas(w, h), g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingQuality = 'high';
+          if (f < 0.5) { const m = new OffscreenCanvas(iw * 2, ih * 2), mg = m.getContext('2d'); mg.imageSmoothingQuality = 'high'; mg.drawImage(bm, 0, 0, iw * 2, ih * 2); g.drawImage(m, pad, pad, iw, ih); } else g.drawImage(bm, pad, pad, iw, ih);
+          const id2 = g.getImageData(0, 0, w, h), px = id2.data, d = new Float32Array(px.length);
+          for (let i = 0; i < px.length; i += 4) { const a = px[i + 3] / 255; d[i] = px[i] * a; d[i + 1] = px[i + 1] * a; d[i + 2] = px[i + 2] * a; d[i + 3] = px[i + 3]; }
+          boxBlur(d, w, h, Math.max(1, Math.round(sig * iw)));
+          for (let i = 0; i < px.length; i += 4) { const a = d[i + 3] / 255; if (a > 0.002) { px[i] = d[i] / a; px[i + 1] = d[i + 1] / a; px[i + 2] = d[i + 2] / a; } px[i + 3] = d[i + 3]; }
+          g.putImageData(id2, 0, 0); const b = c.transferToImageBitmap(); lv.push({ c: b, pr: pad / iw }); tr.push(b);
+        }
+        bm.close();
+        self.postMessage({ id, ar, lv }, tr);
+      };
+    }
+    let blurW, blurId = 0; const blurJobs = new Map();
+    function blurWorker() {
+      if (blurW !== undefined) return blurW;
+      blurW = null;
+      try {
+        if (typeof OffscreenCanvas === 'undefined' || typeof createImageBitmap === 'undefined' || typeof Worker === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) return blurW;
+        const url = URL.createObjectURL(new Blob([`(${galleryBlurWorker.toString()})()`], { type: 'text/javascript' }));
+        const w = new Worker(url); URL.revokeObjectURL(url);
+        w.onmessage = (e) => { const job = blurJobs.get(e.data.id); if (job) { blurJobs.delete(e.data.id); job(e.data); } };
+        w.onerror = () => { w.terminate(); blurW = null; const pend = [...blurJobs.values()]; blurJobs.clear(); pend.forEach((job) => job(null)); };   /* 실패하면 남은 사진은 전처럼 이 스레드에서 */
+        if (typeof signal !== 'undefined') signal.addEventListener('abort', () => w.terminate());
+        blurW = w;
+      } catch (e) { blurW = null; }
+      return blurW;
     }
     function load() {
       if (imgs.length) return;
       path = buildPath();
       for (let i = 1; i <= N_IMG; i++) {
         const it = { im: new Image(), ok: false, ar: 1.25, lv: null }; imgs.push(it);
-        it.im.decoding = 'async'; it.im.onload = () => { setTimeout(() => { const r = levels(it.im); it.ar = r.ar; it.lv = r.lv; it.mips = r.mips; it.ok = true; }, 30 * i); };   /* 흐림 계산을 한 장씩 나눠서 (한꺼번에 하면 잠깐 멈칫) */
+        const done = (r) => { it.ar = r.ar; it.lv = r.lv; it.mips = r.mips; it.ok = true; };
+        const here = () => setTimeout(() => done(levels(it.im)), 30 * i);   /* 이 스레드에서 계산할 때는 한 장씩 나눠서 (한꺼번에 하면 잠깐 멈칫) */
+        it.im.decoding = 'async'; it.im.onload = () => {
+          const w = blurWorker(); if (!w) { here(); return; }
+          let lv = null, mips = null; const both = () => { if (lv && mips) done({ ar: lv.ar, lv: lv.lv, mips }); };
+          setTimeout(() => { mips = mipsOf(it.im); both(); }, 30 * i);
+          createImageBitmap(it.im).then((bm) => { const id = ++blurId; blurJobs.set(id, (r) => { if (!r) { here(); return; } lv = r; both(); }); w.postMessage({ id, bm, LV, PAD, BW, MAXW: LITE ? 256 : 384 }, [bm]); }).catch(here);
+        };
         it.im.src = `/assets/landing/film/film-${String(i).padStart(2, '0')}.webp`;
       }
       shadow = document.createElement('canvas'); shadow.width = 180; shadow.height = 215;   /* 또렷한 사진 밑에 까는 그림자 (사진 100×125 기준, 둘레 여백 40·45) */
@@ -1939,13 +1994,28 @@ export function mountLandingUi(signal) {
       for (let i = 0; i < big.length; i++) one(big[i]);
       ctx.globalAlpha = 1;
     }
+    /* 별도 스레드로 흐림을 계산할 수 있으면 카메라가 뜬 직후부터 미리 받아 계산해 둠 (못 쓰면 전처럼 장면 21 에서 시작) */
+    window.__afterReady(() => { if (blurWorker()) load(); });
+    /* 갤러리 칸(.gal-pin): 장면 A 조금 앞(아직 숨어 있는 구간)부터 페이지 끝까지. 그 안에서 갤러리가 화면 위에 붙어 있다가 끝에서 푸터와 함께 올라감.
+       장면 값은 스크롤을 살짝 늦게 따라가므로 넉넉히 앞(0.6)에서 시작해, 빨리 스크롤해도 보이는 동안은 항상 화면 위에 붙어 있게 함 */
+    const PIN = G.parentElement && G.parentElement.classList.contains('gal-pin') ? G.parentElement : null, TRK = document.getElementById('track');
+    let pinKey = '';
+    function fitPin() {
+      if (!PIN || !TRK || !window.__sc2u) return;
+      const vh = window.__VH ? window.__VH() : innerHeight, span = window.__SPAN || 5, th = TRK.offsetHeight, k = th + 'x' + vh + 'x' + innerHeight;
+      if (k === pinKey) return; pinKey = k;
+      const cb = PIN.offsetParent || document.body, cbTop = cb.getBoundingClientRect().top + scrollY;
+      const end = TRK.getBoundingClientRect().top + scrollY + th, start = Math.min(end - innerHeight, window.__sc2u(A - 0.6) * vh * span);
+      PIN.style.top = (start - cbTop).toFixed(1) + 'px'; PIN.style.height = (end - start).toFixed(1) + 'px';
+    }
     window.__gal = (sc) => {
+      fitPin();
       const want = sc > A - 0.03;
       if (!want) { if (on) { on = false; G.classList.remove('on'); lastT = 0; lastSc = null; T = 0; if (light) { light = false; delete root.dataset.light; } } if (sc > 21 && sc < A) load(); return; }
       load();
       if (!on) { on = true; G.classList.add('on'); zT = 0.3; zV = 0.05; lastY = null; }                                   /* 들어올 때 안으로 살짝 빨려 들다가 잦아듦 (레퍼런스의 시작 속도는 1.5 — 너무 빨라 0.5 로) */
       const now = performance.now(), dt = lastT ? Math.min(0.05, (now - lastT) / 1000) : 0.016; lastT = now;
-      const fo = window.__ftOv || 0, gt = fo > 0.5 ? `0 ${(-fo).toFixed(1)}px` : ''; if (G.style.translate !== gt) G.style.translate = gt;   /* 푸터가 올라온 높이만큼 같이 위로 */
+      const fo = window.__ftOv || 0;   /* 푸터가 올라온 높이 (갤러리는 이제 페이지와 함께 스크롤되므로 따로 올리지 않음 — 아래 Sound 색 판단에만 씀) */
       /* 밝은 섹션이 아래에서 위로 덮으며 들어오고, 끝에서는 아래부터 위로 걷히며 어두운 배경(과 사진 더미 장면)이 다시 드러남 */
       const rev = sm(rg(A - 0.03, A + 0.42, sc)), cp = rev >= 0.999 ? '' : `inset(${((1 - rev) * 100).toFixed(2)}% 0 0 0)`; if (G.style.clipPath !== cp) G.style.clipPath = cp;
       /* 사진 더미 장면도 같은 밝은 바탕에서 이어짐: 바탕은 끝까지 그대로 두고, 떠 있던 사진과 문구만 서서히 물러남 (전: 밝은 바탕이 걷히고 어두운 배경으로 바뀌어 앞 장면과 끊겨 보였음) */
