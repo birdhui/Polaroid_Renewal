@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
-import { initCamerasMain } from './main/camerasMain.js';
+import { initCamerasMain, FRONT_Y } from './main/camerasMain.js';
 import { useFocusTitles } from '@/shared/hooks/useFocusTitles.js';
 import heroVideo from '@/assets/cameras/home/hero.mp4';
 import heroPoster from '@/assets/cameras/home/hero-poster.webp';
@@ -95,12 +95,142 @@ export default function CamerasPage() {
     };
   }, []);
 
-  // 바로가기: 링 섹션이 아래에서 올라와 화면을 덮을 때까지 부드럽게 스크롤 (움직임 줄이기 설정이면 바로 이동)
+  /*
+   * 히어로 → 링 슬라이드
+   * 히어로에서 아래로 스크롤(휠·트랙패드·터치·키보드)하거나 바로가기를 누르면,
+   * 링 섹션이 아래에서 올라와 "맨 앞 카메라 = 화면 가운데"가 되는 곳까지 한 번에 미끄러져 멈춘다.
+   * 그 자리에서 위로 스크롤하면 다시 히어로로 미끄러져 올라간다. 그 아래로는 평소 스크롤 그대로.
+   */
+  const slideRef = useRef(null);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const stage = root.querySelector('.ring .stage');
+    if (!stage || !stage.querySelector('.cams')) return undefined;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const DUR = 1100; // 미끄러지는 시간(ms)
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    let raf = 0;
+    let busy = false;
+    let quiet = false; // 슬라이드 직후 이어지는 트랙패드 관성 휠은 멈출 때까지 흘려보냄
+    let lastWheel = 0;
+
+    // 목적지: 링 맨 앞 카메라 자리의 가운데가 화면 가운데에 오는 스크롤 위치
+    // (링이 도는 중에도 흔들리지 않게 실제 이미지가 아니라 자리표(FRONT_Y)로 계산.
+    //  .cams 폭 = 1920 × --s 이므로 폭 / 1920 이 데스크톱 · 세로 화면 모두의 배율)
+    const cams = stage.querySelector('.cams');
+    const target = () => {
+      const r = cams.getBoundingClientRect();
+      const cy = r.top + FRONT_Y * (r.width / 1920);
+      return Math.max(0, Math.round(window.scrollY + cy - window.innerHeight / 2));
+    };
+    const to = (y) => window.scrollTo({ top: y, behavior: 'instant' });
+    const go = (y) => {
+      cancelAnimationFrame(raf);
+      if (reduce.matches) {
+        to(y);
+        return;
+      }
+      const from = window.scrollY;
+      const t0 = performance.now();
+      busy = true;
+      const step = (now) => {
+        const t = Math.min(1, (now - t0) / DUR);
+        to(from + (y - from) * ease(t));
+        if (t < 1) raf = requestAnimationFrame(step);
+        else {
+          busy = false;
+          quiet = true;
+        }
+      };
+      raf = requestAnimationFrame(step);
+    };
+    // dir > 0: 아래로, dir < 0: 위로. 슬라이드할 구간이면 목적지를, 아니면 null
+    const slideTo = (dir) => {
+      const y = window.scrollY;
+      const T = target();
+      if (dir > 0 && y < T - 2) return T;
+      if (dir < 0 && y > 2 && y <= T + 2) return 0;
+      return null;
+    };
+    slideRef.current = () => go(target());
+
+    const onWheel = (e) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // 확대·가로 밀기(링 돌리기)는 그대로
+      const now = performance.now();
+      const gap = now - lastWheel;
+      lastWheel = now;
+      if (busy || (quiet && gap < 180)) {
+        e.preventDefault();
+        return;
+      }
+      quiet = false;
+      const y = slideTo(Math.sign(e.deltaY));
+      if (y === null) return;
+      e.preventDefault();
+      go(y);
+    };
+
+    let ty = null;
+    let held = false;
+    const onTouchStart = (e) => {
+      ty = e.touches[0].clientY;
+      held = false;
+    };
+    const onTouchMove = (e) => {
+      if (ty === null) return;
+      if (busy) {
+        e.preventDefault();
+        return;
+      }
+      const d = ty - e.touches[0].clientY;
+      if (held || (Math.abs(d) > 6 && slideTo(Math.sign(d)) !== null)) {
+        held = true;
+        e.preventDefault();
+      }
+    };
+    const onTouchEnd = (e) => {
+      if (held && ty !== null) {
+        const d = ty - e.changedTouches[0].clientY;
+        const y = Math.abs(d) > 30 ? slideTo(Math.sign(d)) : null;
+        if (y !== null) go(y);
+      }
+      ty = null;
+      held = false;
+    };
+
+    const KEYS = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1 };
+    const onKey = (e) => {
+      const el = e.target;
+      if (!(e.key in KEYS) || e.altKey || e.ctrlKey || e.metaKey || el.closest?.('input, textarea, select, [contenteditable]')) return;
+      if (busy) {
+        e.preventDefault();
+        return;
+      }
+      const y = slideTo(e.key === ' ' && e.shiftKey ? -1 : KEYS[e.key]);
+      if (y === null) return;
+      e.preventDefault();
+      go(y);
+    };
+
+    window.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('keydown', onKey);
+    return () => {
+      cancelAnimationFrame(raf);
+      slideRef.current = null;
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, []);
+
   const goRing = (e) => {
     e.preventDefault();
-    const ring = rootRef.current.querySelector('.ring');
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: window.scrollY + ring.getBoundingClientRect().top, behavior: reduce ? 'auto' : 'smooth' });
+    slideRef.current?.();
   };
 
   const cards = CARDS.filter((c) => cat === 'All' || c.cat === cat);
@@ -123,6 +253,17 @@ export default function CamerasPage() {
           </div>
           {/* 예전 히어로 그대로: 영상을 살짝 어둡게 덮고 가운데에 Instant Camera */}
           <div className="hero-shade" aria-hidden="true" />
+          {/* 조준 원 + 십자선 (원의 위·아래·양옆에 작은 점) */}
+          <div className="hero-aim" aria-hidden="true">
+            <i className="ax" />
+            <i className="ay" />
+            <span className="circ">
+              <b className="t" />
+              <b className="r" />
+              <b className="b" />
+              <b className="l" />
+            </span>
+          </div>
           <div className="hero-head">
             <p className="hero-title" aria-hidden="true">
               Instant Camera
@@ -130,9 +271,6 @@ export default function CamerasPage() {
             <p className="hero-sub">당신의 일상에 어울리는 카메라를 만나보세요.</p>
             <a href="#ring" className="hero-btn" onClick={goRing}>
               바로가기
-              <svg viewBox="0 0 16 16" aria-hidden="true">
-                <path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6" />
-              </svg>
             </a>
           </div>
           {/* 뷰파인더 모서리 4개 */}
