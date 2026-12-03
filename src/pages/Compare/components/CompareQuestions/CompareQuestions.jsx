@@ -33,7 +33,6 @@ const GATHER_SCALE = 0.5; // 가운데로 모였을 때의 크기 비율
 const SPREAD_FROM_SCALE = 0.45; // 가운데에서 퍼지기 시작할 때의 크기 비율
 const CLUSTER_RADIUS = [50, 170]; // 모이는 지점이 가운데에서 흩어지는 거리(시안 px) — 한 점이 아니라 뭉치로 모인다
 const SETTLE_DELAY = 160; // 눈금을 움직이다 멈춘 뒤 카메라가 반응하기까지 (드래그 중 계속 움직이는 것을 막는다)
-const COUNTER_HOLD = 650; // 질문 번호(2 / 5 등)를 보여 주는 시간(ms) — 1100 에서 줄임 (임시값)
 const CENTER = { x: 960, y: 500 }; // 카메라가 모이는 중심 (1920 x 1080 화면의 가운데 위쪽)
 const OPEN_FLIGHT = 520; // 누른 카메라가 상세 창 정면 사진 자리로 커지며 옮겨 가는 시간(ms) — 참고 영상에서 잰 값
 const OPEN_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'; // 오른쪽 흰 칸이 열리는 것과 같은 곡선 (CameraDetail.module.css 의 panel-in)
@@ -107,21 +106,14 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
     return () => clearTimeout(timer);
   }, [step.id, index]);
 
-  // 질문이 열리면 질문 번호를 잠깐 보여 준다. 번호를 보여 준 질문의 id 를 기억해 두고, 다른 질문이 열리면 다시 보여 준다.
-  // 카메라는 번호가 보이는 동안에도 이 질문의 첫 선택지에 어울리는 배치로 한 번만 움직인다. (번호 때문에 다시 모였다 퍼지지 않는다)
-  // 맨 처음 질문은 번호 없이 바로 질문부터 보여 준다. 질문 카드는 처음부터 제자리에 놓여 있다 (올라오는 모션 없음).
-  const [counted, setCounted] = useState(step.id);
-  const counting = counted !== step.id;
+  // 질문 카드는 처음부터 제자리에 놓여 있다 (올라오는 모션 없음).
+  // 몇 번째 질문인지는 카드 아래 점(Figma 4910:2563)으로 보여 준다 — 질문 사이에 번호 카드를 따로 띄우지 않는다.
 
   // 첫 질문 안내 (Figma 4861:2494): 찾아보기로 처음 들어와 아직 아무것도 답하지 않았을 때만 보여 준다.
   // 어두운 곳을 누르거나, 첫 질문에서 선택지를 고르면(답하면) 내려간다.
   const [guideOpen, setGuideOpen] = useState(() => stepIndex === 0 && !answers[step.id]);
-  const showGuide = guideOpen && stepIndex === 0 && !answers[step.id] && touchedStep !== step.id && !counting;
+  const showGuide = guideOpen && stepIndex === 0 && !answers[step.id] && touchedStep !== step.id;
   const closeGuide = useCallback(() => setGuideOpen(false), []);
-  useEffect(() => {
-    const timer = setTimeout(() => setCounted(step.id), COUNTER_HOLD);
-    return () => clearTimeout(timer);
-  }, [step.id]);
 
   const option = step.options[Math.min(settled.stepId === step.id ? settled.index : index, step.options.length - 1)];
   // 카메라는 첫 질문에 답하기 전까지는 격자로 그대로 멈춰 있고(trio 가 null), 첫 질문에 답한 뒤부터 어울리는 3대를 추천하는 모양으로 바뀐다.
@@ -399,17 +391,6 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
           style={{ left: flight.from.left, top: flight.from.top, width: flight.from.width, height: flight.from.height }}
         />
       ) : null}
-      {counting ? (
-        <div className={`${styles.card} ${styles.counterCard}`} key={`count-${step.id}`} role="status" aria-label={`질문 ${stepIndex + 1} / ${steps.length}`}>
-          <div className={styles.counterGroup} aria-hidden="true">
-            <span className={styles.counterNow}>{stepIndex + 1}</span>
-            <span className={styles.counterSlashBox}>
-              <span className={styles.counterSlash} />
-            </span>
-            <span className={styles.counterTotal}>{steps.length}</span>
-          </div>
-        </div>
-      ) : (
       <QuestionCard
         key={step.id}
         variant={step.ui}
@@ -425,7 +406,13 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         onConfirm={(picked) => onChoose(step.id, step.options[Number.isInteger(picked) ? picked : index].id)}
         isLast={stepIndex === steps.length - 1}
       />
-      )}
+      {/* 질문 진행 점 (Figma 4910:2563): 회색 점 위로 검은 점이 지금 질문 자리로 미끄러져 옮겨 간다 */}
+      <div className={styles.dots} role="status" aria-label={`질문 ${stepIndex + 1} / ${steps.length}`} style={{ '--step': stepIndex }}>
+        {steps.map((item) => (
+          <span key={item.id} className={styles.dot} aria-hidden="true" />
+        ))}
+        <span className={styles.dotActive} aria-hidden="true" />
+      </div>
     </section>
   );
 }
