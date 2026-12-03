@@ -77,7 +77,7 @@ export default function HistoryPage() {
 <div className="ivory" id="ivory"></div>
 <div className="intro" id="intro"><p className="quote" id="quote">{"“Why can’t I see the picture right now?”"}</p></div>
 <div className="hist" id="hist" data-year="1937">
-<div className="dial" id="dial" role="slider" tabIndex="0" aria-label="연도 다이얼"><div className="ticks" id="ticks"></div><div className="yr" id="yr"></div></div>
+<div className="dial" id="dial" role="slider" tabIndex="0" aria-label="연도 다이얼"><div className="ticks" id="ticks"></div></div>
 <div className="row" id="row">
 <div className="txt"><div className="stack" id="titles"></div></div>
 <div className="col-r"><div className="track" id="track"></div></div>
