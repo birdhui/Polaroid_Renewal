@@ -234,15 +234,15 @@
 }
 
 /*
- * 질문 진행 점 (Figma 4910:2563) — 카드 아래 가운데. 점 지름 22 · 간격 35 (시안 1920 기준 카드 1054 폭 → 카드 배율로 환산)
+ * 질문 진행 점 (Figma 4910:2563) — 카드 안 아래 가운데, 작은 점(지름 6 · 간격 13.4, 카드 배율)
  * 회색 점 위에 검은 점 하나가 겹쳐 있고, 질문이 바뀌면 다음 자리로 미끄러져 옮겨 간다.
  */
 .dots {
-  --dot: calc(11.9 * var(--c));
-  --dot-step: calc(18.9 * var(--c));
+  --dot: calc(6 * var(--c));
+  --dot-step: calc(13.4 * var(--c));
 
   position: absolute;
-  bottom: max(calc(72 * var(--ky) - 32 * var(--c)), 14px); /* 카드 아랫면에서 점 가운데까지 32 (43 에서 올림) */
+  bottom: calc(72 * var(--ky) + 25 * var(--c)); /* 카드 안쪽, 카드 아랫면에서 점 가운데까지 25 */
   left: 50%;
   display: flex;
   gap: calc(var(--dot-step) - var(--dot));
@@ -307,8 +307,8 @@
 /* 이전 / 다음 버튼은 질문 제목과 같은 줄, 카드 양쪽 안쪽에 있다 */
 .arrow {
   /*
-   * 이전 / 다음 버튼 (참고 영상) — 검은 원 + 꺾쇠, 다음은 원 오른쪽에 'NEXT'(Outfit 12).
-   * 마우스를 올리면 검은 원이 오른쪽으로 늘어나 글자까지 덮는 알약 모양이 되고, 글자는 흰색, 꺾쇠는 화살표로 바뀐다.
+   * 이전 / 다음 버튼 (참고 영상) — 같은 모양의 검은 원 + 꺾쇠(< · >).
+   * 마우스를 올리면 꺾쇠에 가로선이 그려져 화살표(← · →)로 바뀐다.
    * 원 지름은 카드 배율(--c)을 따라 바뀐다.
    */
   --circle: max(calc(34 * var(--c)), 30px);
@@ -328,7 +328,7 @@
   transition: opacity 200ms ease;
 }
 
-/* 검은 원 — 평소엔 원, 마우스를 올리면 버튼 전체 폭으로 늘어난다 */
+/* 검은 원 */
 .arrowCircle {
   position: absolute;
   top: 0;
@@ -338,7 +338,6 @@
   height: 100%;
   background: #151515;
   border-radius: inherit;
-  transition: width 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .arrow[data-side='left'] {
@@ -347,19 +346,8 @@
 }
 
 .arrow[data-side='right'] {
-  right: calc((var(--pad) - 16) * var(--c)); /* 제목과 겹치지 않게 카드 끝 쪽으로 조금 더 (여백 34 → 18) */
-  padding-right: calc(var(--circle) * 0.34);
-}
-
-.arrowLabel {
-  margin-left: calc(var(--circle) * 0.12);
-  font-family: var(--compare-font-en);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
-  letter-spacing: 0.04em;
-  color: #151515;
-  transition: color 300ms ease;
+  right: calc(var(--pad) * var(--c));
+  width: var(--circle);
 }
 
 .chevron {
@@ -390,14 +378,6 @@
 }
 
 @media (hover: hover) {
-  .arrow:not(:disabled):hover .arrowCircle {
-    width: 100%;
-  }
-
-  .arrow:not(:disabled):hover .arrowLabel {
-    color: #fff;
-  }
-
   .arrow:not(:disabled):hover .chevronLine {
     stroke-dashoffset: 0;
   }
@@ -409,14 +389,6 @@
   .arrow[data-side='left']:not(:disabled):hover .chevronHead {
     transform: translateX(-2px);
   }
-}
-
-.arrow:not(:disabled):focus-visible .arrowCircle {
-  width: 100%;
-}
-
-.arrow:not(:disabled):focus-visible .arrowLabel {
-  color: #fff;
 }
 
 .arrow:not(:disabled):focus-visible .chevronLine {
@@ -447,7 +419,7 @@
   --ruler-h: calc(var(--needle-h) + var(--label-gap) + var(--label-h));
 
   position: absolute;
-  top: calc((187 - var(--pad) - var(--ruler-h)) * var(--c));
+  top: calc((187 - var(--pad) - 10 - var(--ruler-h)) * var(--c)); /* 아래 진행 점 자리만큼 10 올림 */
   right: 0;
   left: 0;
   height: calc(var(--ruler-h) * var(--c));

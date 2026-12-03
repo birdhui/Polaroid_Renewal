@@ -77,7 +77,6 @@ export default function ChoiceCard({ variant, title, options, index, onIndexChan
       >
         <span className={styles.arrowCircle} aria-hidden="true" />
         <Chevron direction="right" />
-        <span className={styles.arrowLabel}>NEXT</span>
       </button>
 
       <div className={styles.choices} data-variant={variant} role="radiogroup" aria-label={title} onKeyDown={onKeyDown}>
