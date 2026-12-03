@@ -66,16 +66,16 @@ const SMALL_SLOT = {
 };
 
 /*
- * 질문 화면이 처음 열릴 때의 격자 — 6열 x 4줄, 화면 폭을 6등분한 가운데에 놓는다.
- * 가운데 두 열의 아래 두 줄(안내 문구 · 질문 카드 뒤)은 비워 둔다. (Figma 293 의 7열에서 바꾼 배치, 자리는 임시값)
+ * 질문 화면이 처음 열릴 때의 격자 — 6열 x 4줄 (사용자 스케치 기준, 자리는 임시값).
+ * 가운데 두 열은 안내 문구 양옆으로 벌려 두고 위 세 줄만 채운다. 그 사이(안내 문구)와 아래 줄(질문 카드 뒤)은 비운다.
  * null 은 빈 자리. 격자에 없는 카메라는 처음엔 보이지 않다가 추천 배치로 바뀔 때 나타난다.
  */
-const GRID_COLUMNS = [160, 480, 800, 1120, 1440, 1760];
-const GRID_ROWS = [170, 420, 670, 900];
+const GRID_COLUMNS = [200, 470, 745, 1175, 1450, 1720];
+const GRID_ROWS = [165, 415, 660, 875];
 const GRID_LAYOUT = [
-  ['i2', 'goTeal', 'goWhiteA', 'nowPlusWhite', 'goPurple', 'nowPlusCoralA'],
-  ['nowPinkA', 'nowBlack', 'nowYellowA', 'nowPurple', 'nowTealA', 'nowCream'],
-  ['flipOrange', 'nowArctic', null, null, 'flipBlack', 'modA'],
+  ['i2', 'goTeal', 'goWhiteA', 'goPurple', 'nowPlusWhite', 'nowPlusCoralA'],
+  ['nowPinkA', 'nowBlack', 'nowYellowA', 'nowTealA', 'nowCream', 'modA'],
+  ['flipOrange', 'nowArctic', 'goLightBlue', 'goBlack', 'nowCoral', 'flipBlack'],
   ['nowTealB', 'modB', null, null, 'nowYellowB', 'goWhiteB'],
 ];
 const GRID_SLOT = {};
