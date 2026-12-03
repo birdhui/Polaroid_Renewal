@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './CompareGuide.module.css';
 
@@ -9,10 +9,9 @@ import styles from './CompareGuide.module.css';
  *
  * - 막은 카드 자리만 뚫려 있어(clip-path) 카드는 그대로 누를 수 있다.
  * - 어두운 곳을 누르거나 Esc 를 누르면 닫힌다. 첫 질문에 답하면 부모가 이 안내를 내린다.
- * - 카드가 다 올라온 뒤(cardSelector 의 애니메이션이 끝난 뒤) 자리를 재서 나타난다.
+ * - 카드가 다 올라온 뒤(카드 자신의 애니메이션이 끝난 뒤) 나타나고, 그 뒤로도 매 프레임 카드 자리를 따라간다.
  */
 const CARD_W = 570; // 질문 카드 시안 폭 — 카드 실제 폭 / 570 = 카드 배율(c)
-const SHOW_FALLBACK = 1400; // 카드 올라오는 모션이 없을 때도 이 시간 뒤엔 자리를 재서 보여 준다 (ms)
 
 function Chevron({ className }) {
   return (
@@ -25,33 +24,27 @@ function Chevron({ className }) {
 export default function CompareGuide({ cardSelector, total, onClose }) {
   const [rect, setRect] = useState(null);
 
-  // 카드 자리 재기 — 카드가 다 올라온 뒤, 그리고 화면 크기가 바뀔 때마다
-  useLayoutEffect(() => {
-    let timer = 0;
-    let card = null;
-    const measure = () => {
-      card = document.querySelector(cardSelector);
-      if (!card) return;
-      const box = card.getBoundingClientRect();
-      setRect({ left: box.left, top: box.top, width: box.width, height: box.height });
-    };
-    const onEnd = () => measure();
-    const start = () => {
-      card = document.querySelector(cardSelector);
-      if (card && card.getAnimations().some((a) => a.playState === 'running' || a.pending)) {
-        card.addEventListener('animationend', onEnd, { once: true });
-      } else {
-        measure();
+  // 카드 자리 재기 — 매 프레임 카드 자리를 확인한다.
+  // 카드가 올라오는 모션이 끝나기 전(카드 자신의 애니메이션이 남아 있을 때)에는 보여 주지 않고,
+  // 끝난 뒤에는 화면 크기·스크롤이 바뀌어도 뚫린 자리와 모서리 표시가 카드를 따라간다.
+  useEffect(() => {
+    let frame = 0;
+    let last = '';
+    const tick = () => {
+      const card = document.querySelector(cardSelector);
+      const moving = card ? card.getAnimations().some((a) => a.playState !== 'finished') : true;
+      if (card && !moving) {
+        const box = card.getBoundingClientRect();
+        const key = `${box.left}|${box.top}|${box.width}|${box.height}|${window.innerWidth}|${window.innerHeight}`;
+        if (key !== last) {
+          last = key;
+          setRect({ left: box.left, top: box.top, width: box.width, height: box.height });
+        }
       }
+      frame = requestAnimationFrame(tick);
     };
-    start();
-    timer = setTimeout(measure, SHOW_FALLBACK);
-    window.addEventListener('resize', measure);
-    return () => {
-      clearTimeout(timer);
-      card?.removeEventListener('animationend', onEnd);
-      window.removeEventListener('resize', measure);
-    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, [cardSelector]);
 
   useEffect(() => {
