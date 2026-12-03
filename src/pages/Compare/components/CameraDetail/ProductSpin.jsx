@@ -36,15 +36,15 @@ const ProductSpin = forwardRef(function ProductSpin({ frames, alt, className, ..
   const onPointerMove = (event) => {
     if (!drag.current) return;
     const dx = event.clientX - drag.current.x;
-    // 오른쪽으로 끌면 카메라가 오른쪽으로 돈다
-    setIndex(wrap(drag.current.start - Math.round(dx / DRAG_STEP)));
+    // 끄는 방향으로 카메라가 돈다 (오른쪽으로 끌면 앞면이 오른쪽으로)
+    setIndex(wrap(drag.current.start + Math.round(dx / DRAG_STEP)));
   };
   const onPointerUp = () => {
     drag.current = null;
   };
   const onKeyDown = (event) => {
-    if (event.key === 'ArrowLeft') setIndex((value) => wrap(value + 1));
-    else if (event.key === 'ArrowRight') setIndex((value) => wrap(value - 1));
+    if (event.key === 'ArrowLeft') setIndex((value) => wrap(value - 1));
+    else if (event.key === 'ArrowRight') setIndex((value) => wrap(value + 1));
     else return;
     event.preventDefault();
   };
