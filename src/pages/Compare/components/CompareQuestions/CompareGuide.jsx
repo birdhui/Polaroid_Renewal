@@ -23,17 +23,19 @@ function Chevron({ className }) {
 
 export default function CompareGuide({ cardSelector, total, onClose }) {
   const [rect, setRect] = useState(null);
+  const [settled, setSettled] = useState(false); // 카드가 다 올라와 멈췄는지 — 그 뒤에 모서리·문구·화살표가 나타난다
 
-  // 카드 자리 재기 — 매 프레임 카드 자리를 확인한다.
-  // 카드가 올라오는 모션이 끝나기 전(카드 자신의 애니메이션이 남아 있을 때)에는 보여 주지 않고,
-  // 끝난 뒤에는 화면 크기·스크롤이 바뀌어도 뚫린 자리와 모서리 표시가 카드를 따라간다.
+  // 카드 자리 재기 — 매 프레임 카드 자리를 확인해 뚫린 자리가 카드를 따라간다.
+  // 막은 처음부터 깔려 있고, 카드는 올라오는 동안에도 뚫린 자리로 밝게 보인다.
+  // 카드가 다 올라와 멈추면(카드 자신의 애니메이션이 끝나면) 모서리·문구·화살표가 나타난다.
   useEffect(() => {
     let frame = 0;
     let last = '';
     const tick = () => {
       const card = document.querySelector(cardSelector);
       const moving = card ? card.getAnimations().some((a) => a.playState !== 'finished') : true;
-      if (card && !moving) {
+      if (card && !moving) setSettled(true);
+      if (card) {
         const box = card.getBoundingClientRect();
         const key = `${box.left}|${box.top}|${box.width}|${box.height}|${window.innerWidth}|${window.innerHeight}`;
         if (key !== last) {
@@ -55,36 +57,40 @@ export default function CompareGuide({ cardSelector, total, onClose }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  if (!rect) return null;
-
-  const { left, top, width, height } = rect;
+  const W = window.innerWidth;
+  const H = window.innerHeight;
+  const { left, top, width, height } = rect ?? { left: 0, top: 0, width: CARD_W, height: 0 };
   const right = left + width;
   const bottom = top + height;
-  // 화면 전체 사각형에서 카드 자리를 뺀 모양 (evenodd 로 구멍)
-  const hole = `path(evenodd, 'M0 0H${window.innerWidth}V${window.innerHeight}H0Z M${left} ${top}H${right}V${bottom}H${left}Z')`;
+  // 화면 전체 사각형에서 카드 자리를 뺀 모양 (evenodd 로 구멍). 카드를 아직 못 찾았으면 구멍 없이 전체를 덮는다.
+  const hole = rect ? `path(evenodd, 'M0 0H${W}V${H}H0Z M${left} ${top}H${right}V${bottom}H${left}Z')` : 'none';
 
   return createPortal(
-    <div className={styles.guide} style={{ '--c': `${width / CARD_W}px` }}>
+    <div className={styles.guide} data-settled={settled} style={{ '--c': `${width / CARD_W}px` }}>
       <div className={styles.dim} style={{ clipPath: hole }} onClick={onClose} aria-hidden="true" />
-      <div className={styles.corners} style={{ left, top, width, height }} aria-hidden="true">
-        <span data-corner="tl" />
-        <span data-corner="tr" />
-        <span data-corner="bl" />
-        <span data-corner="br" />
-      </div>
-      <div className={styles.lead} style={{ left: left + width / 2, bottom: window.innerHeight - top }} role="note">
-        <p className={styles.text}>
-          질문에 답할 때마다 추천 카메라가 달라져요.
-          <br />
-          {total}개의 질문을 마치면
-          <br />
-          최종 추천 3대를 확인할 수 있어요.
-        </p>
-        <span className={styles.arrows} aria-hidden="true">
-          <Chevron className={styles.arrow} />
-          <Chevron className={styles.arrow} />
-        </span>
-      </div>
+      {settled ? (
+        <>
+          <div className={styles.corners} style={{ left, top, width, height }} aria-hidden="true">
+            <span data-corner="tl" />
+            <span data-corner="tr" />
+            <span data-corner="bl" />
+            <span data-corner="br" />
+          </div>
+          <div className={styles.lead} style={{ left: left + width / 2, bottom: H - top }} role="note">
+            <p className={styles.text}>
+              질문에 답할 때마다 추천 카메라가 달라져요.
+              <br />
+              {total}개의 질문을 마치면
+              <br />
+              최종 추천 3대를 확인할 수 있어요.
+            </p>
+            <span className={styles.arrows} aria-hidden="true">
+              <Chevron className={styles.arrow} />
+              <Chevron className={styles.arrow} />
+            </span>
+          </div>
+        </>
+      ) : null}
     </div>,
     document.body,
   );

@@ -7,6 +7,11 @@
   inset: 0;
   z-index: var(--z-overlay, 1000);
   pointer-events: none;
+}
+
+/* 막은 처음부터 깔려 있다. 모서리·문구·화살표만 카드가 멈춘 뒤 서서히 나타난다 */
+.corners,
+.lead {
   animation: guide-in 450ms ease both;
 }
 
@@ -169,7 +174,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .guide {
+  .corners,
+  .lead {
     animation: none;
   }
 
