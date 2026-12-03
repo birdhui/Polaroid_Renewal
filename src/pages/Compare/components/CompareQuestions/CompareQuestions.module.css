@@ -356,6 +356,8 @@
   background: #151515;
   border: 1px solid #151515;
   border-radius: 0;
+  /* 선택 버튼과 같은 방향의 약한 그림자 — 검은 상자라 조금 더 진하게 */
+  box-shadow: 0 calc(2 * var(--c)) calc(8 * var(--c)) rgb(0 0 0 / 0.14);
   cursor: pointer;
   transition:
     color 200ms ease,
