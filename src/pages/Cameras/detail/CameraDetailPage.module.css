@@ -337,12 +337,15 @@
   background: linear-gradient(180deg, #9fb0c4 0%, #b9c4cf 45%, #d9d3c6 100%);
 }
 
-/* 커버 사진 위 워드마크 + 카피 (해당 카메라에 camera.cover.overlay 가 있을 때만) */
+/* 커버 사진 위 워드마크 + 카피 (해당 카메라에 camera.cover.overlay 가 있을 때만)
+   .coverImage 는 화면 전체 폭 기준(클립으로 가운데만 보임)이라, 가로는 본문과 같은 기준인
+   var(--pad) + N*var(--u) 로, 세로는 사진 높이와 같은 기준인 var(--fu) 로 맞춘다
+   (좌표는 Figma Flip 커버 프레임 1360×1050 기준: 워드마크 x56 y753, 카피 x63 y926). */
 .coverOverlay {
   position: absolute;
-  left: 4.4%;
-  bottom: 5.9%;
-  width: 54.6%;
+  left: calc(var(--pad) + 56 * var(--u));
+  bottom: calc(53.17 * var(--fu));
+  width: calc(743 * var(--u));
   display: flex;
   flex-direction: column;
   pointer-events: none;
@@ -350,7 +353,7 @@
 }
 
 .coverOverlayName {
-  margin: 0 0 calc(40 * var(--u)) 0;
+  margin: 0 0 calc(29.16 * var(--fu)) 0;
   font-family: var(--f-out);
   font-weight: 500;
   font-size: calc(129.46 * var(--u));
