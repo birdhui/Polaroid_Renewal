@@ -31,7 +31,7 @@ function Chevron({ direction }) {
  * 끌다가 놓거나 선택지 문구를 누르면, 눈금이 그 선택지에 멈춘 뒤 바로 다음 질문(마지막이면 결과)으로 넘어간다.
  * 키보드는 눈금에 포커스를 두고 ← → 로 고르고, ">" 나 Enter 로 확정한다.
  */
-export default function RulerCard({ title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, rise = false }) {
+export default function RulerCard({ title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast }) {
   const rulerRef = useRef(null);
   const drag = useRef(null);
   const trackRef = useRef(null);
@@ -165,7 +165,7 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
   for (let step = -EDGE_STEPS; step <= last + EDGE_STEPS; step += 1) majorTicks.push(step);
 
   return (
-    <div className={`${styles.card} ${rise ? styles.cardRise : ''}`} data-kind="ruler" data-locked={locked}>
+    <div className={styles.card} data-kind="ruler" data-locked={locked}>
       <button type="button" className={styles.arrow} data-side="left" onClick={onBack} disabled={!canGoBack || locked} aria-label="이전 질문">
         <Chevron direction="left" />
       </button>
