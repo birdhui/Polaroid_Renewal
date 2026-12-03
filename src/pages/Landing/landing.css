@@ -469,7 +469,12 @@
   .ysf.on { visibility: visible; }
   /* 프레임은 첨부받은 필름 프레임 이미지(/assets/landing/frames/frame-*.webp, 520×636) — 사진 창 자리(왼쪽 5.2% · 위 4.6% · 폭 89.5% · 높이 73.6%)에 우리 사진을 얹음 */
   /* 마지막 섹션 (떠 있는 사진 — 레퍼런스: 20.kategora.com 첫 화면) */
-  .gal { position: fixed; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; }
+  /* 마지막 섹션(떠 있는 사진)은 화면에 고정된 층이 아니라 페이지 끝에 붙은 칸(.gal-pin) 안의 섹션: 장면 동안은 화면 위에 붙어 있다가(sticky),
+     페이지가 끝나면 바로 아래 푸터와 한 몸으로 같이 올라감 → 둘 사이에 틈이 생기지 않아 뒤 배경이 보이지 않음.
+     (전: 고정 층을 스크립트로 푸터를 0.1초쯤 늦게 뒤따라 올려서, 스크롤할 때마다 갤러리와 푸터 사이가 벌어져 뒤의 어두운 배경이 비쳤음)
+     칸의 위치·높이는 스크립트(__gal)가 장면 길이에 맞춰 정함. 겹침 순서(z-index 1, 문서 안 순서)는 전과 같음 */
+  .gal-pin { position: absolute; left: 0; right: 0; top: 0; height: 0; pointer-events: none; }
+  .gal { position: sticky; top: 0; height: 100vh; height: 100dvh; z-index: 1; pointer-events: none; visibility: hidden; }
   .gal.on { visibility: visible; }
   /* 마지막 섹션: 떠 있는 사진들(캔버스) 위에 문구 2줄 — 스크롤하면 사진 사이로 들어가고, 끝에서 사진들이 89 를 이룸 */
   .fl-bg { position: absolute; inset: 0; background: #fdfcf8; pointer-events: auto; }   /* 이 섹션만 밝은 바탕 (레퍼런스의 크림빛 흰색) — 아래에서 위로 덮으며 들어옴 */
@@ -479,13 +484,15 @@
     font: 600 calc(58 * var(--u)) / 1.3 'Outfit', 'Noto Sans KR', 'Pretendard', 'Pretendard Variable', sans-serif; letter-spacing: -.02em; word-break: keep-all; text-shadow: 0 0 calc(22 * var(--u)) rgba(253, 252, 248, .95), 0 0 calc(8 * var(--u)) rgba(253, 252, 248, .8); }
   .fl-copy span { display: block; }
   /* 가운데 아래: 스크롤 화살표 + 설명 문구 2줄 (레퍼런스의 화살표·문구 자리) */
-  .fl-foot { position: absolute; left: 50%; bottom: calc(58 * var(--u)); transform: translateX(-50%); width: 92vw; display: flex; flex-direction: column; align-items: center; gap: calc(26 * var(--u)); color: #1b1a18; opacity: 0; will-change: opacity; }
+  .fl-foot { position: absolute; left: 50%; bottom: calc(79 * var(--u));   /* 오른쪽 Sound(.sndfix)와 같은 바닥선 · 같은 줄 높이(1) → 두 글자가 같은 높이 (전 58u: SCROLL 이 Sound 보다 약 20px 낮았음) */
+    transform: translateX(-50%); width: 92vw; display: flex; flex-direction: column; align-items: center; gap: calc(26 * var(--u)); color: #1b1a18; opacity: 0; will-change: opacity; }
   .fl-arrow { width: calc(26 * var(--u)); min-width: 18px; height: auto; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; animation: flArrow 2.2s ease-in-out infinite; }
   @keyframes flArrow { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
   .fl-foot p { margin: 0; text-align: center; font: 400 max(13px, calc(22 * var(--u))) / 1.55 'Outfit', 'Noto Sans KR', 'Pretendard', 'Pretendard Variable', 'Apple SD Gothic Neo', sans-serif; letter-spacing: -.01em; word-break: keep-all;
     text-shadow: 0 0 calc(16 * var(--u)) rgba(253, 252, 248, .95), 0 0 calc(6 * var(--u)) rgba(253, 252, 248, .9); }
   .fl-foot p span { display: block; }
-  @media (max-aspect-ratio: 4/5) { .fl-foot { bottom: calc(104 * var(--px)); gap: calc(16 * var(--px)); } .fl-foot p { font-size: calc(14 * var(--px)); } }
+  @media (max-aspect-ratio: 4/5) { .fl-foot { gap: calc(16 * var(--px)); }   /* 세로 화면도 Sound 와 같은 바닥선(위 79u) — 전: 104px 로 Sound 보다 약 33px 높았음 */
+    .fl-foot p { font-size: calc(14 * var(--px)); } }
   @media (prefers-reduced-motion: reduce) { .fl-arrow { animation: none; } }
   @media (max-aspect-ratio: 4/5) { .fl-copy { font-size: calc(7 * var(--vw)); line-height: 1.4; } }
   .fl-foot .fl-cue { margin: 0; font-family: 'Outfit', sans-serif; font-size: max(11px, calc(15 * var(--u))); font-weight: 600; opacity: .55; letter-spacing: calc(3.6 * var(--u)); margin-right: calc(-3.6 * var(--u)); line-height: 1; white-space: nowrap; }
