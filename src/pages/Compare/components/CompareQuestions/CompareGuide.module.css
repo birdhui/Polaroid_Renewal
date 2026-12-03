@@ -6,7 +6,8 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-overlay, 1000);
-  pointer-events: none;
+  /* 화면 전체(카드 위 포함)를 덮어, 어디를 눌러도 안내만 닫히고 아래로는 전달되지 않는다 */
+  cursor: pointer;
 }
 
 /* 막은 처음부터 깔려 있다. 모서리·문구·화살표만 카드가 멈춘 뒤 서서히 나타난다 */
@@ -21,13 +22,11 @@
   }
 }
 
-/* 옅은 검은 막 — 카드 자리만 뚫려 있다 (뚫린 곳은 눌러도 카드로 간다) */
+/* 옅은 검은 막 — 카드 자리만 뚫려 보인다 */
 .dim {
   position: absolute;
   inset: 0;
   background: rgb(0 0 0 / 0.5);
-  pointer-events: auto;
-  cursor: pointer;
 }
 
 /* 카드 둘레 흰 모서리 표시: 카드 밖으로 7.6 떨어져, 가로 66 · 세로 53 길이 */
