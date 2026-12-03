@@ -12,7 +12,7 @@ import styles from './CompareGuide.module.css';
  *   카드의 선택지는 안내가 닫힌 뒤에 누를 수 있다. Esc 로도 닫힌다.
  * - 뚫린 자리·문구·화살표는 매 프레임 카드 자리를 따라간다 (화면 크기가 바뀌어도).
  */
-const CARD_W = 570; // 질문 카드 시안 폭 — 카드 실제 폭 / 570 = 카드 배율(c)
+const CARD_W = 590; // 질문 카드 폭(CompareQuestions.module.css 의 --card-w) — 카드 실제 폭 / 590 = 카드 배율(c)
 const CLOSE_IN = 750; // 스포트라이트가 화면 가장자리에서 질문 카드로 좁혀지는 시간 (ms, 임시값)
 const easeOut = (t) => 1 - (1 - t) ** 3;
 const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;

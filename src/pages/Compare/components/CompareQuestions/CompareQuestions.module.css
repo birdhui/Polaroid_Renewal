@@ -196,7 +196,7 @@
 }
 
 /*
- * ---- 질문 카드: 시안 폭 570 · 높이 187 (Figma 3655:1622) 을 1.5배(--c)로 키워 855 x 280 ----
+ * ---- 질문 카드: 시안 폭 570 · 높이 187 (Figma 3655:1622) 에 상하좌우 10 씩 더해 590 x 207, 카드 배율(--c) 적용 ----
  * 키운 만큼 위로 올라오면 가운데 1순위 카메라에 닿아서, 화면 아래에서 40 에 둔다. (시안은 아래에서 89)
  * 질문마다 답하는 방식에 따라 눈금 카드(RulerCard)나 버튼 카드(ChoiceCard)가 같은 자리에 놓인다.
  * 안쪽 여백(--pad)은 위·아래·좌·우가 모두 같다.
@@ -204,16 +204,18 @@
 .card {
   /*
    * 카드 안쪽 여백 — 위(질문 제목 윗줄)·아래(버튼·눈금 아랫끝)·왼쪽·오른쪽(화살표 바깥끝)이 모두 같다. 모든 질문 카드가 같은 값을 쓴다.
-   * 아래 값들은 이 여백(--pad)과 카드 높이(187)에서 계산한다.
+   * 아래 값들은 이 여백(--pad)과 카드 높이(--card-h)에서 계산한다.
    */
-  --pad: 34;
+  --pad: 44; /* 34 에서 상하좌우 10 씩 늘림 */
+  --card-w: 590; /* 570 + 좌우 10 */
+  --card-h: 207; /* 187 + 상하 10 */
   --title-top: var(--pad);
 
   position: absolute;
   bottom: calc(72 * var(--ky)); /* 화면 아래에서 조금 띄워 올림 (40 → 72) */
   left: 50%;
-  width: calc(570 * var(--c));
-  height: calc(187 * var(--c));
+  width: calc(var(--card-w) * var(--c));
+  height: calc(var(--card-h) * var(--c));
   background: #fff;
   border: 1px solid #e7e7e7;
   border-radius: 0; /* 사각형 */
@@ -279,8 +281,8 @@
 .title {
   position: absolute;
   top: calc(var(--title-top) * var(--c));
-  right: calc(95 * var(--c));
-  left: calc(95 * var(--c));
+  right: calc((var(--pad) + 61) * var(--c));
+  left: calc((var(--pad) + 61) * var(--c));
   margin: 0;
   color: #000;
   font-size: calc(18 * var(--c)); /* 카드와 같은 비율로 줄어야 시안의 여백이 유지된다 */
@@ -419,7 +421,7 @@
   --ruler-h: calc(var(--needle-h) + var(--label-gap) + var(--label-h));
 
   position: absolute;
-  top: calc((187 - var(--pad) - 10 - var(--ruler-h)) * var(--c)); /* 아래 진행 점 자리만큼 10 올림 */
+  top: calc((var(--card-h) - var(--pad) - 10 - var(--ruler-h)) * var(--c)); /* 아래 진행 점 자리만큼 10 올림 */
   right: 0;
   left: 0;
   height: calc(var(--ruler-h) * var(--c));
@@ -524,7 +526,7 @@
   --choice-gap: 11;
 
   position: absolute;
-  top: calc((187 - var(--pad) - var(--choice-h) - 14) * var(--c)); /* 버튼 아랫끝이 카드 아래에서 --pad 보다 14 위 (제목 쪽으로 조금 올림) */
+  top: calc((var(--card-h) - var(--pad) - var(--choice-h) - 14) * var(--c)); /* 버튼 아랫끝이 카드 아래에서 --pad 보다 14 위 (제목 쪽으로 조금 올림) */
   left: 50%;
   display: flex;
   gap: calc(var(--choice-gap) * var(--c));
@@ -646,7 +648,7 @@
 /* 좁은 화면: 카드를 화면 폭에 맞춘다 */
 @media (max-width: 700px) {
   .questions {
-    --c: calc((100cqw - 32px) / 570); /* 좁은 화면은 화면 폭에 맞춘다 */
+    --c: calc((100cqw - 32px) / 590); /* 좁은 화면은 화면 폭에 맞춘다 */
   }
 }
 
