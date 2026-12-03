@@ -71,6 +71,38 @@ export default function CamerasPage() {
     return () => api.destroy();
   }, []);
 
+  // 히어로는 화면에 고정되고 다음 섹션(링)이 아래에서 올라와 덮는다.
+  // 링이 화면을 다 덮으면 보이지 않는 배경 영상은 멈추고, 다시 드러나면 이어서 재생한다.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const ring = root.querySelector('.ring');
+    const video = root.querySelector('video.hero-img');
+    if (!ring || !video) return undefined;
+    let raf = 0;
+    const check = () => {
+      raf = 0;
+      const covered = ring.getBoundingClientRect().top <= 0;
+      if (covered && !video.paused) video.pause();
+      else if (!covered && video.paused) video.play().catch(() => {});
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(check);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
+  }, []);
+
+  // 바로가기: 링 섹션이 아래에서 올라와 화면을 덮을 때까지 부드럽게 스크롤 (움직임 줄이기 설정이면 바로 이동)
+  const goRing = (e) => {
+    e.preventDefault();
+    const ring = rootRef.current.querySelector('.ring');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: window.scrollY + ring.getBoundingClientRect().top, behavior: reduce ? 'auto' : 'smooth' });
+  };
+
   const cards = CARDS.filter((c) => cat === 'All' || c.cat === cat);
 
   return (
@@ -96,6 +128,19 @@ export default function CamerasPage() {
               Instant Camera
             </p>
             <p className="hero-sub">당신의 일상에 어울리는 카메라를 만나보세요.</p>
+            <a href="#ring" className="hero-btn" onClick={goRing}>
+              바로가기
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6" />
+              </svg>
+            </a>
+          </div>
+          {/* 뷰파인더 모서리 4개 */}
+          <div className="hero-vf" aria-hidden="true">
+            <i className="tl" />
+            <i className="tr" />
+            <i className="bl" />
+            <i className="br" />
           </div>
         </section>
       </div>
