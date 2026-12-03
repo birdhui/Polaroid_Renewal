@@ -65,20 +65,37 @@ const SMALL_SLOT = {
   goLightBlue: BIG_SLOTS[2],
 };
 
-/** 카메라 목록: 카메라 id, 이미지, 처음 격자 자리(히어로와 같음), 흩어졌을 때 쓰이는 카메라인지 */
-export const FINDER_CAMERAS = SHOWCASE_CAMERAS.map((camera) => ({
-  id: camera.id,
-  src: camera.src,
-  grid: toSlot(camera),
-  inLayout: Boolean(SMALL_SLOT[camera.id]), // false 면 Figma 294 에 없는 카메라 — 흩어질 때 가운데로 빨려 들어가며 사라진다
-  hiddenAtGrid: camera.id === 'nowPlusCoralB', // 격자(Frame 293)에서는 카드에 가려지는 자리라 처음엔 보이지 않는다
-}));
-// 처음 격자에서 카드(아래 가운데)에 가려지는 카메라는 Figma 293 에 없다
-const CARD_BOX = { x1: 633, x2: 1326, y1: 790, y2: 1031 };
-FINDER_CAMERAS.forEach((camera) => {
-  const { cx, cy, size } = camera.grid;
-  const hit = cx + size / 2 > CARD_BOX.x1 && cx - size / 2 < CARD_BOX.x2 && cy + size / 2 > CARD_BOX.y1 && cy - size / 2 < CARD_BOX.y2;
-  if (hit) camera.hiddenAtGrid = true;
+/*
+ * 질문 화면이 처음 열릴 때의 격자 — 6열 x 4줄, 화면 폭을 6등분한 가운데에 놓는다.
+ * 가운데 두 열의 아래 두 줄(안내 문구 · 질문 카드 뒤)은 비워 둔다. (Figma 293 의 7열에서 바꾼 배치, 자리는 임시값)
+ * null 은 빈 자리. 격자에 없는 카메라는 처음엔 보이지 않다가 추천 배치로 바뀔 때 나타난다.
+ */
+const GRID_COLUMNS = [160, 480, 800, 1120, 1440, 1760];
+const GRID_ROWS = [170, 420, 670, 900];
+const GRID_LAYOUT = [
+  ['i2', 'goTeal', 'goWhiteA', 'nowPlusWhite', 'goPurple', 'nowPlusCoralA'],
+  ['nowPinkA', 'nowBlack', 'nowYellowA', 'nowPurple', 'nowTealA', 'nowCream'],
+  ['flipOrange', 'nowArctic', null, null, 'flipBlack', 'modA'],
+  ['nowTealB', 'modB', null, null, 'nowYellowB', 'goWhiteB'],
+];
+const GRID_SLOT = {};
+GRID_LAYOUT.forEach((row, rowIndex) =>
+  row.forEach((id, colIndex) => {
+    if (id) GRID_SLOT[id] = { cx: GRID_COLUMNS[colIndex], cy: GRID_ROWS[rowIndex] };
+  }),
+);
+
+/** 카메라 목록: 카메라 id, 이미지, 처음 격자 자리, 흩어졌을 때 쓰이는 카메라인지 */
+export const FINDER_CAMERAS = SHOWCASE_CAMERAS.map((camera) => {
+  const own = toSlot(camera); // 카메라마다 이미지 크기가 달라 원래 크기는 그대로 쓴다
+  const slot = GRID_SLOT[camera.id];
+  return {
+    id: camera.id,
+    src: camera.src,
+    grid: slot ? { ...slot, size: own.size } : own,
+    inLayout: Boolean(SMALL_SLOT[camera.id]), // false 면 Figma 294 에 없는 카메라 — 흩어질 때 가운데로 빨려 들어가며 사라진다
+    hiddenAtGrid: !slot, // 격자 6열에 들어가지 않는 카메라는 처음엔 보이지 않는다
+  };
 });
 
 /** 처음(격자) 상태 */
