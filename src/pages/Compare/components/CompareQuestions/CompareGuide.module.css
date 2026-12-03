@@ -10,17 +10,6 @@
   cursor: pointer;
 }
 
-/* 막은 처음부터 깔려 있다. 문구·화살표만 카드가 멈춘 뒤 서서히 나타난다 */
-.lead {
-  animation: guide-in 450ms ease both;
-}
-
-@keyframes guide-in {
-  from {
-    opacity: 0;
-  }
-}
-
 /* 옅은 검은 막 — 카드 자리만 뚫려 보인다 */
 .dim {
   position: absolute;
@@ -128,10 +117,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lead {
-    animation: none;
-  }
-
   .arrow path {
     animation: none;
     stroke-dashoffset: 0;
