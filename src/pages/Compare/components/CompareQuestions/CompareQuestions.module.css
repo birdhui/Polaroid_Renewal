@@ -251,7 +251,7 @@
   --dot-step: calc(13.4 * var(--c));
 
   position: absolute;
-  bottom: calc(72 * var(--ky) + (var(--pad) + var(--dot-d) / 2) * var(--c)); /* 점 아랫끝이 카드 아랫면에서 --pad */
+  bottom: calc(72 * var(--ky) + (var(--pad) - 8 + var(--dot-d) / 2) * var(--c)); /* 점 아랫끝이 카드 아랫면에서 --pad 보다 8 아래 (버튼과 조금 더 띄움) */
   left: 50%;
   display: flex;
   gap: calc(var(--dot-step) - var(--dot));
