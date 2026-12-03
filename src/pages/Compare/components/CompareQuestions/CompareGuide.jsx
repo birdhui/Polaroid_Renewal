@@ -79,7 +79,9 @@ export default function CompareGuide({ cardSelector, onClose }) {
       {rect && done ? (
         <div className={styles.lead} style={{ left: left + width / 2, bottom: H - top }} role="note">
           <p className={styles.text}>
-            질문에 답할 때마다 추천 카메라가 달라져요.
+            질문에 답할 때마다
+            <br />
+            추천 카메라가 달라져요.
             <br />
             모든 질문을 마치면 최종 추천 3대를 확인할 수 있어요.
           </p>
