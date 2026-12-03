@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
 import { getProductGallery } from '@/pages/Compare/data/compareProductGallery.js';
+import ProductSpin from './ProductSpin.jsx';
 import { getMatch } from '@/pages/Compare/utils/getRecommendations.js';
 import styles from './CameraDetail.module.css';
 
@@ -156,8 +157,9 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
   return (
     <div ref={overlayRef} className={styles.overlay} data-flight={openedByFlight} data-flying={flight} role="dialog" aria-modal="true" aria-labelledby="camera-detail-title">
       <div className={styles.media}>
+        {/* 사진이 여러 장이면 SCROLL, 360° 보기 하나면 DRAG 360° 안내 */}
         <p className={styles.scrollHint} aria-hidden="true">
-          SCROLL
+          {gallery.length === 1 && gallery[0].kind === 'spin' ? 'DRAG 360°' : 'SCROLL'}
         </p>
         <div ref={galleryRef} className={styles.gallery}>
           {gallery.map((item) => (
@@ -165,7 +167,15 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
               key={item.view}
               className={item.kind === 'lifestyle' ? `${styles.slide} ${styles.lifestyle}` : styles.slide}
             >
-              {item.src ? (
+              {item.kind === 'spin' ? (
+                <ProductSpin
+                  ref={frontRef}
+                  className={styles.photo}
+                  data-front=""
+                  frames={item.frames}
+                  alt={`${product.name} 360°`}
+                />
+              ) : item.src ? (
                 <img
                   ref={item.view === 'front' ? frontRef : null}
                   className={styles.photo}
