@@ -189,7 +189,6 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
       >
         <span className={styles.arrowCircle} aria-hidden="true" />
         <Chevron direction="right" />
-        <span className={styles.arrowLabel}>NEXT</span>
       </button>
 
       <div
