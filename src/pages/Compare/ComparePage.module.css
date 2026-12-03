@@ -40,6 +40,15 @@
   src: url('../../assets/compare/fonts/outfit-latin-500.woff2') format('woff2');
 }
 
+/* Light 300 — 히어로 'Find & Compare' (OFL, Film 영역 폰트 파일과 같은 파일을 Compare 폴더에 복사) */
+@font-face {
+  font-family: 'Compare Outfit';
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
+  src: url('../../assets/compare/fonts/outfit-latin-300.woff2') format('woff2');
+}
+
 @font-face {
   font-family: 'Compare Outfit';
   font-weight: 400;
