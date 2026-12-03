@@ -97,11 +97,10 @@ export default function CamerasPage() {
 
   /*
    * 히어로 → 링 슬라이드
-   * 히어로에서 아래로 스크롤(휠·트랙패드·터치·키보드)하거나 바로가기를 누르면,
+   * 히어로에서 아래로 스크롤(휠·트랙패드·터치·키보드)하면,
    * 링 섹션이 아래에서 올라와 "맨 앞 카메라 = 화면 가운데"가 되는 곳까지 한 번에 미끄러져 멈춘다.
    * 그 자리에서 위로 스크롤하면 다시 히어로로 미끄러져 올라간다. 그 아래로는 평소 스크롤 그대로.
    */
-  const slideRef = useRef(null);
   useLayoutEffect(() => {
     const root = rootRef.current;
     const stage = root.querySelector('.ring .stage');
@@ -152,7 +151,6 @@ export default function CamerasPage() {
       if (dir < 0 && y > 2 && y <= T + 2) return 0;
       return null;
     };
-    slideRef.current = () => go(target());
 
     const onWheel = (e) => {
       if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; // 확대·가로 밀기(링 돌리기)는 그대로
@@ -219,7 +217,6 @@ export default function CamerasPage() {
     window.addEventListener('keydown', onKey);
     return () => {
       cancelAnimationFrame(raf);
-      slideRef.current = null;
       window.removeEventListener('wheel', onWheel);
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchmove', onTouchMove);
@@ -227,11 +224,6 @@ export default function CamerasPage() {
       window.removeEventListener('keydown', onKey);
     };
   }, []);
-
-  const goRing = (e) => {
-    e.preventDefault();
-    slideRef.current?.();
-  };
 
   const cards = CARDS.filter((c) => cat === 'All' || c.cat === cat);
 
@@ -253,25 +245,11 @@ export default function CamerasPage() {
           </div>
           {/* 예전 히어로 그대로: 영상을 살짝 어둡게 덮고 가운데에 Instant Camera */}
           <div className="hero-shade" aria-hidden="true" />
-          {/* 조준 원 + 십자선 (원의 위·아래·양옆에 작은 점) */}
-          <div className="hero-aim" aria-hidden="true">
-            <i className="ax" />
-            <i className="ay" />
-            <span className="circ">
-              <b className="t" />
-              <b className="r" />
-              <b className="b" />
-              <b className="l" />
-            </span>
-          </div>
           <div className="hero-head">
             <p className="hero-title" aria-hidden="true">
               Instant Camera
             </p>
             <p className="hero-sub">당신의 일상에 어울리는 카메라를 만나보세요.</p>
-            <a href="#ring" className="hero-btn" onClick={goRing}>
-              바로가기
-            </a>
           </div>
           {/* 뷰파인더 모서리 4개 */}
           <div className="hero-vf" aria-hidden="true">
