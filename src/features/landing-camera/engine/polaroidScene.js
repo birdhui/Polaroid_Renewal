@@ -378,6 +378,7 @@ export function mountPolaroidScene(signal) {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;
       const m = o.material;
+      m.dithering = true;   // 매끈한 면의 밝기 계단(줄무늬) 방지 — 위 outMat 설명
       if (LITE && m.isMeshPhysicalMaterial && !m.userData.lite) {   // 투과·클리어코트는 휴대폰에서 셰이더가 무거움 → 비슷한 불투명 재질로
         m.userData.lite = true;
         if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = Math.min(m.opacity, 0.35); }
@@ -1167,12 +1168,16 @@ export function mountPolaroidScene(signal) {
       void main() { vec4 c = vec4(0.0); float ws = 0.0;
         for (int i = -7; i <= 7; i++) { float x = float(i); float w = exp(-0.5 * x * x / (uSigma * uSigma)); c += texture2D(tMap, vUv + uDir * x) * w; ws += w; }
         gl_FragColor = c / ws; }` });
-  const outMat = new THREE.ShaderMaterial({ uniforms: { tMap: { value: null } }, vertexShader: BL_VS, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
+  // 디더링: 어두운 장면에서 카메라 면이 화면을 가득 채울 때(예: SHOT 뒤 카메라가 위로 빠져나가는 장면) 8비트 화면이 표현할 수 있는
+  // 밝기 단계가 모자라 매끈한 면에 줄무늬(계단)가 생기던 문제 → 화면에 쓰기 직전 아주 미세한 노이즈를 섞어 계단을 지움 (블러 경로 · 아래 재질 모두)
+  const outMat = new THREE.ShaderMaterial({ uniforms: { tMap: { value: null } }, vertexShader: BL_VS, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, dithering: true,
     fragmentShader: `uniform sampler2D tMap; varying vec2 vUv;
+      #include <dithering_pars_fragment>
       void main() { vec4 c = texture2D(tMap, vUv); vec3 rgb = c.a > 0.0001 ? c.rgb / c.a : vec3(0.0);
         gl_FragColor = vec4(rgb, c.a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        #include <dithering_fragment>
         gl_FragColor.rgb *= gl_FragColor.a; }` });
   const blQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), downMat); blQuad.frustumCulled = false; BL.scene.add(blQuad);
   // 버벅임 원인 제거: 사진이 처음 보이는 순간(셰이더·텍스처 첫 업로드)과 레이어 블러가 처음 켜지는 순간
