@@ -1,0 +1,100 @@
+/* Cameras 메인(/cameras) — Figma "camera-main_" 하늘 스크롤 장면
+   좌표는 Figma 1920×1080 프레임 기준. --s = min(100vw/1920, 100vh/1080) (JS 가 넣음, 세로 화면은 100vw/900)
+   X(x) = 50% + (x − 960)·s, Y(y) = 50% + (y − 540)·s  */
+.root :global(*), .root :global(*::before), .root :global(*::after) { box-sizing: border-box; }
+.root {
+  --ink: #151515;
+  --out: 'Outfit', 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+  --pre: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', system-ui, sans-serif;
+  margin: 0; padding: 0; background: #0c1030; color: #fff; font-family: var(--pre); -webkit-font-smoothing: antialiased; overflow-x: clip;
+}
+.root :global(img) { display: block; max-width: none; user-select: none; -webkit-user-drag: none; }
+.root :global(a) { color: inherit; text-decoration: none; }
+.root :global(h1), .root :global(h2), .root :global(p), .root :global(ul) { margin: 0; padding: 0; }
+.root :global(.sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.root :global(.track) { position: relative; }
+.root :global(.stage) { --s: 1px; --cs: 1px; position: sticky; top: 0; height: 100vh; overflow: hidden; background: #e9ebf3; }
+
+/* 배경 레이어 */
+.root :global(.bg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform, opacity; pointer-events: none; }
+.root :global(.bg.skyA), .root :global(.bg.skyB) { transform-origin: 50% 90%; opacity: 0; }
+.root :global(.bg.sea) { transform-origin: 50% 70%; opacity: 0; }
+.root :global(.bg.grass) { opacity: 0; }
+.root :global(.gl) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.root :global(.lens) { position: absolute; inset: 0; background: #0c1030 center / cover no-repeat; pointer-events: none; will-change: clip-path, opacity; }
+.root :global(.fog) { position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none;
+  background: radial-gradient(120% 95% at 50% 62%, #fff 0%, #f3f2f7 45%, #e6e7f1 100%); }
+
+/* 공통 문구 */
+.root :global(.t-a), .root :global(.t-bl), .root :global(.t-br), .root :global(.t-c), .root :global(.t-e), .root :global(.t-g), .root :global(.cards) { position: absolute; will-change: transform, opacity; }
+.root :global(.t-bl), .root :global(.t-br), .root :global(.t-c), .root :global(.t-e), .root :global(.t-g), .root :global(.cards) { opacity: 0; visibility: hidden; }
+
+/* A — Outfit Regular 36, 가운데 */
+.root :global(.t-a) { left: 50%; top: 50%; translate: 0 0; transform: translate(-50%, -50%); font: 400 max(20px, calc(36 * var(--s))) / normal var(--out); white-space: nowrap; pointer-events: none;
+  animation: skyIn 1.2s ease .2s backwards; }
+@keyframes skyIn { from { opacity: 0; filter: blur(6px); } }
+
+/* B — Outfit Regular 36, 카메라 양옆 (Figma x 507 · 1116, y 529) */
+.root :global(.t-bl), .root :global(.t-br) { top: calc(50% + 11 * var(--s)); font: 400 max(18px, calc(36 * var(--s))) / normal var(--out); white-space: nowrap; pointer-events: none; }
+.root :global(.t-bl) { left: calc(50% - 453 * var(--s)); }
+.root :global(.t-br) { left: calc(50% + 156 * var(--s)); }
+
+/* C — Outfit Medium 40/45, 흐린 흰색(50%) + 강조(Now+) · 아이콘 (Figma x 396, y 591) */
+.root :global(.t-c) { left: calc(50% - 564 * var(--s)); top: calc(50% + 51 * var(--s)); font: 500 max(18px, calc(40 * var(--s))) / max(21px, calc(45 * var(--s))) var(--out); color: rgb(255 255 255 / .5); white-space: nowrap; pointer-events: none; }
+.root :global(.t-c p) { display: flex; align-items: center; gap: 0 .27em; }
+.root :global(.t-c p:first-child) { display: block; }
+.root :global(.t-c b) { font-weight: inherit; color: #fff; }
+.root :global(.t-c .ico-shutter) { display: grid; place-items: center; flex: none; width: 1.25em; height: 1.225em; margin: -.1em .08em; border-radius: 50px; background: var(--ink); }
+.root :global(.t-c .ico-shutter img) { width: 92%; height: 92%; }
+.root :global(.t-c .ico-vf) { flex: none; width: 1.375em; height: .95em; margin: 0 .08em; }
+
+/* E — 모델 소개 왼쪽 문구 (Figma x 167) */
+.root :global(.t-e) { inset: 0; pointer-events: none; }
+.root :global(.t-e h2) { position: absolute; left: calc(50% - 793 * var(--s)); top: calc(50% - 188 * var(--s)); font: 600 max(20px, calc(32 * var(--s))) / normal var(--pre); letter-spacing: -.02em; white-space: nowrap; }
+.root :global(.t-e h2 b) { font-weight: 700; }
+.root :global(.t-e h2 span) { color: rgb(255 255 255 / .7); }
+.root :global(.t-e .sub) { position: absolute; left: calc(50% - 793 * var(--s)); top: calc(50% + 141 * var(--s)); font: 500 max(13px, calc(16 * var(--s))) / normal var(--pre); letter-spacing: -.02em; white-space: nowrap; }
+.root :global(.t-e .sub span) { color: rgb(255 255 255 / .5); }
+.root :global(.t-e .more) { position: absolute; left: calc(50% - 793 * var(--s)); top: calc(50% + 199 * var(--s)); display: inline-flex; gap: calc(8 * var(--s)); align-items: center; font: 500 max(15px, calc(20 * var(--s))) / max(18px, calc(18 * var(--s))) var(--out); pointer-events: auto; }
+.root :global(.t-e .more span) { font: 600 1em / 1 var(--pre); transition: transform .3s ease; }
+.root :global(.t-e .more:hover span) { transform: translateX(4px); }
+
+/* E — 카드 6개 (358×435, Figma x 761 부터) · 아래 점 표시 */
+.root :global(.cards) { left: calc(50% - 239 * var(--s)); right: 0; top: calc(50% - 188 * var(--s)); height: calc(483 * var(--s) + 26px); overflow: hidden;
+  /* 왼쪽으로 넘어가는 카드가 왼쪽 문구 위로 겹치지 않게, 시작선에서 부드럽게 잘림 */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 calc(36 * var(--s))); mask-image: linear-gradient(90deg, transparent 0, #000 calc(36 * var(--s))); }
+.root :global(.rail) { display: flex; gap: calc(50 * var(--cs)); padding-left: calc(40 * var(--s)); list-style: none; will-change: transform; }
+.root :global(.card a) { position: relative; display: block; width: calc(358 * var(--cs)); height: calc(435 * var(--cs)); background: rgb(255 255 255 / .8); color: var(--ink); transition: background-color .45s ease, color .45s ease; }
+.root :global(.card.on a) { background: rgb(21 21 21 / .6); color: #fff; }
+.root :global(.card img) { position: absolute; left: 50%; top: calc(69 * var(--cs)); width: calc(208 * var(--cs)); height: calc(208 * var(--cs)); translate: -50% 0; object-fit: contain; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.root :global(.card a:hover img) { transform: scale(1.05); }
+.root :global(.card strong) { position: absolute; left: calc(32 * var(--cs)); top: calc(343 * var(--cs)); font: 500 max(16px, calc(24 * var(--cs))) / calc(45 * var(--cs)) var(--out); }
+.root :global(.card .desc) { position: absolute; left: calc(32 * var(--cs)); right: calc(24 * var(--cs)); top: calc(390 * var(--cs)); font: 400 max(11px, calc(14 * var(--cs))) / 1.3 var(--pre); letter-spacing: -.02em; }
+.root :global(.card .arrow) { position: absolute; left: calc(314 * var(--cs)); top: calc(14 * var(--cs)); font: 300 calc(32 * var(--cs)) / normal var(--pre); }
+.root :global(.dots) { position: absolute; left: calc(148 * var(--s)); top: calc(483 * var(--s)); display: flex; align-items: center; gap: 7px; }
+.root :global(.dots i) { width: 7px; height: 7px; border-radius: 50%; background: rgb(21 21 21 / .3); font: 0/0 a; color: transparent; transition: all .35s ease; }
+.root :global(.dots i.on) { width: auto; height: auto; padding: 4px 12px; border-radius: 50px; background: rgb(21 21 21 / .7); font: 400 12px / normal var(--out); color: #fff; font-style: normal; }
+
+/* G — Pretendard SemiBold 40, 가운데 (Figma y 781) */
+.root :global(.t-g) { left: 50%; top: calc(50% + 241 * var(--s)); text-align: center; font: 600 max(20px, calc(40 * var(--s))) / normal var(--pre); letter-spacing: -.05em; white-space: nowrap; pointer-events: none; }
+
+/* 세로 화면(모바일): 900 폭 기준, 위아래로 쌓기 */
+@media (max-aspect-ratio: 9/10) {
+  .root :global(.t-a) { font-size: max(20px, calc(56 * var(--s))); }
+  .root :global(.t-bl), .root :global(.t-br) { left: 0; right: 0; text-align: center; font-size: max(18px, calc(52 * var(--s))); }
+  .root :global(.t-bl) { top: calc(50% - 330 * var(--s)); }
+  .root :global(.t-br) { top: calc(50% + 330 * var(--s)); }
+  .root :global(.t-c) { left: calc(50% - 400 * var(--s)); top: calc(50% + 220 * var(--s)); font-size: max(17px, calc(54 * var(--s))); line-height: 1.25; }
+  .root :global(.t-e h2), .root :global(.t-e .sub), .root :global(.t-e .more) { left: calc(50% - 400 * var(--s)); }
+  .root :global(.t-e h2) { top: calc(50% - 860 * var(--s)); font-size: max(20px, calc(56 * var(--s))); }
+  .root :global(.t-e .sub) { top: calc(50% - 620 * var(--s)); font-size: max(13px, calc(30 * var(--s))); }
+  .root :global(.t-e .more) { top: calc(50% - 480 * var(--s)); }
+  .root :global(.cards) { left: calc(50% - 440 * var(--s)); top: calc(50% - 360 * var(--s)); height: calc(435 * var(--cs) + 52px); }
+  .root :global(.dots) { left: calc(40 * var(--s)); top: calc(435 * var(--cs) + 24px); }
+  .root :global(.t-g) { top: calc(50% + 260 * var(--s)); font-size: max(20px, calc(58 * var(--s))); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root :global(.t-a) { animation: none; }
+}
