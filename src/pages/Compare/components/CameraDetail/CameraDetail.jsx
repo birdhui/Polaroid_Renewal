@@ -157,22 +157,26 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
   return (
     <div ref={overlayRef} className={styles.overlay} data-flight={openedByFlight} data-flying={flight} role="dialog" aria-modal="true" aria-labelledby="camera-detail-title">
       <div className={styles.media}>
-        {/* 사진이 여러 장이면 SCROLL, 360° 보기 하나면 DRAG 360° 안내 */}
-        <p className={styles.scrollHint} aria-hidden="true">
-          {gallery.length === 1 && gallery[0].kind === 'spin' ? 'DRAG 360°' : 'SCROLL'}
-        </p>
+        {/* 사진이 여러 장일 때만 SCROLL 안내 (360° 보기는 사진 위 360° 표시로 대신한다) */}
+        {gallery.length > 1 ? (
+          <p className={styles.scrollHint} aria-hidden="true">
+            SCROLL
+          </p>
+        ) : null}
         <div ref={galleryRef} className={styles.gallery}>
           {gallery.map((item) => (
             <figure
               key={item.view}
-              className={item.kind === 'lifestyle' ? `${styles.slide} ${styles.lifestyle}` : styles.slide}
+              className={`${styles.slide} ${item.kind === 'lifestyle' ? styles.lifestyle : ''} ${item.kind === 'spin' ? styles.spinSlide : ''}`}
             >
               {item.kind === 'spin' ? (
                 <ProductSpin
                   ref={frontRef}
                   className={styles.photo}
                   data-front=""
-                  frames={item.frames}
+                  style={{ '--spin-scale': item.scale }}
+                  colors={item.colors}
+                  start={item.start}
                   alt={`${product.name} 360°`}
                 />
               ) : item.src ? (
