@@ -162,6 +162,7 @@
  * 360° 사진은 모든 각도가 한 틀에 들어가게 여백이 넉넉해서, 정면 사진과 같은 크기로 보이게 --spin-scale 배 키운다 (모델별 값은 compareProductGallery.js) */
 .spin {
   scale: var(--spin-scale, 1);
+  translate: 0 -5%; /* 아래 색상 줄과 여유가 생기게 조금 위로 */
   cursor: grab;
   touch-action: pan-y;
   outline: none;
