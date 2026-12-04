@@ -172,7 +172,7 @@
   cursor: grabbing;
 }
 
-/* 사진 위 '⟲ 360°' 표시 (참고 시안) — 사진 영역 위쪽 가운데 */
+/* 사진 위 '⟲ 360°' 표시 — 사진 영역 위쪽 가운데, 사이트 버튼과 같은 검은 원 아이콘 */
 .spinBadge {
   position: absolute;
   top: 12%;
@@ -190,10 +190,13 @@
 }
 
 .spinBadge svg {
-  width: 34px;
-  height: 26px;
-  padding: 4px 7px;
-  background: #e6e6e6;
+  /* 질문 카드 이전·다음 버튼과 같은 검은 원 + 흰 아이콘 */
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  color: #fff;
+  background: #151515;
+  border-radius: 50%;
 }
 
 .spinBadge path {
