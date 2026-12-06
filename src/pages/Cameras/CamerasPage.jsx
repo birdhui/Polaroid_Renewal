@@ -3,7 +3,6 @@ import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initSkyScene, TOTAL } from './sky/skyScene.js';
 import bgNight from '@/assets/cameras/sky/bg-night.webp';
-import bgDusk from '@/assets/cameras/sky/bg-dusk.webp';
 import bgDawn from '@/assets/cameras/sky/bg-dawn.webp'; // 해 뜨기 전 하늘 (B~)
 import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
 import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
@@ -80,7 +79,6 @@ export default function CamerasPage() {
       <section className="track" style={{ height: `calc(${TOTAL}vh + 100vh)` }} aria-label="Polaroid 카메라 소개">
         <div className="stage">
           {/* 배경 (Figma 이미지) */}
-          <img className="bg dusk" src={bgDusk} alt="" />
           <img className="bg skyA" src={bgDawn} alt="" />
           <img className="bg skyB" src={bgDay} alt="" />
           {/* 해 쪽 구름이 밝아지는 빛 */}
