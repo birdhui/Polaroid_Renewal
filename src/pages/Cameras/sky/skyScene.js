@@ -96,7 +96,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   const lens = $('.lens');
   const fog = $('.fog');
   const bg = {
-    dusk: $('.bg.dusk'),
     skyA: $('.bg.skyA'),
     skyB: $('.bg.skyB'),
     sea: $('.bg.sea'),
@@ -332,7 +331,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   const apply = (u, time) => {
     /* 배경 */
     // 렌즈를 통해 나온 장면(B)부터 카메라 소개(C) · 모델 소개(E)까지 같은 하늘 배경 하나로 끊김 없이 이어짐
-    setOp(bg.dusk, 0);
     // C → E: 같은 하늘 배경 그대로, 내용만 아래로 스크롤되듯 이어짐 (번쩍임 · 끊김 없음)
     // E → G: 하늘 배경 아래에 구름 바다 배경이 이어 붙어 있어, 한 화면 아래로 스크롤되듯 내려감 (번쩍임 없음)
     //   하늘 배경 아래쪽 구름띠와 구름 바다 위쪽 구름을 OV 만큼 겹쳐 서서히 섞고, 그 이음매에 옅은 구름 안개를 얹어 한 덩어리로 보이게 함
