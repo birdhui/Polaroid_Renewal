@@ -3,13 +3,16 @@ import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initSkyScene, TOTAL } from './sky/skyScene.js';
 import bgNight from '@/assets/cameras/sky/bg-night.webp';
-import bgDusk from '@/assets/cameras/sky/bg-dusk.webp';
-import bgSky from '@/assets/cameras/sky/bg-sky.webp';
-import bgSea from '@/assets/cameras/sky/bg-cloudsea.webp';
-import bgGrass from '@/assets/cameras/sky/bg-grass.webp';
+import bgDawn from '@/assets/cameras/sky/bg-dawn.webp'; // 해 뜨기 전 하늘 (B~)
+import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
+import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
+import bgHill from '@/assets/cameras/sky/bg-hill.webp'; // 마지막 장면 잔디 잎 색을 고르는 그림 (하늘 + 잔디 언덕, 카메라는 지움)
+import bgHillGrass from '@/assets/cameras/sky/bg-hill-grass.webp'; // 마지막 장면: 하늘 부분이 투명한 잔디 언덕 (카메라는 3D 로 따로 그림)
 import iconShutter from '@/assets/cameras/sky/icon-shutter.png';
-import photoKids from '@/assets/cameras/sky/film-photo-kids.jpg';
-import photoBaby from '@/assets/cameras/sky/film-photo-baby.jpg';
+/* 떠 있는 필름 사진 (Figma "이미지 제작2" 에서 사진 부분만 잘라 512px) — 필름마다 다른 사진, skyScene 의 FILMS[].p 순서 */
+const FILM_PHOTO_NAMES = ['grandma', 'watermelon', 'bubbles', 'dog', 'snow-kids', 'mother', 'sofa', 'sisters', 'daisies', 'snow-girl', 'tent', 'xmas-dog', 'train', 'cheers', 'sunset', 'snow-tree'];
+const filmGlob = import.meta.glob('/src/assets/cameras/sky/films/*.jpg', { eager: true, import: 'default' });
+const FILM_PHOTOS = FILM_PHOTO_NAMES.map((n) => filmGlob[`/src/assets/cameras/sky/films/film-${n}.jpg`]);
 import cameraGlb from '@/assets/cameras/sky/polaroid-now.glb?url';
 import filmGlb from '@/assets/cameras/sky/polaroid-film.glb?url';
 import camNow from '@/assets/cameras/main/m-now.webp';
@@ -19,6 +22,9 @@ import camMod from '@/assets/cameras/main/m-mod.webp';
 import camI2 from '@/assets/cameras/main/m-i2.webp';
 import camGo from '@/assets/cameras/main/m-go.webp';
 import styles from './CamerasSky.module.css';
+
+/* 카메라 소개 문구의 모델 이름 (모두 흰색) */
+const C_NAMES = ['Now', 'Now+', 'Flip', 'Mod', 'I-2', 'Go'];
 
 /**
  * Cameras 메인(/cameras) — Figma "camera-main_" (레퍼런스: thetinypod.com)
@@ -57,7 +63,9 @@ export default function CamerasPage() {
     const scene = initSkyScene(rootRef.current, {
       cameraUrl: cameraGlb,
       filmUrl: filmGlb,
-      photoUrls: [photoKids, photoBaby],
+      photoUrls: FILM_PHOTOS,
+      heroUrl: bgNight,
+      hillUrl: bgHill,
     });
     return () => scene.destroy();
   }, []);
@@ -71,29 +79,64 @@ export default function CamerasPage() {
       <section className="track" style={{ height: `calc(${TOTAL}vh + 100vh)` }} aria-label="Polaroid 카메라 소개">
         <div className="stage">
           {/* 배경 (Figma 이미지) */}
-          <img className="bg dusk" src={bgDusk} alt="" />
-          <img className="bg skyA" src={bgSky} alt="" />
-          <img className="bg skyB" src={bgSky} alt="" />
+          <img className="bg skyA" src={bgDawn} alt="" />
+          <img className="bg skyB" src={bgDay} alt="" />
+          {/* 해 쪽 구름이 밝아지는 빛 */}
+          <div className="glow" aria-hidden="true" />
           <img className="bg sea" src={bgSea} alt="" />
-          <img className="bg grass" src={bgGrass} alt="" />
+          {/* 하늘 배경과 구름 바다 배경이 이어지는 곳의 옅은 구름 안개 */}
+          <div className="seam" aria-hidden="true" />
+          <img className="bg hill" src={bgHillGrass} alt="" />
 
+          {/* 태양 (카메라 소개 → 모델 소개 동안 구름 위로 떠올라 아치를 그리고, 오른쪽 구름 뒤로 짐) */}
+          <div className="sunSky" aria-hidden="true">
+            <div className="sun">
+              <i className="rays" />
+            </div>
+          </div>
           {/* 3D 카메라 · 필름 */}
           <canvas className="gl" aria-hidden="true" />
+          {/* 마지막 장면: 잔디 아래쪽 → 푸터 색 그라데이션 */}
+          <div className="hillFade" aria-hidden="true" />
 
-          {/* 렌즈 속 밤구름 (렌즈 위치에 맞춰 둥글게 잘림) */}
+          {/* hero 이미지 (3D 준비 전 자리 표시 — 준비되면 3D 렌즈 유리 위의 이미지로 바뀜) */}
           <div className="lens" style={{ backgroundImage: `url(${bgNight})` }} aria-hidden="true" />
           {/* 구름 통과 */}
           <div className="fog" aria-hidden="true" />
 
           {/* A */}
           <p className="t-a">Say hello to your Polaroid.</p>
+          {/* 아래 가운데 스크롤 안내 (아이콘만) */}
+          <p className="hint" aria-hidden="true">
+            <span className="hintIcon">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 9l6 6 6-6" />
+              </svg>
+            </span>
+          </p>
           {/* B */}
-          <p className="t-bl">Take a moment...</p>
-          <p className="t-br">Make it yours.</p>
+          <p className="t-bl">
+            Every moment
+            <br />
+            is different
+          </p>
+          <p className="t-br">
+            Find the Polaroid
+            <br />
+            that makes it yours
+          </p>
           {/* C */}
           <div className="t-c">
             <p>
-              <span>Now,</span> <b>Now+,</b> <span>Flip, Mod, I-2, Go.</span>
+              {C_NAMES.map((n, i) => (
+                <span key={n}>
+                  <span className="nm">
+                    {n}
+                    {i < C_NAMES.length - 1 ? ',' : '.'}
+                  </span>
+                  {i < C_NAMES.length - 1 ? ' ' : ''}
+                </span>
+              ))}
             </p>
             <p>
               <span>Different ways to</span>
@@ -147,10 +190,8 @@ export default function CamerasPage() {
           </div>
           {/* G */}
           <div className="t-g">
-            <p>일상의 작은 순간부터,</p>
-            <p>특별하게 간직하고 싶은 날까지.</p>
-            <p>저마다의 시선으로 바라보고,</p>
-            <p>나만의 방식으로 기록하세요.</p>
+            <p>같은 하루에도, 기억하고 싶은 순간은 다르니까.</p>
+            <p>당신만의 방식으로 남겨보세요.</p>
           </div>
         </div>
       </section>

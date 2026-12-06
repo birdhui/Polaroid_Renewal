@@ -19,9 +19,24 @@
 /* 배경 레이어 */
 .root :global(.bg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform, opacity; pointer-events: none; }
 .root :global(.bg.skyA), .root :global(.bg.skyB) { transform-origin: 50% 90%; opacity: 0; }
-.root :global(.bg.sea) { transform-origin: 50% 70%; opacity: 0; }
-.root :global(.bg.grass) { opacity: 0; }
+.root :global(.glow) { position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none; mix-blend-mode: screen; will-change: opacity;
+  /* 해가 있는 쪽 구름띠가 밝게 빛남 — 가운데 위치(--gx, --gy)는 해를 따라 JS 가 바꿈 */
+  background: radial-gradient(ellipse 46% 34% at var(--gx, 50%) var(--gy, 78%), rgb(255 244 226 / .62) 0%, rgb(255 240 222 / .3) 40%, transparent 72%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 44%, #000 66%); mask-image: linear-gradient(to bottom, transparent 44%, #000 66%); }
+.root :global(.bg.sea) { inset: auto; top: 0; transform-origin: 50% 0; object-fit: fill; opacity: 0; } /* 긴 하늘: 크기 · 위치 · 위쪽 가림은 JS 가 화면에 맞춰 정함 */
+.root :global(.seam) { position: absolute; left: 0; top: 0; width: 100%; height: 75vh; opacity: 0; visibility: hidden; pointer-events: none; will-change: transform, opacity;
+  background: linear-gradient(to bottom, transparent 0%, rgb(245 242 250 / .2) 25%, rgb(245 242 250 / .43) 37.5%, rgb(245 242 250 / .55) 50%, rgb(245 242 250 / .43) 62.5%, rgb(245 242 250 / .2) 75%, transparent 100%); }
+.root :global(.bg.hill) { opacity: 0; } /* 하늘 부분이 투명한 잔디 언덕 — 같은 하늘 위로 아래에서 올라옴 */
 .root :global(.gl) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+/* 태양: 아래쪽 구름띠 뒤로 가려지도록 화면 아래를 서서히 가림 (구름 위로 떠오르고, 구름 뒤로 짐) */
+.root :global(.sunSky) { position: absolute; inset: 0; overflow: hidden; pointer-events: none; mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 54%, transparent 76%); mask-image: linear-gradient(to bottom, #000 0%, #000 54%, transparent 76%); }
+/* 밝은 심 없이 부드럽게 번지는 빛 + 아주 옅게 번지는 빛줄기 */
+.root :global(.sun) { position: absolute; left: 0; top: 0; width: 120vmax; height: 120vmax; opacity: 0; visibility: hidden; will-change: transform, opacity;
+  background: radial-gradient(circle, rgb(255 255 255 / .96) 0, rgb(255 254 250 / .86) 1.6%, rgb(255 251 242 / .64) 3.6%, rgb(255 248 236 / .44) 6.5%, rgb(255 246 232 / .28) 10.5%, rgb(255 244 228 / .16) 16%, rgb(255 242 225 / .08) 23%, rgb(255 240 222 / .03) 32%, transparent 44%); }
+.root :global(.sun .rays) { position: absolute; inset: 0; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0) 0deg, rgb(255 255 255 / .07) 2.2deg, rgb(255 255 255 / 0) 5deg, rgb(255 255 255 / 0) 8deg, rgb(255 255 255 / .04) 9.6deg, rgb(255 255 255 / 0) 11.5deg, rgb(255 255 255 / 0) 14deg);
+  -webkit-mask-image: radial-gradient(circle, rgb(0 0 0 / .9) 0, rgb(0 0 0 / .45) 7%, rgb(0 0 0 / .12) 16%, transparent 30%); mask-image: radial-gradient(circle, rgb(0 0 0 / .9) 0, rgb(0 0 0 / .45) 7%, rgb(0 0 0 / .12) 16%, transparent 30%); }
 .root :global(.lens) { position: absolute; inset: 0; background: #0c1030 center / cover no-repeat; pointer-events: none; will-change: clip-path, opacity; }
 .root :global(.fog) { position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none;
   background: radial-gradient(120% 95% at 50% 62%, #fff 0%, #f3f2f7 45%, #e6e7f1 100%); }
@@ -30,28 +45,28 @@
 .root :global(.t-a), .root :global(.t-bl), .root :global(.t-br), .root :global(.t-c), .root :global(.t-e), .root :global(.t-g), .root :global(.cards) { position: absolute; will-change: transform, opacity; }
 .root :global(.t-bl), .root :global(.t-br), .root :global(.t-c), .root :global(.t-e), .root :global(.t-g), .root :global(.cards) { opacity: 0; visibility: hidden; }
 
-/* A — Outfit Regular 36, 가운데 */
-.root :global(.t-a) { left: 50%; top: 50%; translate: 0 0; transform: translate(-50%, -50%); font: 400 max(20px, calc(36 * var(--s))) / normal var(--out); white-space: nowrap; pointer-events: none;
+/* A — Outfit 430 48, 가운데 */
+.root :global(.t-a) { left: 50%; top: 50%; translate: 0 0; transform: translate(-50%, -50%); font: 430 max(20px, calc(48 * var(--s))) / normal var(--out); white-space: nowrap; pointer-events: none;
   animation: skyIn 1.2s ease .2s backwards; }
 @keyframes skyIn { from { opacity: 0; filter: blur(6px); } }
 
-/* B — Outfit Regular 36, 카메라 양옆 (Figma x 507 · 1116, y 529) */
-.root :global(.t-bl), .root :global(.t-br) { top: calc(50% + 11 * var(--s)); font: 400 max(18px, calc(36 * var(--s))) / normal var(--out); white-space: nowrap; pointer-events: none; }
-.root :global(.t-bl) { left: calc(50% - 453 * var(--s)); }
-.root :global(.t-br) { left: calc(50% + 156 * var(--s)); }
+/* B — Outfit Regular 36, 카메라 양옆 */
+.root :global(.t-bl), .root :global(.t-br) { top: calc(50% + 4 * var(--s)); font: 600 max(18px, calc(36 * var(--s))) / 1.3 var(--out); text-align: center; white-space: nowrap; pointer-events: none; }
+/* 카메라 양옆, 두 줄 가운데 정렬 (블록 가운데가 x 520 · 1400) */
+.root :global(.t-bl) { left: calc(50% - 440 * var(--s)); }
+.root :global(.t-br) { left: calc(50% + 440 * var(--s)); }
 
 /* C — Outfit Medium 40/45, 흐린 흰색(50%) + 강조(Now+) · 아이콘 (Figma x 396, y 591) */
 .root :global(.t-c) { left: calc(50% - 564 * var(--s)); top: calc(50% + 51 * var(--s)); font: 500 max(18px, calc(40 * var(--s))) / max(21px, calc(45 * var(--s))) var(--out); color: rgb(255 255 255 / .5); white-space: nowrap; pointer-events: none; }
 .root :global(.t-c p) { display: flex; align-items: center; gap: 0 .27em; }
-.root :global(.t-c p:first-child) { display: block; }
-.root :global(.t-c b) { font-weight: inherit; color: #fff; }
+.root :global(.t-c p:first-child) { display: block; color: #fff; } /* 모델 이름 줄은 흰색, 아래 두 줄은 반투명 흰색 */
 .root :global(.t-c .ico-shutter) { display: grid; place-items: center; flex: none; width: 1.25em; height: 1.225em; margin: -.1em .08em; border-radius: 50px; background: var(--ink); }
 .root :global(.t-c .ico-shutter img) { width: 92%; height: 92%; }
 .root :global(.t-c .ico-vf) { flex: none; width: 1.375em; height: .95em; margin: 0 .08em; }
 
 /* E — 모델 소개 왼쪽 문구 (Figma x 167) */
 .root :global(.t-e) { inset: 0; pointer-events: none; }
-.root :global(.t-e h2) { position: absolute; left: calc(50% - 793 * var(--s)); top: calc(50% - 188 * var(--s)); font: 600 max(20px, calc(32 * var(--s))) / normal var(--pre); letter-spacing: -.02em; white-space: nowrap; }
+.root :global(.t-e h2) { position: absolute; left: calc(50% - 793 * var(--s)); top: calc(50% - 307 * var(--s)); /* 오른쪽 카드 윗선에 맞춤 */ font: 600 max(20px, calc(32 * var(--s))) / normal var(--pre); letter-spacing: -.02em; white-space: nowrap; }
 .root :global(.t-e h2 b) { font-weight: 700; }
 .root :global(.t-e h2 span) { color: rgb(255 255 255 / .7); }
 .root :global(.t-e .sub) { position: absolute; left: calc(50% - 793 * var(--s)); top: calc(50% + 141 * var(--s)); font: 500 max(13px, calc(16 * var(--s))) / normal var(--pre); letter-spacing: -.02em; white-space: nowrap; }
@@ -60,29 +75,43 @@
 .root :global(.t-e .more span) { font: 600 1em / 1 var(--pre); transition: transform .3s ease; }
 .root :global(.t-e .more:hover span) { transform: translateX(4px); }
 
-/* E — 카드 6개 (358×435, Figma x 761 부터) · 아래 점 표시 */
-.root :global(.cards) { left: calc(50% - 239 * var(--s)); right: 0; top: calc(50% - 188 * var(--s)); height: calc(483 * var(--s) + 26px); overflow: hidden;
-  /* 왼쪽으로 넘어가는 카드가 왼쪽 문구 위로 겹치지 않게, 시작선에서 부드럽게 잘림 */
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 calc(36 * var(--s))); mask-image: linear-gradient(90deg, transparent 0, #000 calc(36 * var(--s))); }
-.root :global(.rail) { display: flex; gap: calc(50 * var(--cs)); padding-left: calc(40 * var(--s)); list-style: none; will-change: transform; }
-.root :global(.card a) { position: relative; display: block; width: calc(358 * var(--cs)); height: calc(435 * var(--cs)); background: rgb(255 255 255 / .8); color: var(--ink); transition: background-color .45s ease, color .45s ease; }
+/* A — 아래 가운데 스크롤 안내: 문구 + 둥근 상자 속 아래 화살표 (화살표가 아래로 빠졌다 위에서 다시 내려옴) */
+.root :global(.hint) { position: absolute; left: 50%; translate: -50% 0; bottom: calc(56 * var(--s)); display: flex; align-items: center; gap: 14px; margin: 0;
+  font: 400 max(14px, calc(18 * var(--s))) / 1 var(--out); color: rgb(255 255 255 / .82); pointer-events: none; will-change: opacity; animation: skyIn 1.2s ease .6s backwards; }
+.root :global(.hintIcon) { position: relative; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 13px; background: #f2f0ec; color: #151515; overflow: hidden; }
+.root :global(.hintIcon svg) { animation: hintDrop 1.8s cubic-bezier(.6, 0, .3, 1) infinite; }
+@keyframes hintDrop {
+  0%, 30% { transform: translateY(0); opacity: 1; }
+  55% { transform: translateY(22px); opacity: 0; }
+  56% { transform: translateY(-22px); opacity: 0; }
+  80%, 100% { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .root :global(.hintIcon svg) { animation: none; } }
+/* H — 잔디 아래쪽을 푸터(#151515)로 자연스럽게 이어주는 그라데이션 */
+.root :global(.hillFade) { position: absolute; left: 0; right: 0; bottom: 0; height: 32vh; opacity: 0; visibility: hidden; pointer-events: none; will-change: transform;
+  background: linear-gradient(to bottom, rgb(21 21 21 / 0) 0%, rgb(21 21 21 / .25) 35%, rgb(21 21 21 / .7) 70%, #151515 100%); }
+/* E — 카드 6개 (408×554 — 카드 아래 끝은 Figma 위치 그대로, 위 · 오른쪽으로 넓힘, x 761 부터) · 아래 점 표시
+ *  화면 폭 전체에 깔아 두고, 스크롤하면 왼쪽 문구와 카드 줄이 함께 왼쪽으로 흘러감 (amie.so 처럼) */
+.root :global(.cards) { left: 0; right: 0; top: calc(50% - 307 * var(--s)); height: calc(602 * var(--s) + 26px); overflow: hidden; }
+.root :global(.rail) { display: flex; gap: calc(50 * var(--cs)); padding-left: calc(50% - 199 * var(--s)); list-style: none; will-change: transform; }
+.root :global(.card a) { position: relative; display: block; width: calc(408 * var(--cs)); height: calc(554 * var(--cs)); background: rgb(255 255 255 / .8); color: var(--ink); transition: background-color .45s ease, color .45s ease; }
 .root :global(.card.on a) { background: rgb(21 21 21 / .6); color: #fff; }
-.root :global(.card img) { position: absolute; left: 50%; top: calc(69 * var(--cs)); width: calc(208 * var(--cs)); height: calc(208 * var(--cs)); translate: -50% 0; object-fit: contain; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
+.root :global(.card img) { position: absolute; left: 50%; top: calc(78 * var(--cs)); width: calc(280 * var(--cs)); height: calc(280 * var(--cs)); translate: -50% 0; object-fit: contain; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
 .root :global(.card a:hover img) { transform: scale(1.05); }
-.root :global(.card strong) { position: absolute; left: calc(32 * var(--cs)); top: calc(343 * var(--cs)); font: 500 max(16px, calc(24 * var(--cs))) / calc(45 * var(--cs)) var(--out); }
-.root :global(.card .desc) { position: absolute; left: calc(32 * var(--cs)); right: calc(24 * var(--cs)); top: calc(390 * var(--cs)); font: 400 max(11px, calc(14 * var(--cs))) / 1.3 var(--pre); letter-spacing: -.02em; }
-.root :global(.card .arrow) { position: absolute; left: calc(314 * var(--cs)); top: calc(14 * var(--cs)); font: 300 calc(32 * var(--cs)) / normal var(--pre); }
-.root :global(.dots) { position: absolute; left: calc(148 * var(--s)); top: calc(483 * var(--s)); display: flex; align-items: center; gap: 7px; }
+.root :global(.card strong) { position: absolute; left: calc(36 * var(--cs)); top: calc(454 * var(--cs)); font: 500 max(16px, calc(30 * var(--cs))) / calc(45 * var(--cs)) var(--out); }
+.root :global(.card .desc) { position: absolute; left: calc(36 * var(--cs)); right: calc(28 * var(--cs)); top: calc(502 * var(--cs)); font: 400 max(12px, calc(15 * var(--cs))) / 1.3 var(--pre); letter-spacing: -.02em; }
+.root :global(.card .arrow) { position: absolute; left: calc(360 * var(--cs)); top: calc(16 * var(--cs)); font: 300 calc(32 * var(--cs)) / normal var(--pre); }
+.root :global(.dots) { position: absolute; left: calc(50% - 91 * var(--s)); top: calc(602 * var(--s)); display: flex; align-items: center; gap: 7px; }
 .root :global(.dots i) { width: 7px; height: 7px; border-radius: 50%; background: rgb(21 21 21 / .3); font: 0/0 a; color: transparent; transition: all .35s ease; }
 .root :global(.dots i.on) { width: auto; height: auto; padding: 4px 12px; border-radius: 50px; background: rgb(21 21 21 / .7); font: 400 12px / normal var(--out); color: #fff; font-style: normal; }
 
 /* G — Pretendard SemiBold 40, 가운데 (Figma y 781) */
-.root :global(.t-g) { left: 50%; top: calc(50% + 241 * var(--s)); text-align: center; font: 600 max(20px, calc(40 * var(--s))) / normal var(--pre); letter-spacing: -.05em; white-space: nowrap; pointer-events: none; }
+.root :global(.t-g) { left: 50%; top: 50%; text-align: center; font: 600 max(20px, calc(40 * var(--s))) / normal var(--pre); letter-spacing: -.05em; white-space: nowrap; pointer-events: none; }
 
 /* 세로 화면(모바일): 900 폭 기준, 위아래로 쌓기 */
 @media (max-aspect-ratio: 9/10) {
   .root :global(.t-a) { font-size: max(20px, calc(56 * var(--s))); }
-  .root :global(.t-bl), .root :global(.t-br) { left: 0; right: 0; text-align: center; font-size: max(18px, calc(52 * var(--s))); }
+  .root :global(.t-bl), .root :global(.t-br) { left: 50%; font-size: max(18px, calc(52 * var(--s))); }
   .root :global(.t-bl) { top: calc(50% - 330 * var(--s)); }
   .root :global(.t-br) { top: calc(50% + 330 * var(--s)); }
   .root :global(.t-c) { left: calc(50% - 400 * var(--s)); top: calc(50% + 220 * var(--s)); font-size: max(17px, calc(54 * var(--s))); line-height: 1.25; }
@@ -90,9 +119,11 @@
   .root :global(.t-e h2) { top: calc(50% - 860 * var(--s)); font-size: max(20px, calc(56 * var(--s))); }
   .root :global(.t-e .sub) { top: calc(50% - 620 * var(--s)); font-size: max(13px, calc(30 * var(--s))); }
   .root :global(.t-e .more) { top: calc(50% - 480 * var(--s)); }
-  .root :global(.cards) { left: calc(50% - 440 * var(--s)); top: calc(50% - 360 * var(--s)); height: calc(435 * var(--cs) + 52px); }
-  .root :global(.dots) { left: calc(40 * var(--s)); top: calc(435 * var(--cs) + 24px); }
-  .root :global(.t-g) { top: calc(50% + 260 * var(--s)); font-size: max(20px, calc(58 * var(--s))); }
+  .root :global(.cards) { left: calc(50% - 440 * var(--s)); top: calc(50% - 360 * var(--s)); height: calc(554 * var(--cs) + 52px);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 calc(36 * var(--s))); mask-image: linear-gradient(90deg, transparent 0, #000 calc(36 * var(--s))); }
+  .root :global(.rail) { padding-left: calc(40 * var(--s)); }
+  .root :global(.dots) { left: calc(40 * var(--s)); top: calc(554 * var(--cs) + 24px); }
+  .root :global(.t-g) { top: 50%; font-size: max(20px, calc(58 * var(--s))); }
 }
 
 @media (prefers-reduced-motion: reduce) {
