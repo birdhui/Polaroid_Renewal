@@ -103,6 +103,7 @@ const MORE_FEATURES = [
     desc: '별도의 컬러 필터를 렌즈에 장착하면 익숙한 풍경도 새로운 색감으로 담아낼 수 있습니다. 같은 순간도 어떤 색으로 바라보느냐에 따라 전혀 다른 사진이 됩니다.',
     photo: seeDifferentlyPhoto,
     box: { left: 1117, top: 195, w: 384, h: 528 },
+    photoPosition: '100% 50%', // 원본(1400×1289)이 박스(323×354)보다 가로로 길어 cover 가 양옆을 자른다 — 오른쪽 필터가 잘리지 않게 오른쪽 기준으로 맞춘다
     titleBox: { left: 28, top: 31, w: 165 },
     descBox: { left: 28, top: 76, w: 318 },
     photoBox: { left: 47, top: 174, w: 323, h: 354 },
@@ -635,7 +636,9 @@ function FeatureCard({ f }) {
                       height: `${f.photoCrop.h}%`,
                       maxWidth: 'none',
                     }
-                  : undefined
+                  : f.photoPosition
+                    ? { objectPosition: f.photoPosition }
+                    : undefined
               }
             />
           ) : (
