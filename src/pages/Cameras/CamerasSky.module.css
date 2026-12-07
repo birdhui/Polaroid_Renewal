@@ -37,7 +37,7 @@
 .root :global(.sun .rays) { position: absolute; inset: 0; border-radius: 50%;
   background: repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0) 0deg, rgb(255 255 255 / .07) 2.2deg, rgb(255 255 255 / 0) 5deg, rgb(255 255 255 / 0) 8deg, rgb(255 255 255 / .04) 9.6deg, rgb(255 255 255 / 0) 11.5deg, rgb(255 255 255 / 0) 14deg);
   -webkit-mask-image: radial-gradient(circle, rgb(0 0 0 / .9) 0, rgb(0 0 0 / .45) 7%, rgb(0 0 0 / .12) 16%, transparent 30%); mask-image: radial-gradient(circle, rgb(0 0 0 / .9) 0, rgb(0 0 0 / .45) 7%, rgb(0 0 0 / .12) 16%, transparent 30%); }
-.root :global(.lens) { position: absolute; inset: 0; background: #0c1030 center / cover no-repeat; pointer-events: none; will-change: clip-path, opacity; }
+.root :global(.lens) { position: absolute; inset: 0; background: #576b96 center / cover no-repeat; /* hero 이미지가 오기 전에도 같은 하늘색 (검은 화면 없음) */ pointer-events: none; will-change: clip-path, opacity; }
 .root :global(.fog) { position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none;
   background: radial-gradient(120% 95% at 50% 62%, #fff 0%, #f3f2f7 45%, #e6e7f1 100%); }
 
