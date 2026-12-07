@@ -14,6 +14,7 @@ const FILM_PHOTO_NAMES = ['grandma', 'watermelon', 'bubbles', 'dog', 'snow-kids'
 const filmGlob = import.meta.glob('/src/assets/cameras/sky/films/*.jpg', { eager: true, import: 'default' });
 const FILM_PHOTOS = FILM_PHOTO_NAMES.map((n) => filmGlob[`/src/assets/cameras/sky/films/film-${n}.jpg`]);
 import cameraGlb from '@/assets/cameras/sky/polaroid-now.glb?url';
+import hillCameraGlb from '@/assets/cameras/sky/polaroid-now-hill.glb?url'; // 마지막(잔디 언덕) 장면 카메라
 import filmGlb from '@/assets/cameras/sky/polaroid-film.glb?url';
 import camNow from '@/assets/cameras/main/m-now.webp';
 import camNowPlus from '@/assets/cameras/main/m-now-plus.webp';
@@ -66,6 +67,7 @@ export default function CamerasPage() {
       photoUrls: FILM_PHOTOS,
       heroUrl: bgNight,
       hillUrl: bgHill,
+      hillCameraUrl: hillCameraGlb,
     });
     return () => scene.destroy();
   }, []);
@@ -115,16 +117,8 @@ export default function CamerasPage() {
             </span>
           </p>
           {/* B */}
-          <p className="t-bl">
-            Every moment
-            <br />
-            is different
-          </p>
-          <p className="t-br">
-            Find the Polaroid
-            <br />
-            that makes it yours
-          </p>
+          <p className="t-bl">Take a moment...</p>
+          <p className="t-br">Make it yours</p>
           {/* C */}
           <div className="t-c">
             <p>
@@ -182,9 +176,11 @@ export default function CamerasPage() {
                 </li>
               ))}
             </ul>
-            <div className="dots" aria-hidden="true">
+            <div className="dots">
               {MODELS.map((m) => (
-                <i key={m.name}>{m.name}</i>
+                <button type="button" key={m.name} aria-label={`${m.name} 카드로 이동`}>
+                  {m.name}
+                </button>
               ))}
             </div>
           </div>

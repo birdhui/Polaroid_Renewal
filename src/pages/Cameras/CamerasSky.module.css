@@ -53,11 +53,11 @@
 /* B — Outfit Regular 36, 카메라 양옆 */
 .root :global(.t-bl), .root :global(.t-br) { top: calc(50% + 4 * var(--s)); font: 600 max(18px, calc(36 * var(--s))) / 1.3 var(--out); text-align: center; white-space: nowrap; pointer-events: none; }
 /* 카메라 양옆, 두 줄 가운데 정렬 (블록 가운데가 x 520 · 1400) */
-.root :global(.t-bl) { left: calc(50% - 440 * var(--s)); }
-.root :global(.t-br) { left: calc(50% + 440 * var(--s)); }
+.root :global(.t-bl) { left: calc(52% - 440 * var(--s)); }
+.root :global(.t-br) { left: calc(46% + 440 * var(--s)); }
 
 /* C — Outfit Medium 40/45, 흐린 흰색(50%) + 강조(Now+) · 아이콘 (Figma x 396, y 591) */
-.root :global(.t-c) { left: calc(50% - 564 * var(--s)); top: calc(50% + 51 * var(--s)); font: 500 max(18px, calc(40 * var(--s))) / max(21px, calc(45 * var(--s))) var(--out); color: rgb(255 255 255 / .5); white-space: nowrap; pointer-events: none; }
+.root :global(.t-c) { left: calc(50% - 564 * var(--s)); top: calc(50% - 40 * var(--s)); /* 카메라와 함께 화면 세로 가운데 */ font: 500 max(18px, calc(40 * var(--s))) / max(21px, calc(45 * var(--s))) var(--out); color: rgb(255 255 255 / .5); white-space: nowrap; pointer-events: none; }
 .root :global(.t-c p) { display: flex; align-items: center; gap: 0 .27em; }
 .root :global(.t-c p:first-child) { display: block; color: #fff; } /* 모델 이름 줄은 흰색, 아래 두 줄은 반투명 흰색 */
 .root :global(.t-c .ico-shutter) { display: grid; place-items: center; flex: none; width: 1.25em; height: 1.225em; margin: -.1em .08em; border-radius: 50px; background: var(--ink); }
@@ -102,8 +102,12 @@
 .root :global(.card .desc) { position: absolute; left: calc(36 * var(--cs)); right: calc(28 * var(--cs)); top: calc(502 * var(--cs)); font: 400 max(12px, calc(15 * var(--cs))) / 1.3 var(--pre); letter-spacing: -.02em; }
 .root :global(.card .arrow) { position: absolute; left: calc(360 * var(--cs)); top: calc(16 * var(--cs)); font: 300 calc(32 * var(--cs)) / normal var(--pre); }
 .root :global(.dots) { position: absolute; left: calc(50% - 91 * var(--s)); top: calc(602 * var(--s)); display: flex; align-items: center; gap: 7px; }
-.root :global(.dots i) { width: 7px; height: 7px; border-radius: 50%; background: rgb(21 21 21 / .3); font: 0/0 a; color: transparent; transition: all .35s ease; }
-.root :global(.dots i.on) { width: auto; height: auto; padding: 4px 12px; border-radius: 50px; background: rgb(21 21 21 / .7); font: 400 12px / normal var(--out); color: #fff; font-style: normal; }
+.root :global(.dots button) { width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: rgb(21 21 21 / .3); font: 0/0 a; color: transparent; cursor: pointer; pointer-events: auto; transition: all .35s ease; }
+.root :global(.dots button:hover) { background: rgb(21 21 21 / .5); }
+.root :global(.dots button:focus:not(:focus-visible)) { outline: none; } /* 마우스로 누를 땐 테두리 없이, 키보드 이동 땐 표시 */
+.root :global(.dots button.on) { width: auto; height: auto; padding: 4px 12px; border-radius: 50px; background: rgb(21 21 21 / .7); font: 400 12px / normal var(--out); color: #fff; animation: dotIn .45s ease; }
+/* 이름이 바뀔 때 흐릿했다가 또렷해짐 (레퍼런스처럼) */
+@keyframes dotIn { from { filter: blur(4px); opacity: .4; } to { filter: blur(0); opacity: 1; } }
 
 /* G — Pretendard SemiBold 40, 가운데 (Figma y 781) */
 .root :global(.t-g) { left: 50%; top: 50%; text-align: center; font: 600 max(20px, calc(40 * var(--s))) / normal var(--pre); letter-spacing: -.05em; white-space: nowrap; pointer-events: none; }
