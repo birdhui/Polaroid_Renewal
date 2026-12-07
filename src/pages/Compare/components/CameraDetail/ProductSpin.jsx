@@ -6,8 +6,8 @@ import styles from './CameraDetail.module.css';
  * 한 바퀴를 찍은 사진 여러 장(frames)을 좌우로 끌면 차례로 바꿔 보여 준다. 첫 장은 정면.
  * - 마우스·터치로 좌우로 끌기: DRAG_STEP(px) 움직일 때마다 한 장, 끄는 방향으로 돈다
  * - 키보드: 포커스 후 ← → 로 한 장씩
- * - 색상이 여러 개면 아래에 색상 사진을 늘어놓는다. 고른 색만 선명하고 모서리 표시가 붙고, 나머지는 흐리게(비활성처럼).
- *   마우스를 올린 색상은 사진 아래에 색 이름이 뜬다. 색을 바꿔도 보고 있던 각도는 그대로다.
+ * - 색상이 여러 개면 아래에 네모 색상칩을 늘어놓는다. 고른 칩에만 #151515 모서리 표시와 아래 한글 색 이름이 붙는다.
+ *   색을 바꿔도 보고 있던 각도는 그대로다.
  * - 고른 색의 사진을 뒤에서 미리 불러 둔다 (끌 때 깜빡이지 않게)
  */
 const DRAG_STEP = 8;
@@ -96,8 +96,8 @@ const ProductSpin = forwardRef(function ProductSpin({ colors, start = 0, alt, cl
                 aria-label={item.label}
                 onClick={() => setColorIndex(itemIndex)}
               >
-                <img src={item.frames[0]} alt="" draggable="false" />
-                <span className={styles.spinColorName}>{item.label}</span>
+                <span className={styles.spinColorChip} style={{ backgroundColor: item.hex }} />
+                {itemIndex === colorIndex ? <span className={styles.spinColorName}>{item.label}</span> : null}
               </button>
             </li>
           ))}
