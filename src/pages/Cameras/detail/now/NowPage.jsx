@@ -544,7 +544,9 @@ function useFilmSnap(wrapRef, reducedMotion) {
 
 /* "One click." → "Inside the instant." 화면을 고정해 두고(sticky), 스크롤에 따라 영상 장면이 넘어가듯 사진·문구가 크로스페이드된다.
    두 화면 모두 Figma now-sec01(5109:784)·now-sec02(5109:778) 좌표를 1920×1080 기준 그대로 쓴다. */
-function FilmStory() {
+function FilmStory({ videos }) {
+  /* 카메라마다 sec01·sec02 영상만 바꿔 끼운다(자리·크기는 Now 와 같다) */
+  const story = FILM_STORY.map((item) => (videos && videos[item.key] ? { ...item, video: videos[item.key] } : item));
   const wrapRef = useRef(null);
   const reducedMotion = usePrefersReducedMotion();
   useScrollProgress(wrapRef, { disabled: reducedMotion });
@@ -554,7 +556,7 @@ function FilmStory() {
   if (reducedMotion) {
     return (
       <>
-        {FILM_STORY.map((item) => (
+        {story.map((item) => (
           <section key={item.key} className={styles.filmReducedSection} aria-label={item.titleLines.join(' ')}>
             <div className={styles.filmStage}>
               <h2 className={styles.storyTitle} style={{ ...abs(item.titleBox), textAlign: item.titleAlign }}>
@@ -576,7 +578,7 @@ function FilmStory() {
     <section ref={wrapRef} className={styles.filmStory} aria-label="한 번의 셔터, 단 하나의 사진부터 한 장의 사진이 완성되기까지">
       <div className={styles.filmStoryStage}>
         <div className={styles.filmStage}>
-          {FILM_STORY.map((item, i) => (
+          {story.map((item, i) => (
             <h2
               key={item.key}
               className={`${styles.storyTitle} ${styles.filmLayer} ${i === 0 ? styles.filmTitleExit : styles.filmTitleEnter}`}
@@ -587,7 +589,7 @@ function FilmStory() {
               ))}
             </h2>
           ))}
-          {FILM_STORY.map((item, i) => (
+          {story.map((item, i) => (
             <div
               key={item.key}
               className={`${styles.storyPhoto} ${styles.filmLayer} ${styles[`filmPhase${i}`]}`}
@@ -924,6 +926,7 @@ Object.entries(CAMERA_CONTENT).forEach(([slug, content]) => {
   PAGES[slug] = {
     name: content.hero.alt.replace(/ 사진$/, ''),
     hero: { ...content.hero, label: content.hero.alt.replace(/ 사진$/, '') },
+    filmVideos: content.filmVideos,
     features: [left, MORE_FEATURES[1], MORE_FEATURES[2], right, bl.sameAsNow ? MORE_FEATURES.find((f) => f.key === bl.sameAsNow) : bl, br],
   };
 });
@@ -944,7 +947,7 @@ export default function NowPage({ slug = 'now' }) {
         <link key={href} rel="stylesheet" href={href} precedence="default" />
       ))}
       <Hero onBack={goBack} hero={page.hero} />
-      <FilmStory />
+      <FilmStory videos={page.filmVideos} />
       <MoreToNow features={page.features} />
       <VideosAndReviews name={page.name} />
       <WhichIsYours slug={slug} />
