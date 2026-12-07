@@ -36,6 +36,11 @@ import i2Left from '@/assets/cameras/i2/page/left.png';
 import i2Right from '@/assets/cameras/i2/page/right.png';
 import i2Bl from '@/assets/cameras/i2/page/bl.png';
 import i2Br from '@/assets/cameras/i2/page/br.png';
+import i2FilmPrint from '@/assets/cameras/i2/page/sec01-film-print.mp4';
+import i2Exploded from '@/assets/cameras/i2/page/sec02-exploded-view.mp4';
+import i2FrameVideo from '@/assets/cameras/i2/page/frame-and-settings.mp4';
+import i2ControlVideo from '@/assets/cameras/i2/page/take-creative-control.mp4';
+import i2ExposureVideo from '@/assets/cameras/i2/page/exposure-in-your-hands.mp4';
 import goHero from '@/assets/cameras/go/page/hero.webp';
 import goLeft from '@/assets/cameras/go/page/left.png';
 import goRight from '@/assets/cameras/go/page/right.png';
@@ -77,11 +82,12 @@ export const CAMERA_CONTENT = {
     },
   },
   'i2': {
+    filmVideos: { 'one-click': i2FilmPrint, 'inside-instant': i2Exploded },
     hero: { photo: i2Hero, alt: "Polaroid I-2 사진", title: "실험하는 폴라로이드는 다이얼 하나로 네 가지 사진을 만듭니다.", sub: [[["두 장면을 나누는 분할 촬영, 움직임을 멈추는 모션 프리즈", "strong"], [",", "muted"]], [["두 장면을 겹치는 노출", "strong"], [", 그리고 ", "muted"], ["빛으로 그리는 라이트 페인팅.", "strong"]]] },
     features: {
-      left: { key: "frame-and-settings", kind: "feature", title: "Frame and settings at a glance.", desc: "넓고 밝은 뷰파인더로 구도를 잡고, 내장 디스플레이에서 조리개와 셔터 속도, 노출을 한눈에 확인할 수 있습니다.", box: {left: 418, top: 191, w: 384, h: 528}, photoBox: {left: 0.0, top: 0.0, w: 383.9, h: 383.9}, titleBox: {left: 28.6, top: 409.2, w: 312.7}, descBox: {left: 29.7, top: 457.6, w: 331.8}, photo: i2Left, alt: "Frame and settings at a glance." },
-      right: { key: "creative-control", kind: "feature", title: "Take creative control.", desc: "카메라에서 조리개와 셔터 속도를 직접 조절해 보세요. 배경의 흐림과 움직임을 원하는 대로 표현할 수 있습니다.", box: {left: 1117, top: 195, w: 384, h: 528}, photoBox: {left: 66.0, top: 135.3, w: 239.8, h: 392.7}, titleBox: {left: 31.9, top: 29.7, w: 219.2}, descBox: {left: 31.9, top: 78.1, w: 321.9}, photo: i2Right, alt: "Take creative control." },
-      bl: { key: "exposure", kind: "feature", title: "Exposure in your hands.", desc: "카메라에서 조리개와 셔터 속도를 직접 조절할 수 있습니다. 배경을 얼마나 흐리게 할지, 움직임을 멈춰 담을지 궤적으로 남길지 원하는 표현에 맞춰 설정해 보세요.", box: {left: 418, top: 729, w: 536, h: 261}, photoBox: {left: 0.6, top: 0.0, w: 260.7, h: 260.7}, titleBox: {left: 287.1, top: 70.4, w: 239.0}, descBox: {left: 287.1, top: 112.2, w: 199.8}, photo: i2Bl, alt: "Exposure in your hands." },
+      left: { key: "frame-and-settings", kind: "feature", title: "Frame and settings at a glance.", desc: "넓고 밝은 뷰파인더로 구도를 잡고, 내장 디스플레이에서 조리개와 셔터 속도, 노출을 한눈에 확인할 수 있습니다.", box: {left: 418, top: 191, w: 384, h: 528}, photoBox: {left: 0.0, top: 0.0, w: 383.9, h: 383.9}, titleBox: {left: 28.6, top: 409.2, w: 312.7}, descBox: {left: 29.7, top: 457.6, w: 331.8}, photo: i2Left, video: i2FrameVideo, alt: "Frame and settings at a glance." },
+      right: { key: "creative-control", kind: "feature", title: "Take creative control.", desc: "카메라에서 조리개와 셔터 속도를 직접 조절해 보세요. 배경의 흐림과 움직임을 원하는 대로 표현할 수 있습니다.", box: {left: 1117, top: 195, w: 384, h: 528}, photoBox: {left: 66.0, top: 135.3, w: 239.8, h: 392.7}, titleBox: {left: 31.9, top: 29.7, w: 219.2}, descBox: {left: 31.9, top: 78.1, w: 321.9}, photo: i2Right, video: i2ControlVideo, alt: "Take creative control." },
+      bl: { key: "exposure", kind: "feature", title: "Exposure in your hands.", desc: "카메라에서 조리개와 셔터 속도를 직접 조절할 수 있습니다. 배경을 얼마나 흐리게 할지, 움직임을 멈춰 담을지 궤적으로 남길지 원하는 표현에 맞춰 설정해 보세요.", box: {left: 418, top: 729, w: 536, h: 261}, photoBox: {left: 0.6, top: 0.0, w: 260.7, h: 260.7}, titleBox: {left: 287.1, top: 70.4, w: 239.0}, descBox: {left: 287.1, top: 112.2, w: 199.8}, photo: i2Bl, video: i2ExposureVideo, alt: "Exposure in your hands." },
       br: { key: "lidar", kind: "feature", title: "Precision LiDAR Autofocus.", desc: "LiDAR 센서가 레이저로 피사체까지의 거리를 정밀하게 측정합니다. 빛이 부족한 장면에서도 측정한 거리를 바탕으로 자동으로 초점을 맞춥니다.", box: {left: 967, top: 729, w: 535, h: 261}, photoBox: {left: 0.0, top: -17.6, w: 200.2, h: 278.3}, titleBox: {left: 215.6, top: 81.4, w: 273.1}, descBox: {left: 214.5, top: 129.8, w: 279.0}, photo: i2Br, alt: "Precision LiDAR Autofocus." },
     },
   },
