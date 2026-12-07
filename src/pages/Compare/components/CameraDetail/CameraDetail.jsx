@@ -46,7 +46,8 @@ function DetailRow({ title, value, accent = false, children }) {
 /**
  * 카메라 상세 창 — 질문 화면 가운데에 크게 모인 추천 카메라를 누르면 화면을 덮으며 열린다. (참고: Vitra Office Chair Finder 제품 상세)
  *  - 왼쪽: 연회색 배경의 제품 사진이 화면 높이로 세로로 이어지고(정면 · 사선 · 측면 · 후면), 마지막에 일상 사진이 온다.
- *  - 오른쪽: 이름 · 세대 · 설명 → 제품 보러가기 → 가격 → 카메라 매치 · 호환 필름 · 촬영 특징 · 크기와 무게 · 색상
+ *  - 오른쪽: 이름 · 세대 · 설명 → 제품 보러가기 → 가격 → 카메라 매치 · 호환 필름 · 촬영 특징 · 크기와 무게
+ *    (색상은 왼쪽 360° 보기 아래 색상칩으로 고른다)
  *  - 왼쪽과 오른쪽은 따로 스크롤된다. 오른쪽 위 ✕ 나 Esc 로 닫는다.
  * answers 는 지금까지의 답(일부)이며, 카메라 매치를 계산하는 데 쓴다.
  */
@@ -258,13 +259,6 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
                 {length} × {width} × {height} mm (길이 × 너비 × 높이)
               </p>
               <p>필름 팩을 뺀 본체 무게입니다.</p>
-            </DetailRow>
-            <DetailRow title="색상" value={`${product.colors.length}가지 색상`}>
-              <ul className={styles.swatches} aria-label={`${product.name} 색상`}>
-                {product.colors.map((color) => (
-                  <li key={color.id} className={styles.swatch} style={{ backgroundColor: color.hex }} title={color.id} />
-                ))}
-              </ul>
             </DetailRow>
           </div>
         </div>

@@ -74,16 +74,24 @@ const nowSpin = (folder) =>
 const SPIN_SCALE = { i2: 1.3, now: 1.16 }; // 정면 사진과 같은 크기(i2 1.44 · now 1.29)에서 조금 줄임
 
 const SPIN = {
-  i2: [{ id: 'black', label: 'Black', frames: spinFrames(import.meta.glob('@/assets/compare/detail/i2-360/*.webp', { eager: true, import: 'default' })) }],
+  i2: [
+    {
+      id: 'black',
+      label: '블랙',
+      hex: '#1f1f1f',
+      frames: spinFrames(import.meta.glob('@/assets/compare/detail/i2-360/*.webp', { eager: true, import: 'default' })),
+    },
+  ],
+  // 색상칩 순서·이름 (시안): 화이트 · 틸 · 핑크 · 코랄 · 라이트 블루 · 퍼플 · 옐로 · 블랙 — hex 는 compareProducts.js 색상과 같다
   now: [
-    { id: 'arctic-blue', colorId: 'light-blue', label: 'Arctic Blue', frames: nowSpin('arctic-blue') },
-    { id: 'black', colorId: 'black', label: 'Black', frames: nowSpin('black') },
-    { id: 'coral', colorId: 'coral', label: 'Coral', frames: nowSpin('coral') },
-    { id: 'pink', colorId: 'pink', label: 'Pink', frames: nowSpin('pink') },
-    { id: 'purple', colorId: 'purple', label: 'Purple', frames: nowSpin('purple') },
-    { id: 'yellow', colorId: 'yellow', label: 'Yellow', frames: nowSpin('yellow') },
-    { id: 'pebble-white', colorId: 'white', label: 'Pebble White', frames: nowSpin('pebble-white') },
-    { id: 'teal', colorId: 'teal', label: 'Teal', frames: nowSpin('teal') },
+    { id: 'pebble-white', colorId: 'white', label: '화이트', hex: '#e9e7e0', frames: nowSpin('pebble-white') },
+    { id: 'teal', colorId: 'teal', label: '틸', hex: '#00aea3', frames: nowSpin('teal') },
+    { id: 'pink', colorId: 'pink', label: '핑크', hex: '#f2b5ba', frames: nowSpin('pink') },
+    { id: 'coral', colorId: 'coral', label: '코랄', hex: '#f59c7a', frames: nowSpin('coral') },
+    { id: 'arctic-blue', colorId: 'light-blue', label: '라이트 블루', hex: '#acdbe3', frames: nowSpin('arctic-blue') },
+    { id: 'purple', colorId: 'purple', label: '퍼플', hex: '#a48aba', frames: nowSpin('purple') },
+    { id: 'yellow', colorId: 'yellow', label: '옐로', hex: '#ecde60', frames: nowSpin('yellow') },
+    { id: 'black', colorId: 'black', label: '블랙', hex: '#494a4c', frames: nowSpin('black') },
   ],
 };
 
