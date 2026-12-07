@@ -1,121 +1,171 @@
 import { useEffect, useRef } from 'react';
-import { Link } from 'react-router';
 import styles from './FilmOpening.module.css';
 
 const prints = import.meta.glob('/src/assets/cameras/home/p-*.webp', { eager: true, import: 'default' });
 
-const PRINTS = [
-    'p-mother', 'p-xmas', 'p-snowfall', 'p-bubble', 'p-grandma', 'p-melon',
-    'p-sisters', 'p-apples', 'p-snowtree', 'p-sneakers', 'p-poodles', 'p-dog',
-    'p-snow', 'p-night', 'p-jump', 'p-beach', 'p-snowman', 'p-tentdog',
-    'p-tram', 'p-snowplay', 'p-cat', 'p-brick', 'p-balloons', 'p-pup',
-    'p-cap', 'p-cake', 'p-hood', 'p-swing', 'p-dance',
-  ];
-// 레퍼런스 12열 격자 배치를 옮긴 자리 (x, y, 폭 — 1920 기준). 큰 사진은 앞, 작은 사진은 뒤(느리게, 흐리게)
-const GRID = [
-    [-130, 120, 457, 1.0], [497, 520, 143, .55], [810, 260, 300, .8], [1280, 40, 300, .8], [1750, 300, 143, .55],
-    [-130, 820, 300, .8], [340, 1180, 143, .55], [653, 900, 300, .8], [1123, 700, 143, .55], [1436, 980, 457, 1.0],
-    [27, 1560, 143, .55], [80, 1960, 457, 1.0], [1360, 1990, 300, .8], [560, 2420, 143, .55], [1700, 2400, 143, .55],
-    [1550, 560, 143, .55], [1830, 820, 143, .55], [900, 1310, 143, .55], [-110, 1880, 143, .55], [1720, 1820, 300, .8],
-    [1210, 2560, 143, .55], [-120, 2600, 300, .8], [1480, 2440, 457, 1.0], [380, 2650, 300, .8], [880, 2280, 143, .55],
-    [80, 3050, 143, .55], [600, 3080, 143, .55], [1700, 3100, 143, .55], [1240, 2900, 143, .55],
+// [photo, horizontal position, vertical position, apparent width, depth]
+const printsInView = [
+  ['p-mother', -.23, .28, .066, .56],
+  ['p-xmas', -.075, .077, .057, .92],
+  ['p-snowfall', -.041, -.29, .05, .62],
+  ['p-bubble', .083, -.09, .064, .76],
+  ['p-grandma', -.177, -.247, .053, .53],
+  ['p-melon', -.126, -.019, .051, .65],
+  ['p-sisters', -.125, .113, .064, .97],
+  ['p-apples', .050, -.13, .025, .91],
+  ['p-snowtree', .076, -.34, .053, .55],
+  ['p-sneakers', .19, -.30, .067, .61],
+  ['p-poodles', .17, -.08, .055, .55],
+  ['p-dog', .085, .068, .057, .89],
+  ['p-snow', .132, .209, .062, .96],
+  ['p-night', .003, .185, .052, .85],
+  ['p-jump', -.041, .34, .065, .96],
+  ['p-beach', .017, .027, .052, .83],
+  ['p-tentdog', .065, -.205, .039, .62],
+  ['p-tram', -.22, -.055, .048, .71],
+  ['p-snowplay', -.137, -.40, .045, .44],
 ];
 
-const clamp = value => Math.max(0, Math.min(1, value));
+const clamp = value => Math.min(1, Math.max(0, value));
+const smooth = value => value * value * (3 - 2 * value);
 
 export default function FilmOpening() {
   const sectionRef = useRef(null);
-  const titleRef = useRef(null);
+  const stageRef = useRef(null);
   const fieldRef = useRef(null);
+  const drag = useRef(null);
 
   useEffect(() => {
     const section = sectionRef.current;
-    const title = titleRef.current;
+    const stage = stageRef.current;
     const field = fieldRef.current;
-    const photos = [...field.children];
-    const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
+    const photos = Array.from(field.children);
+    const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+    const startedAt = performance.now();
     let frame;
-    let x = 0, y = 0, targetX = 0, targetY = 0;
+    let printSizes = [];
 
     function update() {
       frame = undefined;
-      if (!motion.matches) {
-        title.style.removeProperty('scale');
-        title.style.removeProperty('opacity');
-        photos.forEach(photo => {
-          photo.style.removeProperty('translate');
-          photo.style.removeProperty('opacity');
-        });
-        return;
-      }
-      const height = window.innerHeight;
-      const bounds = section.getBoundingClientRect();
-      if (bounds.bottom < 0 || bounds.top > height) return;
+      const distance = Math.max(1, section.offsetHeight - stage.offsetHeight);
+      const progress = motion.matches ? clamp(-section.getBoundingClientRect().top / distance) : 1;
+      const elapsed = performance.now() - startedAt;
+      const handoff = motion.matches ? smooth(clamp((progress - .36) / .48)) : 0;
+      section.style.setProperty('--opening-dark', handoff);
+      stage.style.setProperty('--intro-copy-opacity', motion.matches ? 1 - smooth(clamp((progress - .37) / .34)) : 1);
+      stage.dataset.exiting = String(progress >= .71 && motion.matches);
+      const titleProgress = motion.matches ? smooth(clamp((elapsed - 450) / 950)) : 1;
+      const menuProgress = motion.matches ? clamp((elapsed - 1400) / 800) : 1;
+      const photoProgress = motion.matches ? smooth(clamp((elapsed - 2200) / 720)) : 1;
+      stage.style.setProperty('--position', titleProgress);
+      stage.style.setProperty('--menu-reveal', menuProgress);
+      stage.dataset.linksVisible = String(menuProgress > 0);
+      field.style.setProperty('--photo-reveal', photoProgress);
+      const fieldBounds = field.getBoundingClientRect();
+      const stageBounds = stage.getBoundingClientRect();
+      const unit = Math.min(stageBounds.width, stageBounds.height * 1.95);
+      const travel = clamp(progress / .66) * 2.35;
+      const introScale = .86 + .14 * photoProgress;
 
-      x += (targetX - x) * 0.08;
-      y += (targetY - y) * 0.08;
-      const amplitude = 46 * window.innerWidth / 1920;
-      const fieldTop = field.getBoundingClientRect().top;
-      title.style.scale = 1 - clamp(-bounds.top / height) * 0.4;
-      title.style.opacity = clamp((bounds.bottom - height * 0.5) / (height * 0.4));
-      field.style.setProperty('--pointer-x', (-x * amplitude) + 'px');
-      field.style.setProperty('--pointer-y', (-y * amplitude * 0.7) + 'px');
-
-      const positions = photos.map(photo => ({
-        top: fieldTop + photo.offsetTop,
-        height: photo.offsetHeight,
-        depth: Number(photo.dataset.depth),
-      }));
-      positions.forEach(({ top, height: photoHeight, depth }, index) => {
-        const offset = -(top + photoHeight / 2 - height / 2) * (1 - depth) * 0.6 * clamp(-bounds.top / height);
-        photos[index].style.translate = '0 ' + offset + 'px';
-        photos[index].style.opacity = clamp((height * 1.05 - top - offset) / (height * 0.55)) * (0.35 + depth * 0.65);
+      photos.forEach((photo, index) => {
+        const [, x, y, , depth] = printsInView[index];
+        const distance = 1 - travel * depth;
+        const zoom = introScale / Math.max(.055, distance);
+        const [width, height] = printSizes[index] ?? [0, 0];
+        const centerX = stageBounds.width / 2 + x * unit * zoom;
+        const centerY = stageBounds.height / 2 + y * stageBounds.height * zoom;
+        const halfWidth = width * zoom / 2;
+        const halfHeight = height * zoom / 2;
+        const beyondStage = centerX + halfWidth < -220 || centerX - halfWidth > stageBounds.width + 220 ||
+          centerY + halfHeight < -160 || centerY - halfHeight > stageBounds.height + 160;
+        const hidden = motion.matches && (distance <= .08 || beyondStage);
+        photo.style.visibility = hidden ? 'hidden' : '';
+        if (hidden) return;
+        photo.style.scale = motion.matches ? zoom : '';
+        photo.style.translate = motion.matches
+          ? centerX - width / 2 + 'px ' +
+            (stageBounds.top - fieldBounds.top + centerY - height / 2) + 'px'
+          : x * unit + 'px ' + y * stageBounds.height + 'px';
+        photo.style.opacity = motion.matches ? clamp(distance / .12) : '1';
       });
 
-      if (Math.abs(targetX - x) + Math.abs(targetY - y) > 0.001) schedule();
+      if (motion.matches && elapsed < 2920) schedule();
     }
 
     function schedule() {
       if (frame === undefined) frame = requestAnimationFrame(update);
     }
 
-    function move(event) {
-      targetX = event.clientX / window.innerWidth * 2 - 1;
-      targetY = event.clientY / window.innerHeight * 2 - 1;
+    function measurePrints() {
+      printSizes = photos.map(photo => [photo.offsetWidth, photo.offsetHeight]);
       schedule();
     }
 
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('pointermove', move, { passive: true });
-    window.addEventListener('resize', schedule);
+    const resizeObserver = new ResizeObserver(measurePrints);
+    photos.forEach(photo => resizeObserver.observe(photo));
+    measurePrints();
+    addEventListener('scroll', schedule, { passive: true });
+    addEventListener('resize', schedule);
     motion.addEventListener('change', schedule);
-    const observer = new ResizeObserver(schedule);
-    photos.forEach(photo => observer.observe(photo));
-    update();
     return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('resize', schedule);
+      resizeObserver.disconnect();
+      removeEventListener('scroll', schedule);
+      removeEventListener('resize', schedule);
       motion.removeEventListener('change', schedule);
-      observer.disconnect();
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
   }, []);
 
+  function beginDrag(event) {
+    if (event.button !== 0 || event.target.closest('a') ||
+        matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.dataset.dragging = 'true';
+  }
+
+  function moveDrag(event) {
+    const origin = drag.current;
+    if (origin?.id !== event.pointerId) return;
+    const limit = (delta, max) => Math.max(-max, Math.min(max, delta));
+    fieldRef.current.style.setProperty('--pan-x', limit(event.clientX - origin.x, 190) + 'px');
+    fieldRef.current.style.setProperty('--pan-y', limit(event.clientY - origin.y, 130) + 'px');
+  }
+
+  function endDrag(event) {
+    if (drag.current?.id !== event.pointerId) return;
+    drag.current = null;
+    delete event.currentTarget.dataset.dragging;
+    fieldRef.current.style.removeProperty('--pan-x');
+    fieldRef.current.style.removeProperty('--pan-y');
+  }
+
   return (
-    <section className={styles.opening} ref={sectionRef} aria-label="Instant Film">
-      <div className={styles.titleStage}>
-        <Link className={styles.title} ref={titleRef} lang="en" to="#film-types">
-          Instant Film
-        </Link>
+    <section className={styles.opening} ref={sectionRef} aria-labelledby="film-opening-title">
+      <div
+        className={styles.stage}
+        ref={stageRef}
+        onPointerDown={beginDrag}
+        onPointerMove={moveDrag}
+        onLostPointerCapture={endDrag}
+      >
+        <h1 className={styles.title} id="film-opening-title" lang="en">Polaroid Instant Film</h1>
+        <nav className={styles.links} aria-label="Film sections" lang="en">
+          <div>
+            <a href="#film-types" style={{ '--menu-index': 0 }}><span className={styles.menuLine}>Film Types</span></a>
+            <a href="#film-colors" style={{ '--menu-index': 1 }}><span className={styles.menuLine}>Color &amp; B&amp;W</span></a>
+          </div>
+          <div>
+            <a href="#film-frames" style={{ '--menu-index': 2 }}><span className={styles.menuLine}>Frame Colors</span></a>
+            <a href="#film-faq" style={{ '--menu-index': 3 }}><span className={styles.menuLine}>Film FAQ</span></a>
+          </div>
+        </nav>
       </div>
       <div className={styles.field} ref={fieldRef} aria-hidden="true">
-        {GRID.map(([x, y, width, depth], index) => (
-          <div className={styles.photo} key={index} data-depth={depth}
-            style={{ '--x': x, '--y': y, '--width': width, '--depth': depth }}>
-            <div className={styles.photoInner}>
-              <img src={prints['/src/assets/cameras/home/' + PRINTS[index] + '.webp']} alt="" loading={index < 10 ? 'eager' : 'lazy'} />
-            </div>
+        {printsInView.map(([name, , , width, depth]) => (
+          <div className={styles.photo} key={name} data-depth={depth} style={{ '--width': width, '--photo-depth': depth }}>
+            <img src={prints['/src/assets/cameras/home/' + name + '.webp']}
+              alt="" draggable={false} />
           </div>
         ))}
       </div>

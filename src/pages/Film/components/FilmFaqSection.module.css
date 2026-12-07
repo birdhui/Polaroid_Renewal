@@ -31,7 +31,7 @@
   align-content: start;
   justify-content: center;
   min-block-size: var(--film-stage-height);
-  padding-block: clamp(48px, min(17.135417cqw, 30.46svh), 329px) clamp(32px, 5cqw, 96px);
+  padding-block: clamp(48px, min(17.135417cqw, 30.46svh), max(329px, 17.135417cqw)) clamp(32px, 5cqw, max(96px, 5cqw));
 }
 
 .title,
