@@ -169,7 +169,7 @@
   z-index: 2;
   margin: 0;
   white-space: nowrap;
-  font: 700 calc(50 * var(--s)) / 1.25 var(--font-title);
+  font: 700 calc(40 * var(--s)) / 1.25 var(--font-title); /* 50 → 40: 글자 크기 축소 */
   color: #000;
 }
 .storyTitle span {
