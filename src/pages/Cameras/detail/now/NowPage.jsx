@@ -144,12 +144,12 @@ const MORE_FAQ_BOX = { label: { left: 836, top: 1012 }, link: { left: 945, top: 
 
 /* "One click. One original."(now-sec01, 5109:784) → "Inside the instant."(now-sec02, 5109:778) 전환 — 디자인 재수정판:
    메모 카드(설명+More 링크)가 삭제되고 제목+사진 2단 구성으로 단순해졌다(Figma 재확인). 정렬도 화면마다 다르다 —
-   one-click 은 가운데 정렬, inside-instant 는 오른쪽 정렬(titleAlign). 영상은 화면에 보일 때 그냥 재생된다
+   one-click 은 가운데 정렬, inside-instant 도 가운데 정렬(titleAlign, 한글 두 줄). 영상은 화면에 보일 때 그냥 재생된다
    (스크롤 연동 아님 — StoryMedia 참고). */
 const FILM_STORY = [
   {
     key: 'one-click',
-    titleLines: ['One click.', 'One original.'],
+    titleLines: ['한 번의 셔터,', '단 하나의 사진.'],
     titleAlign: 'center',
     titleBox: { left: 817, top: 249, w: 286 },
     photo: oneClickPhoto,
@@ -159,9 +159,9 @@ const FILM_STORY = [
   },
   {
     key: 'inside-instant',
-    titleLines: ['Inside the instant.'],
-    titleAlign: 'right',
-    titleBox: { left: 747, top: 284, w: 391 },
+    titleLines: ['한 장의 사진이', '완성되기까지.'],
+    titleAlign: 'center',
+    titleBox: { left: 765, top: 284, w: 391 },
     photo: insideInstantPhoto,
     photoBox: { left: 456, top: 290, w: 1008, h: 615 },
     video: insideInstantVideo,
@@ -555,7 +555,7 @@ function FilmStory() {
   }
 
   return (
-    <section ref={wrapRef} className={styles.filmStory} aria-label="One click, one original부터 Inside the instant까지">
+    <section ref={wrapRef} className={styles.filmStory} aria-label="한 번의 셔터, 단 하나의 사진부터 한 장의 사진이 완성되기까지">
       <div className={styles.filmStoryStage}>
         <div className={styles.filmStage}>
           {FILM_STORY.map((item, i) => (
