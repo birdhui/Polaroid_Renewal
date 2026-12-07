@@ -141,10 +141,11 @@
 }
 .filmStage {
   --s: calc(min(1920px, 100vw) / 1920);
-  /* now-sec01↔02 전환 — 스크롤에 맞춰 천천히 전환되도록 구간 폭을 0.3(progress 0.35~0.65)으로 넓게 뒀다.
-     (예전엔 0.006 으로 거의 즉시 스냅됐는데, "너무 훅훅 넘어간다"는 피드백으로 느리게 늘림.)
-     FILM_ACTIVE_THRESHOLD(JS, 영상 재생 전환 기준)도 이 구간의 중간값(0.5)과 맞춰 둔다. */
-  --tp: clamp(0, calc((var(--progress, 0) - 0.35) / 0.3), 1);
+  /* now-sec01↔02 전환 — "착!" 하고 빠르게 스냅되도록 구간 폭을 다시 좁혔다(0.02, progress 0.49~0.51).
+     전체 스크롤 길이(아래 .filmStory height)는 늘려서 스냅 앞뒤로 각 화면을 오래 보는 "멈춤" 구간은 길게,
+     전환 자체는 짧고 빠르게 가져간다. FILM_ACTIVE_THRESHOLD(JS, 영상 재생 전환 기준)도 이 구간의 중간값(0.5)과
+     맞춰 둔다. */
+  --tp: clamp(0, calc((var(--progress, 0) - 0.49) / 0.02), 1);
   position: relative;
   width: calc(1920 * var(--s));
   height: calc(1080 * var(--s));
@@ -176,14 +177,14 @@
   object-fit: cover;
 }
 /* "One click." → "Inside the instant." 영상처럼 넘어가는 전환(지금은 사진 크로스페이드, 추후 영상으로 교체 예정).
-   600vh 로 늘린 이유: 스크롤이 너무 빨리 넘어간다는 피드백으로 전체 스크롤 길이와 전환 구간(--tp) 폭을 함께 늘렸다.
-   크로스페이드가 끝난 뒤 "Inside the instant." 가 잠시 멈춰 있다가, 그 멈춰 있는 동안 now-sec03("There's more to
-   Now.")가 아래에서 올라와 이 화면을 덮는다(아래 .moreSection 참고) — now-sec02→03 전환도 너무 빨리 덮인다는
-   피드백으로, 전체 높이를 늘려 크로스페이드가 끝난 뒤의 "멈춰 있는" 버퍼 구간(now-sec03 가 덮기 시작하기 전)을
-   더 길게 뒀다. 버퍼가 부족하면 크로스페이드가 끝나기도 전에 다음 화면이 덮어버려 두 모션이 겹쳐 보인다. */
+   900vh 로 늘린 이유: 전환 자체는 "착!" 하고 빠르게 스냅되길 원해서 구간(--tp) 폭은 다시 좁혔지만(위 .filmStage
+   참고), 각 화면을 충분히 오래 보여주도록 전체 스크롤 길이는 더 늘렸다. 크로스페이드가 끝난 뒤 "Inside the
+   instant." 가 잠시 멈춰 있다가, 그 멈춰 있는 동안 now-sec03("There's more to Now.")가 아래에서 올라와 이 화면을
+   덮는다(아래 .moreSection 참고) — 버퍼가 부족하면 크로스페이드가 끝나기도 전에 다음 화면이 덮어버려 두 모션이
+   겹쳐 보인다. */
 .filmStory {
   position: relative;
-  height: 600vh;
+  height: 900vh;
 }
 .filmStoryStage {
   position: sticky;
@@ -471,10 +472,6 @@
   margin: 0;
   font: 300 calc(22 * var(--s)) / 1 var(--font-body);
   color: inherit;
-  transition: opacity 0.3s;
-}
-.compareCardExact:hover .compareArrowExact {
-  opacity: 0;
 }
 .comparePhotoExact {
   position: absolute;
@@ -490,17 +487,19 @@
   position: absolute;
   margin: 0;
   white-space: nowrap;
-  font: 400 calc(13 * var(--s)) / 1.4 var(--font-body);
+  font: 400 calc(16 * var(--s)) / 1.4 var(--font-body);
   letter-spacing: -0.02em;
 }
 
 /* ───────── now-sec06(Mod·I-2·Go + 하단 CTA, 5109:703) ─────────
    .compareStage 와 같은 카드(.compareCardExact 재사용)를 쓰지만, 이 프레임은 내용이 위쪽 604px 정도에서 끝나
    (CTA 가 top 585) 그 아래로 Figma 캔버스처럼 1080 전부를 비워두면 Footer 전에 불필요하게 큰 빈 공간이 생긴다.
-   그래서 높이는 실제 내용 길이(620)에 맞춘다 — 가로 비율(--s)과 좌표는 그대로다. */
+   그래서 높이는 실제 내용 길이(620)에 맞춘다 — 가로 비율(--s)과 좌표는 그대로다.
+   위쪽 패딩은 없다 — Figma 에서 now-sec05(y=5400,h=1080)와 now-sec06(y=6480)이 그 사이 빈틈 없이 바로 붙어
+   있어서(5400+1080=6480), 둘 사이 간격은 now-sec05 자체의 아래쪽 여백(약 37px)이 전부다. */
 .compareStageSection2 {
   background: var(--now-surface);
-  padding: clamp(32px, 4vw, 64px) 0 clamp(64px, 8vw, 120px);
+  padding: 0 0 clamp(64px, 8vw, 120px);
 }
 .compareStage2 {
   --s: calc(min(1920px, 100vw) / 1920);
