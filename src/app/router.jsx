@@ -4,7 +4,6 @@ import RootLayout from '@/shared/components/RootLayout/RootLayout.jsx';
 import SiteHeader from '@/shared/components/SiteHeader/SiteHeader.jsx';
 import SiteFooter from '@/shared/components/SiteFooter/SiteFooter.jsx';
 import ScrollToTop from '@/shared/components/ScrollToTop/ScrollToTop.jsx';
-import PageFocusIn from '@/shared/components/PageFocusIn/PageFocusIn.jsx';
 import SiteScrollbar from '@/shared/components/SiteScrollbar/SiteScrollbar.jsx';
 import { lazyPage } from '@/app/pageLoaders.js';
 import LandingPage from '@/pages/Landing/LandingPage.jsx';
@@ -13,6 +12,7 @@ import NotFoundPage from '@/pages/NotFound/NotFoundPage.jsx';
 /**
  * Cameras 메인(/cameras) 전용 레이아웃: RootLayout 의 바깥 틀(RootLayout.module.css) 없이 공통 헤더·푸터와 페이지만 둔다.
  * (요청: 정준혁 · 공통 GNB·푸터는 PM 요청으로 추가)
+ * 페이지 전환 흐림(PageFocusIn)은 쓰지 않음 — Cameras 메인은 hero 가 바로 보여야 하고(흐림 · 반투명 동안 어둡게 깜빡여 보였음), 자체 진입 연출이 있음.
  */
 function BareLayout() {
   return (
@@ -23,7 +23,6 @@ function BareLayout() {
       </main>
       <SiteFooter />
       <ScrollToTop />
-      <PageFocusIn />
       <SiteScrollbar />
     </>
   );

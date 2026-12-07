@@ -88,8 +88,11 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   const sun = $('.sun');
   const seam = $('.seam');
   const glow = $('.glow');
-  const hint = $('.hint');
   const hillFade = $('.hillFade');
+  // 공통 헤더(GNB): hero · "Take a moment… / Make it yours" 구간은 어두운 하늘이라 흰 글자로
+  //   (SiteHeader 가 배경 밝기를 자동으로 읽지만, 이 페이지 배경은 클릭을 막지 않게 해 두어 밝은 바탕으로 읽힘 → data-history-theme 로 직접 지정)
+  const gnb = document.querySelector('header');
+  let gnbDark = null;
   const sunRays = $('.sun .rays');
   const lens = $('.lens');
   const fog = $('.fog');
@@ -121,9 +124,24 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   let portrait = false;
   let tileH = 1;
   let eShift = 1;
+  // 카드 줄이 움직이기 전(이동 0) 각 카드 가운데 · 점 표시 가운데의 화면 x (px)
+  const dotsEl = $('.dots');
+  const cardC0 = [0, 1, 2, 3, 4, 5];
+  let dotsX = 0;
+  let cardGeoDirty = true;
+  const measureCards = () => {
+    const wrapLeft = cardsWrap.getBoundingClientRect().left; // 위아래로만 움직이므로 가로 위치는 그대로
+    cards.forEach((c, i) => {
+      cardC0[i] = wrapLeft + c.offsetLeft + c.offsetWidth / 2;
+    });
+    const r = dotsEl.getBoundingClientRect();
+    dotsX = r.left + r.width / 2;
+    cardGeoDirty = false;
+  };
   let dotLock = null; // { i: 누른 점, u: 도착할 장면 위치, until: 안전 시간 }
   let trackTop = 0;
   const measure = () => {
+    cardGeoDirty = true;
     vw = stage.clientWidth;
     vh = stage.clientHeight;
     portrait = vw / vh < 0.9;
@@ -367,7 +385,12 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     const scr = pS * pS * (3 - 2 * pS); // 0 → 1
     /* 문구 */
     setOp(tx.a, 1 - eio(seg(u, 22, 60)));
-    setOp(hint, 1 - eio(seg(u, 2, 18))); // 스크롤을 시작하면 바로 사라짐
+    const dark = u < 345;
+    if (gnb && dark !== gnbDark) {
+      gnbDark = dark;
+      if (dark) gnb.dataset.historyTheme = 'dark';
+      else delete gnb.dataset.historyTheme;
+    }
     tx.a.style.transform = `translate(-50%, -50%) scale(${1 + 0.06 * seg(u, 22, 60)})`;
     const oB = inOut(u, ARRIVE - 35, ARRIVE, 330, 360); // 카메라가 B 자리에 멈춰 서는 것과 동시에 (도착과 함께 다 보임)
     setOp(tx.bl, oB);
@@ -382,8 +405,9 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     //   끝에서는 마지막 카드 오른쪽 끝이 왼쪽 문구 시작선과 대칭 자리(가운데 + 793)에 멈춤
     const tH = seg(u, E_A, E_B);
     const h = tH * 0.6 + tH * tH * (3 - 2 * tH) * 0.4; // 거의 일정한 속도, 양 끝만 살짝 부드럽게
-    const CARD_W = 408; // 카드 폭 (디자인 px, CSS 와 같게)
-    const shiftMax = portrait ? 4 * (CARD_W + 50) * cs : (6 * CARD_W + 5 * 50) * cs - 199 * s - 793 * s;
+    // 카드 줄은 각 카드가 차례로 아래 점 표시 위를 지나가도록 흐름 — 마지막(Go) 카드가 점 표시 위에 올 때까지
+    if (cardGeoDirty) measureCards();
+    const shiftMax = Math.max(1, cardC0[5] - dotsX);
     const shift = h * shiftMax;
     eShift = shiftMax;
     setOp(tx.e, oE);
@@ -391,7 +415,9 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     setOp(cardsWrap, oE);
     cardsWrap.style.transform = `translateY(${(1 - scr) * vh - scr2 * vh}px)`;
     rail.style.transform = `translateX(${-shift}px)`;
-    let idx = Math.min(5, Math.round(h * 5));
+    // 지금 점 표시 바로 위에 온 카드가 진하게 바뀜
+    let idx = 0;
+    for (let i = 1; i < 6; i++) if (Math.abs(cardC0[i] - shift - dotsX) < Math.abs(cardC0[idx] - shift - dotsX)) idx = i;
     // 점을 눌러 이동하는 동안에는 중간 모델을 거치지 않고 누른 모델만 켜 둠 (도착하거나 직접 스크롤하면 풀림)
     if (dotLock) {
       if (Math.abs(u - dotLock.u) < 0.6 || performance.now() > dotLock.until) dotLock = null;
@@ -606,12 +632,15 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   const onDot = (e) => {
     const i = dots.indexOf(e.currentTarget);
     if (i < 0) return;
-    // h = i / 5 가 되는 tH 를 찾음 (단조 증가 → 이분법)
+    // 그 카드가 점 표시 위에 오는 이동 거리 → h → tH (단조 증가 → 이분법)
+    if (cardGeoDirty) measureCards();
+    const shiftMax = Math.max(1, cardC0[5] - dotsX);
+    const target = clamp((cardC0[i] - dotsX) / shiftMax, 0, 1);
     let lo = 0;
     let hi = 1;
     for (let k = 0; k < 30; k++) {
       const mid = (lo + hi) / 2;
-      if (easeH(mid) < i / 5) lo = mid;
+      if (easeH(mid) < target) lo = mid;
       else hi = mid;
     }
     const sceneU = E_A + ((lo + hi) / 2) * (E_B - E_A);
@@ -655,6 +684,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       io.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
+      if (gnb) delete gnb.dataset.historyTheme;
       dots.forEach((d) => d.removeEventListener('click', onDot));
       ['wheel', 'touchstart', 'keydown'].forEach((t) => window.removeEventListener(t, unlockDot));
       window.removeEventListener('pointermove', onPointer);
