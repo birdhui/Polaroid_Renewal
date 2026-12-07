@@ -31,7 +31,7 @@ import { createHill } from './hillScene.js';
  * 렌즈를 빠져나와 카메라가 돌아 B 자리에 서는 구간(u 20~ARRIVE)은 스크롤을 SPIN_SLOW 배 길게 받아 천천히 돌게 함.
  * 아래 장면 시점들은 모두 "늘리기 전" 타임라인 기준이고, 실제 스크롤 위치는 그만큼 뒤로 밀림 (mapU 참고).
  */
-/** 카메라가 B 자리(가운데, "Every moment… / Find the Polaroid…" 사이)에 도착하는 시점 — 위치 · 회전이 함께 끝남 */
+/** 카메라가 B 자리(가운데, "Take a moment… / Make it yours" 사이)에 도착하는 시점 — 위치 · 회전이 함께 끝남 */
 const ARRIVE = 190;
 const SPIN_A = 20;
 const SPIN_B = ARRIVE; // 도착 이후(문구가 나오는 구간)는 늘리지 않음
@@ -77,12 +77,10 @@ const FILM_W = 0.088; // 필름 실제 폭 (m)
 // 필름마다 다른 사진(p: CamerasPage 의 FILM_PHOTOS 순서, Figma "이미지 제작2") — 같은 화면에 같은 사진이 두 번 나오지 않음
 //   필름은 카메라 소개(C) 위쪽 2장만 (모델 소개 · '같은 하루에도~' 섹션에는 없음)
 const FILMS = [
-  // C: 필름 2장 (위 가운데) — 위에서 내려와 자리 잡음
-  { sec: 'C', x: 845, y: 190, w: 150, rz: 7, ry: 0.55, rx: 0.1, p: 0, px: 330, py: -330 },
-  { sec: 'C', x: 1025, y: 182, w: 150, rz: -7, ry: -0.55, rx: 0.1, p: 1, px: 570, py: -330 },
+  // (지금은 떠 있는 필름 없음 — 필요하면 { sec: 'C' | 'E' | 'G', x, y, w, rz, ry, rx, p, sp, px, py } 를 추가)
 ];
 
-export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hillUrl }) {
+export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hillUrl, hillCameraUrl }) {
   const $ = (s) => root.querySelector(s);
   const track = $('.track');
   const stage = $('.stage');
@@ -111,7 +109,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   };
   const rail = $('.rail');
   const cards = [...root.querySelectorAll('.card')];
-  const dots = [...root.querySelectorAll('.dots i')];
+  const dots = [...root.querySelectorAll('.dots button')];
   const cardsWrap = $('.cards');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -122,6 +120,8 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   let cs = 1;
   let portrait = false;
   let tileH = 1;
+  let eShift = 1;
+  let dotLock = null; // { i: 누른 점, u: 도착할 장면 위치, until: 안전 시간 }
   let trackTop = 0;
   const measure = () => {
     vw = stage.clientWidth;
@@ -182,7 +182,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   scene.add(rim);
 
   // 마지막 장면: 잔디 언덕 위 카메라 (따로 그린 뒤 그 위에 이 장면을 겹침)
-  const hill = createHill({ renderer, imgUrl: hillUrl, onReady: () => kick() });
+  const hill = createHill({ renderer, imgUrl: hillUrl, modelUrl: hillCameraUrl, onReady: () => kick() });
   let hillOn = false;
   let hillShift = 0;
 
@@ -265,7 +265,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
         lensR = (gb.max.x - gb.min.x) / 2;
       } else lensC.set(bodyC.x, bodyC.y, box.max.z);
       offset.add(model);
-      hill.setModel(model);
       // 렌즈 유리 위에 hero 이미지를 붙인 원판 — 카메라와 같이 움직이고 회전하며, 몸체에 가려진다
       lensDisc = new THREE.Mesh(new THREE.CircleGeometry(lensR, 96), lensMat);
       lensDisc.position.set(lensC.x, lensC.y, lensC.z + 0.00005);
@@ -282,14 +281,16 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   // 필름
   const films = [];
   const texLoader = new THREE.TextureLoader();
-  const photos = photoUrls.map((url) => {
+  const usedPhotos = new Set(FILMS.map((c) => c.p)); // 실제로 쓰는 사진만 불러옴
+  const photos = photoUrls.map((url, i) => {
+    if (!usedPhotos.has(i)) return null;
     const t = texLoader.load(url, () => kick());
     t.colorSpace = THREE.SRGBColorSpace;
     t.flipY = false;
     t.anisotropy = 4;
     return t;
   });
-  loader.load(filmUrl, (gltf) => {
+  if (FILMS.length) loader.load(filmUrl, (gltf) => {
     FILMS.forEach((cfg, i) => {
       const g = new THREE.Group();
       const inner = gltf.scene.clone(true);
@@ -379,17 +380,23 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     const oE = scr <= 0 || scr2 >= 1 ? 0 : 1;
     // 카드: 세로 스크롤을 그대로 가로로 — 왼쪽 문구와 카드 줄이 함께 왼쪽으로 흘러가며(문구는 화면 밖으로) 6개가 차례로 지나감
     //   끝에서는 마지막 카드 오른쪽 끝이 왼쪽 문구 시작선과 대칭 자리(가운데 + 793)에 멈춤
-    const tH = seg(u, 720, 1040);
+    const tH = seg(u, E_A, E_B);
     const h = tH * 0.6 + tH * tH * (3 - 2 * tH) * 0.4; // 거의 일정한 속도, 양 끝만 살짝 부드럽게
     const CARD_W = 408; // 카드 폭 (디자인 px, CSS 와 같게)
     const shiftMax = portrait ? 4 * (CARD_W + 50) * cs : (6 * CARD_W + 5 * 50) * cs - 199 * s - 793 * s;
     const shift = h * shiftMax;
+    eShift = shiftMax;
     setOp(tx.e, oE);
     tx.e.style.transform = `translate(${portrait ? 0 : -shift}px, ${(1 - scr) * vh - scr2 * vh}px)`;
     setOp(cardsWrap, oE);
     cardsWrap.style.transform = `translateY(${(1 - scr) * vh - scr2 * vh}px)`;
     rail.style.transform = `translateX(${-shift}px)`;
-    const idx = Math.min(5, Math.round(h * 5));
+    let idx = Math.min(5, Math.round(h * 5));
+    // 점을 눌러 이동하는 동안에는 중간 모델을 거치지 않고 누른 모델만 켜 둠 (도착하거나 직접 스크롤하면 풀림)
+    if (dotLock) {
+      if (Math.abs(u - dotLock.u) < 0.6 || performance.now() > dotLock.until) dotLock = null;
+      else idx = dotLock.i;
+    }
     if (idx !== activeCard) {
       activeCard = idx;
       cards.forEach((c, i) => c.classList.toggle('on', i === idx));
@@ -414,7 +421,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       offset.position.set(-lerp(lensC.x, bodyC.x, k), -lerp(lensC.y, bodyC.y, k), -lerp(lensC.z, bodyC.z, k));
       // B 자세 (Figma 03): 가운데, 폭 240, 왼쪽 앞을 보는 3/4 뷰
       const B = portrait ? { x: 0, y: 0, w: 380 } : { x: 960, y: 552, w: 240 };
-      const C = portrait ? { x: 60, y: -120, w: 480 } : { x: 1298, y: 628, w: 430 };
+      const C = portrait ? { x: 60, y: -120, w: 480 } : { x: 1298, y: 540, w: 430 };
       const rotB = { y: -0.55, x: 0.32, z: -0.28 };
       const rotC = { y: -0.28 - Math.PI * 4, x: 0.12, z: 0.1 }; // B 에서 같은 방향(왼쪽)으로 한 바퀴 더
       // 렌즈 접사 거리: 렌즈 유리가 화면 대각선보다 크게
@@ -592,6 +599,34 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     hill.pointer(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
     kick();
   };
+  // 카드 아래 점 표시: 누르면 그 모델 카드가 강조되는 스크롤 위치로 부드럽게 이동 (카드 줄이 그 자리까지 흘러감)
+  const E_A = 720;
+  const E_B = 1040;
+  const easeH = (t) => t * 0.6 + t * t * (3 - 2 * t) * 0.4; // 위 카드 이동과 같은 식
+  const onDot = (e) => {
+    const i = dots.indexOf(e.currentTarget);
+    if (i < 0) return;
+    // h = i / 5 가 되는 tH 를 찾음 (단조 증가 → 이분법)
+    let lo = 0;
+    let hi = 1;
+    for (let k = 0; k < 30; k++) {
+      const mid = (lo + hi) / 2;
+      if (easeH(mid) < i / 5) lo = mid;
+      else hi = mid;
+    }
+    const sceneU = E_A + ((lo + hi) / 2) * (E_B - E_A);
+    const scrollU = sceneU + SPIN_EXTRA; // 장면 타임라인 → 실제 스크롤 위치 (렌즈 회전 구간만큼 뒤)
+    dotLock = { i, u: sceneU, until: performance.now() + 2500 };
+    window.scrollTo({ top: trackTop + (scrollU / 100) * vh, behavior: reduce ? 'auto' : 'smooth' });
+    kick();
+  };
+  // 이동 중에 사용자가 직접 스크롤하면 고정을 풀어 지금 위치의 모델을 보여줌
+  const unlockDot = () => {
+    dotLock = null;
+  };
+  ['wheel', 'touchstart', 'keydown'].forEach((t) => window.addEventListener(t, unlockDot, { passive: true }));
+  dots.forEach((d) => d.addEventListener('click', onDot));
+
   const onResize = () => {
     measure();
     readScroll();
@@ -620,6 +655,8 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       io.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
+      dots.forEach((d) => d.removeEventListener('click', onDot));
+      ['wheel', 'touchstart', 'keydown'].forEach((t) => window.removeEventListener(t, unlockDot));
       window.removeEventListener('pointermove', onPointer);
       document.removeEventListener('mouseleave', onLeave);
       hill.dispose();
@@ -629,7 +666,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
           (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m?.dispose());
         }
       });
-      photos.forEach((t) => t.dispose());
+      photos.forEach((t) => t?.dispose());
       heroTex.dispose();
       lensMat.dispose();
       pmrem.dispose();
