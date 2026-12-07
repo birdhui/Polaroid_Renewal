@@ -73,11 +73,14 @@ const FLIP_SPIN_GLOB = import.meta.glob('@/assets/compare/detail/flip-360/*/*.we
 const NOW_PLUS_SPIN_GLOB = import.meta.glob('@/assets/compare/detail/now-plus-360/*/*.webp', { eager: true, import: 'default' });
 const nowPlusSpin = (folder) =>
   spinFrames(Object.fromEntries(Object.entries(NOW_PLUS_SPIN_GLOB).filter(([path]) => path.includes(`/now-plus-360/${folder}/`))));
+const GO_SPIN_GLOB = import.meta.glob('@/assets/compare/detail/go-360/*/*.webp', { eager: true, import: 'default' });
+const goSpin = (folder) =>
+  spinFrames(Object.fromEntries(Object.entries(GO_SPIN_GLOB).filter(([path]) => path.includes(`/go-360/${folder}/`))));
 const flipSpin = (folder) =>
   spinFrames(Object.fromEntries(Object.entries(FLIP_SPIN_GLOB).filter(([path]) => path.includes(`/flip-360/${folder}/`))));
 
 /** scale: 360° 사진은 모든 각도가 한 틀에 들어가게 여백이 넉넉해서, 정면 사진과 같은 크기로 보이게 키우는 배율 */
-const SPIN_SCALE = { i2: 1.3, now: 1.16, nowPlus: 1.16, flip: 1.33, mod: 1.17 }; // 정면 사진과 같은 크기(i2 1.44 · now 1.29 · flip 1.48 · mod 1.3)에서 조금 줄임
+const SPIN_SCALE = { i2: 1.3, now: 1.16, nowPlus: 1.16, flip: 1.33, mod: 1.17, go: 1.15 }; // 정면 사진과 같은 크기(i2 1.44 · now 1.29 · flip 1.48 · mod 1.3 · go 1.27)에서 조금 줄임
 
 const SPIN = {
   i2: [
@@ -87,6 +90,14 @@ const SPIN = {
       hex: '#1f1f1f',
       frames: spinFrames(import.meta.glob('@/assets/compare/detail/i2-360/*.webp', { eager: true, import: 'default' })),
     },
+  ],
+  // Go: compareProducts.js 색상 순서 (퍼플 · 틸 · 라이트 블루 · 화이트 · 블랙) — hex 도 같다
+  go: [
+    { id: 'purple', colorId: 'purple', label: '퍼플', hex: '#ba91d4', frames: goSpin('purple') },
+    { id: 'teal', colorId: 'teal', label: '틸', hex: '#4ebcb0', frames: goSpin('teal') },
+    { id: 'light-blue', colorId: 'light-blue', label: '라이트 블루', hex: '#87a5b7', frames: goSpin('light-blue') },
+    { id: 'white', colorId: 'white', label: '화이트', hex: '#f0f0f0', frames: goSpin('white') },
+    { id: 'black', colorId: 'black', label: '블랙', hex: '#3e3e3e', frames: goSpin('black') },
   ],
   // Now+: 국내 판매 색상 순서 (화이트 · 블랙 · 코랄 · 아틱 블루) — hex 는 compareProducts.js 색상과 같다
   nowPlus: [
