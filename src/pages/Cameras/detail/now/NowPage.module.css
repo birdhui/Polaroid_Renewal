@@ -170,6 +170,7 @@
   margin: 0;
   white-space: nowrap;
   font: 700 calc(40 * var(--s)) / 1.25 var(--font-title); /* 50 → 40: 글자 크기 축소 */
+  letter-spacing: -0.04em; /* 자간 축소 — Figma(-1.92px / 48px)와 같은 -0.04em */
   color: #000;
 }
 .storyTitle span {
