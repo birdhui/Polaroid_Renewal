@@ -18,9 +18,6 @@ import twoLensAutofocusVideo from '@/assets/cameras/now/page/two-lens-autofocus-
 import seeDifferentlyPhoto from '@/assets/cameras/now/page/image-676-autofocus-card.png';
 import getInPicturePhoto from '@/assets/cameras/now/page/image-680-get-in-picture.png';
 import taglinePhoto from '@/assets/cameras/now/page/tagline-photo.png';
-import videoThumbMain from '@/assets/cameras/now/page/video-thumb-main.png';
-import videoThumb1 from '@/assets/cameras/now/page/video-thumb-1.png';
-import videoThumb2 from '@/assets/cameras/now/page/video-thumb-2.png';
 import galleryThumb1 from '@/assets/cameras/now/page/gallery-thumb-1.png';
 import galleryThumb2 from '@/assets/cameras/now/page/gallery-thumb-2.png';
 import galleryThumb3 from '@/assets/cameras/now/page/gallery-thumb-3.png';
@@ -173,6 +170,13 @@ const VIDEOS_SUB_BOXES = [
   { left: 473, top: 745, w: 479, h: 319 },
   { left: 972, top: 745, w: 475, h: 319 },
 ];
+/* mov-01·02·03 유튜브 클립 — 영상 하나에서 여러 구간만 이어 붙여 재생한다(예: mov-01 은 1:05~1:25 구간을 보여준
+   뒤 4:00~5:00 구간으로 넘어간다). 유튜브 iframe 자체는 start·end 파라미터로 구간 하나만 지정할 수 있어서,
+   여러 구간을 이어 붙이려면 IFrame Player API 로 재생 중 구간 끝에 도달할 때마다 다음 구간 시작으로 직접
+   seek 한다(YouTubeClip 참고) — 끝까지 재생하면 처음 구간으로 돌아가 반복한다. */
+const MOV_01 = { videoId: '5yKKLi6tN2U', ranges: [[65, 85], [240, 300]] };
+const MOV_02 = { videoId: 'BvdG_RCQlQ4', ranges: [[0, 9], [14, 16], [70, 78]] };
+const MOV_03 = { videoId: 'JDGrmaM8hfI', ranges: [[11, 99]] };
 
 /* "Which one's yours?" 위쪽 절반 — Figma "now-sec05"(5109:721) 좌표를 1920×1080 기준으로 그대로 쓴다.
    갤러리 7장(가로로 계속 흘러가는 띠, GalleryTicker 참고) + 제목 + Now·Now+·Flip 카드가 이 프레임에 속한다
@@ -439,7 +443,7 @@ function StoryMedia({ item, reducedMotion, active = true }) {
   return <img className={styles.filmStoryMediaEl} src={item.photo} alt={item.alt} />;
 }
 
-/* now-sec01↔02 크로스페이드가 지금 어느 화면 차례인지(0 또는 1) 추적 — .filmStage 의 --tp 전환 구간(progress 0.35~0.65)
+/* now-sec01↔02 크로스페이드가 지금 어느 화면 차례인지(0 또는 1) 추적 — .filmStage 의 --tp 전환 구간(progress 0.45~0.55)
    중간값과 같은 기준을 JS 쪽에서도 써서, "지금 화면"의 영상만 재생하고 넘어가면 처음부터 다시 재생되도록 한다. */
 const FILM_ACTIVE_THRESHOLD = 0.5;
 function useFilmActivePhase(wrapRef, reducedMotion) {
@@ -469,6 +473,51 @@ function useFilmActivePhase(wrapRef, reducedMotion) {
   return active;
 }
 
+/* 전환 구간(progress 0.45~0.55) 안에서 스크롤이 멈추면 두 화면이 반쯤 겹친 채로 그대로 멈춰 있어 "중간에 걸린"
+   느낌이 났다 — 스크롤이 멈춘 걸 감지하면(150ms 동안 스크롤 이벤트가 없으면) 지금 진행도가 구간 중간보다 어느
+   쪽에 더 가까운지 봐서, 가까운 쪽 끝(0.45 또는 0.55)까지 자동으로 마저 스크롤해 화면이 한 번에 완전히
+   넘어가도록 한다. 구간 폭·이징(smoothstep)·줌 크로스페이드는 그대로 두고 "멈췄을 때" 동작만 보완한 것. */
+const FILM_SNAP_START = 0.45;
+const FILM_SNAP_END = 0.55;
+function useFilmSnap(wrapRef, reducedMotion) {
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || reducedMotion) return undefined;
+    let settleTimer = 0;
+    let snapping = false;
+
+    const checkSnap = () => {
+      settleTimer = 0;
+      if (snapping) return;
+      const progress = parseFloat(getComputedStyle(el).getPropertyValue('--progress')) || 0;
+      if (progress <= FILM_SNAP_START || progress >= FILM_SNAP_END) return;
+      const target = progress - FILM_SNAP_START < FILM_SNAP_END - progress ? FILM_SNAP_START : FILM_SNAP_END;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight || 1;
+      const total = rect.height + vh;
+      const elementTop = window.scrollY + rect.top;
+      const targetScrollY = elementTop - vh + target * total;
+      snapping = true;
+      window.scrollTo({ top: targetScrollY, behavior: 'smooth' });
+      window.setTimeout(() => {
+        snapping = false;
+      }, 600);
+    };
+
+    const onScroll = () => {
+      if (snapping) return;
+      if (settleTimer) clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(checkSnap, 150);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (settleTimer) clearTimeout(settleTimer);
+    };
+  }, [wrapRef, reducedMotion]);
+}
+
 /* "One click." → "Inside the instant." 화면을 고정해 두고(sticky), 스크롤에 따라 영상 장면이 넘어가듯 사진·문구가 크로스페이드된다.
    두 화면 모두 Figma now-sec01(5109:784)·now-sec02(5109:778) 좌표를 1920×1080 기준 그대로 쓴다. */
 function FilmStory() {
@@ -476,6 +525,7 @@ function FilmStory() {
   const reducedMotion = usePrefersReducedMotion();
   useScrollProgress(wrapRef, { disabled: reducedMotion });
   const activePhase = useFilmActivePhase(wrapRef, reducedMotion);
+  useFilmSnap(wrapRef, reducedMotion);
 
   if (reducedMotion) {
     return (
@@ -653,20 +703,149 @@ function MoreToNow() {
   );
 }
 
+/* 유튜브 IFrame Player API 스크립트는 한 번만 불러온다 — 여러 YouTubeClip 이 같은 로딩을 공유. */
+let youTubeApiPromise = null;
+function loadYouTubeApi() {
+  if (typeof window === 'undefined') return Promise.resolve(null);
+  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+  if (youTubeApiPromise) return youTubeApiPromise;
+  youTubeApiPromise = new Promise((resolve) => {
+    const prevReady = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      prevReady?.();
+      resolve(window.YT);
+    };
+    const script = document.createElement('script');
+    script.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(script);
+  });
+  return youTubeApiPromise;
+}
+
+/* 유튜브 iframe 은 16:9 비율로 안에서 또 레터박스(검은 띠)를 넣어서, 박스 비율이 16:9 가 아니면(지금 mov 박스들은
+   다 아니다) 안에 여백이 남는다 — 거기에 더해 제목 카드·워터박스(채널 워터마크)·"동영상 더보기" 카드가 iframe
+   가장자리에 붙어 있어 controls:0 으로도 안 지워진다. 그래서 iframe 자체를 박스보다 훨씬 크게(16:9 로, 거기에
+   여유분 30% 더) 띄워서 가운데 기준으로 넘치게 하고 바깥은 박스(overflow:hidden)로 잘라낸다 — 레터박스와
+   가장자리 뱃지가 전부 잘려 나가 화면 전체가 영상으로 꽉 찬다. */
+const YT_ASPECT = 16 / 9;
+function coverFitVars(box, extra = 1.3) {
+  const containerAspect = box.w / box.h;
+  const widthPct = containerAspect > YT_ASPECT ? 100 : (YT_ASPECT / containerAspect) * 100;
+  const heightPct = containerAspect > YT_ASPECT ? (containerAspect / YT_ASPECT) * 100 : 100;
+  return {
+    '--cover-w': `${(widthPct * extra).toFixed(2)}%`,
+    '--cover-h': `${(heightPct * extra).toFixed(2)}%`,
+  };
+}
+
+/* mov-01·02·03 — 영상 하나에서 지정된 구간(들)만 이어서 반복 재생한다. 유튜브 iframe 의 start·end 파라미터는
+   구간 하나만 표현할 수 있어서, 여러 구간을 이어 붙이려면 IFrame Player API 로 재생 위치를 폴링하다가 현재
+   구간 끝에 닿을 때마다 다음 구간 시작으로 직접 seek 한다 — 마지막 구간이 끝나면 첫 구간으로 돌아가 반복한다.
+   cc_load_policy:0 은 유튜브 자체 자막 트랙(토글 가능한 자막)만 기본적으로 꺼준다 — 영상 화면에 아예 구워진
+   (하드코딩된) 자막은 임베드 파라미터로는 지울 수 없다. */
+function YouTubeClip({ videoId, ranges, box }) {
+  const hostRef = useRef(null);
+  const playerRef = useRef(null);
+  const rangeIndexRef = useRef(0);
+  const reducedMotion = usePrefersReducedMotion();
+  /* 재생/정지 버튼이 가운데 잠깐 번쩍이는 건 유튜브 플레이어가 재생 상태를 "전환"할 때마다(버퍼링·seek 직후 등)
+     보여주는 자체 아이콘이다 — controls:0 으로도 안 지워지고, cross-origin iframe 이라 안쪽 CSS 도 건드릴 수
+     없다. 구간을 넘길 때마다 seekTo 를 호출하는데 그때마다 짧게 버퍼링 상태가 되며 이 아이콘이 스친다(구간이
+     짧은 mov-02 는 자주 넘어가서 더 자주 보였다). "진짜로 재생 중(state===1)일 때만 보여주고, 그 외(버퍼링·
+     seek·일시정지 등)에는 투명하게 가려 두는" 식으로 아예 상태에 맞춰 계속 켜고/꺼서, 아이콘이 뜨는 순간
+     자체가 화면에 보이지 않게 한다. */
+  const [ready, setReady] = useState(reducedMotion);
+
+  useEffect(() => {
+    let cancelled = false;
+    let pollId = 0;
+
+    loadYouTubeApi().then((YT) => {
+      if (cancelled || !YT || !hostRef.current) return;
+      rangeIndexRef.current = 0;
+      playerRef.current = new YT.Player(hostRef.current, {
+        videoId,
+        width: '100%',
+        height: '100%',
+        playerVars: {
+          autoplay: reducedMotion ? 0 : 1,
+          mute: 1,
+          controls: 0,
+          disablekb: 1,
+          fs: 0,
+          iv_load_policy: 3,
+          modestbranding: 1,
+          playsinline: 1,
+          rel: 0,
+          cc_load_policy: 0,
+          start: ranges[0][0],
+        },
+        events: {
+          onReady: (e) => {
+            if (cancelled) return;
+            e.target.mute();
+            e.target.unloadModule?.('captions');
+            // reduced-motion 이면 자동재생도, 구간 반복도 하지 않는다(페이지 다른 영상들과 같은 규칙 —
+            // FeatureVideo·StoryMedia 참고) — 첫 구간의 첫 프레임에서 멈춰 있는다.
+            if (reducedMotion) return;
+            e.target.playVideo();
+            pollId = window.setInterval(() => {
+              const player = playerRef.current;
+              if (!player || typeof player.getCurrentTime !== 'function') return;
+              const state = player.getPlayerState?.();
+              const [, end] = ranges[rangeIndexRef.current];
+              let justSeeked = false;
+              if (player.getCurrentTime() >= end) {
+                rangeIndexRef.current = (rangeIndexRef.current + 1) % ranges.length;
+                player.seekTo(ranges[rangeIndexRef.current][0], true);
+                justSeeked = true;
+              }
+              setReady(!justSeeked && state === 1);
+              // 자동재생이 브라우저 정책 등으로 중간에 멈추는 경우가 있어, 일시정지 상태(PAUSED=2)가
+              // 감지되면 다시 재생한다(사용자가 직접 멈출 방법이 없는 배경 영상이라 항상 재생 중이어야 한다).
+              if (state === 2) player.playVideo();
+              // 자막이 재생 중 다시 켜지는 경우가 있어 매 틱마다 다시 꺼준다.
+              player.unloadModule?.('captions');
+            }, 200);
+          },
+        },
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      if (pollId) window.clearInterval(pollId);
+      playerRef.current?.destroy?.();
+      playerRef.current = null;
+    };
+  }, [videoId, ranges, reducedMotion]);
+
+  return (
+    <div className={styles.videoFrameFill} style={{ ...coverFitVars(box), opacity: ready ? 1 : 0 }}>
+      <div ref={hostRef} aria-hidden="true" />
+    </div>
+  );
+}
+
 function VideosAndReviews() {
-  const videoSubPhotos = [videoThumb1, videoThumb2];
   return (
     <section className={styles.videosSection} aria-label="Videos & Reviews">
       <div className={styles.videosStage}>
         <Reveal as="h2" className={styles.videosTitle} style={abs(VIDEOS_TITLE_BOX)}>
           Videos &amp; Reviews
         </Reveal>
-        <Reveal className={styles.videoMain} style={abs(VIDEOS_MAIN_BOX)}>
-          <img src={videoThumbMain} alt="Polaroid Now Gen 3 리뷰 영상" />
+        <Reveal className={styles.videoMain} style={abs(VIDEOS_MAIN_BOX)} aria-label="Polaroid Now Gen 3 리뷰 영상 1">
+          <YouTubeClip videoId={MOV_01.videoId} ranges={MOV_01.ranges} box={VIDEOS_MAIN_BOX} />
         </Reveal>
-        {VIDEOS_SUB_BOXES.map((box, i) => (
-          <Reveal key={box.left} className={styles.videoSub} delay={(i + 1) * 70} style={abs(box)}>
-            <img src={videoSubPhotos[i]} alt={`Polaroid Now Gen 3 리뷰 영상 ${i + 2}`} />
+        {[MOV_02, MOV_03].map((clip, i) => (
+          <Reveal
+            key={clip.videoId}
+            className={styles.videoSub}
+            delay={(i + 1) * 70}
+            style={abs(VIDEOS_SUB_BOXES[i])}
+            aria-label={`Polaroid Now Gen 3 리뷰 영상 ${i + 2}`}
+          >
+            <YouTubeClip videoId={clip.videoId} ranges={clip.ranges} box={VIDEOS_SUB_BOXES[i]} />
           </Reveal>
         ))}
       </div>
