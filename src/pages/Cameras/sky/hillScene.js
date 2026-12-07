@@ -237,8 +237,9 @@ export function createHill({ renderer, imgUrl, modelUrl, onReady }) {
   hero.visible = false;
   scene.add(hero);
   const HERO_RY = -0.42; // 정면이 살짝 왼쪽을 보게 (배경 이미지의 카메라 자세)
-  const HERO_RX = 0.1; // 거의 똑바로 선 자세 (윗면이 아주 살짝만 보이게)
+  const HERO_RX = -0.07; // 살짝 뒤로 기댄 자세 — 무게중심이 뒤쪽에 있어 뒷모서리로 잔디 위에 놓인 느낌
   let heroH = 0;
+  let heroD = 0; // 앞뒤 깊이
   const setModel = (model) => {
     const m = model.clone(true);
     const box = new THREE.Box3().setFromObject(m);
@@ -248,6 +249,7 @@ export function createHill({ renderer, imgUrl, modelUrl, onReady }) {
     const k = (HERO_W * HERO_K * HERO_GROW) / CAM_W;
     hero.scale.setScalar(k);
     heroH = size.y * k;
+    heroD = size.z * k;
     hero.add(m);
     hero.visible = true;
   };
@@ -349,8 +351,11 @@ export function createHill({ renderer, imgUrl, modelUrl, onReady }) {
     // 카메라: 언덕 위에 앉은 채 마우스 쪽을 살짝만 돌아봄 (좌우 약 11° · 위아래 약 5°)
     mouse.x += (mouse.tx - mouse.x) * 0.06;
     mouse.y += (mouse.ty - mouse.y) * 0.06;
-    hero.position.set(0, -GROUND_H + heroH / 2 + 0.01 * HERO_GROW, -HERO_Z);
-    hero.rotation.set(HERO_RX - mouse.y * 0.09, HERO_RY + mouse.x * 0.2, 0, 'YXZ'); // 마우스가 위면 렌즈가 위를, 아래면 아래를 봄
+    const rx = HERO_RX - mouse.y * 0.05; // 마우스가 위면 렌즈가 위를, 아래면 아래를 봄 (뒤로 기댄 자세는 유지)
+    // 기울어도 가장 낮은 모서리가 바닥에 닿도록 높이를 맞춤 (몸 가운데 = 바닥 + 반높이·cos + 반깊이·sin)
+    const lift = (heroH / 2) * Math.cos(rx) + (heroD / 2) * Math.abs(Math.sin(rx));
+    hero.position.set(0, -GROUND_H + lift + 0.004 * HERO_GROW, -HERO_Z);
+    hero.rotation.set(rx, HERO_RY + mouse.x * 0.2, 0, 'YXZ');
   };
 
   const settling = () =>

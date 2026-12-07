@@ -88,7 +88,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   const sun = $('.sun');
   const seam = $('.seam');
   const glow = $('.glow');
-  const hint = $('.hint');
   const hillFade = $('.hillFade');
   const sunRays = $('.sun .rays');
   const lens = $('.lens');
@@ -367,7 +366,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     const scr = pS * pS * (3 - 2 * pS); // 0 → 1
     /* 문구 */
     setOp(tx.a, 1 - eio(seg(u, 22, 60)));
-    setOp(hint, 1 - eio(seg(u, 2, 18))); // 스크롤을 시작하면 바로 사라짐
     tx.a.style.transform = `translate(-50%, -50%) scale(${1 + 0.06 * seg(u, 22, 60)})`;
     const oB = inOut(u, ARRIVE - 35, ARRIVE, 330, 360); // 카메라가 B 자리에 멈춰 서는 것과 동시에 (도착과 함께 다 보임)
     setOp(tx.bl, oB);

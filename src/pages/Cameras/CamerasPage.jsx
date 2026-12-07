@@ -108,14 +108,6 @@ export default function CamerasPage() {
 
           {/* A */}
           <p className="t-a">Say hello to your Polaroid.</p>
-          {/* 아래 가운데 스크롤 안내 (아이콘만) */}
-          <p className="hint" aria-hidden="true">
-            <span className="hintIcon">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M6 9l6 6 6-6" />
-              </svg>
-            </span>
-          </p>
           {/* B */}
           <p className="t-bl">Take a moment...</p>
           <p className="t-br">Make it yours</p>
