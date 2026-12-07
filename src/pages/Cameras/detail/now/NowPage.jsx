@@ -73,8 +73,8 @@ const MORE_FEATURES = [
     videoPosition: '50% 28%',
     box: { left: 418, top: 191, w: 384, h: 528 },
     photoBox: { left: 4, top: 7, w: 375, h: 398 },
-    titleBox: { left: 30, top: 411, w: 234 },
-    descBox: { left: 30, top: 458, w: 307 },
+    titleBox: { left: 28, top: 411, w: 234 },
+    descBox: { left: 28, top: 456, w: 307 },
   },
   {
     key: 'recycled',
@@ -85,8 +85,8 @@ const MORE_FEATURES = [
     logo: recycledLogo,
     logoBox: { left: 96, top: 41, w: 92, h: 91 },
     box: { left: 810, top: 191, w: 298, h: 261 },
-    titleBox: { left: 15, top: 161, w: 127 },
-    descBox: { left: 15, top: 198, w: 268 },
+    titleBox: { left: 28, top: 161, w: 127 },
+    descBox: { left: 28, top: 206, w: 242 },
   },
   {
     key: 'tagline',
@@ -95,8 +95,8 @@ const MORE_FEATURES = [
     caption: '이 모든 게, 카메라 한 대로.',
     photo: taglinePhoto,
     box: { left: 810, top: 459, w: 298, h: 261 },
-    linesBox: { left: 33, top: 142, w: 151 },
-    captionBox: { left: 33, top: 221, w: 138 },
+    linesBox: { left: 28, top: 142, w: 151 },
+    captionBox: { left: 28, top: 221, w: 138 },
     photoBox: { left: 164.98, top: 35.2, w: 115.74, h: 144.78, rotate: 6.08 },
   },
   {
@@ -107,7 +107,7 @@ const MORE_FEATURES = [
     photo: seeDifferentlyPhoto,
     box: { left: 1117, top: 195, w: 384, h: 528 },
     titleBox: { left: 28, top: 31, w: 165 },
-    descBox: { left: 32, top: 78, w: 318 },
+    descBox: { left: 28, top: 76, w: 318 },
     photoBox: { left: 47, top: 174, w: 323, h: 354 },
   },
   {
@@ -119,8 +119,8 @@ const MORE_FEATURES = [
     photoCrop: { left: -45.61, top: -33.64, w: 186.84, h: 193.09 },
     box: { left: 418, top: 729, w: 536, h: 261 },
     photoBox: { left: 18, top: 22, w: 188, h: 239 },
-    titleBox: { left: 204, top: 85, w: 157 },
-    descBox: { left: 211, top: 130, w: 307 },
+    titleBox: { left: 234, top: 85, w: 157 },
+    descBox: { left: 234, top: 130, w: 274 },
   },
   {
     key: 'two-lens-autofocus',
@@ -130,8 +130,8 @@ const MORE_FEATURES = [
     video: twoLensAutofocusVideo,
     box: { left: 967, top: 729, w: 535, h: 261 },
     photoBox: { left: 0, top: 0, w: 275, h: 261, flush: true },
-    titleBox: { left: 290, top: 79, w: 205 },
-    descBox: { left: 290, top: 134, w: 224 },
+    titleBox: { left: 303, top: 79, w: 205 },
+    descBox: { left: 303, top: 124, w: 204 },
   },
 ];
 const MORE_TITLE_BOX = { left: 746, top: 45, w: 380 };
