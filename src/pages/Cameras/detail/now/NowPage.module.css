@@ -141,11 +141,11 @@
 }
 .filmStage {
   --s: calc(min(1920px, 100vw) / 1920);
-  /* now-sec01↔02 전환 — "착!" 하고 빠르게 스냅되도록 구간 폭을 다시 좁혔다(0.02, progress 0.49~0.51).
-     전체 스크롤 길이(아래 .filmStory height)는 늘려서 스냅 앞뒤로 각 화면을 오래 보는 "멈춤" 구간은 길게,
-     전환 자체는 짧고 빠르게 가져간다. FILM_ACTIVE_THRESHOLD(JS, 영상 재생 전환 기준)도 이 구간의 중간값(0.5)과
-     맞춰 둔다. */
-  --tp: clamp(0, calc((var(--progress, 0) - 0.49) / 0.02), 1);
+  /* now-sec01↔02 전환 — 구간 폭이 0.02(progress 0.49~0.51)일 때는 너무 좁아서 보통 속도로 스크롤하면 거의
+     안 보이고 지나가 버린다는 피드백으로, fade 가 눈에 보이도록 0.1(progress 0.45~0.55)로 다시 넓혔다.
+     전체 스크롤 길이(아래 .filmStory height, 900vh)는 그대로 둬서 각 화면을 오래 보는 "멈춤" 구간은 길게
+     유지한다. FILM_ACTIVE_THRESHOLD(JS, 영상 재생 전환 기준)도 이 구간의 중간값(0.5)과 맞춰 둔다. */
+  --tp: clamp(0, calc((var(--progress, 0) - 0.45) / 0.1), 1);
   position: relative;
   width: calc(1920 * var(--s));
   height: calc(1080 * var(--s));
