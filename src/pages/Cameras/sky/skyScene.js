@@ -89,6 +89,10 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   const seam = $('.seam');
   const glow = $('.glow');
   const hillFade = $('.hillFade');
+  // 공통 헤더(GNB): hero · "Take a moment… / Make it yours" 구간은 어두운 하늘이라 흰 글자로
+  //   (SiteHeader 가 배경 밝기를 자동으로 읽지만, 이 페이지 배경은 클릭을 막지 않게 해 두어 밝은 바탕으로 읽힘 → data-history-theme 로 직접 지정)
+  const gnb = document.querySelector('header');
+  let gnbDark = null;
   const sunRays = $('.sun .rays');
   const lens = $('.lens');
   const fog = $('.fog');
@@ -381,6 +385,12 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     const scr = pS * pS * (3 - 2 * pS); // 0 → 1
     /* 문구 */
     setOp(tx.a, 1 - eio(seg(u, 22, 60)));
+    const dark = u < 345;
+    if (gnb && dark !== gnbDark) {
+      gnbDark = dark;
+      if (dark) gnb.dataset.historyTheme = 'dark';
+      else delete gnb.dataset.historyTheme;
+    }
     tx.a.style.transform = `translate(-50%, -50%) scale(${1 + 0.06 * seg(u, 22, 60)})`;
     const oB = inOut(u, ARRIVE - 35, ARRIVE, 330, 360); // 카메라가 B 자리에 멈춰 서는 것과 동시에 (도착과 함께 다 보임)
     setOp(tx.bl, oB);
@@ -674,6 +684,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       io.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
+      if (gnb) delete gnb.dataset.historyTheme;
       dots.forEach((d) => d.removeEventListener('click', onDot));
       ['wheel', 'touchstart', 'keydown'].forEach((t) => window.removeEventListener(t, unlockDot));
       window.removeEventListener('pointermove', onPointer);
