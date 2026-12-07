@@ -144,8 +144,12 @@
   /* now-sec01↔02 전환 — 구간 폭이 0.02(progress 0.49~0.51)일 때는 너무 좁아서 보통 속도로 스크롤하면 거의
      안 보이고 지나가 버린다는 피드백으로, fade 가 눈에 보이도록 0.1(progress 0.45~0.55)로 다시 넓혔다.
      전체 스크롤 길이(아래 .filmStory height, 600vh)가 너무 길다는 피드백으로 900vh → 600vh 로 줄였다.
-     FILM_ACTIVE_THRESHOLD(JS, 영상 재생 전환 기준)도 이 구간의 중간값(0.5)과 맞춰 둔다. */
-  --tp: clamp(0, calc((var(--progress, 0) - 0.45) / 0.1), 1);
+     FILM_ACTIVE_THRESHOLD(JS, 영상 재생 전환 기준)도 이 구간의 중간값(0.5)과 맞춰 둔다.
+     --tp-linear(스크롤 진행도에 1:1 비례)를 그대로 opacity 에 쓰면 처음부터 끝까지 같은 속도로만 번져서
+     "부드럽게 착!" 하고 바뀌는 느낌이 없었다 — smoothstep(3t²-2t³)으로 다시 완만하게 시작·끝나고 중간에서
+     빠르게 바뀌도록 보간해, 양 끝은 부드럽고 중심은 스냅되듯 바뀐다. */
+  --tp-linear: clamp(0, calc((var(--progress, 0) - 0.45) / 0.1), 1);
+  --tp: calc(var(--tp-linear) * var(--tp-linear) * (3 - 2 * var(--tp-linear)));
   position: relative;
   width: calc(1920 * var(--s));
   height: calc(1080 * var(--s));
