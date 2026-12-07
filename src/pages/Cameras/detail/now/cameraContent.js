@@ -46,6 +46,9 @@ import goLeft from '@/assets/cameras/go/page/left.png';
 import goRight from '@/assets/cameras/go/page/right.png';
 import goBl from '@/assets/cameras/go/page/bl.png';
 import goBr from '@/assets/cameras/go/page/br.png';
+import goFilmPrint from '@/assets/cameras/go/page/sec01-film-print.mp4';
+import goCountdownVideo from '@/assets/cameras/go/page/countdown-to-the-shot.mp4';
+import goSmallVideo from '@/assets/cameras/go/page/small-enough-to-go.mp4';
 
 /* sub: 줄마다 [글, 'strong'|'muted'] 조각 — Now 히어로의 굵은 글/회색 글 구성과 같다 */
 export const CAMERA_CONTENT = {
@@ -92,10 +95,11 @@ export const CAMERA_CONTENT = {
     },
   },
   'go': {
+    filmVideos: { 'one-click': goFilmPrint },
     hero: { photo: goHero, alt: "Polaroid Go Gen 3 사진", title: "어디든 함께 가는 폴라로이드는 네 가지로 완성됩니다.", sub: [[["주머니에 들어가는 크기, 나를 비추는 셀카 거울, 함께 찍는 셀프타이머", "strong"], [",", "muted"]], [["그리고 ", "muted"], ["두 장면을 겹치는 노출.", "strong"]]] },
     features: {
-      left: { key: "countdown", kind: "feature", title: "Countdown to the shot.", desc: "셀프타이머를 켜고 셔터를 눌러보세요. 카운트다운이 끝나기 전에 친구들 옆에 서면, 사진을 찍는 사람도 함께 프레임에 들어갈 수 있습니다.", box: {left: 418, top: 191, w: 384, h: 528}, photoBox: {left: 0.0, top: -8.8, w: 383.9, h: 386.1}, titleBox: {left: 28.6, top: 409.2, w: 233.5}, descBox: {left: 29.7, top: 457.6, w: 329.6}, photo: goLeft, alt: "Countdown to the shot." },
-      right: { key: "small-enough", kind: "feature", title: "Small enough to go.", desc: "작은 카메라를 가방에 가볍게 챙겨보세요. 산책이나 여행에 만난 장면을 전용 Go 필름에 담을 수 있습니다.", box: {left: 1117, top: 195, w: 384, h: 528}, photoBox: {left: 0.0, top: 144.1, w: 383.9, h: 383.9}, titleBox: {left: 31.9, top: 29.7, w: 199.4}, descBox: {left: 31.9, top: 78.1, w: 321.9}, photo: goRight, alt: "Small enough to go." },
+      left: { key: "countdown", kind: "feature", title: "Countdown to the shot.", desc: "셀프타이머를 켜고 셔터를 눌러보세요. 카운트다운이 끝나기 전에 친구들 옆에 서면, 사진을 찍는 사람도 함께 프레임에 들어갈 수 있습니다.", box: {left: 418, top: 191, w: 384, h: 528}, photoBox: {left: 0.0, top: -8.8, w: 383.9, h: 386.1}, titleBox: {left: 28.6, top: 409.2, w: 233.5}, descBox: {left: 29.7, top: 457.6, w: 329.6}, photo: goLeft, video: goCountdownVideo, alt: "Countdown to the shot." },
+      right: { key: "small-enough", kind: "feature", title: "Small enough to go.", desc: "작은 카메라를 가방에 가볍게 챙겨보세요. 산책이나 여행에 만난 장면을 전용 Go 필름에 담을 수 있습니다.", box: {left: 1117, top: 195, w: 384, h: 528}, photoBox: {left: 0.0, top: 144.1, w: 383.9, h: 383.9}, titleBox: {left: 31.9, top: 29.7, w: 199.4}, descBox: {left: 31.9, top: 78.1, w: 321.9}, photo: goRight, video: goSmallVideo, alt: "Small enough to go." },
       bl: { key: "selfie-mirror", kind: "feature", title: "Built-in Selfie Mirror.", desc: "카메라 앞면의 셀피 미러로 얼굴이 어디에 들어오는지 확인해 보세요. 셔터를 누르기 전에 원하는 구도를 잡을 수 있습니다.", box: {left: 418, top: 729, w: 536, h: 261}, photoBox: {left: 0.0, top: 2.2, w: 162.8, h: 250.8}, titleBox: {left: 210.1, top: 82.5, w: 209.3}, descBox: {left: 211.2, top: 129.8, w: 310.9}, photo: goBl, alt: "Built-in Selfie Mirror." },
       br: { key: "small-camera", kind: "feature", title: "Small camera.\nYour color.", desc: "클래식한 화이트와 블랙부터 산뜻한 블루, 틸, 퍼플까지. 손바닥에 쏙 들어오는 Polaroid Go를 좋아하는 색으로 골라보세요.", box: {left: 967, top: 729, w: 535, h: 261}, photoBox: {left: 0.0, top: 0.0, w: 280.5, h: 221.1}, titleBox: {left: 300.3, top: 62.7, w: 148.8}, descBox: {left: 300.3, top: 130.9, w: 194.3}, photo: goBr, alt: "Small camera. Your color." },
     },
