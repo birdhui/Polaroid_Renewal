@@ -18,6 +18,10 @@ import flipLeft from '@/assets/cameras/flip/page/left.png';
 import flipRight from '@/assets/cameras/flip/page/right.png';
 import flipBl from '@/assets/cameras/flip/page/bl.png';
 import flipBr from '@/assets/cameras/flip/page/br.png';
+import flipFilmPrint from '@/assets/cameras/flip/page/sec01-film-print.mp4';
+import flipExploded from '@/assets/cameras/flip/page/sec02-exploded-view.mp4';
+import flipFocusVideo from '@/assets/cameras/flip/page/find-your-focus.mp4';
+import flipShutVideo from '@/assets/cameras/flip/page/flip-it-shut.mp4';
 import modHero from '@/assets/cameras/mod/page/hero.webp';
 import modLeft from '@/assets/cameras/mod/page/left.png';
 import modRight from '@/assets/cameras/mod/page/right.png';
@@ -49,10 +53,11 @@ export const CAMERA_CONTENT = {
     },
   },
   'flip': {
+    filmVideos: { 'one-click': flipFilmPrint, 'inside-instant': flipExploded },
     hero: { photo: flipHero, alt: "Polaroid Flip 사진", title: "가장 쉽게 찍는 폴라로이드는 네 가지로 완성됩니다.", sub: [[["소리로 재는 초점, 거리마다 다른 네 개의 렌즈, 가장 강한 플래시", "strong"], [",", "muted"]], [["그리고 ", "muted"], ["렌즈를 지키는 덮개.", "strong"]]] },
     features: {
-      left: { key: "find-your-focus", kind: "feature", title: "Find your focus.", desc: "소나가 피사체까지의 거리를 재고, 네 개의 렌즈 중 거리에 맞는 렌즈를 선택합니다.", box: {left: 418, top: 191, w: 384, h: 528}, photoBox: {left: 0.0, top: 0.0, w: 383.9, h: 383.9}, titleBox: {left: 31.9, top: 420.2, w: 162.0}, descBox: {left: 33.0, top: 468.6, w: 323.0}, photo: flipLeft, alt: "Find your focus." },
-      right: { key: "flip-it-shut", kind: "feature", title: "Flip it shut.", desc: "촬영을 마치면, 플립 커버를 닫아 렌즈를 보호할 수 있습니다.", box: {left: 1117, top: 195, w: 384, h: 528}, photoBox: {left: 0.0, top: 141.9, w: 383.9, h: 386.1}, titleBox: {left: 31.9, top: 29.7, w: 113.6}, descBox: {left: 31.9, top: 78.1, w: 321.9}, photo: flipRight, alt: "Flip it shut." },
+      left: { key: "find-your-focus", kind: "feature", title: "Find your focus.", desc: "소나가 피사체까지의 거리를 재고, 네 개의 렌즈 중 거리에 맞는 렌즈를 선택합니다.", box: {left: 418, top: 191, w: 384, h: 528}, photoBox: {left: 0.0, top: 0.0, w: 383.9, h: 383.9}, titleBox: {left: 31.9, top: 420.2, w: 162.0}, descBox: {left: 33.0, top: 468.6, w: 323.0}, photo: flipLeft, video: flipFocusVideo, alt: "Find your focus." },
+      right: { key: "flip-it-shut", kind: "feature", title: "Flip it shut.", desc: "촬영을 마치면, 플립 커버를 닫아 렌즈를 보호할 수 있습니다.", box: {left: 1117, top: 195, w: 384, h: 528}, photoBox: {left: 0.0, top: 141.9, w: 383.9, h: 386.1}, titleBox: {left: 31.9, top: 29.7, w: 113.6}, descBox: {left: 31.9, top: 78.1, w: 321.9}, photo: flipRight, video: flipShutVideo, alt: "Flip it shut." },
       bl: { key: "light-up-the-scene", kind: "feature", title: "Light up the scene.", desc: "피사체와의 거리에 맞춰 플래시의 세기를 조절합니다. 빛이 부족한 장면도 밝게 담아보세요.", box: {left: 418, top: 729, w: 536, h: 261}, photoBox: {left: 0.0, top: 35.2, w: 253.0, h: 225.5}, titleBox: {left: 251.9, top: 91.3, w: 190.6}, descBox: {left: 253.0, top: 138.6, w: 268.0}, photo: flipBl, alt: "Light up the scene." },
       br: { key: "shooting-modes", kind: "feature", title: "Shooting modes\nat a glance.", desc: "카메라에서 셀프타이머와 이중 노출 모드를 바로 선택할 수 있습니다. 내장 디스플레이에서 선택한 모드와 남은 필름 매수를 한눈에 확인하세요.", box: {left: 967, top: 729, w: 535, h: 261}, photoBox: {left: 243.1, top: 53.9, w: 291.5, h: 206.8}, titleBox: {left: 35.2, top: 64.9, w: 165.3}, descBox: {left: 34.1, top: 138.6, w: 219.6}, photo: flipBr, alt: "Shooting modes at a glance." },
     },
