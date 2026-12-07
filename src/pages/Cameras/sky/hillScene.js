@@ -5,7 +5,7 @@
  * 이 장면은 그 위에 투명하게 겹쳐 그린다.
  *   · 잔디: 잎 하나하나를 한 번에 그림(인스턴싱). 잎 색은 배경 이미지에서 그 자리 색을 그대로 가져와 그림과 어긋나지 않음
  *           바람에 잔잔히 흔들리고, 마우스가 지나간 자리는 바깥으로 눕고 천천히 일어남
- *   · 카메라: 3D 모델(polaroid-now.glb)을 언덕 위 가운데에 놓고, 마우스 쪽을 살짝 돌아봄 (좌우 · 위아래)
+ *   · 카메라: 3D 모델(polaroid-now-hill.glb, Draco 압축)을 언덕 위 가운데에 놓고, 마우스 쪽을 살짝 돌아봄 (좌우 · 위아래)
  *
  * 좌표: 화면 카메라(hillCam)는 원점에서 -z 를 바라봄. 배경 이미지의 카메라 자리에 맞춰
  *       카메라 모델은 거리 1, 잔디 바닥 높이 -GROUND_H, 언덕 마루는 거리 CREST_Z 까지.
@@ -13,6 +13,22 @@
  */
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
+// 마지막 장면 카메라 모델은 Draco 압축 — 디코더는 three 패키지에 들어 있는 파일을 그대로 씀 (새 패키지 없음)
+import dracoWrapperUrl from 'three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js?url';
+import dracoWasmUrl from 'three/examples/jsm/libs/draco/gltf/draco_decoder.wasm?url';
+
+/** Vite 가 붙인 파일 이름으로 디코더를 불러오도록 경로만 바꿔 주는 DRACOLoader */
+class LocalDracoLoader extends DRACOLoader {
+  _loadLibrary(name, responseType) {
+    const url = { 'draco_wasm_wrapper.js': dracoWrapperUrl, 'draco_decoder.wasm': dracoWasmUrl }[name];
+    const loader = new THREE.FileLoader(this.manager);
+    loader.setResponseType(responseType);
+    loader.setWithCredentials(this.withCredentials);
+    return new Promise((resolve, reject) => loader.load(url, resolve, undefined, reject));
+  }
+}
 
 const FOV = 30;
 const TAN = Math.tan((FOV / 2) * (Math.PI / 180));
@@ -102,7 +118,7 @@ const grassFrag = /* glsl */ `
     #include <colorspace_fragment>
   }`;
 
-export function createHill({ renderer, imgUrl, onReady }) {
+export function createHill({ renderer, imgUrl, modelUrl, onReady }) {
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -235,6 +251,14 @@ export function createHill({ renderer, imgUrl, onReady }) {
     hero.add(m);
     hero.visible = true;
   };
+  // 마지막 장면 전용 카메라 모델 (polaroid-now-hill.glb)
+  const draco = new LocalDracoLoader();
+  const gltfLoader = new GLTFLoader().setDRACOLoader(draco);
+  gltfLoader.load(modelUrl, (gltf) => {
+    setModel(gltf.scene);
+    draco.dispose();
+    onReady?.();
+  });
 
   /* ---------- 마우스 ---------- */
   const ray = new THREE.Raycaster();
@@ -343,5 +367,5 @@ export function createHill({ renderer, imgUrl, onReady }) {
     pmrem.dispose();
   };
 
-  return { scene, cam, setModel, resize, update, pointer, leave, settling, dispose };
+  return { scene, cam, resize, update, pointer, leave, settling, dispose };
 }
