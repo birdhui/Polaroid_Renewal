@@ -5,6 +5,7 @@ import useInView from '../../hooks/useInView.js';
 import useScrollProgress from '../../hooks/useScrollProgress.js';
 import usePrefersReducedMotion from '../../hooks/usePrefersReducedMotion.js';
 import styles from './NowPage.module.css';
+import { CAMERA_CONTENT } from './cameraContent.js';
 
 import heroPhoto from '@/assets/cameras/now/page/hero.png';
 import oneClickPhoto from '@/assets/cameras/now/page/image-669-one-click-original.png';
@@ -56,6 +57,23 @@ const FONT_STYLESHEETS = [
 
 /* Hero — Figma "now-hero"(5109:790) 좌표를 1920×1080 기준으로 그대로 쓴다. top 은 Figma 의 -translate-y-1/2 와 같이
    글의 세로 가운데 지점이다(transform:translateY(-50%) 로 그 지점에 가운데를 맞춘다). */
+/* 카메라별 히어로(제목·소제목·사진) — Now 는 여기, 나머지 5종은 cameraContent.js. sub 는 줄마다 [글, 'strong'|'muted'] 조각 */
+const NOW_HERO = {
+  label: 'Polaroid Now Gen 3',
+  photo: heroPhoto,
+  alt: '거리에서 Polaroid Now Gen 3 카메라를 든 사람',
+  title: '가장 일상적인 폴라로이드는 네 가지로 완성됩니다.',
+  sub: [
+    [
+      ['알아서 맞추는 초점, 두 장면을 겹치는 노출, 함께 찍는 셀프타이머', 'strong'],
+      [',', 'muted'],
+    ],
+    [
+      ['그리고 ', 'muted'],
+      ['오래 가는 배터리.', 'strong'],
+    ],
+  ],
+};
 const HERO_BACK_BOX = { left: 48, top: 90 };
 const HERO_TITLE_BOX = { left: 456.14, top: 347.5 };
 const HERO_SUBTITLE_BOX = { left: 456, top: 412 };
@@ -194,7 +212,6 @@ const COMPARE_ROW_1 = [
   {
     key: 'now',
     name: 'Now',
-    current: true,
     tagline: '처음 시작하는 폴라로이드라면,',
     photo: compareNow,
     box: { left: 375, top: 608, w: 358, h: 435 },
@@ -349,9 +366,9 @@ function Placeholder({ label }) {
   );
 }
 
-function Hero({ onBack }) {
+function Hero({ onBack, hero }) {
   return (
-    <section className={styles.hero} aria-label="Polaroid Now Gen 3">
+    <section className={styles.hero} aria-label={hero.label}>
       <div className={styles.heroStage}>
         <button className={styles.back} type="button" aria-label="이전 페이지로" onClick={onBack} style={abs(HERO_BACK_BOX)}>
           ←
@@ -361,23 +378,24 @@ function Hero({ onBack }) {
             두고 다투지 않도록). */}
         <div className={styles.heroTitleAnchor} style={abs(HERO_TITLE_BOX)}>
           <Reveal as="h1" className={styles.heroTitle}>
-            가장 일상적인 폴라로이드는 네 가지로 완성됩니다.
+            {hero.title}
           </Reveal>
         </div>
         <div className={styles.heroSubtitleAnchor} style={abs(HERO_SUBTITLE_BOX)}>
           <Reveal as="div" className={styles.heroSubtitle} delay={80}>
-            <p>
-              <span className={styles.strong}>알아서 맞추는 초점, 두 장면을 겹치는 노출, 함께 찍는 셀프타이머</span>
-              <span className={styles.muted}>,</span>
-            </p>
-            <p>
-              <span className={styles.muted}>그리고 </span>
-              <span className={styles.strong}>오래 가는 배터리.</span>
-            </p>
+            {hero.sub.map((line, i) => (
+              <p key={i}>
+                {line.map(([text, tone], j) => (
+                  <span key={j} className={styles[tone]}>
+                    {text}
+                  </span>
+                ))}
+              </p>
+            ))}
           </Reveal>
         </div>
         <Reveal className={styles.heroPhoto} delay={160} style={abs(HERO_PHOTO_BOX)}>
-          <img src={heroPhoto} alt="거리에서 Polaroid Now Gen 3 카메라를 든 사람" />
+          <img src={hero.photo} alt={hero.alt} />
         </Reveal>
       </div>
     </section>
@@ -651,7 +669,7 @@ function FeatureCard({ f }) {
           )}
         </div>
       )}
-      <p className={styles.moreCardTitle} style={abs(f.titleBox)}>
+      <p className={styles.moreCardTitle} style={{ ...abs(f.titleBox), ...(f.title.includes('\n') ? { whiteSpace: 'pre' } : null) }}>
         {f.title}
       </p>
       <p className={styles.moreCardDesc} style={abs(f.descBox)}>
@@ -684,7 +702,7 @@ function cardStagger(top) {
   return (top / MORE_CARD_MAX_TOP) * 0.5;
 }
 
-function MoreToNow() {
+function MoreToNow({ features }) {
   const sectionRef = useRef(null);
   useSectionRevealProgress(sectionRef);
   return (
@@ -693,7 +711,7 @@ function MoreToNow() {
         <CardReveal as="h2" className={styles.moreTitle} style={abs(MORE_TITLE_BOX)}>
           There&apos;s more to Now.
         </CardReveal>
-        {MORE_FEATURES.map((f) => (
+        {features.map((f) => (
           <div key={f.key} className={styles.moreCardSlot} style={abs(f.box)}>
             <CardReveal as="article" className={styles.moreCard} stagger={cardStagger(f.box.top)}>
               {f.kind === 'tagline' ? <TaglineCard f={f} /> : <FeatureCard f={f} />}
@@ -772,14 +790,14 @@ function VideoSequence({ srcs, poster }) {
   );
 }
 
-function VideosAndReviews() {
+function VideosAndReviews({ name }) {
   return (
     <section className={styles.videosSection} aria-label="Videos & Reviews">
       <div className={styles.videosStage}>
         <Reveal as="h2" className={styles.videosTitle} style={abs(VIDEOS_TITLE_BOX)}>
           Videos &amp; Reviews
         </Reveal>
-        <Reveal className={styles.videoMain} style={abs(VIDEOS_MAIN_BOX)} aria-label="Polaroid Now Gen 3 리뷰 영상 1">
+        <Reveal className={styles.videoMain} style={abs(VIDEOS_MAIN_BOX)} aria-label={`${name} 리뷰 영상 1`}>
           <VideoSequence srcs={MOV_01.srcs} poster={MOV_01.poster} />
         </Reveal>
         {[MOV_02, MOV_03].map((clip, i) => (
@@ -788,7 +806,7 @@ function VideosAndReviews() {
             className={styles.videoSub}
             delay={(i + 1) * 70}
             style={abs(VIDEOS_SUB_BOXES[i])}
-            aria-label={`Polaroid Now Gen 3 리뷰 영상 ${i + 2}`}
+            aria-label={`${name} 리뷰 영상 ${i + 2}`}
           >
             <VideoSequence srcs={clip.srcs} poster={clip.poster} />
           </Reveal>
@@ -800,7 +818,7 @@ function VideosAndReviews() {
 
 /* now-sec05(Now·Now+·Flip)·now-sec06(Mod·I-2·Go) 가 함께 쓴다 — 카드 자체가 abs(item.box) 로 자리 잡고,
    안쪽 사진·이름·문구·화살표는 카드 기준 상대 좌표 */
-function CompareCardExact({ item, delay }) {
+function CompareCardExact({ item, delay, slug }) {
   const content = (
     <>
       <p className={styles.compareArrowExact} style={abs(item.arrowBox)} aria-hidden="true">
@@ -816,7 +834,7 @@ function CompareCardExact({ item, delay }) {
     </>
   );
   const boxStyle = abs(item.box);
-  if (item.current) {
+  if (item.key === slug) {
     return (
       <Reveal as="div" className={styles.compareCardExact} style={boxStyle} delay={delay} aria-current="page">
         {content}
@@ -854,7 +872,7 @@ function GalleryTicker() {
   );
 }
 
-function WhichIsYours() {
+function WhichIsYours({ slug }) {
   return (
     <section className={styles.compareStageSection} aria-label="Which one's yours?">
       <div className={styles.compareStage}>
@@ -863,19 +881,19 @@ function WhichIsYours() {
           Which one&apos;s yours?
         </Reveal>
         {COMPARE_ROW_1.map((item, i) => (
-          <CompareCardExact key={item.key} item={item} delay={i * 70} />
+          <CompareCardExact key={item.key} item={item} delay={i * 70} slug={slug} />
         ))}
       </div>
     </section>
   );
 }
 
-function DiscoverMore() {
+function DiscoverMore({ slug }) {
   return (
     <section className={styles.compareStageSection2} aria-label="Mod, I-2, Go">
       <div className={styles.compareStage2}>
         {COMPARE_ROW_2.map((item, i) => (
-          <CompareCardExact key={item.key} item={item} delay={i * 70} />
+          <CompareCardExact key={item.key} item={item} delay={i * 70} slug={slug} />
         ))}
         <Reveal as="p" className={styles.compareCtaText} delay={240} style={{ top: `calc(${SEC06_CTA_TOP} * var(--s))` }}>
           어떤 카메라를 선택할지 고민되나요?
@@ -896,9 +914,24 @@ function DiscoverMore() {
   );
 }
 
-export default function NowPage() {
+/* 카메라별 페이지 내용 — 화면 구성·모션은 모두 Now 와 같고, 히어로 사진·문구와 "There's more to ~" 카드 4장(사진·제목·설명)만
+   카메라마다 다르다. 가운데의 "40% Recycled." 카드와 태그라인 카드는 Figma 에서도 5종 모두 같아 Now 것을 그대로 쓴다. */
+const PAGES = {
+  now: { name: 'Polaroid Now Gen 3', hero: NOW_HERO, features: MORE_FEATURES },
+};
+Object.entries(CAMERA_CONTENT).forEach(([slug, content]) => {
+  const { left, right, bl, br } = content.features;
+  PAGES[slug] = {
+    name: content.hero.alt.replace(/ 사진$/, ''),
+    hero: { ...content.hero, label: content.hero.alt.replace(/ 사진$/, '') },
+    features: [left, MORE_FEATURES[1], MORE_FEATURES[2], right, bl.sameAsNow ? MORE_FEATURES.find((f) => f.key === bl.sameAsNow) : bl, br],
+  };
+});
+
+export default function NowPage({ slug = 'now' }) {
   const navigate = useNavigate();
   const location = useLocation();
+  const page = PAGES[slug] || PAGES.now;
 
   const goBack = () => {
     if (location.key !== 'default') navigate(-1);
@@ -910,12 +943,12 @@ export default function NowPage() {
       {FONT_STYLESHEETS.map((href) => (
         <link key={href} rel="stylesheet" href={href} precedence="default" />
       ))}
-      <Hero onBack={goBack} />
+      <Hero onBack={goBack} hero={page.hero} />
       <FilmStory />
-      <MoreToNow />
-      <VideosAndReviews />
-      <WhichIsYours />
-      <DiscoverMore />
+      <MoreToNow features={page.features} />
+      <VideosAndReviews name={page.name} />
+      <WhichIsYours slug={slug} />
+      <DiscoverMore slug={slug} />
     </main>
   );
 }

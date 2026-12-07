@@ -5,6 +5,9 @@ import styles from './CameraDetailPage.module.css';
 import { CAMERA_DETAILS } from './cameraDetails.js';
 import NowPage from './now/NowPage.jsx';
 
+/* Now 와 같은 새 디자인 틀(NowPage)을 쓰는 카메라 — 사진·문구만 다르다(now/cameraContent.js). Now+·Flip·Mod·I-2·Go */
+const NOW_STYLE_SLUGS = { 'now-plus': true, flip: true, mod: true, i2: true, go: true };
+
 /**
  * Cameras › 카메라 상세 페이지 공통 틀 (담당: 임희지 · 브랜치: feat/cameras-now)
  * /cameras/now · now-plus · flip · i2 · mod · go 가 모두 이 컴포넌트를 쓰고, 문구는 cameraDetails.js 에서 카메라별로 받는다.
@@ -636,6 +639,6 @@ export default function CameraDetailPage() {
   const camera = slug ? CAMERA_DETAILS[slug] : null;
   if (!camera) return null;
   /* Now 는 Figma "Cameras - NOW_re" 새 디자인(고정 장면 + 눈금자). 나머지 카메라는 공통 틀을 쓴다. */
-  if (slug === 'now') return <NowPage />;
+  if (slug === 'now' || slug in NOW_STYLE_SLUGS) return <NowPage key={slug} slug={slug} />;
   return <CameraDetail key={slug} slug={slug} camera={camera} />;
 }
