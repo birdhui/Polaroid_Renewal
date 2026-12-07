@@ -27,6 +27,10 @@ import modLeft from '@/assets/cameras/mod/page/left.png';
 import modRight from '@/assets/cameras/mod/page/right.png';
 import modBl from '@/assets/cameras/mod/page/bl.png';
 import modBr from '@/assets/cameras/mod/page/br.png';
+import modFilmPrint from '@/assets/cameras/mod/page/sec01-film-print.mp4';
+import modExploded from '@/assets/cameras/mod/page/sec02-exploded-view.mp4';
+import modFourWaysVideo from '@/assets/cameras/mod/page/four-ways-to-create.mp4';
+import modDialVideo from '@/assets/cameras/mod/page/dial-in-the-light.mp4';
 import i2Hero from '@/assets/cameras/i2/page/hero.webp';
 import i2Left from '@/assets/cameras/i2/page/left.png';
 import i2Right from '@/assets/cameras/i2/page/right.png';
@@ -63,11 +67,12 @@ export const CAMERA_CONTENT = {
     },
   },
   'mod': {
+    filmVideos: { 'one-click': modFilmPrint, 'inside-instant': modExploded },
     hero: { photo: modHero, alt: "Polaroid Mod 사진", title: "결과를 직접 만드는 폴라로이드는 네 가지로 완성됩니다.", sub: [[["손으로 정하는 셔터와 조리개, 빛으로 재는 초점, 가장 선명한 렌즈", "strong"], [",", "muted"]], [["그리고 ", "muted"], ["한 장에 겹치는 여러 장면.", "strong"]]] },
     features: {
-      left: { key: "four-ways", kind: "feature", title: "Four ways to create.", desc: "두 장면을 한 장의 필름에 겹치고, 밝기 다이얼로 노출을 조절해 보세요. 은은하고 몽환적인 느낌부터 대비가 강한 분위기까지, 같은 장면도 다르게 담을 수 있습니다.", box: {left: 418, top: 191, w: 384, h: 528}, photoBox: {left: 0.0, top: 0.0, w: 383.9, h: 383.9}, titleBox: {left: 28.6, top: 409.2, w: 207.1}, descBox: {left: 29.7, top: 457.6, w: 324.1}, photo: modLeft, alt: "Four ways to create." },
+      left: { key: "four-ways", kind: "feature", title: "Four ways to create.", desc: "두 장면을 한 장의 필름에 겹치고, 밝기 다이얼로 노출을 조절해 보세요. 은은하고 몽환적인 느낌부터 대비가 강한 분위기까지, 같은 장면도 다르게 담을 수 있습니다.", box: {left: 418, top: 191, w: 384, h: 528}, photoBox: {left: 0.0, top: 0.0, w: 383.9, h: 383.9}, titleBox: {left: 28.6, top: 409.2, w: 207.1}, descBox: {left: 29.7, top: 457.6, w: 324.1}, photo: modLeft, video: modFourWaysVideo, alt: "Four ways to create." },
       right: { key: "two-halves", kind: "feature", title: "Two halves. One shot.", desc: "스플릿 샷 액세서리로 필름의 절반씩 노출해 보세요. 서로 다른 두 장면이 한 장의 사진으로 이어집니다.", box: {left: 1117, top: 195, w: 384, h: 528}, photoBox: {left: 96.8, top: 89.1, w: 287.1, h: 423.5}, titleBox: {left: 31.9, top: 29.7, w: 219.2}, descBox: {left: 31.9, top: 78.1, w: 321.9}, photo: modRight, alt: "Two halves. One shot." },
-      bl: { key: "dial-in-the-light", kind: "feature", title: "Dial in the light.", desc: "밝기 다이얼을 돌려 사진을 더 밝게 또는 더 어둡게 담아보세요. 같은 장면도 밝기에 따라 다른 분위기로 표현할 수 있습니다.", box: {left: 418, top: 729, w: 536, h: 261}, photoBox: {left: 0.0, top: 0.0, w: 260.7, h: 260.7}, titleBox: {left: 297.0, top: 82.5, w: 159.8}, descBox: {left: 297.0, top: 130.9, w: 215.2}, photo: modBl, alt: "Dial in the light." },
+      bl: { key: "dial-in-the-light", kind: "feature", title: "Dial in the light.", desc: "밝기 다이얼을 돌려 사진을 더 밝게 또는 더 어둡게 담아보세요. 같은 장면도 밝기에 따라 다른 분위기로 표현할 수 있습니다.", box: {left: 418, top: 729, w: 536, h: 261}, photoBox: {left: 0.0, top: 0.0, w: 260.7, h: 260.7}, titleBox: {left: 297.0, top: 82.5, w: 159.8}, descBox: {left: 297.0, top: 130.9, w: 215.2}, photo: modBl, video: modDialVideo, alt: "Dial in the light." },
       br: { key: "scan-and-share", kind: "feature", title: "Scan and share.", desc: "Polaroid 앱으로 인화한 사진을 스캔해 휴대폰에 저장하세요. 메시지로 친구에게 보내거나 인스타그램 스토리로 공유할 수 있습니다.", box: {left: 967, top: 729, w: 535, h: 261}, photoBox: {left: 25.3, top: 17.6, w: 133.1, h: 243.1}, titleBox: {left: 200.2, top: 68.2, w: 163.1}, descBox: {left: 199.1, top: 116.6, w: 310.9}, photo: modBr, alt: "Scan and share." },
     },
   },
