@@ -508,6 +508,21 @@
 .comparePhotoExact {
   position: absolute;
   object-fit: contain;
+  /* 카드에 마우스를 올리면 카메라가 부드럽게 살짝 커진다(제자리에서 가운데 기준으로) */
+  transform-origin: center;
+  transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+.compareCardExact:hover .comparePhotoExact {
+  transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .comparePhotoExact {
+    transition: none;
+  }
+  .compareCardExact:hover .comparePhotoExact {
+    transform: none;
+  }
 }
 .compareNameExact {
   position: absolute;
