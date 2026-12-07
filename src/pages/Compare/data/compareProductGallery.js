@@ -70,11 +70,14 @@ const NOW_SPIN_GLOB = import.meta.glob('@/assets/compare/detail/now-360/*/*.webp
 const nowSpin = (folder) =>
   spinFrames(Object.fromEntries(Object.entries(NOW_SPIN_GLOB).filter(([path]) => path.includes(`/now-360/${folder}/`))));
 const FLIP_SPIN_GLOB = import.meta.glob('@/assets/compare/detail/flip-360/*/*.webp', { eager: true, import: 'default' });
+const NOW_PLUS_SPIN_GLOB = import.meta.glob('@/assets/compare/detail/now-plus-360/*/*.webp', { eager: true, import: 'default' });
+const nowPlusSpin = (folder) =>
+  spinFrames(Object.fromEntries(Object.entries(NOW_PLUS_SPIN_GLOB).filter(([path]) => path.includes(`/now-plus-360/${folder}/`))));
 const flipSpin = (folder) =>
   spinFrames(Object.fromEntries(Object.entries(FLIP_SPIN_GLOB).filter(([path]) => path.includes(`/flip-360/${folder}/`))));
 
 /** scale: 360° 사진은 모든 각도가 한 틀에 들어가게 여백이 넉넉해서, 정면 사진과 같은 크기로 보이게 키우는 배율 */
-const SPIN_SCALE = { i2: 1.3, now: 1.16, flip: 1.33, mod: 1.17 }; // 정면 사진과 같은 크기(i2 1.44 · now 1.29 · flip 1.48 · mod 1.3)에서 조금 줄임
+const SPIN_SCALE = { i2: 1.3, now: 1.16, nowPlus: 1.16, flip: 1.33, mod: 1.17 }; // 정면 사진과 같은 크기(i2 1.44 · now 1.29 · flip 1.48 · mod 1.3)에서 조금 줄임
 
 const SPIN = {
   i2: [
@@ -85,7 +88,14 @@ const SPIN = {
       frames: spinFrames(import.meta.glob('@/assets/compare/detail/i2-360/*.webp', { eager: true, import: 'default' })),
     },
   ],
-  // Mod: 단일 색상(그래파이트) — 색상칩 없이 360° 보기만
+  // Now+: 국내 판매 색상 순서 (화이트 · 블랙 · 코랄 · 아틱 블루) — hex 는 compareProducts.js 색상과 같다
+  nowPlus: [
+    { id: 'white', colorId: 'white', label: '화이트', hex: '#ffffff', frames: nowPlusSpin('white') },
+    { id: 'black', colorId: 'black', label: '블랙', hex: '#000000', frames: nowPlusSpin('black') },
+    { id: 'coral', colorId: 'coral', label: '코랄', hex: '#f67952', frames: nowPlusSpin('coral') },
+    { id: 'arctic-blue', colorId: 'arctic-blue', label: '아틱 블루', hex: '#82cada', frames: nowPlusSpin('arctic-blue') },
+  ],
+  // Mod: 단일 색상(그래파이트)
   mod: [
     {
       id: 'graphite',
