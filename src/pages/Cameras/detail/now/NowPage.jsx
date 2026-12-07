@@ -18,6 +18,13 @@ import twoLensAutofocusVideo from '@/assets/cameras/now/page/two-lens-autofocus-
 import seeDifferentlyPhoto from '@/assets/cameras/now/page/image-676-autofocus-card.png';
 import getInPicturePhoto from '@/assets/cameras/now/page/image-680-get-in-picture.png';
 import taglinePhoto from '@/assets/cameras/now/page/tagline-photo.png';
+import mov011 from '@/assets/cameras/now/page/mov-01_1.mov';
+import mov012 from '@/assets/cameras/now/page/mov-01_2.mov';
+import mov02 from '@/assets/cameras/now/page/mov-02.mp4';
+import mov03 from '@/assets/cameras/now/page/mov-03.mp4';
+import mov011Poster from '@/assets/cameras/now/page/mov-01_1-poster.jpg';
+import mov02Poster from '@/assets/cameras/now/page/mov-02-poster.jpg';
+import mov03Poster from '@/assets/cameras/now/page/mov-03-poster.jpg';
 import galleryThumb1 from '@/assets/cameras/now/page/gallery-thumb-1.png';
 import galleryThumb2 from '@/assets/cameras/now/page/gallery-thumb-2.png';
 import galleryThumb3 from '@/assets/cameras/now/page/gallery-thumb-3.png';
@@ -171,13 +178,11 @@ const VIDEOS_SUB_BOXES = [
   { left: 473, top: 745, w: 479, h: 319 },
   { left: 972, top: 745, w: 475, h: 319 },
 ];
-/* mov-01·02·03 유튜브 클립 — 영상 하나에서 여러 구간만 이어 붙여 재생한다(예: mov-01 은 1:05~1:25 구간을 보여준
-   뒤 4:00~5:00 구간으로 넘어간다). 유튜브 iframe 자체는 start·end 파라미터로 구간 하나만 지정할 수 있어서,
-   여러 구간을 이어 붙이려면 IFrame Player API 로 재생 중 구간 끝에 도달할 때마다 다음 구간 시작으로 직접
-   seek 한다(YouTubeClip 참고) — 끝까지 재생하면 처음 구간으로 돌아가 반복한다. */
-const MOV_01 = { videoId: '5yKKLi6tN2U', ranges: [[65, 85], [240, 300]] };
-const MOV_02 = { videoId: 'BvdG_RCQlQ4', ranges: [[14, 78]] }; // 0:14~1:18
-const MOV_03 = { videoId: 'JDGrmaM8hfI', ranges: [[11, 99]] };
+/* mov-01·02·03 — 직접 올린 영상 파일(웹용으로 줄인 것). mov-01 은 두 파일(mov-01_1 → mov-01_2)을 이어서 재생하고,
+   끝나면 처음으로 돌아가 반복한다. 영상이 뜨기 전에는 첫 장면 사진(poster)을 보여 준다. */
+const MOV_01 = { srcs: [mov011, mov012], poster: mov011Poster };
+const MOV_02 = { srcs: [mov02], poster: mov02Poster };
+const MOV_03 = { srcs: [mov03], poster: mov03Poster };
 
 /* "Which one's yours?" 위쪽 절반 — Figma "now-sec05"(5109:721) 좌표를 1920×1080 기준으로 그대로 쓴다.
    갤러리 7장(가로로 계속 흘러가는 띠, GalleryTicker 참고) + 제목 + Now·Now+·Flip 카드가 이 프레임에 속한다
@@ -706,154 +711,64 @@ function MoreToNow() {
   );
 }
 
-/* 유튜브 IFrame Player API 스크립트는 한 번만 불러온다 — 여러 YouTubeClip 이 같은 로딩을 공유. */
-let youTubeApiPromise = null;
-function loadYouTubeApi() {
-  if (typeof window === 'undefined') return Promise.resolve(null);
-  if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
-  if (youTubeApiPromise) return youTubeApiPromise;
-  youTubeApiPromise = new Promise((resolve) => {
-    const prevReady = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      prevReady?.();
-      resolve(window.YT);
-    };
-    const script = document.createElement('script');
-    script.src = 'https://www.youtube.com/iframe_api';
-    document.head.appendChild(script);
-  });
-  return youTubeApiPromise;
-}
-
-/* 유튜브 iframe 은 16:9 비율로 안에서 또 레터박스(검은 띠)를 넣어서, 박스 비율이 16:9 가 아니면(지금 mov 박스들은
-   다 아니다) 안에 여백이 남는다 — 거기에 더해 제목 카드·워터박스(채널 워터마크)·"동영상 더보기" 카드가 iframe
-   가장자리에 붙어 있어 controls:0 으로도 안 지워진다. 그래서 iframe 자체를 박스보다 훨씬 크게(16:9 로, 거기에
-   여유분 30% 더) 띄워서 가운데 기준으로 넘치게 하고 바깥은 박스(overflow:hidden)로 잘라낸다 — 레터박스와
-   가장자리 뱃지가 전부 잘려 나가 화면 전체가 영상으로 꽉 찬다. */
-const YT_ASPECT = 16 / 9;
-function coverFitVars(box, extra = 1.3) {
-  const containerAspect = box.w / box.h;
-  const widthPct = containerAspect > YT_ASPECT ? 100 : (YT_ASPECT / containerAspect) * 100;
-  const heightPct = containerAspect > YT_ASPECT ? (containerAspect / YT_ASPECT) * 100 : 100;
-  return {
-    '--cover-w': `${(widthPct * extra).toFixed(2)}%`,
-    '--cover-h': `${(heightPct * extra).toFixed(2)}%`,
-  };
-}
-
-/* mov-01·02·03 — 영상 하나에서 지정된 구간(들)만 이어서 반복 재생한다. 유튜브 iframe 의 start·end 파라미터는
-   구간 하나만 표현할 수 있어서, 여러 구간을 이어 붙이려면 IFrame Player API 로 재생 위치를 폴링하다가 현재
-   구간 끝에 닿을 때마다 다음 구간 시작으로 직접 seek 한다 — 마지막 구간이 끝나면 첫 구간으로 돌아가 반복한다.
-   cc_load_policy:0 은 유튜브 자체 자막 트랙(토글 가능한 자막)만 기본적으로 꺼준다 — 영상 화면에 아예 구워진
-   (하드코딩된) 자막은 임베드 파라미터로는 지울 수 없다. */
-function YouTubeClip({ videoId, ranges, box }) {
-  const hostRef = useRef(null);
-  const playerRef = useRef(null);
-  const rangeIndexRef = useRef(0);
-  const playingSinceRef = useRef(0);
+/* 화면에 보일 때만 소리 없이 재생하는 영상 — 파일이 둘 이상이면 차례로 이어서(끝나면 다음 파일, 마지막이면 처음) 재생한다.
+   다음 파일은 미리 받아 두고 겹쳐 놓았다가 끝나는 순간 바로 바꿔 끊김·검은 화면이 없다. 로딩 중에는 poster 사진이 보인다. */
+function VideoSequence({ srcs, poster }) {
+  const refs = useRef([]);
+  const [active, setActive] = useState(0);
   const reducedMotion = usePrefersReducedMotion();
-  /* 재생/정지 버튼이 가운데 잠깐 번쩍이는 건 유튜브 플레이어가 재생 상태를 "전환"할 때마다(버퍼링·seek 직후 등)
-     보여주는 자체 아이콘이다 — controls:0 으로도 안 지워지고, cross-origin iframe 이라 안쪽 CSS 도 건드릴 수
-     없다. 구간을 넘길 때마다 seekTo 를 호출하는데 그때마다 짧게 버퍼링 상태가 되며 이 아이콘이 스친다(구간이
-     짧은 mov-02 는 자주 넘어가서 더 자주 보였다). "진짜로 재생 중(state===1)일 때만 보여주고, 그 외(버퍼링·
-     seek·일시정지 등)에는 투명하게 가려 두는" 식으로 아예 상태에 맞춰 계속 켜고/꺼서, 아이콘이 뜨는 순간
-     자체가 화면에 보이지 않게 한다. */
-  const [ready, setReady] = useState(reducedMotion);
+  const wrapRef = useRef(null);
 
   useEffect(() => {
-    let cancelled = false;
-    let pollId = 0;
+    const wrap = wrapRef.current;
+    if (!wrap || reducedMotion) return undefined;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        const el = refs.current[active];
+        if (!el) return;
+        if (entry.isIntersecting) el.play().catch(() => {});
+        else el.pause();
+      },
+      { threshold: 0.2 },
+    );
+    io.observe(wrap);
+    return () => io.disconnect();
+  }, [active, reducedMotion]);
 
-    loadYouTubeApi().then((YT) => {
-      if (cancelled || !YT || !hostRef.current) return;
-      rangeIndexRef.current = 0;
-      playingSinceRef.current = 0;
-      playerRef.current = new YT.Player(hostRef.current, {
-        videoId,
-        width: '100%',
-        height: '100%',
-        playerVars: {
-          autoplay: reducedMotion ? 0 : 1,
-          mute: 1,
-          controls: 0,
-          disablekb: 1,
-          fs: 0,
-          iv_load_policy: 3,
-          modestbranding: 1,
-          playsinline: 1,
-          rel: 0,
-          cc_load_policy: 0,
-          start: ranges[0][0],
-        },
-        events: {
-          onReady: (e) => {
-            if (cancelled) return;
-            e.target.mute();
-            e.target.unloadModule?.('captions');
-            // reduced-motion 이면 자동재생도, 구간 반복도 하지 않는다(페이지 다른 영상들과 같은 규칙 —
-            // FeatureVideo·StoryMedia 참고) — 첫 구간의 첫 프레임에서 멈춰 있는다.
-            if (reducedMotion) return;
-            e.target.playVideo();
-            pollId = window.setInterval(() => {
-              const player = playerRef.current;
-              if (!player || typeof player.getCurrentTime !== 'function') return;
-              const state = player.getPlayerState?.();
-              const [, end] = ranges[rangeIndexRef.current];
-              let justSeeked = false;
-              if (player.getCurrentTime() >= end) {
-                rangeIndexRef.current = (rangeIndexRef.current + 1) % ranges.length;
-                player.seekTo(ranges[rangeIndexRef.current][0], true);
-                justSeeked = true;
-              }
-              // 재생이 막 시작된 직후에는 유튜브가 가운데에 재생/정지 아이콘(과 제목·로고)을 잠깐 띄운다 — 상태가 1 로 바뀌자마자
-              // 보여 주면 그 아이콘이 그대로 비치므로, 끊기지 않고 1.5초 이상 계속 재생 중일 때만 보여 주고 그 외에는 바로 가린다.
-              if (!justSeeked && state === 1) {
-                if (!playingSinceRef.current) playingSinceRef.current = Date.now();
-                setReady(Date.now() - playingSinceRef.current >= 1500);
-              } else {
-                playingSinceRef.current = 0;
-                setReady(false);
-              }
-              // 자동재생이 브라우저 정책 등으로 중간에 멈추는 경우가 있어, 일시정지 상태(PAUSED=2)가
-              // 감지되면 다시 재생한다(사용자가 직접 멈출 방법이 없는 배경 영상이라 항상 재생 중이어야 한다).
-              if (state === 2) player.playVideo();
-              // 자막이 재생 중 다시 켜지는 경우가 있어 매 틱마다 다시 꺼준다.
-              player.unloadModule?.('captions');
-            }, 200);
-          },
-        },
-      });
-    });
-
-    return () => {
-      cancelled = true;
-      if (pollId) window.clearInterval(pollId);
-      playerRef.current?.destroy?.();
-      playerRef.current = null;
-    };
-  }, [videoId, ranges, reducedMotion]);
+  const handleEnded = (i) => {
+    if (srcs.length === 1) return;
+    const next = (i + 1) % srcs.length;
+    const nextEl = refs.current[next];
+    if (nextEl) {
+      nextEl.currentTime = 0;
+      nextEl.play().catch(() => {});
+    }
+    setActive(next);
+  };
 
   return (
-    <>
-      {/* 영상이 아직 안 보이는 동안(재생 직후·구간 넘김)은 검은 칸 대신 유튜브 대표 사진을 깔아 둔다 — iframe 과 같은 방식으로 꽉 채워 자른다 */}
-      <div className={styles.videoFrameFill} style={coverFitVars(box)} aria-hidden="true">
-        <img
-          className={styles.videoPoster}
-          src={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`}
-          alt=""
-          onError={(e) => {
-            const fallback = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
-            if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+    <div ref={wrapRef} className={styles.videoFill} style={{ backgroundImage: `url(${poster})` }}>
+      {srcs.map((src, i) => (
+        <video
+          key={src}
+          ref={(el) => {
+            refs.current[i] = el;
           }}
+          src={src}
+          className={styles.videoFillItem}
+          style={{ opacity: i === active ? 1 : 0 }}
+          muted
+          loop={srcs.length === 1}
+          playsInline
+          autoPlay={i === 0 && !reducedMotion}
+          preload="auto"
+          disablePictureInPicture
+          disableRemotePlayback
+          aria-hidden="true"
+          onEnded={() => handleEnded(i)}
         />
-      </div>
-      <div
-        className={styles.videoFrameFill}
-        style={{ ...coverFitVars(box), opacity: ready ? 1 : 0, transition: ready ? undefined : 'none' }}
-      >
-        <div ref={hostRef} aria-hidden="true" />
-      </div>
-    </>
+      ))}
+    </div>
   );
 }
 
@@ -865,17 +780,17 @@ function VideosAndReviews() {
           Videos &amp; Reviews
         </Reveal>
         <Reveal className={styles.videoMain} style={abs(VIDEOS_MAIN_BOX)} aria-label="Polaroid Now Gen 3 리뷰 영상 1">
-          <YouTubeClip videoId={MOV_01.videoId} ranges={MOV_01.ranges} box={VIDEOS_MAIN_BOX} />
+          <VideoSequence srcs={MOV_01.srcs} poster={MOV_01.poster} />
         </Reveal>
         {[MOV_02, MOV_03].map((clip, i) => (
           <Reveal
-            key={clip.videoId}
+            key={clip.srcs[0]}
             className={styles.videoSub}
             delay={(i + 1) * 70}
             style={abs(VIDEOS_SUB_BOXES[i])}
             aria-label={`Polaroid Now Gen 3 리뷰 영상 ${i + 2}`}
           >
-            <YouTubeClip videoId={clip.videoId} ranges={clip.ranges} box={VIDEOS_SUB_BOXES[i]} />
+            <VideoSequence srcs={clip.srcs} poster={clip.poster} />
           </Reveal>
         ))}
       </div>
