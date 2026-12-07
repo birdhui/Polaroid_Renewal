@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import useInView from '../../hooks/useInView.js';
@@ -12,6 +12,7 @@ import oneClickVideo from '@/assets/cameras/now/page/one-click-film-eject.mp4';
 import insideInstantPhoto from '@/assets/cameras/now/page/image-643-inside-instant.png';
 import insideInstantVideo from '@/assets/cameras/now/page/inside-instant-exploded.mov';
 import twoMomentsPhoto from '@/assets/cameras/now/page/image-two-moments-card.png';
+import recycledLogo from '@/assets/cameras/now/page/recycled-logo.svg';
 import twoMomentsVideo from '@/assets/cameras/now/page/two-moments-video.mov';
 import twoLensAutofocusVideo from '@/assets/cameras/now/page/two-lens-autofocus-video.mp4';
 import seeDifferentlyPhoto from '@/assets/cameras/now/page/image-676-autofocus-card.png';
@@ -51,13 +52,16 @@ const FONT_STYLESHEETS = [
 
 /* Hero — Figma "now-hero"(5109:790) 좌표를 1920×1080 기준으로 그대로 쓴다. top 은 Figma 의 -translate-y-1/2 와 같이
    글의 세로 가운데 지점이다(transform:translateY(-50%) 로 그 지점에 가운데를 맞춘다). */
-const HERO_BACK_BOX = { left: 48, top: 65 };
+const HERO_BACK_BOX = { left: 48, top: 90 };
 const HERO_TITLE_BOX = { left: 456.14, top: 347.5 };
 const HERO_SUBTITLE_BOX = { left: 456, top: 412 };
 const HERO_PHOTO_BOX = { left: 456, top: 503, w: 1008, h: 577 };
 
 /* "There's more to Now." 그리드 — Figma "now-sec03"(5109:750) 좌표를 1920×1080 기준으로 그대로 쓴다.
    box 는 카드 자체의 자리(그 안의 사진·글 좌표는 카드 기준 상대값), 화면 폭에 맞춰 --s 로 줄이고 늘린다(다른 Cameras 장면과 같은 방식). */
+/* 전체 화면(제목·카드·FAQ)을 캔버스 중심(960,540) 기준으로 1.1배 균일 확대했다(사용자 요청: 이미지·폰트 키우되 정렬 유지) —
+   카드 자체 위치(box)는 중심 기준으로 재배치해 지금 정렬(좌우 대칭 등)을 그대로 유지하고, 카드 안의 사진·글 좌표는
+   카드 기준 상대값이라 그대로 1.1배만 곱한다. 폰트 크기도 전부 1.1배(아래 CSS 참고). */
 const MORE_FEATURES = [
   {
     key: 'two-moments',
@@ -66,11 +70,11 @@ const MORE_FEATURES = [
     desc: '두 번의 셔터로 서로 다른 장면을 한 장의 필름에 담아보세요. 겹쳐지는 두 순간이 만나 평범한 풍경도 새로운 사진으로 완성됩니다.',
     photo: twoMomentsPhoto,
     video: twoMomentsVideo,
-    videoFit: 'contain',
-    box: { left: 300, top: 220, w: 468, h: 560 },
-    photoBox: { left: 13, top: 19, w: 441, h: 401 },
-    titleBox: { left: 36, top: 432, w: 390 },
-    descBox: { left: 36, top: 472, w: 400 },
+    videoPosition: '50% 28%',
+    box: { left: 418, top: 191, w: 384, h: 528 },
+    photoBox: { left: 4, top: 7, w: 375, h: 398 },
+    titleBox: { left: 30, top: 411, w: 234 },
+    descBox: { left: 30, top: 458, w: 307 },
   },
   {
     key: 'recycled',
@@ -78,9 +82,11 @@ const MORE_FEATURES = [
     title: '40% Recycled.',
     desc: '카메라 본체에 재활용 소재를 40% 사용했습니다. 오래도록 간직할 사진을 만드는 만큼, 카메라를 만드는 과정에도 작은 변화를 더했습니다.',
     photo: null,
-    box: { left: 778, top: 220, w: 363, h: 310 },
-    titleBox: { left: 19, top: 24, w: 300 },
-    descBox: { left: 19, top: 65, w: 327 },
+    logo: recycledLogo,
+    logoBox: { left: 96, top: 41, w: 92, h: 91 },
+    box: { left: 810, top: 191, w: 298, h: 261 },
+    titleBox: { left: 15, top: 161, w: 127 },
+    descBox: { left: 15, top: 198, w: 268 },
   },
   {
     key: 'tagline',
@@ -88,10 +94,10 @@ const MORE_FEATURES = [
     lines: ['순간을 찍고,', '나만의 시선으로 담고,', '손에 남는 사진으로.'],
     caption: '이 모든 게, 카메라 한 대로.',
     photo: taglinePhoto,
-    box: { left: 778, top: 540, w: 363, h: 240 },
-    linesBox: { left: 40, top: 20, w: 184 },
-    captionBox: { left: 40, top: 92, w: 168 },
-    photoBox: { left: 201, top: 32, w: 141, h: 133, rotate: 6.08 },
+    box: { left: 810, top: 459, w: 298, h: 261 },
+    linesBox: { left: 33, top: 142, w: 151 },
+    captionBox: { left: 33, top: 221, w: 138 },
+    photoBox: { left: 164.98, top: 35.2, w: 115.74, h: 144.78, rotate: 6.08 },
   },
   {
     key: 'see-differently',
@@ -99,10 +105,10 @@ const MORE_FEATURES = [
     title: 'See it differently.',
     desc: '별도의 컬러 필터를 렌즈에 장착하면 익숙한 풍경도 새로운 색감으로 담아낼 수 있습니다. 같은 순간도 어떤 색으로 바라보느냐에 따라 전혀 다른 사진이 됩니다.',
     photo: seeDifferentlyPhoto,
-    box: { left: 1152, top: 220, w: 468, h: 560 },
-    titleBox: { left: 34, top: 28, w: 300 },
-    descBox: { left: 39, top: 75, w: 387 },
-    photoBox: { left: 58, top: 170, w: 394, h: 375 },
+    box: { left: 1117, top: 195, w: 384, h: 528 },
+    titleBox: { left: 28, top: 31, w: 165 },
+    descBox: { left: 32, top: 78, w: 318 },
+    photoBox: { left: 47, top: 174, w: 323, h: 354 },
   },
   {
     key: 'get-in-picture',
@@ -111,10 +117,10 @@ const MORE_FEATURES = [
     desc: '삼각대에 카메라를 고정하고 셀프타이머를 설정해 보세요. 언제나 사진을 찍어주던 사람도 이번에는 친구들과 함께 프레임 안에 남을 수 있습니다.',
     photo: getInPicturePhoto,
     photoCrop: { left: -45.61, top: -33.64, w: 186.84, h: 193.09 },
-    box: { left: 300, top: 800, w: 653, h: 300 },
-    photoBox: { left: 21, top: 27, w: 229, h: 291 },
-    titleBox: { left: 248, top: 98, w: 300 },
-    descBox: { left: 257, top: 149, w: 374 },
+    box: { left: 418, top: 729, w: 536, h: 261 },
+    photoBox: { left: 18, top: 22, w: 188, h: 239 },
+    titleBox: { left: 204, top: 85, w: 157 },
+    descBox: { left: 211, top: 130, w: 307 },
   },
   {
     key: 'two-lens-autofocus',
@@ -122,62 +128,50 @@ const MORE_FEATURES = [
     title: 'Two-Lens Autofocus.',
     desc: '피사체와의 거리에 맞춰 두 렌즈 중 하나를 자동으로 선택합니다. 가까운 인물부터 멀리 펼쳐진 풍경까지 또렷하게 담을 수 있습니다.',
     video: twoLensAutofocusVideo,
-    box: { left: 969, top: 800, w: 651, h: 300 },
-    photoBox: { left: 0, top: 0, w: 335, h: 300, flush: true },
-    titleBox: { left: 354, top: 91, w: 300 },
-    descBox: { left: 354, top: 154, w: 273 },
+    box: { left: 967, top: 729, w: 535, h: 261 },
+    photoBox: { left: 0, top: 0, w: 275, h: 261, flush: true },
+    titleBox: { left: 290, top: 79, w: 205 },
+    descBox: { left: 290, top: 134, w: 224 },
   },
 ];
-const MORE_TITLE_BOX = { left: 716, top: 90, w: 489 };
-const MORE_FAQ_BOX = { label: { left: 847, top: 1120 }, link: { left: 946, top: 1120 } };
+const MORE_TITLE_BOX = { left: 746, top: 45, w: 380 };
+const MORE_FAQ_BOX = { label: { left: 836, top: 1012 }, link: { left: 945, top: 1012 } };
 
-/* "One click. One original."(now-sec01, 5109:784) → "Inside the instant."(now-sec02, 5109:778) 전환.
-   좌표는 두 화면 모두 1920×1080 기준 그대로: 제목은 오른쪽 끝이 642 로 같고(-translate-x-full), 메모 카드도 같은 자리(1199,464,341,152)에
-   있어서 자리 상수를 공유한다. 사진만 화면마다 자리·크기가 다르다. desc 는 Figma 의 줄바꿈(문단 안 <br/>)을 그대로 배열로 옮겼다.
-   지금은 사진 크로스페이드이고, 실제 영상 파일이 들어오면 각 항목에 video 를 채워 StoryMedia 가 자동으로 <video> 로 바꾼다. */
-const FILM_TITLE_RIGHT = 642;
-const FILM_TITLE_TOP = 480;
-const FILM_NOTE_BOX = { left: 1199, top: 464, w: 341, h: 152 };
-const FILM_DESC_BOX = { left: 34, top: 26, w: 274 };
-const FILM_MORE_BOX = { left: 155, top: 119 };
+/* "One click. One original."(now-sec01, 5109:784) → "Inside the instant."(now-sec02, 5109:778) 전환 — 디자인 재수정판:
+   메모 카드(설명+More 링크)가 삭제되고 제목+사진 2단 구성으로 단순해졌다(Figma 재확인). 정렬도 화면마다 다르다 —
+   one-click 은 가운데 정렬, inside-instant 는 오른쪽 정렬(titleAlign). 영상은 화면에 보일 때 그냥 재생된다
+   (스크롤 연동 아님 — StoryMedia 참고). */
 const FILM_STORY = [
   {
     key: 'one-click',
     titleLines: ['One click.', 'One original.'],
-    desc: [
-      ['빨간 셔터 버튼을 누르는 순간,'],
-      ['눈앞의 장면이 필름에 기록됩니다.', '셔터 한 번으로 만들어지는 세상에 단 하나뿐인 사진.'],
-      ['폴라로이드의 특별함은 여기서 시작됩니다.'],
-    ],
+    titleAlign: 'center',
+    titleBox: { left: 817, top: 279, w: 286 },
     photo: oneClickPhoto,
-    photoBox: { left: 748, top: 390, w: 356, h: 299 },
+    photoBox: { left: 655, top: 385, w: 611, h: 511 },
     video: oneClickVideo,
-    videoPingPong: true,
     alt: '필름이 배출되는 Polaroid Now Gen 3',
   },
   {
     key: 'inside-instant',
-    titleLines: ['Inside', 'the instant.'],
-    desc: [
-      ['렌즈를 통과한 빛이 필름에 닿아 순간을 기록합니다.', '필름이 배출되는 동안 현상 약품이 고르게 퍼지고,'],
-      ['카메라 밖에서 사진이 서서히 모습을 드러냅니다.'],
-    ],
+    titleLines: ['Inside the instant.'],
+    titleAlign: 'right',
+    titleBox: { left: 747, top: 314, w: 391 },
     photo: insideInstantPhoto,
-    photoBox: { left: 662, top: 397, w: 517, h: 315 },
+    photoBox: { left: 456, top: 320, w: 1008, h: 615 },
     video: insideInstantVideo,
     videoFit: 'contain',
-    videoPingPong: true,
     alt: 'Polaroid Now Gen 3 내부 구조',
   },
 ];
 
 /* "Videos & Reviews" — Figma "now-sec04"(5109:745) 좌표를 1920×1080 기준으로 그대로 쓴다(now-sec03 과 같은 방식).
    아래 갤러리 7장은 실제로는 다음 프레임(now-sec05)에 속하지만, 화면 흐름상 이 섹션 바로 아래에 이어 붙인다. */
-const VIDEOS_TITLE_BOX = { left: 735, top: 90, w: 450 };
-const VIDEOS_MAIN_BOX = { left: 360, top: 200, w: 1200, h: 611 };
+const VIDEOS_TITLE_BOX = { left: 819, top: 111, w: 281 };
+const VIDEOS_MAIN_BOX = { left: 473, top: 208, w: 974, h: 513 };
 const VIDEOS_SUB_BOXES = [
-  { left: 360, top: 841, w: 595, h: 371 },
-  { left: 965, top: 841, w: 595, h: 371 },
+  { left: 473, top: 745, w: 479, h: 319 },
+  { left: 972, top: 745, w: 475, h: 319 },
 ];
 
 /* "Which one's yours?" 위쪽 절반 — Figma "now-sec05"(5109:721) 좌표를 1920×1080 기준으로 그대로 쓴다.
@@ -194,8 +188,6 @@ const COMPARE_ROW_1 = [
     tagline: '처음 시작하는 폴라로이드라면,',
     photo: compareNow,
     box: { left: 375, top: 608, w: 358, h: 435 },
-    bg: 'rgba(21, 21, 21, 0.6)',
-    arrowColor: '#151515',
     photoBox: { left: 79, top: 69, w: 208, h: 208 },
     nameBox: { left: 33, top: 343, w: 150 },
     taglineBox: { left: 33, top: 390, w: 250 },
@@ -207,9 +199,7 @@ const COMPARE_ROW_1 = [
     to: ROUTES.camerasNowPlus,
     tagline: '더 다양한 촬영을 즐기고 싶다면,',
     photo: compareNowPlus,
-    box: { left: 791, top: 608, w: 358, h: 435 },
-    bg: 'rgba(255, 255, 255, 0.8)',
-    arrowColor: '#fff',
+    box: { left: 781, top: 608, w: 358, h: 435 },
     photoBox: { left: 72, top: 69, w: 208, h: 208 },
     nameBox: { left: 29, top: 343, w: 150 },
     taglineBox: { left: 29, top: 390, w: 250 },
@@ -221,9 +211,7 @@ const COMPARE_ROW_1 = [
     to: ROUTES.camerasFlip,
     tagline: '어떤 순간이든 쉽고 선명하게 담고 싶다면',
     photo: compareFlip,
-    box: { left: 1186, top: 608, w: 358, h: 435 },
-    bg: 'rgba(255, 255, 255, 0.8)',
-    arrowColor: '#151515',
+    box: { left: 1187, top: 608, w: 358, h: 435 },
     photoBox: { left: 86, top: 69, w: 208, h: 208 },
     nameBox: { left: 28, top: 343, w: 150 },
     taglineBox: { left: 28, top: 390, w: 250 },
@@ -241,8 +229,7 @@ const COMPARE_ROW_2 = [
     tagline: '빛과 움직임으로 색다른 사진을 만들고 싶다면',
     photo: compareMod,
     box: { left: 375, top: 0, w: 358, h: 435 },
-    bg: 'rgba(255, 255, 255, 0.6)',
-    photoBox: { left: 79, top: 69, w: 208, h: 208 },
+    photoBox: { left: 94, top: 89, w: 170, h: 170 },
     nameBox: { left: 33, top: 343, w: 150 },
     taglineBox: { left: 33, top: 390, w: 250 },
     arrowBox: { left: 314, top: 14, w: 30, h: 38 },
@@ -253,9 +240,8 @@ const COMPARE_ROW_2 = [
     to: ROUTES.camerasI2,
     tagline: '나만의 설정으로 사진을 완성하고 싶다면',
     photo: compareI2,
-    box: { left: 791, top: 0, w: 358, h: 435 },
-    bg: 'rgba(255, 255, 255, 0.8)',
-    photoBox: { left: 61, top: 55, w: 236, h: 236 },
+    box: { left: 781, top: 0, w: 358, h: 435 },
+    photoBox: { left: 83, top: 73, w: 202, h: 202 },
     nameBox: { left: 29, top: 343, w: 150 },
     taglineBox: { left: 29, top: 390, w: 250 },
     arrowBox: { left: 316, top: 14, w: 30, h: 38 },
@@ -266,9 +252,8 @@ const COMPARE_ROW_2 = [
     to: ROUTES.camerasGo,
     tagline: '어디서든 가볍게 순간을 남기고 싶다면',
     photo: compareGo,
-    box: { left: 1186, top: 0, w: 358, h: 435 },
-    bg: 'rgba(255, 255, 255, 0.8)',
-    photoBox: { left: 75, top: 69, w: 208, h: 208 },
+    box: { left: 1187, top: 0, w: 358, h: 435 },
+    photoBox: { left: 95, top: 90, w: 168, h: 168 },
     nameBox: { left: 28, top: 343, w: 150 },
     taglineBox: { left: 28, top: 390, w: 250 },
     arrowBox: { left: 318, top: 14, w: 30, h: 38 },
@@ -346,10 +331,6 @@ function abs({ left, top, w, h }) {
 }
 
 /* 오른쪽 끝이 고정된 제목(-translate-x-full) 용 — right 는 1920 프레임 기준 오른쪽 끝 x 좌표 */
-function absRight({ right, top }) {
-  return { right: `calc((1920 - ${right}) * var(--s))`, top: `calc(${top} * var(--s))` };
-}
-
 function Placeholder({ label }) {
   return (
     <div className={styles.placeholder} role="img" aria-label={`${label} 사진 자리`}>
@@ -393,100 +374,99 @@ function Hero({ onBack }) {
   );
 }
 
-/* poster 를 따로 붙이면 영상이 로드되기 전 그 사진이 잠깐 나왔다 사라지는 것처럼 보여서(now-sec03 에서 같은 문제를
-   겪었다), poster 없이 영상만 바로 보여 주고 preload="auto" 로 첫 프레임을 미리 받아 둔다. 화면(고정된 filmStoryStage)에
-   보일 때만 재생한다. videoPingPong 인 영상은 끝에서 처음으로 점프하는 대신(그냥 loop), 끝나면 거꾸로 되감아 다시
-   처음부터 재생한다 — 브라우저가 영상 역재생을 지원하지 않아서 currentTime 을 매 프레임 되돌리는 방식으로 흉내 낸다. */
-function StoryMedia({ item }) {
+/* 화면(고정된 filmStoryStage)에 보일 때만 재생하는 평범한 반복 영상 — 스크롤과는 무관하게 그냥 재생된다.
+   now-sec01↔02 크로스페이드 중에는 "지금 활성 화면"(active)일 때만 재생하고, 활성 화면이 될 때마다 처음부터
+   다시 재생한다(currentTime=0) — 재생 속도는 1.5배로 살짝 올려 둔다. */
+const FILM_VIDEO_RATE = 1.5;
+function StoryMedia({ item, reducedMotion, active = true }) {
   const ref = useRef(null);
-  const reducedMotion = usePrefersReducedMotion();
+  const stateRef = useRef({ intersecting: false, active });
+  stateRef.current.active = active;
+
   useEffect(() => {
-    const el = ref.current;
-    if (!el || !item.video || reducedMotion) return undefined;
-    let visible = false;
-    let rafId = null;
-    let lastT = null;
+    const video = ref.current;
+    if (!video || !item.video) return undefined;
+    video.playbackRate = FILM_VIDEO_RATE;
+  }, [item.video]);
 
-    function stepReverse(now) {
-      if (lastT == null) lastT = now;
-      const dt = (now - lastT) / 1000;
-      lastT = now;
-      const next = el.currentTime - dt;
-      if (next <= 0) {
-        el.currentTime = 0;
-        rafId = null;
-        if (visible) el.play().catch(() => {});
-        return;
-      }
-      el.currentTime = next;
-      rafId = requestAnimationFrame(stepReverse);
-    }
-
-    function onEnded() {
-      if (!item.videoPingPong) return;
-      lastT = null;
-      rafId = requestAnimationFrame(stepReverse);
-    }
-    el.addEventListener('ended', onEnded);
-
+  useEffect(() => {
+    const video = ref.current;
+    if (!video || !item.video || reducedMotion) return undefined;
+    const sync = () => {
+      const { intersecting, active: isActive } = stateRef.current;
+      if (intersecting && isActive) video.play().catch(() => {});
+      else video.pause();
+    };
     const io = new IntersectionObserver(
       ([entry]) => {
-        visible = entry.isIntersecting;
-        if (visible) {
-          if (rafId == null) el.play().catch(() => {});
-        } else {
-          el.pause();
-          if (rafId != null) {
-            cancelAnimationFrame(rafId);
-            rafId = null;
-          }
-        }
+        stateRef.current.intersecting = entry.isIntersecting;
+        sync();
       },
       { threshold: 0.2 },
     );
-    io.observe(el);
+    io.observe(video);
+    return () => io.disconnect();
+  }, [item.video, reducedMotion]);
 
-    return () => {
-      el.removeEventListener('ended', onEnded);
-      io.disconnect();
-      if (rafId != null) cancelAnimationFrame(rafId);
-    };
-  }, [item.video, item.videoPingPong, reducedMotion]);
+  useEffect(() => {
+    const video = ref.current;
+    if (!video || !item.video || reducedMotion) return undefined;
+    if (active) {
+      video.currentTime = 0;
+      if (stateRef.current.intersecting) video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }, [active, item.video, reducedMotion]);
 
   if (item.video) {
     return (
-      <>
-        <video
-          ref={ref}
-          className={styles.filmStoryMediaEl}
-          src={item.video}
-          aria-label={item.alt}
-          muted
-          loop={!item.videoPingPong}
-          playsInline
-          disablePictureInPicture
-          disableRemotePlayback
-          preload="auto"
-          style={{ objectFit: item.videoFit || 'cover', transform: item.videoScale ? `scale(${item.videoScale})` : undefined }}
-        />
-        {item.videoFadeBottom && <div className={styles.storyVideoFadeBottom} />}
-      </>
+      <video
+        ref={ref}
+        className={styles.filmStoryMediaEl}
+        src={item.video}
+        aria-label={item.alt}
+        muted
+        loop
+        playsInline
+        disablePictureInPicture
+        disableRemotePlayback
+        preload="auto"
+        style={{ objectFit: item.videoFit || 'cover' }}
+      />
     );
   }
   return <img className={styles.filmStoryMediaEl} src={item.photo} alt={item.alt} />;
 }
 
-function StoryDesc({ desc }) {
-  return desc.map((paragraph, i) => (
-    <p key={i}>
-      {paragraph.map((line, j) => (
-        <span key={line}>
-          {j > 0 && <br />}
-          {line}
-        </span>
-      ))}
-    </p>
-  ));
+/* now-sec01↔02 크로스페이드가 지금 어느 화면 차례인지(0 또는 1) 추적 — .filmStage 의 --tp 전환 구간(progress 0.35~0.65)
+   중간값과 같은 기준을 JS 쪽에서도 써서, "지금 화면"의 영상만 재생하고 넘어가면 처음부터 다시 재생되도록 한다. */
+const FILM_ACTIVE_THRESHOLD = 0.5;
+function useFilmActivePhase(wrapRef, reducedMotion) {
+  const [active, setActive] = useState(0);
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el || reducedMotion) return undefined;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const progress = parseFloat(getComputedStyle(el).getPropertyValue('--progress')) || 0;
+      const next = progress >= FILM_ACTIVE_THRESHOLD ? 1 : 0;
+      setActive((prev) => (prev === next ? prev : next));
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [wrapRef, reducedMotion]);
+  return active;
 }
 
 /* "One click." → "Inside the instant." 화면을 고정해 두고(sticky), 스크롤에 따라 영상 장면이 넘어가듯 사진·문구가 크로스페이드된다.
@@ -495,6 +475,7 @@ function FilmStory() {
   const wrapRef = useRef(null);
   const reducedMotion = usePrefersReducedMotion();
   useScrollProgress(wrapRef, { disabled: reducedMotion });
+  const activePhase = useFilmActivePhase(wrapRef, reducedMotion);
 
   if (reducedMotion) {
     return (
@@ -502,21 +483,13 @@ function FilmStory() {
         {FILM_STORY.map((item) => (
           <section key={item.key} className={styles.filmReducedSection} aria-label={item.titleLines.join(' ')}>
             <div className={styles.filmStage}>
-              <h2 className={styles.storyTitle} style={absRight({ right: FILM_TITLE_RIGHT, top: FILM_TITLE_TOP })}>
+              <h2 className={styles.storyTitle} style={{ ...abs(item.titleBox), textAlign: item.titleAlign }}>
                 {item.titleLines.map((line) => (
                   <span key={line}>{line}</span>
                 ))}
               </h2>
               <div className={styles.storyPhoto} style={abs(item.photoBox)}>
-                <StoryMedia item={item} />
-              </div>
-              <div className={styles.storyNote} style={abs(FILM_NOTE_BOX)}>
-                <div className={styles.storyNoteText} style={abs(FILM_DESC_BOX)}>
-                  <StoryDesc desc={item.desc} />
-                </div>
-                <a className={styles.more} href="#more-to-now" style={abs(FILM_MORE_BOX)}>
-                  More
-                </a>
+                <StoryMedia item={item} reducedMotion />
               </div>
             </div>
           </section>
@@ -533,7 +506,7 @@ function FilmStory() {
             <h2
               key={item.key}
               className={`${styles.storyTitle} ${styles.filmLayer} ${i === 0 ? styles.filmTitleExit : styles.filmTitleEnter}`}
-              style={absRight({ right: FILM_TITLE_RIGHT, top: FILM_TITLE_TOP })}
+              style={{ ...abs(item.titleBox), textAlign: item.titleAlign }}
             >
               {item.titleLines.map((line) => (
                 <span key={line}>{line}</span>
@@ -546,21 +519,7 @@ function FilmStory() {
               className={`${styles.storyPhoto} ${styles.filmLayer} ${styles[`filmPhase${i}`]}`}
               style={abs(item.photoBox)}
             >
-              <StoryMedia item={item} />
-            </div>
-          ))}
-          {FILM_STORY.map((item, i) => (
-            <div
-              key={item.key}
-              className={`${styles.storyNote} ${styles.filmLayer} ${i === 0 ? styles.filmNoteExit : styles.filmNoteEnter}`}
-              style={abs(FILM_NOTE_BOX)}
-            >
-              <div className={styles.storyNoteText} style={abs(FILM_DESC_BOX)}>
-                <StoryDesc desc={item.desc} />
-              </div>
-              <a className={styles.more} href="#more-to-now" style={abs(FILM_MORE_BOX)}>
-                More
-              </a>
+              <StoryMedia item={item} active={i === activePhase} />
             </div>
           ))}
         </div>
@@ -572,7 +531,7 @@ function FilmStory() {
 /* 화면에 보일 때만 재생하는 소리 없는 반복 영상(now-sec03 "Two moments. One frame." 카드). 사진(poster)을 따로 붙이면
    영상이 뜨기 전 그 사진이 잠깐 나왔다 사라지는 것처럼 보여서, poster 없이 영상만 바로 보여 준다 — 그만큼 처음부터
    받아 두도록(preload="auto") 해서 동작 줄이기 설정에서도(재생은 안 하지만) 첫 장면이 비어 보이지 않게 한다. */
-function FeatureVideo({ src, label, fit = 'cover' }) {
+function FeatureVideo({ src, label, fit = 'cover', position = '50% 50%' }) {
   const ref = useRef(null);
   const reducedMotion = usePrefersReducedMotion();
   useEffect(() => {
@@ -599,7 +558,7 @@ function FeatureVideo({ src, label, fit = 'cover' }) {
       disablePictureInPicture
       disableRemotePlayback
       preload="auto"
-      style={{ objectFit: fit }}
+      style={{ objectFit: fit, objectPosition: position }}
     />
   );
 }
@@ -607,10 +566,11 @@ function FeatureVideo({ src, label, fit = 'cover' }) {
 function FeatureCard({ f }) {
   return (
     <>
+      {f.logo && <img className={styles.moreCardLogo} src={f.logo} alt="" style={abs(f.logoBox)} />}
       {f.photoBox && (
         <div className={`${styles.moreCardPhoto} ${f.photoBox.flush ? styles.moreCardPhotoFlush : ''}`} style={abs(f.photoBox)}>
           {f.video ? (
-            <FeatureVideo src={f.video} label={f.title} fit={f.videoFit} />
+            <FeatureVideo src={f.video} label={f.title} fit={f.videoFit} position={f.videoPosition} />
           ) : f.photo ? (
             <img
               src={f.photo}
@@ -672,9 +632,9 @@ function MoreToNow() {
   return (
     <section ref={sectionRef} id="more-to-now" className={styles.moreSection} aria-label="There's more to Now">
       <div className={styles.moreStage}>
-        <Reveal as="h2" className={styles.moreTitle} style={abs(MORE_TITLE_BOX)}>
+        <CardReveal as="h2" className={styles.moreTitle} style={abs(MORE_TITLE_BOX)}>
           There&apos;s more to Now.
-        </Reveal>
+        </CardReveal>
         {MORE_FEATURES.map((f) => (
           <div key={f.key} className={styles.moreCardSlot} style={abs(f.box)}>
             <CardReveal as="article" className={styles.moreCard} stagger={cardStagger(f.box.top)}>
@@ -719,7 +679,7 @@ function VideosAndReviews() {
 function CompareCardExact({ item, delay }) {
   const content = (
     <>
-      <p className={styles.compareArrowExact} style={{ ...abs(item.arrowBox), color: item.arrowColor }} aria-hidden="true">
+      <p className={styles.compareArrowExact} style={abs(item.arrowBox)} aria-hidden="true">
         ↗
       </p>
       <img className={styles.comparePhotoExact} src={item.photo} alt="" style={abs(item.photoBox)} />
@@ -731,16 +691,10 @@ function CompareCardExact({ item, delay }) {
       </p>
     </>
   );
-  const boxStyle = { ...abs(item.box), '--card-bg': item.bg };
+  const boxStyle = abs(item.box);
   if (item.current) {
     return (
-      <Reveal
-        as="div"
-        className={`${styles.compareCardExact} ${styles.compareCardExactCurrent}`}
-        style={boxStyle}
-        delay={delay}
-        aria-current="page"
-      >
+      <Reveal as="div" className={styles.compareCardExact} style={boxStyle} delay={delay} aria-current="page">
         {content}
       </Reveal>
     );

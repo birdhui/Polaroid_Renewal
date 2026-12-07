@@ -30,14 +30,21 @@
 }
 
 /* now-sec03 카드 리빌(tinyPod "tiny, but mighty." 레퍼런스 그대로) — 정해진 시간의 전환이 아니라 스크롤 위치(--p, JS 가 매 프레임
-   계산)에 직접 묶여 있다. 카드가 화면 맨 아래에서 맨 위로 올라오는 동안 흐려진·작아진·살짝 내려간 상태(0.3·0.7·-150px)에서
-   또렷한 제자리로 선형 보간된다. */
+   계산)에 직접 묶여 있다. 카드가 화면 맨 아래에서 맨 위로 올라오는 동안 흐려진·작아진·살짝 내려간 상태(0.3·0.7·-45px)에서
+   또렷한 제자리로 선형 보간된다.
+   -45px(예전 -150px): .moreCardSlot 이 overflow:hidden 으로 카드를 자르는데, scale(0.7)+translateY 가 기본 transform-origin
+   (카드 중심) 기준으로 작동해서 사진·제목이 카드 위쪽에 가까이 있는(특히 높이가 낮은) 카드일수록 축소·이동 폭이 크면
+   텍스트/사진이 slot 위 경계 밖으로 잘렸다 — 가장 빡빡한 카드(two-lens-autofocus, 사진이 카드 꼭대기에 꽉 차 있음) 기준으로
+   역산한 안전값이 -45px(1920px 폭 기준, var(--s) 로 화면 폭에 비례). */
 .cardReveal {
   /* --sectionP(섹션 전체 진행도)를 --stagger 만큼 늦춰 0→1 로 다시 늘인 것 — stagger 값과 무관하게 --sectionP 가 1 이면
      --lp 도 항상 1 이 되어, 섹션이 다 들어오는 순간 모든 카드가 같이 끝난다. */
   --lp: clamp(0, calc((var(--sectionP, 1) - var(--stagger, 0)) / (1 - var(--stagger, 0))), 1);
   opacity: calc(0.3 + 0.7 * var(--lp));
-  transform: scale(calc(0.7 + 0.3 * var(--lp))) translateY(calc(-150px * (1 - var(--lp))));
+  /* transform-origin 을 top 으로 둬서 카드가 줄어들/커질 때 윗변 기준으로 맞춰진다 — 기본값(중앙)이면 카드마다
+     높이가 달라 축소되는 동안 윗변이 서로 어긋나 보인다. */
+  transform-origin: top;
+  transform: scale(calc(0.7 + 0.3 * var(--lp))) translateY(calc(-45 * var(--s) * (1 - var(--lp))));
   will-change: transform, opacity;
 }
 
@@ -134,10 +141,10 @@
 }
 .filmStage {
   --s: calc(min(1920px, 100vw) / 1920);
-  /* now-sec01↔02 전환 "착!" 스냅 트리거. 구간 폭을 거의 0(0.006)으로 둬서 스크롤이 0.32 지점을 지나는 순간
-     --tp 가 0→1 로 바로 뛰어오르고, 실제 전환 모션(이동·확대·블러·fade)은 아래 각 클래스의 transition 이
-     scroll 위치와 무관하게 고정된 시간(0.6s) 동안 재생한다 — 조금만 스크롤해도 끝까지 스냅되는 느낌 */
-  --tp: clamp(0, calc((var(--progress, 0) - 0.32) / 0.006), 1);
+  /* now-sec01↔02 전환 — 스크롤에 맞춰 천천히 전환되도록 구간 폭을 0.3(progress 0.35~0.65)으로 넓게 뒀다.
+     (예전엔 0.006 으로 거의 즉시 스냅됐는데, "너무 훅훅 넘어간다"는 피드백으로 느리게 늘림.)
+     FILM_ACTIVE_THRESHOLD(JS, 영상 재생 전환 기준)도 이 구간의 중간값(0.5)과 맞춰 둔다. */
+  --tp: clamp(0, calc((var(--progress, 0) - 0.35) / 0.3), 1);
   position: relative;
   width: calc(1920 * var(--s));
   height: calc(1080 * var(--s));
@@ -145,10 +152,10 @@
 }
 .storyTitle {
   position: absolute;
+  z-index: 2;
   margin: 0;
-  text-align: right;
   white-space: nowrap;
-  font: 700 calc(58 * var(--s)) / 1.15 var(--font-title);
+  font: 700 calc(50 * var(--s)) / 1.25 var(--font-title);
   color: #000;
 }
 .storyTitle span {
@@ -156,6 +163,7 @@
 }
 .storyPhoto {
   position: absolute;
+  z-index: 1;
   border-radius: calc(4 * var(--s));
   overflow: hidden;
   background: #fff;
@@ -167,49 +175,15 @@
   height: 100%;
   object-fit: cover;
 }
-/* 원본 영상 자체가 아래쪽이 살짝 잘려서 내려오는데(렌더링 시 크롭됨), 그 잘린 경계선을 흰 배경에 자연스럽게
-   녹아들게 가려서 "부드럽게 사라지는" 느낌으로 보이게 한다 */
-.storyVideoFadeBottom {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 16%;
-  background: linear-gradient(to bottom, rgba(255, 255, 255, 0) 0%, #fff 80%);
-  pointer-events: none;
-}
-.storyNote {
-  position: absolute;
-  background: rgba(0, 0, 0, 0.05);
-  border-radius: calc(30 * var(--s));
-}
-.storyNoteText {
-  position: absolute;
-}
-.storyNoteText p {
-  margin: 0;
-  font: 300 calc(14 * var(--s)) / 1.3 var(--font-body);
-  letter-spacing: calc(-0.28 * var(--s));
-  color: #000;
-}
-.more {
-  position: absolute;
-  font: 400 calc(14 * var(--s)) / 1 var(--font-title);
-  letter-spacing: calc(-0.28 * var(--s));
-  color: var(--now-accent);
-  text-decoration: none;
-}
-.more:hover {
-  text-decoration: underline;
-}
-
 /* "One click." → "Inside the instant." 영상처럼 넘어가는 전환(지금은 사진 크로스페이드, 추후 영상으로 교체 예정).
-   240vh 가 아니라 330vh 로 넉넉히 둔 이유: 크로스페이드가 끝난 뒤 "Inside the instant." 가 잠시 멈춰 있다가,
-   그 멈춰 있는 동안 now-sec03("There's more to Now.")가 아래에서 올라와 이 화면을 덮는다(아래 .moreSection 참고).
-   버퍼가 부족하면 크로스페이드가 끝나기도 전에 다음 화면이 덮어버려 두 모션이 겹쳐 보인다. */
+   600vh 로 늘린 이유: 스크롤이 너무 빨리 넘어간다는 피드백으로 전체 스크롤 길이와 전환 구간(--tp) 폭을 함께 늘렸다.
+   크로스페이드가 끝난 뒤 "Inside the instant." 가 잠시 멈춰 있다가, 그 멈춰 있는 동안 now-sec03("There's more to
+   Now.")가 아래에서 올라와 이 화면을 덮는다(아래 .moreSection 참고) — now-sec02→03 전환도 너무 빨리 덮인다는
+   피드백으로, 전체 높이를 늘려 크로스페이드가 끝난 뒤의 "멈춰 있는" 버퍼 구간(now-sec03 가 덮기 시작하기 전)을
+   더 길게 뒀다. 버퍼가 부족하면 크로스페이드가 끝나기도 전에 다음 화면이 덮어버려 두 모션이 겹쳐 보인다. */
 .filmStory {
   position: relative;
-  height: 330vh;
+  height: 600vh;
 }
 .filmStoryStage {
   position: sticky;
@@ -225,39 +199,23 @@
 }
 .filmPhase0 {
   opacity: calc(1 - var(--tp));
-  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .filmPhase1 {
   opacity: var(--tp);
-  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* 왼쪽 제목은 왼쪽으로, 오른쪽 메모는 오른쪽으로 미끄러져 나가고 들어온다. 나갈 땐 뒤로 멀어지는 공간감이 느껴지도록
-   큰 폭으로 작아지며(scale 1→0.45) 흐려지고(blur) 동시에 fade out, 들어올 땐 그 반대로(멀리서 작고 흐리고 투명하게
-   시작해 제자리에서 커지며 선명해지고 fade in) 맞춘다. --tp(0→1, .filmStage 에서 정의)는 같은 --progress 구간
-   (0.32~0.49)을 모든 레이어가 공유한다. */
+/* 제목 위치는 고정하고(이동·스케일 없음), 흐려지며(blur) 사라지고/나타나는 효과만 남긴다 — 나갈 땐 선명한 상태에서
+   점점 흐려지며 fade out, 들어올 땐 흐린 상태에서 점점 선명해지며 fade in. --tp(0→1, .filmStage 에서 정의)는 같은
+   --progress 구간을 제목·사진이 함께 공유한다.
+   transition 을 안 쓰는 이유: --tp 가 스크롤 위치에 직접(0.3 구간 폭으로) 묶여 있어서, 시간 기반 transition이
+   있으면 스크롤에 뒤처져 따라오거나(빠르게 스크롤할 때) 스크롤을 멈췄는데도 계속 움직이는(느리게 스크롤할 때)
+   어긋남이 생긴다 — 1:1 스크롤 스크러빙이 되도록 transition 없이 --tp 값을 그대로 반영한다. */
 .filmTitleExit {
-  transform: translateX(calc(-700 * var(--s) * var(--tp))) scale(calc(1 - 0.55 * var(--tp)));
   opacity: calc(1 - var(--tp));
   filter: blur(calc(6px * var(--tp)));
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .filmTitleEnter {
-  transform: translateX(calc(-700 * var(--s) * (1 - var(--tp)))) scale(calc(1 - 0.55 * (1 - var(--tp))));
   opacity: var(--tp);
   filter: blur(calc(6px * (1 - var(--tp))));
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.filmNoteExit {
-  transform: translateX(calc(700 * var(--s) * var(--tp))) scale(calc(1 - 0.55 * var(--tp)));
-  opacity: calc(1 - var(--tp));
-  filter: blur(calc(6px * var(--tp)));
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-}
-.filmNoteEnter {
-  transform: translateX(calc(700 * var(--s) * (1 - var(--tp)))) scale(calc(1 - 0.55 * (1 - var(--tp))));
-  opacity: var(--tp);
-  filter: blur(calc(6px * (1 - var(--tp))));
-  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1), filter 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 @media (prefers-reduced-motion: reduce) {
   .filmPhase0,
@@ -266,9 +224,7 @@
     transition: none;
   }
   .filmTitleExit,
-  .filmTitleEnter,
-  .filmNoteExit,
-  .filmNoteEnter {
+  .filmTitleEnter {
     transform: none;
     opacity: 1;
     filter: none;
@@ -298,7 +254,7 @@
   --s: calc(min(1920px, 100vw) / 1920);
   position: relative;
   width: calc(1920 * var(--s));
-  height: calc(1140 * var(--s));
+  height: calc(1080 * var(--s));
   margin: 0 auto;
 }
 .moreTitle {
@@ -306,7 +262,7 @@
   margin: 0;
   text-align: center;
   white-space: nowrap;
-  font: 700 calc(51 * var(--s)) / 1.25 var(--font-title);
+  font: 600 calc(39.6 * var(--s)) / 1.25 var(--font-title);
   letter-spacing: var(--ls-title);
   color: #000;
 }
@@ -331,6 +287,13 @@
 .moreCardPhotoFlush {
   border-radius: 0;
 }
+.moreCardLogo {
+  position: absolute;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
 .moreCardPhoto img {
   display: block;
   width: 100%;
@@ -347,13 +310,13 @@
   position: absolute;
   margin: 0;
   white-space: nowrap;
-  font: 500 calc(24 * var(--s)) / 1.3 var(--font-title);
+  font: 500 calc(22 * var(--s)) / 1.3 var(--font-title);
   color: #000;
 }
 .moreCardDesc {
   position: absolute;
   margin: 0;
-  font: 400 calc(15 * var(--s)) / 1.5 var(--font-body);
+  font: 300 calc(13.2 * var(--s)) / 1.5 var(--font-body);
   letter-spacing: -0.02em;
   color: #000;
 }
@@ -361,7 +324,7 @@
 .taglineLines {
   position: absolute;
   margin: 0;
-  font: 700 calc(16 * var(--s)) / 1.3 var(--font-body);
+  font: 700 calc(17.6 * var(--s)) / 1.3 var(--font-body);
   color: #000;
 }
 .taglineLines span {
@@ -370,7 +333,7 @@
 .taglineCaption {
   position: absolute;
   margin: 0;
-  font: 400 calc(12 * var(--s)) / 1.4 var(--font-body);
+  font: 400 calc(13.2 * var(--s)) / 1.4 var(--font-body);
   color: #000;
 }
 .taglinePhoto {
@@ -380,14 +343,14 @@
 .faqLabel {
   position: absolute;
   margin: 0;
-  font: 400 calc(12 * var(--s)) / 1 var(--font-title);
+  font: 400 calc(13.2 * var(--s)) / 1 var(--font-title);
   color: rgba(0, 0, 0, 0.7);
   white-space: nowrap;
 }
 .faqLink {
   position: absolute;
   margin: 0;
-  font: 500 calc(12 * var(--s)) / 1 var(--font-title);
+  font: 500 calc(13.2 * var(--s)) / 1 var(--font-title);
   color: var(--now-accent);
   white-space: nowrap;
 }
@@ -403,7 +366,7 @@
   --s: calc(min(1920px, 100vw) / 1920);
   position: relative;
   width: calc(1920 * var(--s));
-  height: calc(1252 * var(--s));
+  height: calc(1080 * var(--s));
   margin: 0 auto;
 }
 .videosTitle {
@@ -411,7 +374,7 @@
   margin: 0;
   text-align: center;
   white-space: nowrap;
-  font: 600 calc(56 * var(--s)) / 1.25 var(--font-title);
+  font: 600 calc(36 * var(--s)) / 1.25 var(--font-title);
   letter-spacing: var(--ls-title);
   color: #000;
 }
@@ -490,25 +453,28 @@
   letter-spacing: var(--ls-title);
   color: #000;
 }
-/* 카드 배경은 카메라마다 Figma 값이 달라서(예: Now 는 0.6, Mod 는 0.6, 나머지는 0.8) item.bg 를 --card-bg 로 받는다 */
+/* 처음엔 모두 Now+ 처럼 흰 배경 + 화살표, 마우스 올리면 Now 처럼 151515 어두운 배경 + 흰 글자로 바뀐다 */
 .compareCardExact {
   position: absolute;
   border-radius: calc(4 * var(--s));
-  background: var(--card-bg, rgba(255, 255, 255, 0.8));
-  color: var(--now-ink);
+  background: rgba(255, 255, 255, 0.8);
+  color: #151515;
   text-decoration: none;
-  transition: background 0.3s;
+  transition: background 0.3s, color 0.3s;
 }
-.compareCardExactCurrent {
+.compareCardExact:hover {
+  background: rgba(21, 21, 21, 0.5);
   color: #fff;
-}
-.compareCardExact:not(.compareCardExactCurrent):hover {
-  background: #fff;
 }
 .compareArrowExact {
   position: absolute;
   margin: 0;
   font: 300 calc(22 * var(--s)) / 1 var(--font-body);
+  color: inherit;
+  transition: opacity 0.3s;
+}
+.compareCardExact:hover .compareArrowExact {
+  opacity: 0;
 }
 .comparePhotoExact {
   position: absolute;
