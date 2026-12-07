@@ -750,6 +750,7 @@ function YouTubeClip({ videoId, ranges, box }) {
   const hostRef = useRef(null);
   const playerRef = useRef(null);
   const rangeIndexRef = useRef(0);
+  const playingSinceRef = useRef(0);
   const reducedMotion = usePrefersReducedMotion();
   /* 재생/정지 버튼이 가운데 잠깐 번쩍이는 건 유튜브 플레이어가 재생 상태를 "전환"할 때마다(버퍼링·seek 직후 등)
      보여주는 자체 아이콘이다 — controls:0 으로도 안 지워지고, cross-origin iframe 이라 안쪽 CSS 도 건드릴 수
@@ -766,6 +767,7 @@ function YouTubeClip({ videoId, ranges, box }) {
     loadYouTubeApi().then((YT) => {
       if (cancelled || !YT || !hostRef.current) return;
       rangeIndexRef.current = 0;
+      playingSinceRef.current = 0;
       playerRef.current = new YT.Player(hostRef.current, {
         videoId,
         width: '100%',
@@ -803,7 +805,15 @@ function YouTubeClip({ videoId, ranges, box }) {
                 player.seekTo(ranges[rangeIndexRef.current][0], true);
                 justSeeked = true;
               }
-              setReady(!justSeeked && state === 1);
+              // 재생이 막 시작된 직후에는 유튜브가 가운데에 재생/정지 아이콘(과 제목·로고)을 잠깐 띄운다 — 상태가 1 로 바뀌자마자
+              // 보여 주면 그 아이콘이 그대로 비치므로, 끊기지 않고 1.5초 이상 계속 재생 중일 때만 보여 주고 그 외에는 바로 가린다.
+              if (!justSeeked && state === 1) {
+                if (!playingSinceRef.current) playingSinceRef.current = Date.now();
+                setReady(Date.now() - playingSinceRef.current >= 1500);
+              } else {
+                playingSinceRef.current = 0;
+                setReady(false);
+              }
               // 자동재생이 브라우저 정책 등으로 중간에 멈추는 경우가 있어, 일시정지 상태(PAUSED=2)가
               // 감지되면 다시 재생한다(사용자가 직접 멈출 방법이 없는 배경 영상이라 항상 재생 중이어야 한다).
               if (state === 2) player.playVideo();
@@ -824,7 +834,10 @@ function YouTubeClip({ videoId, ranges, box }) {
   }, [videoId, ranges, reducedMotion]);
 
   return (
-    <div className={styles.videoFrameFill} style={{ ...coverFitVars(box), opacity: ready ? 1 : 0 }}>
+    <div
+      className={styles.videoFrameFill}
+      style={{ ...coverFitVars(box), opacity: ready ? 1 : 0, transition: ready ? undefined : 'none' }}
+    >
       <div ref={hostRef} aria-hidden="true" />
     </div>
   );
