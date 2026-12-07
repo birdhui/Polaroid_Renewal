@@ -420,6 +420,16 @@
     transition: none;
   }
 }
+.videoPoster {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--cover-w);
+  height: var(--cover-h);
+  transform: translate(-50%, -50%);
+  object-fit: cover;
+  pointer-events: none;
+}
 .videoFrameFill iframe {
   position: absolute;
   top: 50%;

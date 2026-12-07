@@ -176,7 +176,7 @@ const VIDEOS_SUB_BOXES = [
    여러 구간을 이어 붙이려면 IFrame Player API 로 재생 중 구간 끝에 도달할 때마다 다음 구간 시작으로 직접
    seek 한다(YouTubeClip 참고) — 끝까지 재생하면 처음 구간으로 돌아가 반복한다. */
 const MOV_01 = { videoId: '5yKKLi6tN2U', ranges: [[65, 85], [240, 300]] };
-const MOV_02 = { videoId: 'BvdG_RCQlQ4', ranges: [[0, 9], [14, 16], [70, 78]] };
+const MOV_02 = { videoId: 'BvdG_RCQlQ4', ranges: [[14, 78]] }; // 0:14~1:18
 const MOV_03 = { videoId: 'JDGrmaM8hfI', ranges: [[11, 99]] };
 
 /* "Which one's yours?" 위쪽 절반 — Figma "now-sec05"(5109:721) 좌표를 1920×1080 기준으로 그대로 쓴다.
@@ -834,12 +834,26 @@ function YouTubeClip({ videoId, ranges, box }) {
   }, [videoId, ranges, reducedMotion]);
 
   return (
-    <div
-      className={styles.videoFrameFill}
-      style={{ ...coverFitVars(box), opacity: ready ? 1 : 0, transition: ready ? undefined : 'none' }}
-    >
-      <div ref={hostRef} aria-hidden="true" />
-    </div>
+    <>
+      {/* 영상이 아직 안 보이는 동안(재생 직후·구간 넘김)은 검은 칸 대신 유튜브 대표 사진을 깔아 둔다 — iframe 과 같은 방식으로 꽉 채워 자른다 */}
+      <div className={styles.videoFrameFill} style={coverFitVars(box)} aria-hidden="true">
+        <img
+          className={styles.videoPoster}
+          src={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`}
+          alt=""
+          onError={(e) => {
+            const fallback = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+            if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+          }}
+        />
+      </div>
+      <div
+        className={styles.videoFrameFill}
+        style={{ ...coverFitVars(box), opacity: ready ? 1 : 0, transition: ready ? undefined : 'none' }}
+      >
+        <div ref={hostRef} aria-hidden="true" />
+      </div>
+    </>
   );
 }
 
