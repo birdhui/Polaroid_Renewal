@@ -74,7 +74,7 @@ const flipSpin = (folder) =>
   spinFrames(Object.fromEntries(Object.entries(FLIP_SPIN_GLOB).filter(([path]) => path.includes(`/flip-360/${folder}/`))));
 
 /** scale: 360° 사진은 모든 각도가 한 틀에 들어가게 여백이 넉넉해서, 정면 사진과 같은 크기로 보이게 키우는 배율 */
-const SPIN_SCALE = { i2: 1.3, now: 1.16, flip: 1.33 }; // 정면 사진과 같은 크기(i2 1.44 · now 1.29 · flip 1.48)에서 조금 줄임
+const SPIN_SCALE = { i2: 1.3, now: 1.16, flip: 1.33, mod: 1.17 }; // 정면 사진과 같은 크기(i2 1.44 · now 1.29 · flip 1.48 · mod 1.3)에서 조금 줄임
 
 const SPIN = {
   i2: [
@@ -83,6 +83,16 @@ const SPIN = {
       label: '블랙',
       hex: '#1f1f1f',
       frames: spinFrames(import.meta.glob('@/assets/compare/detail/i2-360/*.webp', { eager: true, import: 'default' })),
+    },
+  ],
+  // Mod: 단일 색상(그래파이트) — 색상칩 없이 360° 보기만
+  mod: [
+    {
+      id: 'graphite',
+      colorId: 'graphite',
+      label: '그래파이트',
+      hex: '#555555',
+      frames: spinFrames(import.meta.glob('@/assets/compare/detail/mod-360/graphite/*.webp', { eager: true, import: 'default' })),
     },
   ],
   // Flip: 덮개가 열린 상태로 한 바퀴 (화이트 · 블랙)
