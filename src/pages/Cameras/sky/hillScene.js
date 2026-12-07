@@ -66,6 +66,8 @@ const grassVert = /* glsl */ `
   uniform float uGround;
   uniform sampler2D uPush;  // 마우스가 미는 힘 지도
   uniform vec4 uField;      // 힘 지도 범위 (x0, z0, sx, sz)
+  uniform vec4 uHero;       // 카메라 바닥: 가운데 x, z · 좌우 회전(라디안) · 사용 여부(0/1)
+  uniform vec2 uHeroHalf;   // 카메라 바닥 반폭 · 반깊이
   float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
     return mix(mix(hh(i), hh(i+vec2(1,0)), f.x), mix(hh(i+vec2(0,1)), hh(i+vec2(1,1)), f.x), f.y); }
@@ -76,6 +78,15 @@ const grassVert = /* glsl */ `
     float side = position.x;            // -1 · 1
     vec2 root = aRoot.xy;
     float hgt = aRoot.z;
+    // 카메라가 놓인 자리: 몸 바닥(돌아간 사각형) 안의 잎은 없애고, 테두리 바로 밖은 짧게 → 아래 모서리만 살짝 덮음
+    //  (카메라가 마우스를 따라 돌면 같이 돎 — 고정된 자리만 비우면 몸 옆면이 키 큰 잎 속에 묻혀 잔디 밑으로 꺼진 것처럼 보임)
+    if (uHero.w > 0.5) {
+      vec2 d = root - uHero.xy;
+      float c = cos(uHero.z), s = sin(uHero.z);
+      vec2 q = abs(vec2(c * d.x - s * d.y, s * d.x + c * d.y)) - uHeroHalf;
+      float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+      hgt *= sd < 0.0 ? 0.0 : mix(0.55, 1.0, smoothstep(0.0, 0.05, sd));
+    }
     vec2 fd = vec2(cos(aVar.x), sin(aVar.x)); // 잎이 원래 기운 방향
     // 바람: 들판을 가로질러 지나가는 돌풍 물결 + 잎마다 잔떨림 (랜딩 잔디와 같은 식, 잎 크기 비율만큼 촘촘하게)
     vec2 wd = normalize(vec2(0.9, 0.42));
@@ -148,6 +159,8 @@ export function createHill({ renderer, imgUrl, modelUrl, onReady }) {
     uPush: { value: null },
     uField: { value: new THREE.Vector4(FIELD.x0, FIELD.z0, FIELD.sx, FIELD.sz) },
     uOpacity: { value: 1 },
+    uHero: { value: new THREE.Vector4(0, 0, 0, 0) },
+    uHeroHalf: { value: new THREE.Vector2(0, 0) },
   };
   // 미는 힘 지도 (캔버스 위쪽 = z0 쪽, 뒤집지 않음)
   const pc = document.createElement('canvas');
@@ -188,13 +201,8 @@ export function createHill({ renderer, imgUrl, modelUrl, onReady }) {
     // 바닥 넓이가 거리에 비례해 넓어지므로, 거리 분포도 그만큼 → 바닥 위에 고르게
     const z = Math.sqrt(zNear * zNear + rnd() * (zFar * zFar - zNear * zNear));
     const x = (rnd() * 2 - 1) * z * TAN * 2.5;
-    // 카메라가 놓인 자리는 비움 (몸 둘레 잎은 그대로 남아 살짝 덮음)
-    const ex = x / (HERO_W * HERO_GROW * 0.42);
-    const ez = (z - HERO_Z - 0.01) / 0.12;
-    if (ex * ex + ez * ez < 1) continue;
-    // 카메라 바로 둘레는 잎을 짧게 → 몸 아래쪽만 살짝 덮어 잔디 위에 얹힌 느낌
-    const near = Math.min(1, Math.max(0, (ex * ex + ez * ez - 1) / 1.6));
-    roots.set([x, -z, (0.016 + rnd() * 0.02) * (0.45 + 0.55 * near), 0.0032 + rnd() * 0.0026], n * 4);
+    // 카메라 자리 · 둘레 잎 키는 셰이더가 카메라 바닥 모양을 따라 정함 (uHero)
+    roots.set([x, -z, 0.016 + rnd() * 0.02, 0.0032 + rnd() * 0.0026], n * 4);
     vars.set([rnd() * Math.PI * 2, rnd() * 0.35, rnd() * 6.283], n * 3);
     n++;
   }
@@ -225,32 +233,48 @@ export function createHill({ renderer, imgUrl, modelUrl, onReady }) {
   const shTex = new THREE.CanvasTexture(shC);
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(HERO_W * 1.25, 0.32),
-    new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false }),
+    // 몸이 바닥보다 살짝 내려가도 그 위에 그림자가 덮이지 않게(색이 어두워지지 않게): 불투명 순서로 몸보다 먼저 그리고, 깊이는 남기지 않음
+    new THREE.MeshBasicMaterial({
+      map: shTex,
+      transparent: false,
+      depthWrite: false,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+    }),
   );
+  shadow.renderOrder = -1;
   shadow.rotation.x = -Math.PI / 2;
   shadow.scale.setScalar(HERO_GROW);
   shadow.position.set(0.02, -GROUND_H + 0.001, -HERO_Z - 0.01);
   scene.add(shadow);
 
   /* ---------- 카메라 모델 ---------- */
-  const hero = new THREE.Group(); // 위치 · 마우스 따라 도는 회전
+  /*
+   * hero(바닥 위 몸 가운데 · 좌우 회전) → tilt(앞뒤 기울기) → 모델
+   *  바닥 가운데를 축으로 아주 조금만 기울임 → 앞이 들리는 높이 · 뒤가 묻히는 깊이가 각각 몸 둘레 짧은 잎보다 낮아
+   *  어느 쪽도 보이지 않음 (앞모서리를 축으로 크게 기울이면 몸이 길어 뒤쪽이 잔디 밑으로 깊이 꺼짐)
+   */
+  const hero = new THREE.Group();
   hero.visible = false;
   scene.add(hero);
+  const tilt = new THREE.Group();
+  hero.add(tilt);
   const HERO_RY = -0.42; // 정면이 살짝 왼쪽을 보게 (배경 이미지의 카메라 자세)
-  const HERO_RX = -0.07; // 살짝 뒤로 기댄 자세 — 무게중심이 뒤쪽에 있어 뒷모서리로 잔디 위에 놓인 느낌
-  let heroH = 0;
-  let heroD = 0; // 앞뒤 깊이
+  const HERO_RX = -0.03; // 아주 살짝 뒤로 기댄 자세 — 무게중심이 뒤쪽
+  const HERO_RX_MOUSE = 0.02; // 마우스 위아래에 따라 더 기대거나 덜 기댐 (항상 뒤로 기댄 쪽)
   const setModel = (model) => {
     const m = model.clone(true);
     const box = new THREE.Box3().setFromObject(m);
     const c = box.getCenter(new THREE.Vector3());
-    const size = box.getSize(new THREE.Vector3());
-    m.position.set(-c.x, -c.y, -c.z); // 몸 가운데를 회전 중심으로
+    // 바닥 가운데가 원점에 오게 (앞 = 렌즈 쪽 = +z)
+    m.position.set(-c.x, -box.min.y, -c.z);
     const k = (HERO_W * HERO_K * HERO_GROW) / CAM_W;
     hero.scale.setScalar(k);
-    heroH = size.y * k;
-    heroD = size.z * k;
-    hero.add(m);
+    const size = box.getSize(new THREE.Vector3());
+    uni.uHeroHalf.value.set((size.x * k) / 2, (size.z * k) / 2);
+    uni.uHero.value.set(0, -HERO_Z, HERO_RY, 1);
+    tilt.add(m);
     hero.visible = true;
   };
   // 마지막 장면 전용 카메라 모델 (polaroid-now-hill.glb)
@@ -351,11 +375,12 @@ export function createHill({ renderer, imgUrl, modelUrl, onReady }) {
     // 카메라: 언덕 위에 앉은 채 마우스 쪽을 살짝만 돌아봄 (좌우 약 11° · 위아래 약 5°)
     mouse.x += (mouse.tx - mouse.x) * 0.06;
     mouse.y += (mouse.ty - mouse.y) * 0.06;
-    const rx = HERO_RX - mouse.y * 0.05; // 마우스가 위면 렌즈가 위를, 아래면 아래를 봄 (뒤로 기댄 자세는 유지)
-    // 기울어도 가장 낮은 모서리가 바닥에 닿도록 높이를 맞춤 (몸 가운데 = 바닥 + 반높이·cos + 반깊이·sin)
-    const lift = (heroH / 2) * Math.cos(rx) + (heroD / 2) * Math.abs(Math.sin(rx));
-    hero.position.set(0, -GROUND_H + lift + 0.004 * HERO_GROW, -HERO_Z);
-    hero.rotation.set(rx, HERO_RY + mouse.x * 0.2, 0, 'YXZ');
+    // 마우스가 위면 렌즈가 조금 위를, 아래면 조금 아래를 봄
+    const ry = HERO_RY + mouse.x * 0.2;
+    hero.position.set(0, -GROUND_H, -HERO_Z);
+    hero.rotation.set(0, ry, 0);
+    tilt.rotation.x = HERO_RX - mouse.y * HERO_RX_MOUSE;
+    uni.uHero.value.z = ry; // 몸 밑 잔디 비우기도 같이 돎
   };
 
   const settling = () =>
