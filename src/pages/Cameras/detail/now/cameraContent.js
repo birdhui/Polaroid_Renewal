@@ -8,6 +8,11 @@ import nowPlusHero from '@/assets/cameras/now-plus/page/hero.webp';
 import nowPlusLeft from '@/assets/cameras/now-plus/page/left.png';
 import nowPlusRight from '@/assets/cameras/now-plus/page/right.png';
 import nowPlusBr from '@/assets/cameras/now-plus/page/br.png';
+import nowPlusFilmPrint from '@/assets/cameras/now-plus/page/sec01-film-print.mp4';
+import nowPlusExploded from '@/assets/cameras/now-plus/page/sec02-exploded-view.mp4';
+import nowPlusTwoMomentsVideo from '@/assets/cameras/now-plus/page/two-moments.mp4';
+import nowPlusCreativeVideo from '@/assets/cameras/now-plus/page/creative-control.mp4';
+import nowPlusIconicVideo from '@/assets/cameras/now-plus/page/iconic-design.mp4';
 import flipHero from '@/assets/cameras/flip/page/hero.webp';
 import flipLeft from '@/assets/cameras/flip/page/left.png';
 import flipRight from '@/assets/cameras/flip/page/right.png';
@@ -32,13 +37,15 @@ import goBr from '@/assets/cameras/go/page/br.png';
 /* sub: 줄마다 [글, 'strong'|'muted'] 조각 — Now 히어로의 굵은 글/회색 글 구성과 같다 */
 export const CAMERA_CONTENT = {
   'now-plus': {
+    /* sec01·sec02 영상 — Now 와 같은 자리·크기에 영상만 교체 */
+    filmVideos: { 'one-click': nowPlusFilmPrint, 'inside-instant': nowPlusExploded },
     hero: { photo: nowPlusHero, alt: "Polaroid Now+ Gen 3 사진", title: "앱과 연결되는 폴라로이드는 네 가지로 표현을 넓힙니다.", sub: [[["앱으로 정하는 조리개, 직접 고르는 수동 모드, 멀리서 누르는 셔터", "strong"], [",", "muted"]], [["그리고 ", "muted"], ["색을 바꾸는 렌즈 필터.", "strong"]]] },
     features: {
-      left: { key: "app-two-moments", kind: "feature", title: "Two moments. One frame.", desc: "두 번의 셔터로 서로 다른 장면을 한 장의 필름에 담아보세요. 겹쳐지는 두 순간이 만나 평범한 풍경도 새로운 사진으로 완성됩니다.", box: {left: 418, top: 191, w: 384, h: 528}, photoBox: {left: 42.9, top: 59.4, w: 295.9, h: 309.1}, titleBox: {left: 29.7, top: 411.4, w: 242.3}, descBox: {left: 29.7, top: 457.6, w: 310.9}, photo: nowPlusLeft, alt: "Two moments. One frame." },
-      right: { key: "creative-control", kind: "feature", title: "Take creative control.", desc: "Polaroid 앱에서 조리개와 셔터 속도를 조절해 보세요. 같은 장면도 빛과 움직임을 다르게 담을 수 있습니다.", box: {left: 1117, top: 195, w: 384, h: 528}, photoBox: {left: 0.0, top: 144.1, w: 383.9, h: 383.9}, titleBox: {left: 27.5, top: 30.8, w: 198.3}, descBox: {left: 31.9, top: 78.1, w: 321.9}, photo: nowPlusRight, alt: "Take creative control." },
+      left: { key: "app-two-moments", kind: "feature", title: "Two moments. One frame.", desc: "두 번의 셔터로 서로 다른 장면을 한 장의 필름에 담아보세요. 겹쳐지는 두 순간이 만나 평범한 풍경도 새로운 사진으로 완성됩니다.", box: {left: 418, top: 191, w: 384, h: 528}, photoBox: {left: 42.9, top: 59.4, w: 295.9, h: 309.1}, titleBox: {left: 29.7, top: 411.4, w: 242.3}, descBox: {left: 29.7, top: 457.6, w: 310.9}, photo: nowPlusLeft, video: nowPlusTwoMomentsVideo, videoPosition: "50% 28%", alt: "Two moments. One frame." },
+      right: { key: "creative-control", kind: "feature", title: "Take creative control.", desc: "Polaroid 앱에서 조리개와 셔터 속도를 조절해 보세요. 같은 장면도 빛과 움직임을 다르게 담을 수 있습니다.", box: {left: 1117, top: 195, w: 384, h: 528}, photoBox: {left: 0.0, top: 144.1, w: 383.9, h: 383.9}, titleBox: {left: 27.5, top: 30.8, w: 198.3}, descBox: {left: 31.9, top: 78.1, w: 321.9}, photo: nowPlusRight, video: nowPlusCreativeVideo, alt: "Take creative control." },
       /* Figma 의 이 카드("Get in the picture.")는 Now 와 사진·문구가 똑같아서 Now 카드를 그대로 쓴다(NowPage.jsx 의 PAGES) */
       bl: { sameAsNow: 'get-in-picture' },
-      br: { key: "iconic-design", kind: "feature", title: "Iconic Polaroid Design.", desc: "둥근 렌즈와 빨간 셔터 버튼, 렌즈 위의 무지개 스트라이프까지. 한눈에 알아볼 수 있는 클래식 폴라로이드 디자인을 담았습니다.", box: {left: 967, top: 729, w: 535, h: 261}, photoBox: {left: 0.0, top: 0.0, w: 275.0, h: 260.7}, titleBox: {left: 290.4, top: 79.2, w: 208.2}, descBox: {left: 290.4, top: 134.2, w: 228.4}, photo: nowPlusBr, alt: "Iconic Polaroid Design." },
+      br: { key: "iconic-design", kind: "feature", title: "Iconic Polaroid Design.", desc: "둥근 렌즈와 빨간 셔터 버튼, 렌즈 위의 무지개 스트라이프까지. 한눈에 알아볼 수 있는 클래식 폴라로이드 디자인을 담았습니다.", box: {left: 967, top: 729, w: 535, h: 261}, photoBox: {left: 0.0, top: 0.0, w: 275.0, h: 260.7}, titleBox: {left: 290.4, top: 79.2, w: 208.2}, descBox: {left: 290.4, top: 134.2, w: 228.4}, photo: nowPlusBr, video: nowPlusIconicVideo, alt: "Iconic Polaroid Design." },
     },
   },
   'flip': {
