@@ -233,24 +233,28 @@ export function createHill({ renderer, imgUrl, modelUrl, onReady }) {
   scene.add(shadow);
 
   /* ---------- 카메라 모델 ---------- */
-  const hero = new THREE.Group(); // 위치 · 마우스 따라 도는 회전
+  /*
+   * hero(바닥 위 몸 가운데 · 좌우 회전) → tilt(앞쪽 아래 모서리 · 앞뒤 기울기) → 모델
+   *  앞뒤로 기울 때 앞쪽 아래 모서리를 축으로 돌려, 렌즈가 위아래를 봐도 앞모서리는 늘 잔디에 닿아 있고
+   *  뒤쪽만 잔디 속으로 살짝 눌림 (몸 가운데를 축으로 돌리면 뒤로 기댈 때 앞쪽 아래면이 잔디 위로 떠오름)
+   */
+  const hero = new THREE.Group();
   hero.visible = false;
   scene.add(hero);
+  const tilt = new THREE.Group();
+  hero.add(tilt);
   const HERO_RY = -0.42; // 정면이 살짝 왼쪽을 보게 (배경 이미지의 카메라 자세)
-  const HERO_RX = -0.07; // 살짝 뒤로 기댄 자세 — 무게중심이 뒤쪽에 있어 뒷모서리로 잔디 위에 놓인 느낌
-  let heroH = 0;
-  let heroD = 0; // 앞뒤 깊이
+  const HERO_RX = -0.07; // 살짝 뒤로 기댄 자세 — 무게중심이 뒤쪽 (앞모서리는 바닥에 닿은 채 뒤쪽이 잔디에 눌림)
   const setModel = (model) => {
     const m = model.clone(true);
     const box = new THREE.Box3().setFromObject(m);
     const c = box.getCenter(new THREE.Vector3());
-    const size = box.getSize(new THREE.Vector3());
-    m.position.set(-c.x, -c.y, -c.z); // 몸 가운데를 회전 중심으로
+    // 모델 앞(렌즈 쪽)은 +z — 앞쪽 아래 모서리가 tilt 의 원점에 오게
+    m.position.set(-c.x, -box.min.y, -box.max.z);
+    tilt.position.set(0, 0, box.max.z - c.z); // hero 원점(몸 가운데 바닥)에서 앞모서리까지
     const k = (HERO_W * HERO_K * HERO_GROW) / CAM_W;
     hero.scale.setScalar(k);
-    heroH = size.y * k;
-    heroD = size.z * k;
-    hero.add(m);
+    tilt.add(m);
     hero.visible = true;
   };
   // 마지막 장면 전용 카메라 모델 (polaroid-now-hill.glb)
@@ -351,11 +355,11 @@ export function createHill({ renderer, imgUrl, modelUrl, onReady }) {
     // 카메라: 언덕 위에 앉은 채 마우스 쪽을 살짝만 돌아봄 (좌우 약 11° · 위아래 약 5°)
     mouse.x += (mouse.tx - mouse.x) * 0.06;
     mouse.y += (mouse.ty - mouse.y) * 0.06;
-    const rx = HERO_RX - mouse.y * 0.05; // 마우스가 위면 렌즈가 위를, 아래면 아래를 봄 (뒤로 기댄 자세는 유지)
-    // 기울어도 가장 낮은 모서리가 바닥에 닿도록 높이를 맞춤 (몸 가운데 = 바닥 + 반높이·cos + 반깊이·sin)
-    const lift = (heroH / 2) * Math.cos(rx) + (heroD / 2) * Math.abs(Math.sin(rx));
-    hero.position.set(0, -GROUND_H + lift + 0.004 * HERO_GROW, -HERO_Z);
-    hero.rotation.set(rx, HERO_RY + mouse.x * 0.2, 0, 'YXZ');
+    // 마우스가 위면 렌즈가 위를, 아래면 아래를 봄 — 늘 뒤로 기댄 쪽(rx < 0)이라 앞모서리를 축으로 돌아 바닥에서 뜨지 않음
+    const rx = Math.min(0, HERO_RX - mouse.y * 0.05);
+    hero.position.set(0, -GROUND_H - 0.0015 * HERO_GROW, -HERO_Z); // 앞모서리가 잎 사이로 아주 살짝 묻히게
+    hero.rotation.set(0, HERO_RY + mouse.x * 0.2, 0);
+    tilt.rotation.x = rx;
   };
 
   const settling = () =>
