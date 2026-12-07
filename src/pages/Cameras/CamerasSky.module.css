@@ -46,8 +46,11 @@
 .root :global(.t-bl), .root :global(.t-br), .root :global(.t-c), .root :global(.t-e), .root :global(.t-g), .root :global(.cards) { opacity: 0; visibility: hidden; }
 
 /* A — Outfit 430 48, 가운데 */
-.root :global(.t-a) { left: 50%; top: 50%; translate: 0 0; transform: translate(-50%, -50%); font: 430 max(20px, calc(48 * var(--s))) / normal var(--out); white-space: nowrap; pointer-events: none;
+.root :global(.t-a) { left: 50%; top: 50%; translate: 0 0; transform: translate(-50%, -50%); text-align: center; white-space: nowrap; pointer-events: none;
   animation: skyIn 1.2s ease .2s backwards; }
+.root :global(.t-a h1) { margin: 0; font: 500 max(20px, calc(56 * var(--s))) / normal var(--out); }
+/* 보조 문구 (크기 · 색 · 간격은 임시값 — 확정되면 교체) */
+.root :global(.t-a p) { margin: calc(20 * var(--s)) 0 0; font: 400 max(14px, calc(20 * var(--s))) / 1.5 var(--pre); letter-spacing: -.02em; color: rgb(255 255 255 / .85); }
 @keyframes skyIn { from { opacity: 0; filter: blur(6px); } }
 
 /* B — Outfit Regular 36, 카메라 양옆 */
@@ -104,7 +107,7 @@
 
 /* 세로 화면(모바일): 900 폭 기준, 위아래로 쌓기 */
 @media (max-aspect-ratio: 9/10) {
-  .root :global(.t-a) { font-size: max(20px, calc(56 * var(--s))); }
+  .root :global(.t-a h1) { font-size: max(20px, calc(56 * var(--s))); }
   .root :global(.t-bl), .root :global(.t-br) { left: 50%; font-size: max(18px, calc(52 * var(--s))); }
   .root :global(.t-bl) { top: calc(50% - 330 * var(--s)); }
   .root :global(.t-br) { top: calc(50% + 330 * var(--s)); }

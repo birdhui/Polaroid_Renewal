@@ -76,7 +76,6 @@ export default function CamerasPage() {
     <div ref={rootRef} className={styles.root}>
       <link rel="stylesheet" href={FONT_OUTFIT} />
       <link rel="stylesheet" href={FONT_PRETENDARD} />
-      <h1 className="sr-only">Polaroid Cameras</h1>
 
       <section className="track" style={{ height: `calc(${TOTAL}vh + 100vh)` }} aria-label="Polaroid 카메라 소개">
         <div className="stage">
@@ -107,7 +106,14 @@ export default function CamerasPage() {
           <div className="fog" aria-hidden="true" />
 
           {/* A */}
-          <p className="t-a">Say hello to your Polaroid.</p>
+          <div className="t-a">
+            <h1>Polaroid Instant Cameras</h1>
+            <p>
+              각기 다른 촬영 방식과 매력으로,
+              <br />
+              당신에게 어울리는 카메라를 소개합니다.
+            </p>
+          </div>
           {/* B */}
           <p className="t-bl">Take a moment...</p>
           <p className="t-br">Make it yours</p>
