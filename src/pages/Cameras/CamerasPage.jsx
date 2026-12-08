@@ -50,8 +50,9 @@ const MODELS = [
 function ViewfinderIcon() {
   return (
     <svg className="ico-vf" viewBox="0 0 55 38" aria-hidden="true">
-      <rect width="55" height="38" rx="10" fill="#fff" />
-      <path d="M8 15V7h8M8 22v8h8M39 7h8v8M39 30h8v-8" fill="none" stroke="#151515" strokeWidth="1.5" />
+      {/* 흰 배경 위: 진한 바탕 · 흰 모서리 (옆 셔터 아이콘과 같은 진한 색) */}
+      <rect width="55" height="38" rx="10" fill="#151515" />
+      <path d="M8 15V7h8M8 22v8h8M39 7h8v8M39 30h8v-8" fill="none" stroke="#fff" strokeWidth="1.5" />
       <circle cx="27.5" cy="18.5" r="3.5" fill="#ff7700" />
     </svg>
   );
@@ -95,6 +96,10 @@ export default function CamerasPage() {
               <i className="rays" />
             </div>
           </div>
+          {/* 흰 배경: 카메라가 돌기 시작하면 아래에서 위로 밀려 올라와 하늘을 덮고, footer 전까지 이어짐 */}
+          <div className="white" aria-hidden="true" />
+          {/* 흰 배경 위 카메라 밑 옅은 그림자 */}
+          <div className="camShadow" aria-hidden="true" />
           {/* 3D 카메라 · 필름 */}
           <canvas className="gl" aria-hidden="true" />
           {/* 마지막 장면: 잔디 아래쪽 → 푸터 색 그라데이션 */}
