@@ -26,7 +26,11 @@
 .root :global(.bg.sea) { inset: auto; top: 0; transform-origin: 50% 0; object-fit: fill; opacity: 0; } /* 긴 하늘: 크기 · 위치 · 위쪽 가림은 JS 가 화면에 맞춰 정함 */
 .root :global(.seam) { position: absolute; left: 0; top: 0; width: 100%; height: 75vh; opacity: 0; visibility: hidden; pointer-events: none; will-change: transform, opacity;
   background: linear-gradient(to bottom, transparent 0%, rgb(245 242 250 / .2) 25%, rgb(245 242 250 / .43) 37.5%, rgb(245 242 250 / .55) 50%, rgb(245 242 250 / .43) 62.5%, rgb(245 242 250 / .2) 75%, transparent 100%); }
-.root :global(.bg.hill) { opacity: 0; } /* 하늘 부분이 투명한 잔디 언덕 — 같은 하늘 위로 아래에서 올라옴 */
+.root :global(.bg.hill) { opacity: 0; }
+/* 흰 배경 (아래 → 위로 덮음, 경계는 또렷하게) · 카메라 밑 그림자 — 위치 · 크기는 JS */
+.root :global(.white) { position: absolute; inset: 0; background: #fff; opacity: 0; visibility: hidden; transform: translateY(100%); pointer-events: none; will-change: transform; }
+.root :global(.camShadow) { position: absolute; left: 0; top: 0; width: 300px; aspect-ratio: 5 / 1; opacity: 0; visibility: hidden; pointer-events: none; will-change: transform, opacity;
+  background: radial-gradient(closest-side, rgb(21 21 21 / .2), rgb(21 21 21 / .08) 55%, transparent); filter: blur(6px); } /* 하늘 부분이 투명한 잔디 언덕 — 같은 하늘 위로 아래에서 올라옴 */
 .root :global(.gl) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
 /* 태양: 아래쪽 구름띠 뒤로 가려지도록 화면 아래를 서서히 가림 (구름 위로 떠오르고, 구름 뒤로 짐) */
 .root :global(.sunSky) { position: absolute; inset: 0; overflow: hidden; pointer-events: none; mix-blend-mode: screen;
@@ -60,20 +64,20 @@
 .root :global(.t-br) { left: calc(46% + 440 * var(--s)); }
 
 /* C — Outfit Medium 40/45, 흐린 흰색(50%) + 강조(Now+) · 아이콘 (Figma x 396, y 591) */
-.root :global(.t-c) { left: calc(50% - 564 * var(--s)); top: calc(50% - 40 * var(--s)); /* 카메라와 함께 화면 세로 가운데 */ font: 500 max(18px, calc(40 * var(--s))) / max(21px, calc(45 * var(--s))) var(--out); color: rgb(255 255 255 / .5); white-space: nowrap; pointer-events: none; }
+.root :global(.t-c) { left: calc(50% - 564 * var(--s)); top: calc(50% - 40 * var(--s)); /* 카메라와 함께 화면 세로 가운데 */ font: 500 max(18px, calc(40 * var(--s))) / max(21px, calc(45 * var(--s))) var(--out); color: rgb(21 21 21 / .4); white-space: nowrap; pointer-events: none; }
 .root :global(.t-c p) { display: flex; align-items: center; gap: 0 .27em; }
-.root :global(.t-c p:first-child) { display: block; color: #fff; } /* 모델 이름 줄은 흰색, 아래 두 줄은 반투명 흰색 */
+.root :global(.t-c p:first-child) { display: block; color: var(--ink); } /* 흰 배경 위: 모델 이름 줄은 진하게, 아래 두 줄은 흐리게 */
 .root :global(.t-c .ico-shutter) { display: grid; place-items: center; flex: none; width: 1.25em; height: 1.225em; margin: -.1em .08em; border-radius: 50px; background: var(--ink); }
 .root :global(.t-c .ico-shutter img) { width: 92%; height: 92%; }
 .root :global(.t-c .ico-vf) { flex: none; width: 1.375em; height: .95em; margin: 0 .08em; }
 
 /* E — 모델 소개 왼쪽 문구 (Figma x 167) */
-.root :global(.t-e) { inset: 0; pointer-events: none; }
+.root :global(.t-e) { inset: 0; color: var(--ink); pointer-events: none; } /* 흰 배경 위 진한 글자 */
 .root :global(.t-e h2) { position: absolute; left: calc(50% - 793 * var(--s)); top: calc(50% - 307 * var(--s)); /* 오른쪽 카드 윗선에 맞춤 */ font: 600 max(20px, calc(32 * var(--s))) / normal var(--pre); letter-spacing: -.02em; white-space: nowrap; }
 .root :global(.t-e h2 b) { font-weight: 700; }
-.root :global(.t-e h2 span) { color: rgb(255 255 255 / .7); }
+.root :global(.t-e h2 span) { color: rgb(21 21 21 / .55); }
 .root :global(.t-e .sub) { position: absolute; left: calc(50% - 793 * var(--s)); top: calc(50% + 141 * var(--s)); font: 500 max(13px, calc(16 * var(--s))) / normal var(--pre); letter-spacing: -.02em; white-space: nowrap; }
-.root :global(.t-e .sub span) { color: rgb(255 255 255 / .5); }
+.root :global(.t-e .sub span) { color: rgb(21 21 21 / .45); }
 .root :global(.t-e .more) { position: absolute; left: calc(50% - 793 * var(--s)); top: calc(50% + 199 * var(--s)); display: inline-flex; gap: calc(8 * var(--s)); align-items: center; font: 500 max(15px, calc(20 * var(--s))) / max(18px, calc(18 * var(--s))) var(--out); pointer-events: auto; }
 .root :global(.t-e .more span) { font: 600 1em / 1 var(--pre); transition: transform .3s ease; }
 .root :global(.t-e .more:hover span) { transform: translateX(4px); }
@@ -85,8 +89,8 @@
  *  화면 폭 전체에 깔아 두고, 스크롤하면 왼쪽 문구와 카드 줄이 함께 왼쪽으로 흘러감 (amie.so 처럼) */
 .root :global(.cards) { left: 0; right: 0; top: calc(50% - 307 * var(--s)); height: calc(602 * var(--s) + 26px); overflow: hidden; }
 .root :global(.rail) { display: flex; gap: calc(50 * var(--cs)); padding-left: calc(50% - 199 * var(--s)); list-style: none; will-change: transform; }
-.root :global(.card a) { position: relative; display: block; width: calc(408 * var(--cs)); height: calc(554 * var(--cs)); background: rgb(255 255 255 / .8); color: var(--ink); transition: background-color .45s ease, color .45s ease; }
-.root :global(.card.on a) { background: rgb(21 21 21 / .6); color: #fff; }
+.root :global(.card a) { position: relative; display: block; width: calc(408 * var(--cs)); height: calc(554 * var(--cs)); background: #f2f3f5; color: var(--ink); transition: background-color .45s ease, color .45s ease; } /* 흰 배경 위에서 보이는 옅은 회색 */
+.root :global(.card.on a) { background: rgb(21 21 21 / .8); color: #fff; }
 .root :global(.card img) { position: absolute; left: 50%; top: calc(78 * var(--cs)); width: calc(280 * var(--cs)); height: calc(280 * var(--cs)); translate: -50% 0; object-fit: contain; transition: transform .6s cubic-bezier(.2, .7, .2, 1); }
 .root :global(.card a:hover img) { transform: scale(1.05); }
 .root :global(.card strong) { position: absolute; left: calc(36 * var(--cs)); top: calc(454 * var(--cs)); font: 500 max(16px, calc(30 * var(--cs))) / calc(45 * var(--cs)) var(--out); }
@@ -103,7 +107,7 @@
 @keyframes dotIn { from { filter: blur(4px); opacity: .4; } to { filter: blur(0); opacity: 1; } }
 
 /* G — Pretendard SemiBold 40, 가운데 (Figma y 781) */
-.root :global(.t-g) { left: 50%; top: 50%; text-align: center; font: 600 max(20px, calc(40 * var(--s))) / normal var(--pre); letter-spacing: -.05em; white-space: nowrap; pointer-events: none; }
+.root :global(.t-g) { left: 50%; top: 50%; text-align: center; color: var(--ink); /* 흰 배경 위 */ font: 600 max(20px, calc(40 * var(--s))) / normal var(--pre); letter-spacing: -.05em; white-space: nowrap; pointer-events: none; }
 
 /* 세로 화면(모바일): 900 폭 기준, 위아래로 쌓기 */
 @media (max-aspect-ratio: 9/10) {
