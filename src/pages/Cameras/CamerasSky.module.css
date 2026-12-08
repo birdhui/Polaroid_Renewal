@@ -109,10 +109,22 @@
 /* G — Pretendard SemiBold 40, 가운데 (Figma y 781) */
 .root :global(.t-g) { left: 50%; top: 50%; text-align: center; color: var(--ink); /* 흰 배경 위 */ font: 600 max(20px, calc(40 * var(--s))) / normal var(--pre); letter-spacing: -.05em; white-space: nowrap; pointer-events: none; }
 
+/* footer 위 섹션 — Figma camera 프레임 "Start Telling Your Story Today" (1920×1081, 위치 · 크기는 1920 폭 기준 비율 그대로)
+ *  배경 #f9f9f9 · 제목 Outfit SemiBold 96 · 본문 Pretendard Regular 24 · 사진 833×833 */
+.root :global(.story) { --f: calc(100vw / 1920); position: relative; height: calc(1081 * var(--f)); background: #f9f9f9; color: #000; overflow: hidden; }
+.root :global(.story h2) { position: absolute; left: calc(201 * var(--f)); top: calc(58 * var(--f)); width: calc(564 * var(--f)); margin: 0; font: 600 max(32px, calc(96 * var(--f))) / normal var(--out); white-space: nowrap; }
+.root :global(.story p) { position: absolute; left: calc(201 * var(--f)); top: calc(779 * var(--f)); width: calc(564 * var(--f)); margin: 0; font: 400 max(13px, calc(24 * var(--f))) / normal var(--pre); word-break: keep-all; }
+.root :global(.story img) { position: absolute; left: calc(1006 * var(--f)); top: calc(58 * var(--f)); width: calc(833 * var(--f)); height: calc(833 * var(--f)); object-fit: cover; }
+
 /* 세로 화면(모바일): 900 폭 기준, 위아래로 쌓기 */
 @media (max-aspect-ratio: 9/10) {
   .root :global(.t-a h1) { font-size: max(20px, calc(56 * var(--s))); }
   .root :global(.t-bl), .root :global(.t-br) { left: 50%; font-size: max(18px, calc(52 * var(--s))); }
+  /* footer 위 섹션: 제목 → 본문 → 사진 순으로 쌓기 */
+  .root :global(.story) { height: auto; display: flex; flex-direction: column; gap: 24px; padding: 64px 24px; }
+  .root :global(.story h2), .root :global(.story p), .root :global(.story img) { position: static; width: auto; }
+  .root :global(.story h2) { font-size: max(36px, calc(96 * var(--f) * 2)); }
+  .root :global(.story img) { width: 100%; height: auto; aspect-ratio: 1; }
   .root :global(.t-bl) { top: calc(50% - 330 * var(--s)); }
   .root :global(.t-br) { top: calc(50% + 330 * var(--s)); }
   .root :global(.t-c) { left: calc(50% - 400 * var(--s)); top: calc(50% + 220 * var(--s)); font-size: max(17px, calc(54 * var(--s))); line-height: 1.25; }

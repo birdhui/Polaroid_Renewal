@@ -7,6 +7,7 @@ import bgDawn from '@/assets/cameras/sky/bg-dawn.webp'; // 해 뜨기 전 하늘
 import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
 import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
 import bgHill from '@/assets/cameras/sky/bg-hill.webp'; // 마지막 장면 잔디 잎 색을 고르는 그림 (하늘 + 잔디 언덕, 카메라는 지움)
+import storyPhoto from '@/assets/cameras/sky/story-photo.webp'; // footer 위 섹션 사진 (Figma image 783)
 import bgHillGrass from '@/assets/cameras/sky/bg-hill-grass.webp'; // 마지막 장면: 하늘 부분이 투명한 잔디 언덕 (카메라는 3D 로 따로 그림)
 import iconShutter from '@/assets/cameras/sky/icon-shutter.png';
 /* 떠 있는 필름 사진 (Figma "이미지 제작2" 에서 사진 부분만 잘라 512px) — 필름마다 다른 사진, skyScene 의 FILMS[].p 순서 */
@@ -185,12 +186,23 @@ export default function CamerasPage() {
               ))}
             </div>
           </div>
-          {/* G */}
-          <div className="t-g">
-            <p>같은 하루에도, 기억하고 싶은 순간은 다르니까.</p>
-            <p>당신만의 방식으로 남겨보세요.</p>
-          </div>
         </div>
+      </section>
+
+      {/* footer 위 섹션 (Figma camera 프레임 "Start Telling Your Story Today", 1920×1081) */}
+      <section className="story" aria-labelledby="cameras-story-title">
+        <h2 id="cameras-story-title">
+          Start Telling
+          <br />
+          Your Story
+          <br />
+          Today
+        </h2>
+        <p>
+          평범한 하루 속에도 문득 오래도록 기억하고 싶은 순간들이 있습니다. 스쳐 지나가는 일상 속 소중한 장면들을 당신만의
+          시선을 폴라로이드 사진 한 장에 담아보세요.
+        </p>
+        <img src={storyPhoto} alt="" />
       </section>
     </div>
   );
