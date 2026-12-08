@@ -1,0 +1,109 @@
+import { useCallback, useEffect, useRef } from 'react';
+
+/** Keep the supplied standalone artwork isolated, with one app-level scroll position.
+ * The shared layout remains responsible for navigation, cursor and footer. */
+export function useHistoryFrame(rootRef, frameRef) {
+  const disconnectRef = useRef(null);
+
+  const connect = useCallback(() => {
+    disconnectRef.current?.();
+    const root = rootRef.current;
+    const frame = frameRef.current;
+    const win = frame?.contentWindow;
+    const doc = frame?.contentDocument;
+    if (!root || !win || !doc?.body) return;
+
+    const controller = new AbortController();
+    const { signal } = controller;
+    const header = document.querySelector('header');
+    const flow = doc.getElementById('weare');
+    let maxScroll = 0;
+    let heroLight = win.__headerOverWhite?.() ?? false;
+    let resizeRaf = 0;
+
+    const offset = () => root.getBoundingClientRect().top + window.scrollY;
+    const frameY = () => Math.min(maxScroll, Math.max(0, window.scrollY - offset()));
+    const menuOpen = () => header?.dataset.open === 'true';
+
+    const updateTone = () => {
+      if (!header) return;
+      const edge = header.offsetHeight + 20;
+      const overFooter = root.getBoundingClientRect().bottom < edge * 0.6;
+      const light = !overFooter && (heroLight || (flow && flow.getBoundingClientRect().top < edge));
+      header.dataset.historyTheme = light ? 'light' : 'dark';
+    };
+
+    const syncFromPage = () => {
+      const y = frameY();
+      // Avoid touching the inner scroll during native touch momentum unless needed.
+      if (Math.abs(win.scrollY - y) > 1) win.scrollTo(0, y);
+      updateTone();
+    };
+    const syncFromFrame = () => {
+      // Programmatic synchronization also emits scroll. Ignore it to avoid feedback
+      // and to let the outer page continue naturally into the shared footer.
+      if (Math.abs(win.scrollY - frameY()) > 1 && !menuOpen()) {
+        window.scrollTo(0, offset() + win.scrollY);
+      }
+      updateTone();
+    };
+    const measure = () => {
+      resizeRaf = 0;
+      const height = Math.max(win.innerHeight, doc.documentElement.scrollHeight, doc.body.scrollHeight);
+      root.style.height = `${height}px`;
+      maxScroll = height - win.innerHeight;
+      syncFromPage();
+    };
+    const scheduleMeasure = () => {
+      if (!resizeRaf) resizeRaf = requestAnimationFrame(measure);
+    };
+    const wheel = (event) => {
+      if (event.ctrlKey) return; // Preserve browser zoom gestures.
+      event.preventDefault();
+      if (menuOpen()) return;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
+      window.scrollBy(event.deltaX * unit, event.deltaY * unit);
+    };
+    const keydown = (event) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+          event.target.closest('input, textarea, select, button, a, [contenteditable]')) return;
+      const page = window.innerHeight * 0.9;
+      const deltas = { ArrowDown: 40, ArrowUp: -40, PageDown: page, PageUp: -page, ' ': event.shiftKey ? -page : page };
+      if (!(event.key in deltas) && event.key !== 'Home' && event.key !== 'End') return;
+      event.preventDefault();
+      if (menuOpen()) return;
+      if (event.key === 'Home') window.scrollTo(0, 0);
+      else if (event.key === 'End') window.scrollTo(0, document.documentElement.scrollHeight);
+      else window.scrollBy(0, deltas[event.key]);
+    };
+    const touchmove = (event) => {
+      if (menuOpen()) event.preventDefault();
+    };
+
+    win.__pfHeaderTone = (light) => { heroLight = light; updateTone(); };
+    window.addEventListener('scroll', syncFromPage, { passive: true, signal });
+    window.addEventListener('resize', scheduleMeasure, { signal });
+    win.addEventListener('scroll', syncFromFrame, { passive: true, signal });
+    win.addEventListener('wheel', wheel, { passive: false, signal });
+    win.addEventListener('keydown', keydown, { signal });
+    win.addEventListener('touchmove', touchmove, { passive: false, signal });
+    const observer = new ResizeObserver(scheduleMeasure);
+    observer.observe(doc.body);
+    measure();
+
+    disconnectRef.current = () => {
+      controller.abort();
+      observer.disconnect();
+      cancelAnimationFrame(resizeRaf);
+      delete win.__pfHeaderTone;
+      if (header) delete header.dataset.historyTheme;
+    };
+  }, [rootRef, frameRef]);
+
+  useEffect(() => () => {
+    disconnectRef.current?.();
+    disconnectRef.current = null;
+  }, []);
+
+  return connect;
+}
