@@ -40,8 +40,15 @@ const SPIN_EXTRA = (SPIN_B - SPIN_A) * (SPIN_SLOW - 1);
 /** 실제 스크롤 위치(vh) → 장면 타임라인 */
 const mapU = (r) => (r < SPIN_A ? r : r < SPIN_A + (SPIN_B - SPIN_A) * SPIN_SLOW ? SPIN_A + (r - SPIN_A) / SPIN_SLOW : r - SPIN_EXTRA);
 /** 스크롤 구간 전체 길이 (vh) */
-/** 마지막 장면(잔디 언덕)이 다 올라오는 시점 — 여기서 바로 스크롤 구간이 끝나 푸터로 이어짐 (멈춰 있는 구간 없음) */
-const SCENE_END = 1425;
+/*
+ * 흰 배경 (레퍼런스 thetinypod 처럼): B 구름 장면에서 카메라가 돌기 시작하면 흰 배경이 아래에서 위로 밀려 올라와 하늘을 덮고,
+ * 카메라 소개(C)부터 footer 전까지 흰 배경 위에서 이어짐 → 아래쪽 구름 바다 · 잔디 언덕 장면은 쓰지 않음 (코드는 남겨 둠)
+ */
+const WHITE_BG = true;
+const WHITE_IN = [340, 425]; // 흰 배경이 아래 → 위로 덮는 구간 (카메라가 B → C 로 돌기 시작 ~ C 문구가 나오기 직전)
+/** 스크롤 구간이 끝나는 시점 — 흰 배경: G 문구가 가운데에 온 직후 끝나, 문구가 페이지와 함께 위로 올라가며 푸터로 이어짐
+ *  (구름 바다 · 잔디 언덕을 쓸 때는 잔디 언덕이 다 올라오는 1425) */
+const SCENE_END = WHITE_BG ? 1250 : 1425;
 export const TOTAL = SCENE_END + SPIN_EXTRA;
 
 /*
@@ -52,6 +59,10 @@ export const TOTAL = SCENE_END + SPIN_EXTRA;
 const SKY_W = 1790;
 const SKY_H = 879; // 한 화면(타일) 높이 (이미지 px)
 const SKY_TILES = 3;
+// 위쪽 하늘 배경(bg-dawn · bg-day, 같은 구름) 크기와 구름띠가 본격적으로 덮이기 시작하는 높이 (그림 높이 비율)
+const SKY_IMG_W = 1672;
+const SKY_IMG_H = 941;
+const CLOUD_TOP = 0.765;
 const SKY_SCROLL = [1225, SCENE_END]; // 긴 하늘이 2 타일 올라가는 구간 — G 문구가 가운데에 오자마자 바로 이어서 (멈춰 있는 구간 없음)
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -89,6 +100,8 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   const seam = $('.seam');
   const glow = $('.glow');
   const hillFade = $('.hillFade');
+  const white = $('.white');
+  const camShadow = $('.camShadow');
   // 공통 헤더(GNB): hero · "Take a moment… / Make it yours" 구간은 어두운 하늘이라 흰 글자로
   //   (SiteHeader 가 배경 밝기를 자동으로 읽지만, 이 페이지 배경은 클릭을 막지 않게 해 두어 밝은 바탕으로 읽힘 → data-history-theme 로 직접 지정)
   const gnb = document.querySelector('header');
@@ -123,6 +136,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   let cs = 1;
   let portrait = false;
   let tileH = 1;
+  let ovPct = 24; // 위 하늘 · 아래 긴 하늘이 겹치는 높이 (화면 %) — measure 에서 구름띠 높이로 계산
   let eShift = 1;
   // 카드 줄이 움직이기 전(이동 0) 각 카드 가운데 · 점 표시 가운데의 화면 x (px)
   const dotsEl = $('.dots');
@@ -162,9 +176,18 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       height: `${SKY_H * SKY_TILES * sc}px`,
       left: `${(vw - SKY_W * sc) / 2}px`,
     });
-    // 위쪽 OV(34%) 화면 높이만큼 서서히 투명 → 위의 하늘 배경 아래 구름띠와 섞임
-    const ovPx = 0.34 * vh;
-    const m = `linear-gradient(to bottom, transparent 0px, rgb(0 0 0 / .16) ${ovPx * 0.25}px, rgb(0 0 0 / .5) ${ovPx * 0.5}px, rgb(0 0 0 / .84) ${ovPx * 0.75}px, #000 ${ovPx}px)`;
+    // 두 배경이 겹치는 높이 = 위 하늘 배경에서 구름띠가 화면에 차지하는 높이 (구름 위 맑은 하늘은 흐려지지 않게)
+    //  하늘 배경은 화면을 cover 로 덮고 가운데 정렬 → 구름띠 윗선의 화면 위치를 계산
+    const iw = bg.skyB.naturalWidth || SKY_IMG_W;
+    const ih = bg.skyB.naturalHeight || SKY_IMG_H;
+    const hd = ih * Math.max(vw / iw, vh / ih);
+    const cloudY = (vh - hd) / 2 + CLOUD_TOP * hd;
+    ovPct = Math.min(40, Math.max(12, ((vh - cloudY) / vh) * 100));
+    const ovPx = (ovPct / 100) * vh;
+    seam.style.height = `${(ovPx * 1.2).toFixed(1)}px`; // 이음매 안개도 구름띠 범위 안에서만
+    // 아래 긴 하늘은 겹치는 구간 위쪽에서 서서히 나타나 3/4 지점에서 완전히 덮음
+    //  (끝에서야 다 덮으면 위 그림의 밝은 구름 아랫부분이 위 그림 끝줄에서 끊겨 보임)
+    const m = `linear-gradient(to bottom, transparent 0px, rgb(0 0 0 / .12) ${ovPx * 0.2}px, rgb(0 0 0 / .45) ${ovPx * 0.4}px, rgb(0 0 0 / .8) ${ovPx * 0.6}px, #000 ${ovPx * 0.75}px)`;
     bg.sea.style.webkitMaskImage = m;
     bg.sea.style.maskImage = m;
   };
@@ -216,6 +239,8 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   let camReady = false;
   let lensDisc = null;
   const lensW = new THREE.Vector3();
+  const camBox = new THREE.Box3(); // 카메라 그림자 자리 계산용
+  const boxP = new THREE.Vector3();
   const ROLL0 = -Math.PI * 0.9; // 처음 렌즈 접사 때 카메라가 굴러(roll) 있는 각도
   const LENS_FILL = 0.62; // 처음 렌즈 유리 반지름 = 화면 대각선 × 이 값 (화면을 다 덮음)
   const heroTex = new THREE.TextureLoader().load(heroUrl, (t) => {
@@ -355,7 +380,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     //   하늘 배경 아래쪽 구름띠와 구름 바다 위쪽 구름을 OV 만큼 겹쳐 서서히 섞고, 그 이음매에 옅은 구름 안개를 얹어 한 덩어리로 보이게 함
     const pF = seg(u, 1065, 1225);
     const scr2 = pF * pF * (3 - 2 * pF); // 0 → 1
-    const OV = 34; // 두 배경이 겹치는 높이 (%)
+    const OV = ovPct; // 두 배경이 겹치는 높이 (%) — 화면에서 구름띠가 차지하는 높이 (resize 에서 계산)
     // G → H: 문구는 가운데 그대로, 긴 하늘 배경만 스크롤과 같은 속도로 올라감 → 오른쪽 구름 · 왼쪽 구름이 차례로 지나가고
     //   마지막 원본 하늘에 닿을 때 아래에서 잔디 언덕이 같이 올라옴 (하늘 · 구름이 한 장으로 이어져 끊김 없음)
     const skyOff = seg(u, SKY_SCROLL[0], SKY_SCROLL[1]) * (SKY_TILES - 1) * tileH; // 긴 하늘이 올라간 거리 (px)
@@ -370,15 +395,19 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     setOp(bg.sea, seg(u, 1065, 1095)); // H 에서도 잔디 언덕 위쪽 이음매 뒤에 남김
     bg.sea.style.transform = `translateY(${((1 - scr2) * (1 - OV / 100) * vh + (vh - tileH) / 2 - skyOff).toFixed(1)}px)`;
     setOp(seam, skyOff > vh ? 0 : seg(u, 1065, 1095));
-    seam.style.transform = `translateY(${(((100 - OV) * (1 - scr2) + OV / 2) * vh) / 100 - skyOff}px) translateY(-50%)`;
+    seam.style.transform = `translateY(${(((100 - OV) * (1 - scr2) + OV * 0.6) * vh) / 100 - skyOff}px) translateY(-50%)`; // 안개 가운데 = 아래 하늘이 거의 다 덮는 곳
     hillShift = Math.max(0, (SKY_TILES - 1) * tileH - skyOff); // 잔디 언덕이 아직 아래로 내려가 있는 만큼 (px) — 긴 하늘과 같은 속도
-    hillOn = hillShift < vh;
+    hillOn = !WHITE_BG && hillShift < vh; // 흰 배경에서는 잔디 언덕을 그리지 않음
     setOp(bg.hill, hillOn ? 1 : 0);
     // 잔디 아래쪽을 푸터 색으로 서서히 이어줌 (잔디 언덕과 같이 아래에서 올라옴)
     setOp(hillFade, hillOn ? 1 : 0);
     hillFade.style.transform = `translateY(${hillShift.toFixed(1)}px)`;
     bg.hill.style.transform = `translateY(${hillShift.toFixed(1)}px)`;
     setOp(fog, 0);
+    // 흰 배경: 아래에서 위로 또렷한 경계선으로 밀려 올라와 하늘을 덮음 (레퍼런스처럼 흐리게 번지지 않음)
+    const wIn = WHITE_BG ? eio(seg(u, WHITE_IN[0], WHITE_IN[1])) : 0;
+    setOp(white, wIn > 0 ? 1 : 0);
+    if (wIn > 0) white.style.transform = `translateY(${((1 - wIn) * 100).toFixed(2)}%)`;
 
     /* C → E 스크롤: 한 화면 높이만큼 C 내용은 위로 올라가고, E 내용은 아래에서 올라옴 */
     const pS = seg(u, 540, 700);
@@ -429,7 +458,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       dots.forEach((d, i) => d.classList.toggle('on', i === idx));
     }
     // 화면 가운데에 그대로 — 구름들이 지나간 뒤 잔디 언덕이 올라올 때 살짝 위로 옅어지며 사라짐
-    const gEnd = seg(u, SKY_SCROLL[1] - 45, SKY_SCROLL[1] - 5);
+    const gEnd = WHITE_BG ? 0 : seg(u, SKY_SCROLL[1] - 45, SKY_SCROLL[1] - 5); // 흰 배경: 사라지지 않고 페이지와 함께 위로
     setOp(tx.g, scr2 <= 0 || gEnd >= 1 ? 0 : 1 - eio(gEnd));
     tx.g.style.transform = `translate(-50%, calc(-50% + ${(1 - scr2) * vh - gEnd * 0.1 * vh}px))`;
 
@@ -487,6 +516,25 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       const hover = reduce ? 0 : Math.sin(time * 0.0011) * 0.004 * seg(u, ARRIVE, ARRIVE + 40) * (1 - tD);
       camGroup.position.y += hover * (2 * Math.abs(camGroup.position.z) * TAN);
       camGroup.visible = u < 700;
+      // 흰 배경 위 카메라 밑 옅은 그림자 — 화면에 보이는 카메라 아래 가운데를 따라감
+      const shOp = WHITE_BG && camGroup.visible ? eio(seg(u, WHITE_IN[1] - 15, WHITE_IN[1] + 45)) * (1 - scr) : 0;
+      setOp(camShadow, shOp);
+      if (shOp > 0) {
+        camGroup.updateMatrixWorld(true);
+        camBox.setFromObject(camGroup);
+        const cxw = (camBox.min.x + camBox.max.x) / 2;
+        const czw = (camBox.min.z + camBox.max.z) / 2;
+        boxP.set(camBox.min.x, camBox.min.y, czw).project(cam);
+        const xl = (boxP.x * 0.5 + 0.5) * vw;
+        boxP.set(camBox.max.x, camBox.min.y, czw).project(cam);
+        const xr = (boxP.x * 0.5 + 0.5) * vw;
+        boxP.set(cxw, camBox.min.y, czw).project(cam);
+        const shX = (boxP.x * 0.5 + 0.5) * vw;
+        const shW = Math.abs(xr - xl);
+        const shY = (0.5 - boxP.y * 0.5) * vh + shW * 0.1; // 카메라 아래쪽에서 살짝 떨어진 바닥
+        camShadow.style.width = `${(shW * 1.05).toFixed(1)}px`;
+        camShadow.style.transform = `translate(${shX.toFixed(1)}px, ${shY.toFixed(1)}px) translate(-50%, -50%)`;
+      }
 
       // 렌즈 속 hero 이미지: 빠져나오는 동안 렌즈에 붙어 같이 움직이다가 서서히 사라지며 렌즈 유리가 드러남
       const lensOp = 1 - eio(seg(u, 115, 175));
@@ -600,7 +648,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       renderer.autoClear = true;
     } else renderer.render(scene, cam);
     // 움직임이 남아 있거나(스크롤 따라잡기) 떠 있는 장면이면 계속, 아니면 잠시 쉼
-    const floating = (mu > 200 && mu < 780) || mu > 1160 || (hillOn && hill.settling()); // 잔디 언덕은 바람에 계속 흔들림
+    const floating = (mu > 200 && mu < 780) || (!WHITE_BG && mu > 1160) || (hillOn && hill.settling()); // 잔디 언덕은 바람에 계속 흔들림
     if (Math.abs(tu - cu) > 0.01) lastActive = time;
     if (inView && (time - lastActive < 400 || (floating && !reduce))) raf = requestAnimationFrame(frame);
     else running = false;
@@ -673,6 +721,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   cu = tu;
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onResize);
+  if (!bg.skyB.complete) bg.skyB.addEventListener('load', onResize, { once: true }); // 그림 크기를 알고 나서 겹치는 높이 다시 계산
   window.addEventListener('pointermove', onPointer, { passive: true });
   const onLeave = () => hill.leave();
   document.addEventListener('mouseleave', onLeave);
@@ -684,6 +733,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       io.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
+      bg.skyB.removeEventListener('load', onResize);
       if (gnb) delete gnb.dataset.historyTheme;
       dots.forEach((d) => d.removeEventListener('click', onDot));
       ['wheel', 'touchstart', 'keydown'].forEach((t) => window.removeEventListener(t, unlockDot));
