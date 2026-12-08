@@ -52,6 +52,10 @@ export const TOTAL = SCENE_END + SPIN_EXTRA;
 const SKY_W = 1790;
 const SKY_H = 879; // 한 화면(타일) 높이 (이미지 px)
 const SKY_TILES = 3;
+// 위쪽 하늘 배경(bg-dawn · bg-day, 같은 구름) 크기와 구름띠가 본격적으로 덮이기 시작하는 높이 (그림 높이 비율)
+const SKY_IMG_W = 1672;
+const SKY_IMG_H = 941;
+const CLOUD_TOP = 0.765;
 const SKY_SCROLL = [1225, SCENE_END]; // 긴 하늘이 2 타일 올라가는 구간 — G 문구가 가운데에 오자마자 바로 이어서 (멈춰 있는 구간 없음)
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
@@ -123,6 +127,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   let cs = 1;
   let portrait = false;
   let tileH = 1;
+  let ovPct = 24; // 위 하늘 · 아래 긴 하늘이 겹치는 높이 (화면 %) — measure 에서 구름띠 높이로 계산
   let eShift = 1;
   // 카드 줄이 움직이기 전(이동 0) 각 카드 가운데 · 점 표시 가운데의 화면 x (px)
   const dotsEl = $('.dots');
@@ -162,9 +167,18 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       height: `${SKY_H * SKY_TILES * sc}px`,
       left: `${(vw - SKY_W * sc) / 2}px`,
     });
-    // 위쪽 OV(34%) 화면 높이만큼 서서히 투명 → 위의 하늘 배경 아래 구름띠와 섞임
-    const ovPx = 0.34 * vh;
-    const m = `linear-gradient(to bottom, transparent 0px, rgb(0 0 0 / .16) ${ovPx * 0.25}px, rgb(0 0 0 / .5) ${ovPx * 0.5}px, rgb(0 0 0 / .84) ${ovPx * 0.75}px, #000 ${ovPx}px)`;
+    // 두 배경이 겹치는 높이 = 위 하늘 배경에서 구름띠가 화면에 차지하는 높이 (구름 위 맑은 하늘은 흐려지지 않게)
+    //  하늘 배경은 화면을 cover 로 덮고 가운데 정렬 → 구름띠 윗선의 화면 위치를 계산
+    const iw = bg.skyB.naturalWidth || SKY_IMG_W;
+    const ih = bg.skyB.naturalHeight || SKY_IMG_H;
+    const hd = ih * Math.max(vw / iw, vh / ih);
+    const cloudY = (vh - hd) / 2 + CLOUD_TOP * hd;
+    ovPct = Math.min(40, Math.max(12, ((vh - cloudY) / vh) * 100));
+    const ovPx = (ovPct / 100) * vh;
+    seam.style.height = `${(ovPx * 1.2).toFixed(1)}px`; // 이음매 안개도 구름띠 범위 안에서만
+    // 아래 긴 하늘은 겹치는 구간 위쪽에서 서서히 나타나 3/4 지점에서 완전히 덮음
+    //  (끝에서야 다 덮으면 위 그림의 밝은 구름 아랫부분이 위 그림 끝줄에서 끊겨 보임)
+    const m = `linear-gradient(to bottom, transparent 0px, rgb(0 0 0 / .12) ${ovPx * 0.2}px, rgb(0 0 0 / .45) ${ovPx * 0.4}px, rgb(0 0 0 / .8) ${ovPx * 0.6}px, #000 ${ovPx * 0.75}px)`;
     bg.sea.style.webkitMaskImage = m;
     bg.sea.style.maskImage = m;
   };
@@ -355,7 +369,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     //   하늘 배경 아래쪽 구름띠와 구름 바다 위쪽 구름을 OV 만큼 겹쳐 서서히 섞고, 그 이음매에 옅은 구름 안개를 얹어 한 덩어리로 보이게 함
     const pF = seg(u, 1065, 1225);
     const scr2 = pF * pF * (3 - 2 * pF); // 0 → 1
-    const OV = 34; // 두 배경이 겹치는 높이 (%)
+    const OV = ovPct; // 두 배경이 겹치는 높이 (%) — 화면에서 구름띠가 차지하는 높이 (resize 에서 계산)
     // G → H: 문구는 가운데 그대로, 긴 하늘 배경만 스크롤과 같은 속도로 올라감 → 오른쪽 구름 · 왼쪽 구름이 차례로 지나가고
     //   마지막 원본 하늘에 닿을 때 아래에서 잔디 언덕이 같이 올라옴 (하늘 · 구름이 한 장으로 이어져 끊김 없음)
     const skyOff = seg(u, SKY_SCROLL[0], SKY_SCROLL[1]) * (SKY_TILES - 1) * tileH; // 긴 하늘이 올라간 거리 (px)
@@ -370,7 +384,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     setOp(bg.sea, seg(u, 1065, 1095)); // H 에서도 잔디 언덕 위쪽 이음매 뒤에 남김
     bg.sea.style.transform = `translateY(${((1 - scr2) * (1 - OV / 100) * vh + (vh - tileH) / 2 - skyOff).toFixed(1)}px)`;
     setOp(seam, skyOff > vh ? 0 : seg(u, 1065, 1095));
-    seam.style.transform = `translateY(${(((100 - OV) * (1 - scr2) + OV / 2) * vh) / 100 - skyOff}px) translateY(-50%)`;
+    seam.style.transform = `translateY(${(((100 - OV) * (1 - scr2) + OV * 0.6) * vh) / 100 - skyOff}px) translateY(-50%)`; // 안개 가운데 = 아래 하늘이 거의 다 덮는 곳
     hillShift = Math.max(0, (SKY_TILES - 1) * tileH - skyOff); // 잔디 언덕이 아직 아래로 내려가 있는 만큼 (px) — 긴 하늘과 같은 속도
     hillOn = hillShift < vh;
     setOp(bg.hill, hillOn ? 1 : 0);
@@ -673,6 +687,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   cu = tu;
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onResize);
+  if (!bg.skyB.complete) bg.skyB.addEventListener('load', onResize, { once: true }); // 그림 크기를 알고 나서 겹치는 높이 다시 계산
   window.addEventListener('pointermove', onPointer, { passive: true });
   const onLeave = () => hill.leave();
   document.addEventListener('mouseleave', onLeave);
@@ -684,6 +699,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       io.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
+      bg.skyB.removeEventListener('load', onResize);
       if (gnb) delete gnb.dataset.historyTheme;
       dots.forEach((d) => d.removeEventListener('click', onDot));
       ['wheel', 'touchstart', 'keydown'].forEach((t) => window.removeEventListener(t, unlockDot));
