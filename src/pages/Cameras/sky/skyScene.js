@@ -46,9 +46,9 @@ const mapU = (r) => (r < SPIN_A ? r : r < SPIN_A + (SPIN_B - SPIN_A) * SPIN_SLOW
  */
 const WHITE_BG = true;
 const WHITE_IN = [340, 425]; // 흰 배경이 아래 → 위로 덮는 구간 (카메라가 B → C 로 돌기 시작 ~ C 문구가 나오기 직전)
-/** 스크롤 구간이 끝나는 시점 — 흰 배경: G 문구가 가운데에 온 직후 끝나, 문구가 페이지와 함께 위로 올라가며 푸터로 이어짐
- *  (구름 바다 · 잔디 언덕을 쓸 때는 잔디 언덕이 다 올라오는 1425) */
-const SCENE_END = WHITE_BG ? 1250 : 1425;
+/** 스크롤 구간이 끝나는 시점 — 흰 배경: 카드 구간(E)이 끝나면 바로 끝나, 아래 "Start Telling Your Story Today" 섹션(일반 섹션)이
+ *  페이지와 함께 올라오고 이어서 푸터 (구름 바다 · 잔디 언덕을 쓸 때는 잔디 언덕이 다 올라오는 1425) */
+const SCENE_END = WHITE_BG ? 1060 : 1425;
 export const TOTAL = SCENE_END + SPIN_EXTRA;
 
 /*
@@ -63,7 +63,9 @@ const SKY_TILES = 3;
 const SKY_IMG_W = 1672;
 const SKY_IMG_H = 941;
 const CLOUD_TOP = 0.765;
-const SKY_SCROLL = [1225, SCENE_END]; // 긴 하늘이 2 타일 올라가는 구간 — G 문구가 가운데에 오자마자 바로 이어서 (멈춰 있는 구간 없음)
+// 긴 하늘이 2 타일 올라가는 구간 (구름 바다 · 잔디 언덕을 쓸 때) — 장면 끝(SCENE_END)과 따로 고정해야
+//  흰 배경에서 장면 끝이 1225 보다 앞이어도 구간이 거꾸로 되어 위쪽 하늘이 화면 밖으로 밀려나지 않음
+const SKY_SCROLL = [1225, 1425];
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const seg = (u, a, b) => clamp((u - a) / (b - a));
@@ -459,8 +461,11 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     }
     // 화면 가운데에 그대로 — 구름들이 지나간 뒤 잔디 언덕이 올라올 때 살짝 위로 옅어지며 사라짐
     const gEnd = WHITE_BG ? 0 : seg(u, SKY_SCROLL[1] - 45, SKY_SCROLL[1] - 5); // 흰 배경: 사라지지 않고 페이지와 함께 위로
-    setOp(tx.g, scr2 <= 0 || gEnd >= 1 ? 0 : 1 - eio(gEnd));
-    tx.g.style.transform = `translate(-50%, calc(-50% + ${(1 - scr2) * vh - gEnd * 0.1 * vh}px))`;
+    if (tx.g) {
+      // G 문구 (흰 배경에서는 쓰지 않음 — 그 자리에 아래 일반 섹션 "Start Telling Your Story Today")
+      setOp(tx.g, scr2 <= 0 || gEnd >= 1 ? 0 : 1 - eio(gEnd));
+      tx.g.style.transform = `translate(-50%, calc(-50% + ${(1 - scr2) * vh - gEnd * 0.1 * vh}px))`;
+    }
 
     /* 카메라 */
     // 렌즈 접사 구간만 아주 가까운 near, 그 뒤로는 깊이 정밀도를 위해 near 를 넉넉히
