@@ -1,3 +1,7 @@
+:global(html):has(.opening[data-intro-locked]) {
+  overflow: hidden;
+}
+
 .opening {
   --unit: calc(100vw / 1920);
   position: relative;

@@ -41,39 +41,86 @@ export default function FilmOpening() {
     const field = fieldRef.current;
     const photos = Array.from(field.children);
     const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+    function preventScroll(event) {
+      if (event.ctrlKey || (event.type === 'touchmove' && event.touches.length > 1)) return;
+      event.preventDefault();
+    }
+
+    function preventScrollKey(event) {
+      if (['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(event.key) &&
+          !event.target.closest?.('a, button, input, textarea, select, [contenteditable]')) {
+        preventScroll(event);
+      }
+    }
+
+    function unlockScroll() {
+      delete section.dataset.introLocked;
+      window.removeEventListener('wheel', preventScroll);
+      window.removeEventListener('touchmove', preventScroll);
+      window.removeEventListener('keydown', preventScrollKey);
+    }
+
+    if (motion.matches && window.scrollY === 0 && !window.location.hash) {
+      section.dataset.introLocked = 'true';
+      window.addEventListener('wheel', preventScroll, { passive: false });
+      window.addEventListener('touchmove', preventScroll, { passive: false });
+      window.addEventListener('keydown', preventScrollKey);
+    }
     const startedAt = performance.now();
+    let photoStart = Infinity;
+    const spreadDuration = 1150;
     let frame;
     let printSizes = [];
 
-    function update() {
+    let previousFrameTime;
+    let progress;
+
+    function update(now) {
       frame = undefined;
       const distance = Math.max(1, section.offsetHeight - stage.offsetHeight);
-      const progress = motion.matches ? clamp(-section.getBoundingClientRect().top / distance) : 1;
-      const elapsed = performance.now() - startedAt;
+      const target = motion.matches ? clamp(-section.getBoundingClientRect().top / distance) : 1;
+      const delta = Math.min(24, now - (previousFrameTime ?? now));
+      previousFrameTime = now;
+      // Ease between wheel events and snap once the remaining travel is subpixel.
+      if (!motion.matches || progress === undefined) {
+        progress = target;
+      } else {
+        progress += (target - progress) * (1 - Math.exp(-delta / 48));
+        if (Math.abs(target - progress) * distance < 0.5) progress = target;
+      }
+      const elapsed = now - startedAt;
       const handoff = motion.matches ? smooth(clamp((progress - .36) / .48)) : 0;
+      const fieldBounds = field.getBoundingClientRect();
+      const stageBounds = stage.getBoundingClientRect();
       section.style.setProperty('--opening-dark', handoff);
       stage.style.setProperty('--intro-copy-opacity', motion.matches ? 1 - smooth(clamp((progress - .37) / .34)) : 1);
       stage.dataset.exiting = String(progress >= .71 && motion.matches);
       const titleProgress = motion.matches ? smooth(clamp((elapsed - 450) / 950)) : 1;
       const menuProgress = motion.matches ? clamp((elapsed - 1400) / 800) : 1;
-      const photoProgress = motion.matches ? smooth(clamp((elapsed - 2200) / 720)) : 1;
+      const photoProgress = motion.matches ? smooth(clamp((elapsed - photoStart) / 560)) : 1;
+      const spreadProgress = motion.matches ? smooth(clamp((elapsed - photoStart) / spreadDuration)) : 1;
       stage.style.setProperty('--position', titleProgress);
       stage.style.setProperty('--menu-reveal', menuProgress);
       stage.dataset.linksVisible = String(menuProgress > 0);
       field.style.setProperty('--photo-reveal', photoProgress);
-      const fieldBounds = field.getBoundingClientRect();
-      const stageBounds = stage.getBoundingClientRect();
+      if (photoProgress > 0 && section.dataset.introLocked) unlockScroll();
       const unit = Math.min(stageBounds.width, stageBounds.height * 1.95);
       const travel = clamp(progress / .66) * 2.35;
-      const introScale = .86 + .14 * photoProgress;
+      const introScale = .86 + .14 * spreadProgress;
+      const spread = .12 + .88 * spreadProgress;
+
+      if (motion.matches && photoProgress === 0) {
+        if (progress !== target || elapsed < 2200 || Number.isFinite(photoStart)) schedule();
+        return;
+      }
 
       photos.forEach((photo, index) => {
         const [, x, y, , depth] = printsInView[index];
         const distance = 1 - travel * depth;
         const zoom = introScale / Math.max(.055, distance);
         const [width, height] = printSizes[index] ?? [0, 0];
-        const centerX = stageBounds.width / 2 + x * unit * zoom;
-        const centerY = stageBounds.height / 2 + y * stageBounds.height * zoom;
+        const centerX = stageBounds.width / 2 + x * unit * zoom * spread;
+        const centerY = stageBounds.height / 2 + y * stageBounds.height * zoom * spread;
         const halfWidth = width * zoom / 2;
         const halfHeight = height * zoom / 2;
         const beyondStage = centerX + halfWidth < -220 || centerX - halfWidth > stageBounds.width + 220 ||
@@ -89,7 +136,7 @@ export default function FilmOpening() {
         photo.style.opacity = motion.matches ? clamp(distance / .12) : '1';
       });
 
-      if (motion.matches && elapsed < 2920) schedule();
+      if (motion.matches && (progress !== target || elapsed < photoStart + spreadDuration)) schedule();
     }
 
     function schedule() {
@@ -101,6 +148,13 @@ export default function FilmOpening() {
       schedule();
     }
 
+    let disposed = false;
+    Promise.allSettled(photos.map(photo => photo.firstElementChild.decode())).then(() => {
+      if (disposed) return;
+      photoStart = Math.max(2200, performance.now() - startedAt);
+      schedule();
+    });
+
     const resizeObserver = new ResizeObserver(measurePrints);
     photos.forEach(photo => resizeObserver.observe(photo));
     measurePrints();
@@ -108,6 +162,8 @@ export default function FilmOpening() {
     addEventListener('resize', schedule);
     motion.addEventListener('change', schedule);
     return () => {
+      disposed = true;
+      unlockScroll();
       resizeObserver.disconnect();
       removeEventListener('scroll', schedule);
       removeEventListener('resize', schedule);
