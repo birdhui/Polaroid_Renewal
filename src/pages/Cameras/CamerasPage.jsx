@@ -32,6 +32,7 @@ const C_NAMES = ['Now', 'Now+', 'Flip', 'Mod', 'I-2', 'Go'];
  * 장면 · 3D 동작은 sky/skyScene.js 에 있다. (이전 메인은 CamerasPageV1.jsx 에 그대로 보관)
  */
 const FONT_OUTFIT = 'https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap';
+const FONT_ANTON = 'https://fonts.googleapis.com/css2?family=Anton&display=swap'; // hero 큰 제목 "Instant Cameras"
 const FONT_PRETENDARD =
   'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
 
@@ -73,6 +74,7 @@ export default function CamerasPage() {
   return (
     <div ref={rootRef} className={styles.root}>
       <link rel="stylesheet" href={FONT_OUTFIT} />
+      <link rel="stylesheet" href={FONT_ANTON} />
       <link rel="stylesheet" href={FONT_PRETENDARD} />
 
       <section className="track" style={{ height: `calc(${TOTAL}vh + 100vh)` }} aria-label="Polaroid 카메라 소개">
@@ -105,7 +107,7 @@ export default function CamerasPage() {
 
           {/* A */}
           <div className="t-a">
-            <h1>Polaroid Instant Cameras</h1>
+            <h1>Instant Cameras</h1>
             <p>
               각기 다른 촬영 방식과 매력으로,
               <br />
