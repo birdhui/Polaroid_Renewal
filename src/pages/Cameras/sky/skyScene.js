@@ -63,7 +63,9 @@ const SKY_TILES = 3;
 const SKY_IMG_W = 1672;
 const SKY_IMG_H = 941;
 const CLOUD_TOP = 0.765;
-const SKY_SCROLL = [1225, SCENE_END]; // 긴 하늘이 2 타일 올라가는 구간 — G 문구가 가운데에 오자마자 바로 이어서 (멈춰 있는 구간 없음)
+// 긴 하늘이 2 타일 올라가는 구간 (구름 바다 · 잔디 언덕을 쓸 때) — 장면 끝(SCENE_END)과 따로 고정해야
+//  흰 배경에서 장면 끝이 1225 보다 앞이어도 구간이 거꾸로 되어 위쪽 하늘이 화면 밖으로 밀려나지 않음
+const SKY_SCROLL = [1225, 1425];
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const seg = (u, a, b) => clamp((u - a) / (b - a));
