@@ -29,7 +29,8 @@ export function useHistoryFrame(rootRef, frameRef) {
       if (!header) return;
       const edge = header.offsetHeight + 20;
       const overFooter = root.getBoundingClientRect().bottom < edge * 0.6;
-      const light = !overFooter && (heroLight || (flow && flow.getBoundingClientRect().top < edge));
+      const light = !overFooter && !win.__jrDark &&
+        (heroLight || (flow && flow.getBoundingClientRect().top < edge));
       header.dataset.historyTheme = light ? 'light' : 'dark';
     };
 
@@ -81,6 +82,8 @@ export function useHistoryFrame(rootRef, frameRef) {
     };
 
     win.__pfHeaderTone = (light) => { heroLight = light; updateTone(); };
+    // The supplied journey changes its background after its scroll easing settles.
+    win.__applyTone = updateTone;
     window.addEventListener('scroll', syncFromPage, { passive: true, signal });
     window.addEventListener('resize', scheduleMeasure, { signal });
     win.addEventListener('scroll', syncFromFrame, { passive: true, signal });
@@ -96,6 +99,7 @@ export function useHistoryFrame(rootRef, frameRef) {
       observer.disconnect();
       cancelAnimationFrame(resizeRaf);
       delete win.__pfHeaderTone;
+      delete win.__applyTone;
       if (header) delete header.dataset.historyTheme;
     };
   }, [rootRef, frameRef]);
