@@ -6,6 +6,7 @@
  *   · 잔디: 잎 하나하나를 한 번에 그림(인스턴싱). 잎 색은 배경 이미지에서 그 자리 색을 그대로 가져와 그림과 어긋나지 않음
  *           바람에 잔잔히 흔들리고, 마우스가 지나간 자리는 바깥으로 눕고 천천히 일어남
  *   · 카메라: 3D 모델(polaroid-now-hill.glb, Draco 압축)을 언덕 위 가운데에 놓고, 마우스 쪽을 살짝 돌아봄 (좌우 · 위아래)
+ *     — modelUrl 을 넘길 때만. 지금 Cameras 페이지는 넘기지 않아 카메라 없이 잔디 언덕만 보임
  *
  * 좌표: 화면 카메라(hillCam)는 원점에서 -z 를 바라봄. 배경 이미지의 카메라 자리에 맞춰
  *       카메라 모델은 거리 1, 잔디 바닥 높이 -GROUND_H, 언덕 마루는 거리 CREST_Z 까지.
@@ -247,6 +248,7 @@ export function createHill({ renderer, imgUrl, modelUrl, onReady }) {
   shadow.rotation.x = -Math.PI / 2;
   shadow.scale.setScalar(HERO_GROW);
   shadow.position.set(0.02, -GROUND_H + 0.001, -HERO_Z - 0.01);
+  shadow.visible = false; // 카메라 모델이 놓일 때만
   scene.add(shadow);
 
   /* ---------- 카메라 모델 ---------- */
@@ -276,15 +278,18 @@ export function createHill({ renderer, imgUrl, modelUrl, onReady }) {
     uni.uHero.value.set(0, -HERO_Z, HERO_RY, 1);
     tilt.add(m);
     hero.visible = true;
+    shadow.visible = true;
   };
-  // 마지막 장면 전용 카메라 모델 (polaroid-now-hill.glb)
-  const draco = new LocalDracoLoader();
-  const gltfLoader = new GLTFLoader().setDRACOLoader(draco);
-  gltfLoader.load(modelUrl, (gltf) => {
-    setModel(gltf.scene);
-    draco.dispose();
-    onReady?.();
-  });
+  // 마지막 장면 카메라 모델 (polaroid-now-hill.glb) — modelUrl 을 넘길 때만 놓음 (지금은 넘기지 않아 카메라 없이 잔디 언덕만)
+  if (modelUrl) {
+    const draco = new LocalDracoLoader();
+    const gltfLoader = new GLTFLoader().setDRACOLoader(draco);
+    gltfLoader.load(modelUrl, (gltf) => {
+      setModel(gltf.scene);
+      draco.dispose();
+      onReady?.();
+    });
+  }
 
   /* ---------- 마우스 ---------- */
   const ray = new THREE.Raycaster();
