@@ -20,9 +20,9 @@ const cameras = [
 
 const films = [
   { id: 'itype', name: 'i-Type', shop: 'itype-film', price: 18.99, camera: [0, 1, 2, 3, 4], frames: ['White', 'Black', 'Color'] },
-  { id: 'film600', name: '600', shop: '600-film', price: 20.99, camera: [0, 1, 2, 3, 4], frames: ['White', 'Round'] },
+  { id: 'film600', name: '600', shop: '600-film', price: 20.99, camera: [0, 1, 2, 3, 4], frames: ['White', 'Round', 'Color'] },
   { id: 'sx70', name: 'SX-70', shop: 'sx-70-film', price: 21.99, camera: [3], frames: ['White'] },
-  { id: 'go', name: 'Go', shop: 'go-film', price: 21.99, camera: [5], frames: ['White', 'Black'] },
+  { id: 'go', name: 'Go', shop: 'go-film', price: 21.99, camera: [5], frames: ['White', 'Black', 'Gradient'] },
 ];
 
 const sorting = [['popular', '많이 팔린 순'], ['high', '가격 높은 순'], ['low', '가격 낮은 순']];
@@ -60,7 +60,7 @@ function FilmPreview({ film, color, frame }) {
         <div className={pageStyles.sampleCrop + ' ' + styles.dimensionPrint} data-full-print={film.id !== 'itype'}
           data-frame={frame} data-film={film.id} style={frame === 'Round' ? { '--round-paper': 'url("' + src + '")' } : undefined}>
           <img src={src} alt={alt} data-bw={color === 'B & W'} />
-          {(frame === 'Black' || frame === 'Color') && (
+          {(frame === 'Black' || frame === 'Color' || frame === 'Gradient') && (
             <span className={styles.tintedFrame} aria-hidden="true">
               <img src={src} alt="" />
             </span>
@@ -85,7 +85,6 @@ export default function FilmCollection() {
   const [order, setOrder] = useState('');
   const [camera, setCamera] = useState([]);
   const dialogRef = useRef(null);
-  const detailRef = useRef(null);
   const filterCount = camera.length + Number(Boolean(order));
 
   const products = films.filter(stock => !camera.length || camera.some(item => stock.camera.includes(item)));
@@ -100,12 +99,6 @@ export default function FilmCollection() {
     setFrame(value => stock.frames.includes(value) ? value : 'White');
   }
 
-  function openFilm(id) {
-    selectFilm(id);
-    detailRef.current.focus({ preventScroll: true });
-    detailRef.current.scrollIntoView();
-  }
-
   return (
     <>
       <section id="film-types" className={styles.collection} aria-labelledby="find-film-title">
@@ -117,11 +110,11 @@ export default function FilmCollection() {
           </div>
           <div className={styles.cards}>
             {products.map(item => (
-              <button type="button" className={styles.card} key={item.id} onClick={() => openFilm(item.id)}>
+              <a className={styles.card} key={item.id} href={shop + item.shop}>
                 <span className={styles.arrow} aria-hidden="true">↗</span>
                 <img src={image(item.id)} alt="" loading="lazy" />
                 <span>{item.name} Film</span>
-              </button>
+              </a>
             ))}
           </div>
         </div>
@@ -156,7 +149,7 @@ export default function FilmCollection() {
           </div>
         </dialog>
       </section>
-      <section className={styles.details} aria-labelledby="choose-film-title" ref={detailRef} tabIndex={-1}>
+      <section className={styles.details} aria-labelledby="choose-film-title">
         <h2 id="choose-film-title" lang="en">Which one's yours?</h2>
         <div className={styles.detailGrid} lang="en">
           <FilmPreview film={film} color={color} frame={frame} />

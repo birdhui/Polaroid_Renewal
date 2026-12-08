@@ -59,6 +59,7 @@
 }
 
 .card {
+  text-decoration: none;
   position: relative;
   display: flex;
   align-items: flex-end;
@@ -250,6 +251,13 @@
 .dimensionPrint[data-frame='Color'] .tintedFrame > img {
   /* Multiply the source paper by the previous Color tint (#6899ae). */
   filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='tint' color-interpolation-filters='sRGB'%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.407843'/%3E%3CfeFuncG type='linear' slope='.6'/%3E%3CfeFuncB type='linear' slope='.682353'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3C/svg%3E#tint");
+}
+.dimensionPrint[data-frame='Gradient'] .tintedFrame {
+  background: linear-gradient(145deg, #ee9e86, #efd487 36%, #92b9b3 66%, #9d9bd4);
+}
+.dimensionPrint[data-frame='Gradient'] .tintedFrame > img {
+  filter: grayscale(1);
+  mix-blend-mode: multiply;
 }
 .dimensionPrint[data-frame='Round']::after {
   content: '';
