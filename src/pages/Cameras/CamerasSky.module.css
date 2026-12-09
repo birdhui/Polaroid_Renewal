@@ -98,10 +98,10 @@
 .root :global(.card .arrow) { position: absolute; left: calc(360 * var(--cs)); top: calc(16 * var(--cs)); font: 300 calc(32 * var(--cs)) / normal var(--pre); }
 .root :global(.dots) { position: absolute; left: calc(50% - 91 * var(--s)); top: calc(602 * var(--s)); display: flex; align-items: center; gap: 10px; } /* 레퍼런스: 간격 = 점 지름 × 1.4 */
 /* 레퍼런스 인디케이터: 모든 점이 같은 크기, 지금 카드의 점만 색이 진해지고 이전 점과 빠르게 교차 전환 (약 0.12s) */
-.root :global(.dots button) { position: relative; width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: rgb(21 21 21 / .25); font: 0/0 a; color: transparent; cursor: pointer; pointer-events: auto; transition: background-color .12s ease; }
+.root :global(.dots button) { position: relative; width: 10px; height: 10px; padding: 0; border: 0; border-radius: 50%; background: rgb(21 21 21 / .25); font: 0/0 a; color: transparent; cursor: pointer; pointer-events: auto; transition: background-color .12s ease; }
 .root :global(.dots button:hover) { background: rgb(21 21 21 / .5); }
 /* 누르는 영역을 점보다 넓게 — 위아래 14px, 좌우는 옆 점과의 간격 절반(3.5px)까지 → 점 근처를 눌러도 이동 */
-.root :global(.dots button::before) { content: ''; position: absolute; inset: -14px -3.5px; }
+.root :global(.dots button::before) { content: ''; position: absolute; inset: -14px -5px; } /* 누르는 영역: 위아래 넉넉히, 좌우는 간격(10px)의 절반씩 */
 .root :global(.dots button:focus:not(:focus-visible)) { outline: none; } /* 마우스로 누를 땐 테두리 없이, 키보드 이동 땐 표시 */
 .root :global(.dots button.on), .root :global(.dots button.on:hover) { background: #151515; }
 /* 이름이 바뀔 때 흐릿했다가 또렷해짐 (레퍼런스처럼) */
