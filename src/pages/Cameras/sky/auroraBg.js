@@ -60,10 +60,10 @@ void main(){
   }
   float vg=smoothstep(1.3,.3,length((uv-vec2(.5,.65))*vec2(asp*.75,1.)));
   c*=mix(.3,1.,vg);
-  // 밝은 바탕(#f6f6f6) 위 옅은 색 번짐: 빛이 센 곳일수록 그 빛의 색으로 은은하게 물듦 (최대 42%) — 랜딩과 같은 식
+  // 밝은 바탕(#f6f6f6) 위 옅은 색 번짐: 빛이 센 곳일수록 그 빛의 색으로 은은하게 물듦 — 랜딩과 같은 식, 색은 랜딩(최대 42%)보다 옅게 최대 25%
   float gi=clamp(dot(c,vec3(.3,.55,.15))*5.,0.,1.);
   vec3 hu=c/max(1e-3,max(c.r,max(c.g,c.b)));
-  vec3 lc=vec3(.965)*mix(vec3(1.),hu,.42*gi);
+  vec3 lc=vec3(.965)*mix(vec3(1.),hu,.25*gi);
   lc+=(h(gl_FragCoord.xy+fract(uT*7.)*211.)-.5)*(1.6/255.);   // 밴딩 방지 디더
   o=vec4(lc,1.);
 }`;
