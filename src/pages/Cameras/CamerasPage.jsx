@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initSkyScene, TOTAL } from './sky/skyScene.js';
-import bgDawn from '@/assets/cameras/sky/bg-dawn.webp'; // 첫 화면(hero · B 장면) 파란 하늘 + 아래 구름
+import bgHero from '@/assets/cameras/sky/bg-sky-pink.webp'; // 첫 화면(hero · B 장면) 분홍 구름이 옅게 지나가는 파란 하늘 (사용자 제공 1920×1080)
 import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
 import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
 import bgHill from '@/assets/cameras/sky/bg-hill.webp'; // 마지막 장면 잔디 잎 색을 고르는 그림 (하늘 + 잔디 언덕, 카메라는 지움)
@@ -77,7 +77,7 @@ export default function CamerasPage() {
       <section className="track" style={{ height: `calc(${TOTAL}vh + 100vh)` }} aria-label="Polaroid 카메라 소개">
         <div className="stage">
           {/* 배경 (Figma 이미지) */}
-          <img className="bg skyA" src={bgDawn} alt="" />
+          <img className="bg skyA" src={bgHero} alt="" />
           <img className="bg skyB" src={bgDay} alt="" />
           {/* 해 쪽 구름이 밝아지는 빛 */}
           <div className="glow" aria-hidden="true" />
