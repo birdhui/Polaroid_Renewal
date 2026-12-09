@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initSkyScene, TOTAL } from './sky/skyScene.js';
-import bgNight from '@/assets/cameras/sky/bg-night.webp';
+import heroImg from '@/assets/cameras/sky/hero-shelf.webp'; // hero (렌즈 속 장면): 선반 위 Now 카메라 사진, 사용자 제공
 import bgPaper from '@/assets/cameras/sky/bg-paper.webp'; // 렌즈 밖으로 나온 뒤 B 장면 배경 (밝은 종이 질감, 사용자 제공)
 import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
 import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
@@ -65,7 +65,7 @@ export default function CamerasPage() {
       cameraUrl: cameraGlb,
       filmUrl: filmGlb,
       photoUrls: FILM_PHOTOS,
-      heroUrl: bgNight,
+      heroUrl: heroImg,
       hillUrl: bgHill,
     });
     return () => scene.destroy();
@@ -104,7 +104,7 @@ export default function CamerasPage() {
           <div className="hillFade" aria-hidden="true" />
 
           {/* hero 이미지 (3D 준비 전 자리 표시 — 준비되면 3D 렌즈 유리 위의 이미지로 바뀜) */}
-          <div className="lens" style={{ backgroundImage: `url(${bgNight})` }} aria-hidden="true" />
+          <div className="lens" style={{ backgroundImage: `url(${heroImg})` }} aria-hidden="true" />
           {/* 구름 통과 */}
           <div className="fog" aria-hidden="true" />
 
