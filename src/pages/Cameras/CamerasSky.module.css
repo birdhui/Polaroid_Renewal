@@ -29,7 +29,6 @@
 .root :global(.bg.hill) { opacity: 0; }
 /* 흰 배경 (아래 → 위로 덮음, 경계는 또렷하게) · 카메라 밑 그림자 — 위치 · 크기는 JS */
 .root :global(.white) { position: absolute; inset: 0; background: #fff; opacity: 0; visibility: hidden; transform: translateY(100%); pointer-events: none; will-change: transform; }
-.root :global(.white .aurora) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .root :global(.camShadow) { position: absolute; left: 0; top: 0; width: 300px; aspect-ratio: 5 / 1; opacity: 0; visibility: hidden; pointer-events: none; will-change: transform, opacity;
   background: radial-gradient(closest-side, rgb(21 21 21 / .2), rgb(21 21 21 / .08) 55%, transparent); filter: blur(6px); } /* 하늘 부분이 투명한 잔디 언덕 — 같은 하늘 위로 아래에서 올라옴 */
 .root :global(.gl) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }

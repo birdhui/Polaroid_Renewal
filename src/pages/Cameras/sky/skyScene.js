@@ -20,7 +20,6 @@
  * 3D: three 로 카메라(polaroid-now.glb, 사용자 제공 .blend 에서 내보냄)와 필름(polaroid-film.glb, Blender 로 제작)을 그린다.
  *     배경(하늘 · 구름 · 잔디)은 Figma 이미지 레이어(DOM)이고, 캔버스는 투명하게 그 위에 얹는다.
  */
-import { createAurora } from './auroraBg.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -131,9 +130,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   const dots = [...root.querySelectorAll('.dots button')];
   const cardsWrap = $('.cards');
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  // 흰 배경 위 오로라 (랜딩 배경과 같은 무지개빛 번짐) — 흰 배경이 보일 때만 그림
-  const aurora = createAurora(root.querySelector('.white .aurora'), { reduce });
-  let whiteOn = false;
 
   /* ---------- 화면 크기 · 디자인 좌표 ---------- */
   let vw = 0;
@@ -414,8 +410,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     const wIn = WHITE_BG ? eio(seg(u, WHITE_IN[0], WHITE_IN[1])) : 0;
     setOp(white, wIn > 0 ? 1 : 0);
     if (wIn > 0) white.style.transform = `translateY(${((1 - wIn) * 100).toFixed(2)}%)`;
-    whiteOn = wIn > 0;
-    aurora.setActive(whiteOn && inView);
 
     /* C → E 스크롤: 한 화면 높이만큼 C 내용은 위로 올라가고, E 내용은 아래에서 올라옴 */
     const pS = seg(u, 540, 700);
@@ -679,7 +673,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   };
   // 마우스: 잔디 언덕 장면에서 잔디를 눕힘
   const onPointer = (e) => {
-    if (whiteOn) aurora.pointer((e.clientX / innerWidth) * 2 - 1, -((e.clientY / innerHeight) * 2 - 1)); // 오로라가 마우스 쪽으로 살짝 몰림
     if (!hillOn) return;
     const r = stage.getBoundingClientRect();
     hill.pointer(((e.clientX - r.left) / r.width) * 2 - 1, -(((e.clientY - r.top) / r.height) * 2 - 1));
@@ -724,7 +717,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   };
   const io = new IntersectionObserver(([e]) => {
     inView = e.isIntersecting;
-    aurora.setActive(whiteOn && inView);
     if (inView) kick();
   });
   io.observe(track);
@@ -743,7 +735,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   return {
     destroy() {
       cancelAnimationFrame(raf);
-      aurora.destroy();
       io.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onResize);
