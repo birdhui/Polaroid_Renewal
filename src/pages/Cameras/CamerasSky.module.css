@@ -58,7 +58,7 @@
 @keyframes skyIn { from { opacity: 0; filter: blur(6px); } }
 
 /* B — Outfit Regular 36, 카메라 양옆 */
-.root :global(.t-bl), .root :global(.t-br) { top: calc(50% + 4 * var(--s)); font: 600 max(18px, calc(36 * var(--s))) / 1.3 var(--out); text-align: center; white-space: nowrap; pointer-events: none; }
+.root :global(.t-bl), .root :global(.t-br) { top: calc(50% + 4 * var(--s)); color: var(--ink); /* 밝은 종이 배경 위 */ font: 600 max(18px, calc(36 * var(--s))) / 1.3 var(--out); text-align: center; white-space: nowrap; pointer-events: none; }
 /* 카메라 양옆, 두 줄 가운데 정렬 (블록 가운데가 x 520 · 1400) */
 .root :global(.t-bl) { left: calc(52% - 440 * var(--s)); }
 .root :global(.t-br) { left: calc(46% + 440 * var(--s)); }

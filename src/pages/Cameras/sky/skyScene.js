@@ -108,6 +108,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   //   (SiteHeader 가 배경 밝기를 자동으로 읽지만, 이 페이지 배경은 클릭을 막지 않게 해 두어 밝은 바탕으로 읽힘 → data-history-theme 로 직접 지정)
   const gnb = document.querySelector('header');
   let gnbDark = null;
+  let heroTop = true; // 렌즈 속 밤하늘(hero)이 아직 GNB 자리까지 덮고 있는지 → GNB 흰 글자
   const sunRays = $('.sun .rays');
   const lens = $('.lens');
   const fog = $('.fog');
@@ -416,12 +417,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     const scr = pS * pS * (3 - 2 * pS); // 0 → 1
     /* 문구 */
     setOp(tx.a, 1 - eio(seg(u, 22, 60)));
-    const dark = u < 345;
-    if (gnb && dark !== gnbDark) {
-      gnbDark = dark;
-      if (dark) gnb.dataset.historyTheme = 'dark';
-      else delete gnb.dataset.historyTheme;
-    }
     tx.a.style.transform = `translate(-50%, -50%) scale(${1 + 0.06 * seg(u, 22, 60)})`;
     const oB = inOut(u, ARRIVE - 35, ARRIVE, 330, 360); // 카메라가 B 자리에 멈춰 서는 것과 동시에 (도착과 함께 다 보임)
     setOp(tx.bl, oB);
@@ -566,9 +561,30 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
         lensUni.uDpr.value = renderer.getPixelRatio();
         lensUni.uOpacity.value = lensOp;
       }
+      // GNB 자리(화면 위 띠)에 렌즈(밤하늘 · 검은 렌즈 테)가 아직 걸려 있으면 hero 위로 봄
+      if (u < 190) {
+        camGroup.updateMatrixWorld(true);
+        lensDisc.getWorldPosition(lensW);
+        const wd = Math.max(-lensW.z, 1e-5);
+        lensW.project(cam);
+        const R = ((lensR * vh) / (2 * wd * TAN)) * 1.12; // 렌즈 유리 + 바깥 검은 테 가장자리
+        const lx = (lensW.x * 0.5 + 0.5) * vw;
+        const ly = (0.5 - lensW.y * 0.5) * vh; // 위쪽 기준
+        const dx = Math.max(0, -lx, lx - vw);
+        const dy = Math.max(0, ly - 72); // GNB 띠: 위에서 72px
+        heroTop = Math.hypot(dx, dy) < R;
+      } else heroTop = false;
       setOp(lens, 0); // 3D 준비 전 자리 표시용 hero(화면 전체)는 숨김
     } else {
       setOp(lens, 1);
+      heroTop = true;
+    }
+    // GNB: 렌즈 속 밤하늘(hero) 위에서는 흰 글자, 렌즈를 빠져나와 밝은 배경이 보이면 검은 글자
+    const dark = heroTop;
+    if (gnb && dark !== gnbDark) {
+      gnbDark = dark;
+      if (dark) gnb.dataset.historyTheme = 'dark';
+      else delete gnb.dataset.historyTheme;
     }
 
     /* 태양 — 카메라 소개(C) 문구가 뜨면 왼쪽 아래 구름 위로 떠올라 아치를 그리고, 모델 소개(E)에 들어서면 오른쪽 구름 뒤로 진다
