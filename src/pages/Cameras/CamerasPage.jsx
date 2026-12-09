@@ -2,8 +2,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initSkyScene, TOTAL } from './sky/skyScene.js';
-import heroImg from '@/assets/cameras/sky/bg-shelf.webp'; // hero (렌즈 속 장면): 선반 위 Now 카메라 사진, 사용자 제공
-import bgSunlight from '@/assets/cameras/sky/bg-sunlight.webp'; // 렌즈 밖으로 나온 뒤 B 장면 배경 (햇살이 드리운 단색 벽, 사용자 제공)
+import bgDawn from '@/assets/cameras/sky/bg-dawn.webp'; // 첫 화면(hero · B 장면) 파란 하늘 + 아래 구름
 import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
 import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
 import bgHill from '@/assets/cameras/sky/bg-hill.webp'; // 마지막 장면 잔디 잎 색을 고르는 그림 (하늘 + 잔디 언덕, 카메라는 지움)
@@ -65,7 +64,6 @@ export default function CamerasPage() {
       cameraUrl: cameraGlb,
       filmUrl: filmGlb,
       photoUrls: FILM_PHOTOS,
-      heroUrl: heroImg,
       hillUrl: bgHill,
     });
     return () => scene.destroy();
@@ -79,7 +77,7 @@ export default function CamerasPage() {
       <section className="track" style={{ height: `calc(${TOTAL}vh + 100vh)` }} aria-label="Polaroid 카메라 소개">
         <div className="stage">
           {/* 배경 (Figma 이미지) */}
-          <img className="bg skyA" src={bgSunlight} alt="" />
+          <img className="bg skyA" src={bgDawn} alt="" />
           <img className="bg skyB" src={bgDay} alt="" />
           {/* 해 쪽 구름이 밝아지는 빛 */}
           <div className="glow" aria-hidden="true" />
@@ -103,20 +101,11 @@ export default function CamerasPage() {
           {/* 마지막 장면: 잔디 아래쪽 → 푸터 색 그라데이션 */}
           <div className="hillFade" aria-hidden="true" />
 
-          {/* hero 이미지 (3D 준비 전 자리 표시 — 준비되면 3D 렌즈 유리 위의 이미지로 바뀜) */}
-          <div className="lens" style={{ backgroundImage: `url(${heroImg})` }} aria-hidden="true" />
           {/* 구름 통과 */}
           <div className="fog" aria-hidden="true" />
 
-          {/* A */}
-          <div className="t-a">
-            <h1>Polaroid Instant Cameras</h1>
-            <p>
-              각기 다른 촬영 방식과 매력으로,
-              <br />
-              당신에게 어울리는 카메라를 소개합니다.
-            </p>
-          </div>
+          {/* 페이지 제목 (화면에는 보이지 않음 — 첫 화면은 B 장면) */}
+          <h1 className="sr-only">Polaroid Instant Cameras</h1>
           {/* B */}
           <p className="t-bl">Take a moment...</p>
           <p className="t-br">Make it yours</p>
