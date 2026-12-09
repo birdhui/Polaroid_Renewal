@@ -27,18 +27,15 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { createHill } from './hillScene.js';
 
 /** 스크롤 구간 전체 길이 (vh) */
-/*
- * 렌즈를 빠져나와 카메라가 돌아 B 자리에 서는 구간(u 20~ARRIVE)은 스크롤을 SPIN_SLOW 배 길게 받아 천천히 돌게 함.
- * 아래 장면 시점들은 모두 "늘리기 전" 타임라인 기준이고, 실제 스크롤 위치는 그만큼 뒤로 밀림 (mapU 참고).
- */
 /** 카메라가 B 자리(가운데, "Take a moment… / Make it yours" 사이)에 도착하는 시점 — 위치 · 회전이 함께 끝남 */
 const ARRIVE = 190;
-const SPIN_A = 20;
-const SPIN_B = ARRIVE; // 도착 이후(문구가 나오는 구간)는 늘리지 않음
-const SPIN_SLOW = 2.2;
-const SPIN_EXTRA = (SPIN_B - SPIN_A) * (SPIN_SLOW - 1);
+/*
+ * 첫 화면(hero) = B 장면 (하늘 위 카메라 + "Take a moment… / Make it yours")
+ *   렌즈 속 장면 → 렌즈를 빠져나오는 구간(장면 u 0 ~ ARRIVE)은 쓰지 않고, 스크롤 0 이 장면 u ARRIVE 에서 시작함 (코드는 남겨 둠)
+ */
+const START_U = ARRIVE;
 /** 실제 스크롤 위치(vh) → 장면 타임라인 */
-const mapU = (r) => (r < SPIN_A ? r : r < SPIN_A + (SPIN_B - SPIN_A) * SPIN_SLOW ? SPIN_A + (r - SPIN_A) / SPIN_SLOW : r - SPIN_EXTRA);
+const mapU = (r) => r + START_U;
 /** 스크롤 구간 전체 길이 (vh) */
 /*
  * 흰 배경 (레퍼런스 thetinypod 처럼): B 구름 장면에서 카메라가 돌기 시작하면 흰 배경이 아래에서 위로 밀려 올라와 하늘을 덮고,
@@ -49,7 +46,7 @@ const WHITE_IN = [340, 425]; // 흰 배경이 아래 → 위로 덮는 구간 (�
 /** 스크롤 구간이 끝나는 시점 — 흰 배경: 카드 구간(E)이 끝나면 바로 끝나 푸터로 이어짐
  *  (구름 바다 · 잔디 언덕을 쓸 때는 잔디 언덕이 다 올라오는 1425) */
 const SCENE_END = WHITE_BG ? 1060 : 1425;
-export const TOTAL = SCENE_END + SPIN_EXTRA;
+export const TOTAL = SCENE_END - START_U;
 
 /*
  * G 이후 긴 하늘 배경(bg-sky-tall.webp): G 하늘 → 하늘 한 화면(같은 하늘 이미지) → 잔디 언덕 장면의 하늘,
@@ -110,9 +107,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   //   (SiteHeader 가 배경 밝기를 자동으로 읽지만, 이 페이지 배경은 클릭을 막지 않게 해 두어 밝은 바탕으로 읽힘 → data-history-theme 로 직접 지정)
   const gnb = document.querySelector('header');
   let gnbDark = null;
-  let heroTop = true; // 렌즈 속 밤하늘(hero)이 아직 GNB 자리까지 덮고 있는지 → GNB 흰 글자
   const sunRays = $('.sun .rays');
-  const lens = $('.lens');
   const fog = $('.fog');
   const bg = {
     skyA: $('.bg.skyA'),
@@ -121,7 +116,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     hill: $('.bg.hill'),
   };
   const tx = {
-    a: $('.t-a'),
     bl: $('.t-bl'),
     br: $('.t-br'),
     c: $('.t-c'),
@@ -248,10 +242,13 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   const boxP = new THREE.Vector3();
   const ROLL0 = -Math.PI * 0.9; // 처음 렌즈 접사 때 카메라가 굴러(roll) 있는 각도
   const LENS_FILL = 0.62; // 처음 렌즈 유리 반지름 = 화면 대각선 × 이 값 (화면을 다 덮음)
-  const heroTex = new THREE.TextureLoader().load(heroUrl, (t) => {
-    heroAspect = t.image.width / t.image.height;
-    kick();
-  });
+  // 렌즈 속 hero 이미지 (heroUrl 을 넘길 때만 — 지금은 렌즈 속 장면을 쓰지 않아 넘기지 않음)
+  const heroTex = heroUrl
+    ? new THREE.TextureLoader().load(heroUrl, (t) => {
+        heroAspect = t.image.width / t.image.height;
+        kick();
+      })
+    : new THREE.Texture();
   heroTex.colorSpace = THREE.SRGBColorSpace;
   let heroAspect = 16 / 9;
   /*
@@ -418,8 +415,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     const pS = seg(u, 540, 700);
     const scr = pS * pS * (3 - 2 * pS); // 0 → 1
     /* 문구 */
-    setOp(tx.a, 1 - eio(seg(u, 22, 60)));
-    tx.a.style.transform = `translate(-50%, -50%) scale(${1 + 0.06 * seg(u, 22, 60)})`;
     const oB = inOut(u, ARRIVE - 35, ARRIVE, 330, 360); // 카메라가 B 자리에 멈춰 서는 것과 동시에 (도착과 함께 다 보임)
     setOp(tx.bl, oB);
     setOp(tx.br, oB);
@@ -515,7 +510,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       rx += tD * 0.7;
       camGroup.rotation.set(rx, ry, rz, 'ZXY');
       // 잔잔한 떠 있음 (B · C 정지 구간)
-      const hover = reduce ? 0 : Math.sin(time * 0.0011) * 0.004 * seg(u, ARRIVE, ARRIVE + 40) * (1 - tD);
+      const hover = reduce ? 0 : Math.sin(time * 0.0011) * 0.004 * (1 - tD); // 첫 화면부터 잔잔히 떠 있음
       camGroup.position.y += hover * (2 * Math.abs(camGroup.position.z) * TAN);
       camGroup.visible = u < 700;
       // 흰 배경 위 카메라 밑 옅은 그림자 — 화면에 보이는 카메라 아래 가운데를 따라감
@@ -573,26 +568,9 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
         lensUni.uDpr.value = renderer.getPixelRatio();
         lensUni.uOpacity.value = lensOp;
       }
-      // GNB 자리(화면 위 띠)에 렌즈(밤하늘 · 검은 렌즈 테)가 아직 걸려 있으면 hero 위로 봄
-      if (u < 190) {
-        camGroup.updateMatrixWorld(true);
-        lensDisc.getWorldPosition(lensW);
-        const wd = Math.max(-lensW.z, 1e-5);
-        lensW.project(cam);
-        const R = ((lensR * vh) / (2 * wd * TAN)) * 1.12; // 렌즈 유리 + 바깥 검은 테 가장자리
-        const lx = (lensW.x * 0.5 + 0.5) * vw;
-        const ly = (0.5 - lensW.y * 0.5) * vh; // 위쪽 기준
-        const dx = Math.max(0, -lx, lx - vw);
-        const dy = Math.max(0, ly - 72); // GNB 띠: 위에서 72px
-        heroTop = Math.hypot(dx, dy) < R;
-      } else heroTop = false;
-      setOp(lens, 0); // 3D 준비 전 자리 표시용 hero(화면 전체)는 숨김
-    } else {
-      setOp(lens, 1);
-      heroTop = true;
     }
-    // GNB: 렌즈 속 밤하늘(hero) 위에서는 흰 글자, 렌즈를 빠져나와 밝은 배경이 보이면 검은 글자
-    const dark = heroTop;
+    // GNB: 파란 하늘 위에서는 흰 글자, 아래에서 올라온 흰 배경이 GNB 자리(화면 위)까지 덮으면 검은 글자
+    const dark = wIn < 0.97;
     if (gnb && dark !== gnbDark) {
       gnbDark = dark;
       if (dark) gnb.dataset.historyTheme = 'dark';
@@ -681,7 +659,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       renderer.autoClear = true;
     } else renderer.render(scene, cam);
     // 움직임이 남아 있거나(스크롤 따라잡기) 떠 있는 장면이면 계속, 아니면 잠시 쉼
-    const floating = (mu > 200 && mu < 780) || (!WHITE_BG && mu > 1160) || (hillOn && hill.settling()); // 잔디 언덕은 바람에 계속 흔들림
+    const floating = (mu >= START_U && mu < 780) || (!WHITE_BG && mu > 1160) || (hillOn && hill.settling()); // 잔디 언덕은 바람에 계속 흔들림
     if (Math.abs(tu - cu) > 0.01) lastActive = time;
     if (inView && (time - lastActive < 400 || (floating && !reduce))) raf = requestAnimationFrame(frame);
     else running = false;
@@ -725,7 +703,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       else hi = mid;
     }
     const sceneU = E_A + ((lo + hi) / 2) * (E_B - E_A);
-    const scrollU = sceneU + SPIN_EXTRA; // 장면 타임라인 → 실제 스크롤 위치 (렌즈 회전 구간만큼 뒤)
+    const scrollU = sceneU - START_U; // 장면 타임라인 → 실제 스크롤 위치
     dotLock = { i, u: sceneU, until: performance.now() + 2500 };
     window.scrollTo({ top: trackTop + (scrollU / 100) * vh, behavior: reduce ? 'auto' : 'smooth' });
     kick();
