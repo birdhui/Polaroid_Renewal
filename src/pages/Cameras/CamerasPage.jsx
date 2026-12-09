@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initSkyScene, TOTAL } from './sky/skyScene.js';
 import bgNight from '@/assets/cameras/sky/bg-night.webp';
-import bgPaper from '@/assets/cameras/sky/bg-paper.webp'; // 렌즈 밖으로 나온 뒤 B 장면 배경 (종이 질감, 사용자 제공)
+import bgPaper from '@/assets/cameras/sky/bg-paper.webp'; // 렌즈 밖으로 나온 뒤 B 장면 배경 (밝은 종이 질감, 사용자 제공)
 import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
 import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
 import bgHill from '@/assets/cameras/sky/bg-hill.webp'; // 마지막 장면 잔디 잎 색을 고르는 그림 (하늘 + 잔디 언덕, 카메라는 지움)
