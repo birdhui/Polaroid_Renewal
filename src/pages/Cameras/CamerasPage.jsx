@@ -198,7 +198,7 @@ export default function CamerasPage() {
       <section className="outro" aria-labelledby="cameras-outro-title">
         <canvas ref={auroraRef} className="outroBg" aria-hidden="true" />
         <div className="outroText">
-          <h2 id="cameras-outro-title">같은 하루라도, 기억하고 싶은 순간은 다르니까</h2>
+          <h2 id="cameras-outro-title">Every Moment, Your Way</h2>
           <p>
             서로 다른 기능과 개성으로 완성되는 다양한 촬영 경험.
             <br />
