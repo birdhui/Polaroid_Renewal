@@ -537,7 +537,17 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       }
 
       // 렌즈 속 hero 이미지: 빠져나오는 동안 렌즈에 붙어 같이 움직이다가 서서히 사라지며 렌즈 유리가 드러남
-      const lensOp = 1 - eio(seg(u, 115, 175));
+      // 렌즈 유리가 화면을 다 덮는 동안(= 아직 렌즈 속)만 hero 가 보이고, 카메라가 빠져나와 렌즈가 화면보다 작아지기 시작하면
+      // 빠르게 사라져 실제 렌즈 유리가 드러남 (전: 스크롤 u 115 → 175 고정 — 렌즈 밖으로 나온 뒤에도 렌즈 속에 hero 가 남아 보였음)
+      let lensOp = 0;
+      if (u < 190) {
+        camGroup.updateMatrixWorld(true);
+        lensDisc.getWorldPosition(lensW);
+        const wd0 = Math.max(-lensW.z, 1e-5);
+        const rNow = (lensR * vh) / (2 * wd0 * TAN); // 지금 렌즈 유리 반지름 (px)
+        const cover = rNow / (Math.hypot(vw, vh) / 2); // 1 이상이면 화면을 다 덮음
+        lensOp = 1 - eio(clamp((1 - cover) / 0.55, 0, 1));
+      }
       lensDisc.visible = lensOp > 0.002;
       if (lensDisc.visible) {
         camGroup.updateMatrixWorld(true);
