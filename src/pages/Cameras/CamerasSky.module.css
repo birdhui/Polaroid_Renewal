@@ -96,35 +96,24 @@
 .root :global(.card strong) { position: absolute; left: calc(36 * var(--cs)); top: calc(454 * var(--cs)); font: 500 max(16px, calc(30 * var(--cs))) / calc(45 * var(--cs)) var(--out); }
 .root :global(.card .desc) { position: absolute; left: calc(36 * var(--cs)); right: calc(28 * var(--cs)); top: calc(502 * var(--cs)); font: 400 max(12px, calc(15 * var(--cs))) / 1.3 var(--pre); letter-spacing: -.02em; }
 .root :global(.card .arrow) { position: absolute; left: calc(360 * var(--cs)); top: calc(16 * var(--cs)); font: 300 calc(32 * var(--cs)) / normal var(--pre); }
-.root :global(.dots) { position: absolute; left: calc(50% - 91 * var(--s)); top: calc(602 * var(--s)); display: flex; align-items: center; gap: 7px; }
-.root :global(.dots button) { position: relative; width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: rgb(21 21 21 / .3); font: 0/0 a; color: transparent; cursor: pointer; pointer-events: auto; transition: all .35s ease; }
+.root :global(.dots) { position: absolute; left: calc(50% - 91 * var(--s)); top: calc(602 * var(--s)); display: flex; align-items: center; gap: 10px; } /* 레퍼런스: 간격 = 점 지름 × 1.4 */
+/* 레퍼런스 인디케이터: 모든 점이 같은 크기, 지금 카드의 점만 색이 진해지고 이전 점과 빠르게 교차 전환 (약 0.12s) */
+.root :global(.dots button) { position: relative; width: 7px; height: 7px; padding: 0; border: 0; border-radius: 50%; background: rgb(21 21 21 / .25); font: 0/0 a; color: transparent; cursor: pointer; pointer-events: auto; transition: background-color .12s ease; }
 .root :global(.dots button:hover) { background: rgb(21 21 21 / .5); }
 /* 누르는 영역을 점보다 넓게 — 위아래 14px, 좌우는 옆 점과의 간격 절반(3.5px)까지 → 점 근처를 눌러도 이동 */
 .root :global(.dots button::before) { content: ''; position: absolute; inset: -14px -3.5px; }
 .root :global(.dots button:focus:not(:focus-visible)) { outline: none; } /* 마우스로 누를 땐 테두리 없이, 키보드 이동 땐 표시 */
-.root :global(.dots button.on) { width: auto; height: auto; padding: 4px 12px; border-radius: 50px; background: rgb(21 21 21 / .7); font: 400 12px / normal var(--out); color: #fff; animation: dotIn .45s ease; }
+.root :global(.dots button.on), .root :global(.dots button.on:hover) { background: #151515; }
 /* 이름이 바뀔 때 흐릿했다가 또렷해짐 (레퍼런스처럼) */
-@keyframes dotIn { from { filter: blur(4px); opacity: .4; } to { filter: blur(0); opacity: 1; } }
 
 /* G — Pretendard SemiBold 40, 가운데 (Figma y 781) */
 .root :global(.t-g) { left: 50%; top: 50%; text-align: center; color: var(--ink); /* 흰 배경 위 */ font: 600 max(20px, calc(40 * var(--s))) / normal var(--pre); letter-spacing: -.05em; white-space: nowrap; pointer-events: none; }
 
-/* footer 위 섹션 — Figma camera 프레임 "Start Telling Your Story Today" (1920×1081, 위치 · 크기는 1920 폭 기준 비율 그대로)
- *  배경 흰색(Figma #f9f9f9 → 요청으로 #fff) · 제목 Outfit SemiBold 96 (x 298, y 123) · 본문 Pretendard Regular 24 (x 298, y 646) · 사진 512×512 (x 1156, y 221) */
-.root :global(.story) { --f: calc(100vw / 1920); position: relative; height: calc(1081 * var(--f)); background: #fff; color: #000; overflow: hidden; }
-.root :global(.story h2) { position: absolute; left: calc(298 * var(--f)); top: calc(123 * var(--f)); width: calc(564 * var(--f)); margin: 0; font: 600 max(32px, calc(96 * var(--f))) / normal var(--out); white-space: nowrap; }
-.root :global(.story p) { position: absolute; left: calc(298 * var(--f)); top: calc(646 * var(--f)); width: calc(564 * var(--f)); margin: 0; font: 400 max(13px, calc(24 * var(--f))) / normal var(--pre); word-break: keep-all; }
-.root :global(.story img) { position: absolute; left: calc(1156 * var(--f)); top: calc(221 * var(--f)); width: calc(512 * var(--f)); height: calc(512 * var(--f)); object-fit: cover; }
 
 /* 세로 화면(모바일): 900 폭 기준, 위아래로 쌓기 */
 @media (max-aspect-ratio: 9/10) {
   .root :global(.t-a h1) { font-size: max(20px, calc(56 * var(--s))); }
   .root :global(.t-bl), .root :global(.t-br) { left: 50%; font-size: max(18px, calc(52 * var(--s))); }
-  /* footer 위 섹션: 제목 → 본문 → 사진 순으로 쌓기 */
-  .root :global(.story) { height: auto; display: flex; flex-direction: column; gap: 24px; padding: 64px 24px; }
-  .root :global(.story h2), .root :global(.story p), .root :global(.story img) { position: static; width: auto; }
-  .root :global(.story h2) { font-size: max(36px, calc(96 * var(--f) * 2)); }
-  .root :global(.story img) { width: 100%; height: auto; aspect-ratio: 1; }
   .root :global(.t-bl) { top: calc(50% - 330 * var(--s)); }
   .root :global(.t-br) { top: calc(50% + 330 * var(--s)); }
   .root :global(.t-c) { left: calc(50% - 400 * var(--s)); top: calc(50% + 220 * var(--s)); font-size: max(17px, calc(54 * var(--s))); line-height: 1.25; }
