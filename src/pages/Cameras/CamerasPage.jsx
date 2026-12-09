@@ -94,8 +94,11 @@ export default function CamerasPage() {
               <i className="rays" />
             </div>
           </div>
-          {/* 흰 배경: 카메라가 돌기 시작하면 아래에서 위로 밀려 올라와 하늘을 덮고, footer 전까지 이어짐 */}
-          <div className="white" aria-hidden="true" />
+          {/* 흰 배경: 카메라가 돌기 시작하면 아래에서 위로 밀려 올라와 하늘을 덮고, footer 전까지 이어짐
+              그 위로 랜딩 배경처럼 무지개빛 오로라가 옅게 일렁임 (sky/auroraBg.js) */}
+          <div className="white" aria-hidden="true">
+            <canvas className="aurora" />
+          </div>
           {/* 흰 배경 위 카메라 밑 옅은 그림자 */}
           <div className="camShadow" aria-hidden="true" />
           {/* 3D 카메라 · 필름 */}
