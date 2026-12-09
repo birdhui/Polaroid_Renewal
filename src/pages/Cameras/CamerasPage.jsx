@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initSkyScene, TOTAL } from './sky/skyScene.js';
+import { createAurora } from './sky/auroraBg.js';
 import bgHero from '@/assets/cameras/sky/bg-sky-pink.webp'; // 첫 화면(hero · B 장면) 분홍 구름이 옅게 지나가는 파란 하늘 (사용자 제공 1920×1080)
 import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
 import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
@@ -58,6 +59,7 @@ function ViewfinderIcon() {
 
 export default function CamerasPage() {
   const rootRef = useRef(null);
+  const auroraRef = useRef(null);
 
   useLayoutEffect(() => {
     const scene = initSkyScene(rootRef.current, {
@@ -67,6 +69,23 @@ export default function CamerasPage() {
       hillUrl: bgHill,
     });
     return () => scene.destroy();
+  }, []);
+
+  // footer 위 섹션 배경: 랜딩("From Moment to Memory")과 같은 오로라 — 화면에 보일 때만 그림
+  useEffect(() => {
+    const canvas = auroraRef.current;
+    if (!canvas) return undefined;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const aurora = createAurora(canvas, { reduce });
+    const io = new IntersectionObserver(([e]) => aurora.setActive(e.isIntersecting));
+    io.observe(canvas);
+    const onPointer = (e) => aurora.pointer((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    return () => {
+      io.disconnect();
+      window.removeEventListener('pointermove', onPointer);
+      aurora.destroy();
+    };
   }, []);
 
   return (
@@ -175,6 +194,18 @@ export default function CamerasPage() {
         </div>
       </section>
 
+      {/* footer 위 마무리 문구 (Figma "camera-" 의 footer 위 섹션) — 배경은 랜딩과 같은 오로라 */}
+      <section className="outro" aria-labelledby="cameras-outro-title">
+        <canvas ref={auroraRef} className="outroBg" aria-hidden="true" />
+        <div className="outroText">
+          <h2 id="cameras-outro-title">같은 하루라도, 기억하고 싶은 순간은 다르니까</h2>
+          <p>
+            서로 다른 기능과 개성으로 완성되는 다양한 촬영 경험.
+            <br />
+            당신의 시선에 어울리는 <em>폴라로이드</em>를 만나보세요.
+          </p>
+        </div>
+      </section>
     </div>
   );
 }
