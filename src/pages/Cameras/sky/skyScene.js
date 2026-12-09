@@ -68,6 +68,8 @@ const CLOUD_TOP = 0.765;
 const SKY_SCROLL = [1225, 1425];
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+// 렌즈 속 hero 가 보이는 구간: 렌즈 유리 반지름 / 화면 반대각선 이 [0] 이하로 작아지면 옅어지기 시작해 [1] 에서 다 사라짐
+const LENS_HERO = [0.15, 0.09];
 const seg = (u, a, b) => clamp((u - a) / (b - a));
 const lerp = (a, b, t) => a + (b - a) * t;
 const eio = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -546,7 +548,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
         const wd0 = Math.max(-lensW.z, 1e-5);
         const rNow = (lensR * vh) / (2 * wd0 * TAN); // 지금 렌즈 유리 반지름 (px)
         const cover = rNow / (Math.hypot(vw, vh) / 2); // 1 이상이면 화면을 다 덮음
-        lensOp = 1 - eio(clamp((1 - cover) / 0.55, 0, 1));
+        lensOp = 1 - eio(clamp((LENS_HERO[0] - cover) / (LENS_HERO[0] - LENS_HERO[1]), 0, 1));
       }
       lensDisc.visible = lensOp > 0.002;
       if (lensDisc.visible) {
