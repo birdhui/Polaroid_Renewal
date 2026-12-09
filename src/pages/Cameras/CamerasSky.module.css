@@ -130,7 +130,9 @@
 /* ---------- footer 위 마무리 문구 (Figma "camera-" 1920×1080 · 제목 48px Bold · 설명 20px Light) ---------- */
 .root :global(.outro) { --os: min(calc(100vw / 1920), calc(100vh / 1080)); position: relative; height: 100vh; min-height: 560px; overflow: hidden; background: #f6f6f6; color: #000; }
 .root :global(.outroBg) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; } /* 헤더가 canvas 를 건너뛰고 뒤의 밝은 바탕색을 보도록 → GNB 검은 글자 */
-.root :global(.outroText) { position: absolute; left: 50%; top: calc(50% - 66 * var(--os)); transform: translateX(-50%); text-align: center; white-space: nowrap; }
+.root :global(.outro::before) { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 45%; z-index: 1; pointer-events: none; /* 위 흰 배경 → 오로라로 경계선 없이 이어지게 (위쪽을 흰색에서 서서히 걷어 냄) */
+  background: linear-gradient(180deg, #fff 0%, rgb(255 255 255 / .94) 12%, rgb(255 255 255 / .78) 26%, rgb(255 255 255 / .52) 44%, rgb(255 255 255 / .26) 64%, rgb(255 255 255 / .08) 84%, rgb(255 255 255 / 0) 100%); }
+.root :global(.outroText) { z-index: 2; position: absolute; left: 50%; top: calc(50% - 66 * var(--os)); transform: translateX(-50%); text-align: center; white-space: nowrap; }
 .root :global(.outroText h2) { margin: 0; font: 700 max(26px, calc(48 * var(--os))) / normal var(--pre); }
 .root :global(.outroText p) { margin: max(28px, calc(55 * var(--os))) 0 0; font: 300 max(15px, calc(20 * var(--os))) / normal var(--pre); letter-spacing: -.02em; }
 .root :global(.outroText em) { font-style: normal; color: #ec8160; }
