@@ -508,15 +508,14 @@ const GLASS={ PF_Glass_Clear:glassMat(0), PF_Glass_Blinds:glassMat(1) };
    Everything the building shows (light, shadow, materials, glow on the walls) is baked in Blender,
    so a frame is just a few textured draw calls. */
 const stage=$('#stage'), vig=$('#vignette');
+const TOUCH=matchMedia('(pointer: coarse)').matches;
 const R1=new THREE.WebGLRenderer({canvas:stage,antialias:true,alpha:false,powerPreference:'high-performance',stencil:false});
 R1.outputColorSpace=THREE.SRGBColorSpace; R1.toneMapping=THREE.NoToneMapping;   // the bake is already tone-mapped (AgX)
 // resolution steps; drops automatically if the GPU can't keep up
 // Render at the screen's own resolution (capped at 2x). Index 0 is always full sharpness;
 // lower steps are only a temporary fallback on a GPU that can't keep up mid-scroll.
-// Phones and tablets (coarse pointer): 1.5x is indistinguishable on the baked facade and costs ~45% fewer
-// pixels than 2x, so the building keeps up with a fast finger flick.
-const TOUCH=matchMedia('(pointer: coarse)').matches;
-const DPR_MAX=Math.min(TOUCH?1.5:2,Math.max(1,devicePixelRatio));
+// A touch viewport starts at 1.25x instead of waiting for a slow first scroll to adapt.
+const DPR_MAX=Math.min(TOUCH?1.25:2,Math.max(1,devicePixelRatio));
 const DPR_STEPS=[...new Set([DPR_MAX,1.75,1.5,1.25,1].filter(d=>d<=DPR_MAX))];
 let dprIdx=0;
 R1.setPixelRatio(DPR_STEPS[0]);
@@ -1020,18 +1019,19 @@ async function loadBuilding(){
   ]);
   topLensMap=topLensTexture;
   topLensMap.colorSpace=THREE.NoColorSpace;
-  topLensMap.anisotropy=Math.min(16,R1.capabilities.getMaxAnisotropy());
+  topLensMap.anisotropy=Math.min(TOUCH?4:16,R1.capabilities.getMaxAnisotropy());
   $('#facade-top-lens').textContent='';
   facadeStatementMap=statementTexture;
   facadeStatementMap.colorSpace=THREE.NoColorSpace;
-  facadeStatementMap.anisotropy=Math.min(16,R1.capabilities.getMaxAnisotropy());
+  facadeStatementMap.anisotropy=Math.min(TOUCH?4:16,R1.capabilities.getMaxAnisotropy());
   $('#facade-statement').textContent='';
   // Replace the two small wall sentences (red channel = ink), set in Roboto Mono.
   await document.fonts.load('400 31px "Roboto Mono"').catch(()=>{});
   {
     const img=paintTexture.image, c=document.createElement('canvas');
-    c.width=img.width; c.height=img.height;
-    const g=c.getContext('2d'); g.drawImage(img,0,0);
+    const scale=TOUCH?Math.min(1,2048/Math.max(img.width,img.height)):1;
+    c.width=Math.round(img.width*scale); c.height=Math.round(img.height*scale);
+    const g=c.getContext('2d'); g.scale(scale,scale); g.drawImage(img,0,0);
     g.fillStyle='#000';
     g.fillRect(3640,28,360,122);    // old "Bigpicture company / We share / Our pleasure"
     g.fillRect(2755,210,1235,125);  // old "Diversity breathe life ..."
@@ -1043,9 +1043,9 @@ async function loadBuilding(){
   }
   wallPaintMask=paintTexture;
   wallPaintMask.colorSpace=THREE.NoColorSpace;
-  wallPaintMask.anisotropy=Math.min(16,R1.capabilities.getMaxAnisotropy());
+  wallPaintMask.anisotropy=Math.min(TOUCH?4:16,R1.capabilities.getMaxAnisotropy());
   $('#wall-paint-mask').textContent='';
-  const maxAniso=Math.min(16,R1.capabilities.getMaxAnisotropy());
+  const maxAniso=Math.min(TOUCH?4:16,R1.capabilities.getMaxAnisotropy());
   gltf.scene.traverse(o=>{
     if(!o.isMesh) return;
     const name=((o.material&&o.material.name)||'').replace(/^EXM_/,'');
@@ -1109,7 +1109,7 @@ function deepestVisibleWall(px,pz,yaw){
    Off under prefers-reduced-motion. Scrolling during the sweep simply continues from wherever it is. */
 const INTRO_MS=2400, INTRO_TURN=0.24, INTRO_PULL=0.0, INTRO_LIFT=0.8, INTRO_SLIDE=-2.4;   // a short swing: ~14 deg round the corner, sign drifting to its place
 const INTRO_OFF=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let introStart=null, introMute=false;                     // introMute: layout passes measure the plain path
+let introStart=null, introMute=false, introExit=null;                     // introMute: layout passes measure the plain path
 // cursor sway (after the main page hero, much gentler): mouse / pen only, never touch; off under reduced motion
 const SWAY={x:0,y:0,sx:0,sy:0,YAW:0.04,PITCH:0.018};       // a hint only: up to ~1.1 deg sideways, ~0.5 deg up/down
 if(!INTRO_OFF){
@@ -1123,10 +1123,15 @@ function updateSway(dt){                                  // returns true while 
 }
 function introAmount(){
   if(INTRO_OFF||introMute) return 0;
+  if(introExit) return introExit.amount*Math.pow(1-clamp((performance.now()-introExit.start)/160),2);
   if(introStart===null) return 1;                         // held at the start pose until the building is ready
   const t=clamp((performance.now()-introStart)/INTRO_MS);
   return Math.pow(1-t,4);                                 // ease-out quart: quick sweep, long settle
 }
+// A first swipe takes control even if model loading or the entrance sweep is still running.
+addEventListener('scroll',()=>{
+  if(TOUCH&&scrollY>4&&!introExit) introExit={amount:introAmount(),start:performance.now()};
+},{passive:true});
 function placeCamera(v){
   const k=referenceState(Math.max(0,v));
   // Original reference: object x 30 -> -8, z -500 -> -440, scale 23;
@@ -1247,11 +1252,11 @@ function setDpr(i){
   dirty=Math.max(dirty,1);
 }
 function adapt(dt){
-  ft.push(dt); if(ft.length<40) return;
+  ft.push(dt); if(ft.length<(TOUCH?20:40)) return;
   const s=[...ft].sort((a,b)=>a-b); ft.length=0;
   refresh=Math.min(refresh,s[2]);                                  // fastest frames ≈ the display refresh interval
   const med=s[s.length>>1];
-  if(med>refresh*1.6){ if(++slowWindows>=2){ setDpr(dprIdx+1); slowWindows=0; } }
+  if(med>refresh*1.6){ if(++slowWindows>=(TOUCH?1:2)){ setDpr(dprIdx+1); slowWindows=0; } }
   else { slowWindows=0; if(med<refresh*1.15 && dprIdx>0) setDpr(dprIdx-1); }
 }
 
@@ -1271,7 +1276,9 @@ function frame(){
   const rdt=clock.getDelta()*1000;
   updateStory(rdt);
   // touch: follow the finger and the momentum scroll closely; mouse wheels keep the softer glide
-  const tv=heroV(); sv+=(tv-sv)*(1-Math.exp(-Math.min(rdt/1000,0.25)*(TOUCH?18:7))); if(Math.abs(tv-sv)<1e-4) sv=tv;
+  const tv=heroV();
+  if(TOUCH) sv=tv; else sv+=(tv-sv)*(1-Math.exp(-Math.min(rdt/1000,0.25)*7));
+  if(Math.abs(tv-sv)<1e-4) sv=tv;
   const op=referenceOpacity(sv), ops=op.toFixed(3);
   headerOverWhite=op<0.5;
   if(ops!==lastOp){
@@ -1285,7 +1292,7 @@ function frame(){
   if(changed) settle=0; else if(dprIdx>0 && ++settle>4) setDpr(0);   // stopped scrolling: back to full sharpness
   const blink=updateLamps(performance.now());                    // lamp flicker also triggers a redraw
   const swaying=updateSway(rdt/1000) && scrollY<250;         // no sway redraws once scrolled past the first screen
-  const sweeping=swaying || (introStart!==null && performance.now()-introStart<INTRO_MS+50);
+  const sweeping=swaying || (!INTRO_OFF&&introAmount()>1e-4);
   if(!changed && !blink && dirty<=0 && !sweeping){ moving=false; return; }
   if(moving && changed) adapt(rdt);                               // only time consecutive scroll frames
   moving=changed; if(dirty>0) dirty--; lastV=sv;
@@ -1294,22 +1301,50 @@ function frame(){
   if(hud) hud.textContent=`${rdt.toFixed(1)}ms  dpr ${DPR_STEPS[dprIdx]}  draws ${nDraw}  calls ${R1.info.render.calls}`;
 }
 
+// Flush queued GPU compilation/upload work and poll without blocking the first touch.
+async function waitForGpu(){
+  if(!TOUCH||!R1.capabilities.isWebGL2) return;
+  const gl=R1.getContext(), sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+  if(!sync) return;
+  gl.flush();
+  try{ await new Promise(resolve=>{
+    const poll=()=>{
+      if(gl.isContextLost()||gl.clientWaitSync(sync,0,0)!==gl.TIMEOUT_EXPIRED) resolve();
+      else setTimeout(poll,16);
+    };
+    setTimeout(poll,0);
+  }); }finally{ gl.deleteSync(sync); }
+}
 loadBuilding().then(async model=>{
   target=70;
   S1.add(model); S1.updateMatrixWorld(true);
   sv=heroV(); size(); placeCamera(sv);
+  // Upload uniform textures as well as material maps before the first visible frame.
+  for(const texture of [wallPaintMask,facadeStatementMap,topLensMap]) if(texture) R1.initTexture(texture);
   // compile every shader and upload every texture before the first visible frame
   try{ await R1.compileAsync(S1,cam); }catch(e){ console.warn(e); }
+  await waitForGpu();
   model.traverse(o=>{ if(o.isMesh && o.material.map) R1.initTexture(o.material.map); });
   R1.render(S1,cam);
   // remember this opening shot for the next visit (read back in the same task, before the buffer is cleared)
-  if(scrollY<4 && window.__pfPosterKey) try{
+  if(!TOUCH && scrollY<4 && window.__pfPosterKey) try{
     const c=document.createElement('canvas'), w=innerWidth, h=innerHeight;
     c.width=w; c.height=h; c.getContext('2d').drawImage(stage,0,0,w,h);
-    const url=c.toDataURL('image/jpeg',0.86);
-    try{ localStorage.setItem(window.__pfPosterKey,url); }
-    catch(e){ for(const key of Object.keys(localStorage)) if(key.startsWith('pf-history-opening-')) localStorage.removeItem(key);   // full: keep only this one
-              localStorage.setItem(window.__pfPosterKey,url); }
+    const posterKey=window.__pfPosterKey;
+    // Encode the preview asynchronously; a synchronous JPEG encode blocks the first swipe.
+    c.toBlob(blob=>{
+      if(!blob) return;
+      const reader=new FileReader();
+      reader.onload=()=>{
+        const save=()=>{ try{
+          try{ localStorage.setItem(posterKey,String(reader.result)); }
+          catch(e){ for(const key of Object.keys(localStorage)) if(key.startsWith('pf-history-opening-')) localStorage.removeItem(key);
+                    localStorage.setItem(posterKey,String(reader.result)); }
+        }catch(e){} };
+        if('requestIdleCallback' in window) requestIdleCallback(save,{timeout:2000}); else setTimeout(save,200);
+      };
+      reader.readAsDataURL(blob);
+    },'image/jpeg',0.86);
   }catch(e){}
   target=100; building=model; dirty=2;
   introStart=performance.now()+120;                  // begin the entrance sweep

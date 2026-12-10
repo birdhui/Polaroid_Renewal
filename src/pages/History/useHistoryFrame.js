@@ -17,41 +17,54 @@ export function useHistoryFrame(rootRef, frameRef) {
     const { signal } = controller;
     const header = document.querySelector('header');
     const flow = doc.getElementById('weare');
+    const coarsePointer = win.matchMedia('(pointer: coarse)');
     let maxScroll = 0;
     let heroLight = win.__headerOverWhite?.() ?? false;
     let resizeRaf = 0;
+    let scrollRaf = 0;
+    let pageTop = 0;
+    let pageHeight = 0;
+    let flowTop = Infinity;
+    let headerEdge = 0;
 
-    const offset = () => root.getBoundingClientRect().top + window.scrollY;
-    const frameY = () => Math.min(maxScroll, Math.max(0, window.scrollY - offset()));
+    const frameY = () => Math.min(maxScroll, Math.max(0, window.scrollY - pageTop));
     const menuOpen = () => header?.dataset.open === 'true';
 
     const updateTone = () => {
       if (!header) return;
-      const edge = header.offsetHeight + 20;
-      const overFooter = root.getBoundingClientRect().bottom < edge * 0.6;
+      const overFooter = pageTop + pageHeight - window.scrollY < headerEdge * 0.6;
       const light = !overFooter && !win.__jrDark &&
-        (heroLight || (flow && flow.getBoundingClientRect().top < edge));
-      header.dataset.historyTheme = light ? 'light' : 'dark';
+        (heroLight || flowTop - frameY() < headerEdge);
+      const theme = light ? 'light' : 'dark';
+      if (header.dataset.historyTheme !== theme) header.dataset.historyTheme = theme;
     };
 
     const syncFromPage = () => {
+      scrollRaf = 0;
       const y = frameY();
       // Avoid touching the inner scroll during native touch momentum unless needed.
       if (Math.abs(win.scrollY - y) > 1) win.scrollTo(0, y);
       updateTone();
     };
+    const scheduleSync = () => {
+      if (!scrollRaf) scrollRaf = requestAnimationFrame(syncFromPage);
+    };
     const syncFromFrame = () => {
       // Programmatic synchronization also emits scroll. Ignore it to avoid feedback
       // and to let the outer page continue naturally into the shared footer.
-      if (Math.abs(win.scrollY - frameY()) > 1 && !menuOpen()) {
-        window.scrollTo(0, offset() + win.scrollY);
+      if (!coarsePointer.matches && Math.abs(win.scrollY - frameY()) > 1 && !menuOpen()) {
+        window.scrollTo(0, pageTop + win.scrollY);
       }
       updateTone();
     };
     const measure = () => {
       resizeRaf = 0;
       const height = Math.max(win.innerHeight, doc.documentElement.scrollHeight, doc.body.scrollHeight);
-      root.style.height = `${height}px`;
+      pageTop = root.getBoundingClientRect().top + window.scrollY;
+      pageHeight = height;
+      flowTop = flow ? flow.getBoundingClientRect().top + win.scrollY : Infinity;
+      headerEdge = (header?.offsetHeight ?? 0) + 20;
+      if (root.style.height !== `${height}px`) root.style.height = `${height}px`;
       maxScroll = height - win.innerHeight;
       syncFromPage();
     };
@@ -84,7 +97,7 @@ export function useHistoryFrame(rootRef, frameRef) {
     win.__pfHeaderTone = (light) => { heroLight = light; updateTone(); };
     // The supplied journey changes its background after its scroll easing settles.
     win.__applyTone = updateTone;
-    window.addEventListener('scroll', syncFromPage, { passive: true, signal });
+    window.addEventListener('scroll', scheduleSync, { passive: true, signal });
     window.addEventListener('resize', scheduleMeasure, { signal });
     win.addEventListener('scroll', syncFromFrame, { passive: true, signal });
     win.addEventListener('wheel', wheel, { passive: false, signal });
@@ -98,6 +111,7 @@ export function useHistoryFrame(rootRef, frameRef) {
       controller.abort();
       observer.disconnect();
       cancelAnimationFrame(resizeRaf);
+      cancelAnimationFrame(scrollRaf);
       delete win.__pfHeaderTone;
       delete win.__applyTone;
       if (header) delete header.dataset.historyTheme;
