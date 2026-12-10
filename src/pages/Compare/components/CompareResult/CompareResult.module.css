@@ -38,11 +38,12 @@
   padding: calc(150 * var(--u)) var(--page-x) 0;
 }
 
-/* ← (Figma 3686:2104: Pretendard Regular 40) — 누르면 마지막 질문으로 돌아간다 */
+/* ← (Figma 3686:2104: Pretendard Regular 40) — 누르면 마지막 질문으로 돌아간다.
+ * 화면 왼쪽 위, 헤더 로고 바로 아래 (제목과 같은 줄이 아니라 따로) */
 .back {
   position: absolute;
-  bottom: 0;
-  left: var(--page-x);
+  top: max(calc(64 * var(--u)), 48px);
+  left: var(--page-gutter, 50px); /* 헤더 로고와 같은 왼쪽 선 (SiteHeader 좌우 여백) */
   display: flex;
   align-items: center;
   height: max(calc(70 * var(--u)), 40px);
@@ -254,6 +255,13 @@
 @media (prefers-reduced-motion: reduce) {
   .imageBox .image {
     transition: none;
+  }
+}
+
+/* 좁은 화면에서는 헤더 좌우 여백이 18px 로 줄어든다 — ← 도 로고 선에 맞춘다 */
+@media (max-width: 820px) {
+  .back {
+    left: 18px;
   }
 }
 
