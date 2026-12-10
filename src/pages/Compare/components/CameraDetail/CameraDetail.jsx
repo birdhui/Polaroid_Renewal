@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
 import { getProductGallery } from '@/pages/Compare/data/compareProductGallery.js';
+import ProductSpin from './ProductSpin.jsx';
 import { getMatch } from '@/pages/Compare/utils/getRecommendations.js';
 import styles from './CameraDetail.module.css';
 
@@ -45,7 +46,8 @@ function DetailRow({ title, value, accent = false, children }) {
 /**
  * 카메라 상세 창 — 질문 화면 가운데에 크게 모인 추천 카메라를 누르면 화면을 덮으며 열린다. (참고: Vitra Office Chair Finder 제품 상세)
  *  - 왼쪽: 연회색 배경의 제품 사진이 화면 높이로 세로로 이어지고(정면 · 사선 · 측면 · 후면), 마지막에 일상 사진이 온다.
- *  - 오른쪽: 이름 · 세대 · 설명 → 제품 보러가기 → 가격 → 카메라 매치 · 호환 필름 · 촬영 특징 · 크기와 무게 · 색상
+ *  - 오른쪽: 이름 · 세대 · 설명 → 제품 보러가기 → 가격 → 카메라 매치 · 호환 필름 · 촬영 특징 · 크기와 무게
+ *    (색상은 왼쪽 360° 보기 아래 색상칩으로 고른다)
  *  - 왼쪽과 오른쪽은 따로 스크롤된다. 오른쪽 위 ✕ 나 Esc 로 닫는다.
  * answers 는 지금까지의 답(일부)이며, 카메라 매치를 계산하는 데 쓴다.
  */
@@ -71,6 +73,38 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
   const frontRef = useRef(null); // 맨 위 정면 사진 — 닫을 때 이 자리에서 카메라가 제자리로 돌아간다
   const overlayRef = useRef(null);
   const galleryRef = useRef(null);
+  const infoRef = useRef(null);
+  const infoInnerRef = useRef(null);
+
+  // 넓은 화면: 오른쪽 정보 칸은 따로 스크롤되지 않으므로, 내용이 칸 높이보다 길면 내용 전체를 같은 비율로 줄여 한 화면에 다 들어오게 한다.
+  // (항목을 펼치거나 화면 크기가 바뀔 때마다 다시 맞춘다. 너무 작아지지 않게 FIT_MIN 까지만 줄이고, 그래도 넘치면 그때만 칸 안에서 스크롤)
+  useLayoutEffect(() => {
+    const info = infoRef.current;
+    const inner = infoInnerRef.current;
+    if (!info || !inner) return undefined;
+    const FIT_MIN = 0.62;
+    const wide = window.matchMedia('(min-width: 901px)');
+    const fit = () => {
+      inner.style.zoom = '';
+      info.style.overflowY = '';
+      if (!wide.matches) return;
+      const natural = inner.getBoundingClientRect().height;
+      const room = info.clientHeight;
+      if (!natural || natural <= room) return;
+      const scale = Math.max(FIT_MIN, room / natural);
+      inner.style.zoom = String(Math.floor(scale * 1000) / 1000);
+      if (room / natural < FIT_MIN) info.style.overflowY = 'auto';
+    };
+    fit();
+    const observer = new ResizeObserver(() => requestAnimationFrame(fit));
+    observer.observe(info);
+    Array.from(inner.children).forEach((child) => observer.observe(child));
+    wide.addEventListener('change', fit);
+    return () => {
+      observer.disconnect();
+      wide.removeEventListener('change', fit);
+    };
+  }, []);
 
   // 넓은 화면에서는 오른쪽 정보 칸이 따로 스크롤되지 않는다.
   // 정보 칸 위에서 휠을 굴려도 왼쪽 사진이 넘어가게 한다.
@@ -124,16 +158,29 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
   return (
     <div ref={overlayRef} className={styles.overlay} data-flight={openedByFlight} data-flying={flight} role="dialog" aria-modal="true" aria-labelledby="camera-detail-title">
       <div className={styles.media}>
-        <p className={styles.scrollHint} aria-hidden="true">
-          SCROLL
-        </p>
+        {/* 사진이 여러 장일 때만 SCROLL 안내 (360° 보기는 사진 위 360° 표시로 대신한다) */}
+        {gallery.length > 1 ? (
+          <p className={styles.scrollHint} aria-hidden="true">
+            SCROLL
+          </p>
+        ) : null}
         <div ref={galleryRef} className={styles.gallery}>
           {gallery.map((item) => (
             <figure
               key={item.view}
-              className={item.kind === 'lifestyle' ? `${styles.slide} ${styles.lifestyle}` : styles.slide}
+              className={`${styles.slide} ${item.kind === 'lifestyle' ? styles.lifestyle : ''} ${item.kind === 'spin' ? styles.spinSlide : ''}`}
             >
-              {item.src ? (
+              {item.kind === 'spin' ? (
+                <ProductSpin
+                  ref={frontRef}
+                  className={styles.photo}
+                  data-front=""
+                  style={{ '--spin-scale': item.scale }}
+                  colors={item.colors}
+                  start={item.start}
+                  alt={`${product.name} 360°`}
+                />
+              ) : item.src ? (
                 <img
                   ref={item.view === 'front' ? frontRef : null}
                   className={styles.photo}
@@ -155,14 +202,14 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
         </div>
       </div>
 
-      <aside className={styles.info}>
+      <aside ref={infoRef} className={styles.info}>
         <button ref={closeRef} type="button" className={styles.close} onClick={close} aria-label="상세 닫기">
           <svg viewBox="0 0 20 20" aria-hidden="true">
             <path d="M4 4l12 12M16 4L4 16" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
           </svg>
         </button>
 
-        <div className={styles.infoInner}>
+        <div ref={infoInnerRef} className={styles.infoInner}>
           <h2 id="camera-detail-title" className={styles.name}>
             {product.name}
           </h2>
@@ -212,13 +259,6 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
                 {length} × {width} × {height} mm (길이 × 너비 × 높이)
               </p>
               <p>필름 팩을 뺀 본체 무게입니다.</p>
-            </DetailRow>
-            <DetailRow title="색상" value={`${product.colors.length}가지 색상`}>
-              <ul className={styles.swatches} aria-label={`${product.name} 색상`}>
-                {product.colors.map((color) => (
-                  <li key={color.id} className={styles.swatch} style={{ backgroundColor: color.hex }} title={color.id} />
-                ))}
-              </ul>
             </DetailRow>
           </div>
         </div>
