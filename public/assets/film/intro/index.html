@@ -32,9 +32,6 @@
   #track { height: 4690vh; }   /* 푸터 높이만큼은 스크립트가 더함 */                               /* 스크롤 길이: 0~4.5화면 사진 속으로 다가감 · 4.8~28.8화면 카메라 촬영 → FILM 01~04 · 29~37화면 온도 섹션 */
   body { user-select: none; -webkit-user-select: none; }
   html.embed #sfoot { display: none; }
-  #errbox, #hud { position: fixed; z-index: 2147483647; margin: 0; padding: 8px 10px; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; pointer-events: none; background: rgba(0,0,0,.78); }
-  #errbox { left: 8px; bottom: 8px; max-width: 70vw; color: #ff6b6b; }
-  #hud { left: 8px; top: 8px; color: #9fe870; }
 
   /* ---------- 배경 사진 ---------- */
   #cloud { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
@@ -634,7 +631,7 @@
 <script>
 history.scrollRestoration = 'manual'; scrollTo(0, 0);    // 새로고침하면 항상 맨 위에서 시작
 /* ===== 반응형: 모바일 · 세로 화면이면 html.m (430×932 무대), 아니면 1920×1080 무대 ===== */
-/* 앱(/film) 안 iframe 으로 열렸을 때: 공통 헤더·푸터는 앱이 그림 → 이 페이지의 푸터는 숨기고, 휠은 앱이 받아서 스크롤함 */
+/* 앱(/film) 안 iframe 으로 열렸을 때: 공통 헤더·푸터는 앱이 그림 → 이 페이지의 푸터는 숨김. 스크롤은 이 페이지가 직접 함 */
 const EMBED = window.parent !== window;
 if (EMBED) document.documentElement.classList.add('embed');
 let headerLight = true, bgLight = true;                                  // 맨 위(헤더 자리)가 밝은 바탕인지 — 앱 헤더 글자색을 정할 때 씀
@@ -796,15 +793,13 @@ const TEMP_LEN = 3.5;                                   // 온도 섹션 길이 
 let lastT = 0;
 /* 화면 갱신이 한 번이라도 멈추면 스크롤해도 화면이 그대로라 '스크롤이 안 된다'처럼 보임
    → 다음 프레임 예약을 맨 먼저 하고, 각 부분을 따로 감싸서 한 곳의 오류가 다른 섹션을 멈추지 않게.
-   오류가 나면 화면 왼쪽 아래에 빨간 글씨로 표시 (원인 확인용, 오류가 없으면 아무것도 안 보임) */
+   오류는 콘솔에만 남김 */
 const ERRS = new Set();
 function reportErr(where, e) {
   const msg = where + ': ' + (e && e.message ? e.message : e);
   if (/WebGL/i.test(msg)) { if (typeof camFallbackStart === 'function') camFallbackStart('WebGL 오류'); return; }   // 3D 를 못 쓰는 기기 → 미리 그린 장면으로 (오류 표시 안 함)
   if (ERRS.has(msg)) return; ERRS.add(msg); console.error('[film-intro]', where, e);
-  let box = document.getElementById('errbox');
-  if (!box) { box = document.createElement('pre'); box.id = 'errbox'; document.body.appendChild(box); }
-  box.textContent = [...ERRS].slice(-5).join('\n');
+
 }
 addEventListener('error', (e) => reportErr('page', e.error || e.message));
 addEventListener('unhandledrejection', (e) => reportErr('promise', e.reason));
@@ -812,7 +807,6 @@ const safe = (where, fn) => { try { fn(); } catch (e) { reportErr(where, e); } }
 function frame(t) {
   requestAnimationFrame(frame);
   safe('frame', () => frameBody(t));
-  safe('hud', hud);
 }
 function frameBody(t) {
   if (!Number.isFinite(t)) t = performance.now();
@@ -928,25 +922,7 @@ function frameBody(t) {
   }
 }
 requestAnimationFrame(frame);
-/* 확인용 표시: Shift + D 를 누르면 왼쪽 위에 스크롤 위치 · 섹션 진행도가 뜸 (다시 누르면 꺼짐) */
-let hudOn = false, hudEl = null, lastWheelDY = 0, lastWheelAt = 0, hudX = 0, hudY = 0;
-addEventListener('keydown', (e) => { if (e.shiftKey && (e.key === 'D' || e.key === 'd')) { hudOn = !hudOn; if (hudEl) hudEl.style.display = hudOn ? '' : 'none'; } });
-addEventListener('wheel', (e) => { lastWheelDY = e.deltaY; lastWheelAt = performance.now(); }, { passive: true, capture: true });
-addEventListener('pointermove', (e) => { hudX = e.clientX; hudY = e.clientY; }, { passive: true });
-function hud() {
-  if (!hudOn) return;
-  if (!hudEl) { hudEl = document.createElement('pre'); hudEl.id = 'hud'; document.body.appendChild(hudEl); }
-  const at = document.elementFromPoint(hudX, hudY), de = document.documentElement;
-  hudEl.textContent = [
-    'scrollY ' + Math.round(scrollY) + ' / ' + (de.scrollHeight - innerHeight) + '  (' + (scrollY / innerHeight).toFixed(2) + ' 화면)',
-    'p ' + pS.toFixed(3) + '  b ' + bS.toFixed(3) + '  c ' + cS.toFixed(3) + '  d ' + dS.toFixed(3),
-    'html ' + de.className + '  overflow ' + (de.style.overflow || '-') + ' / ' + getComputedStyle(de).overflowY,
-    'wheel ' + lastWheelDY.toFixed(1) + '  ' + Math.round(performance.now() - lastWheelAt) + 'ms 전',
-    'temp ' + TE.root.style.visibility + ' ' + TE.root.style.transform + '  film ' + D.dev.style.visibility,
-    'cursor ' + (at ? at.tagName.toLowerCase() + (at.id ? '#' + at.id : '') + (at.className && typeof at.className === 'string' ? '.' + at.className.split(' ').join('.') : '') : '-'),
-    'view ' + innerWidth + '×' + innerHeight + ' dpr ' + devicePixelRatio,
-  ].join('\n');
-}
+
 
 /* ===================== 5) 2부: 어두워진 뒤 — 메인 페이지 카메라 연출 → FILM 01 ~ 04 (Figma) =====================
    b = 2부 스크롤 진행도 0~1 (3D 구간 값은 아래 module 스크립트의 B)
@@ -1205,7 +1181,6 @@ function goDeg(deg, instant) {
      눈금 영역은 끌기용으로 마우스 이벤트를 받는 데다 안쪽 띠가 넘쳐서 브라우저가 스크롤을 이 영역에 붙잡아 두는 경우가 있음
      → 눈금 위의 휠은 직접 페이지 스크롤로 넘겨 줌 (위·아래 모두, 어느 브라우저든 항상 움직임) */
   R.addEventListener('wheel', (e) => {
-    if (EMBED) return;                                     // 앱 안에서는 앱이 휠을 받아 스크롤함 (두 번 움직이지 않게)
     if (drag) stop();
     const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1;
     window.scrollBy(0, e.deltaY * unit);
@@ -1542,7 +1517,7 @@ function faqSection(z) {
    Find your Film 이 영상 섹션을 덮으며 올라온 뒤로는 Find → Which one's yours? → FAQ → 푸터가 한 장의 긴 페이지처럼 이어져
    스크롤한 만큼 바로 위아래로 움직인다 (부드럽게 따라오는 지연 없이) */
 const SEAM = 0;                                 // (섹션 경계 틈은 CSS 에서 각 섹션 아래를 6px 늘려 다음 섹션 밑으로 겹치게 해서 막음)
-let lowSY = null, lastTrackH = 0, zH = 1080, ftH = 800;
+let lastTrackH = 0, zH = 1080, ftH = 800;
 const LOW_START = T_TEMP + TEMP_LEN + 3.4;                // 영상 섹션이 다 올라온 뒤 1.6화면 머문 다음부터
 const LOW_SLOW = 1.8;                          // Find your Film ~ 푸터: 섹션마다 스크롤 거리를 1.8배로 (멈추지 않고 천천히 넘어감)                         // 영상 섹션이 다 올라온 뒤 1.6화면 머문 다음부터 (화면 단위)
 function lowerFlow() {
@@ -1561,9 +1536,7 @@ function lowerFlow() {
   const trackH = Math.round(H * LOW_START + (hF + hY + hZ + FH) * LOW_SLOW + H);
   if (Math.abs(trackH - lastTrackH) > 1) { lastTrackH = trackH; $('track').style.height = trackH + 'px'; }
   // 휠 한 칸씩 뚝뚝 끊기지 않게 스크롤 위치를 부드럽게 따라감 (영상 섹션을 Find your Film 이 덮으며 올라오는 구간부터 끝까지)
-  // 스크롤 위치를 그대로 씀 (따라가는 지연 모션 없음) — 지연이 있으면 FAQ → 푸터로 넘어갈 때 섹션이 실제 스크롤과 어긋나 흔들려 보였음.
-  // 부드러움은 브라우저 자체 스크롤(휠 부드럽게 스크롤)이 맡음
-  lowSY = scrollY;
+  const lowSY = scrollY;   // 스크롤 위치 그대로 (따라가는 지연 모션 없음)
   const off = (lowSY - H * LOW_START) / LOW_SLOW;  // 아래쪽 흐름이 시작된 뒤 움직인 거리 (px) — 스크롤 LOW_SLOW px 에 1px 씩 천천히
   const fit = fitL;
   const place = (root, top, h = H) => {
@@ -1658,7 +1631,7 @@ if (window.ResizeObserver) {
 addEventListener('resize', () => {
   setMode(); updateMarks(); applyFilter(); renderYours(false);
   if (FD.drawer.classList.contains('on')) layoutDrawer();
-  lowSY = null; lastDeg = -1;
+  lastDeg = -1;
 });
 /* INSPECT 돋보기: 03·04 중 커서가 올라간 사진에서만, 그 자리를 2.6배로 확대한 원이 따라감 (사진마다 따로)
    처음 INSPECT 에 들어오면 두 사진의 아이 부분에 돋보기가 미리 떠 있어 '확대해 볼 수 있다'는 걸 알려 줌 (Google Arts & Culture 처럼).
