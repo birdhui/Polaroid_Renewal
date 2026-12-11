@@ -15,8 +15,8 @@
   border: 0;
 }
 
-/* This frame contains display-only artwork. Let the outer page own touch
-   momentum instead of correcting two independently scrolling documents. */
+/* The outer page owns touch momentum. useHistoryFrame forwards year-control
+   taps without correcting two independently scrolling documents. */
 @media (pointer: coarse) {
   .frame {
     pointer-events: none;
