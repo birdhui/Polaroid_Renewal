@@ -118,10 +118,10 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
   const option = step.options[Math.min(settled.stepId === step.id ? settled.index : index, step.options.length - 1)];
   // 카메라는 첫 질문에 답하기 전까지는 격자로 그대로 멈춰 있고(trio 가 null), 첫 질문에 답한 뒤부터 어울리는 3대를 추천하는 모양으로 바뀐다.
   // 3대는 최종 결과와 같은 점수 계산으로 고른다: 앞에서 답한 질문들 + 지금 질문에서 눈금이 가리키는 선택지.
-  // - 첫 질문: 아직 답하지 않았으면 눈금을 움직여도 카메라는 가만히 있다. (되돌아와서 이미 답한 상태면 지금 가리키는 선택지를 따라간다)
+  // - 첫 질문: 아직 아무것도 고르지 않았으면 카메라는 가만히 있다. 고르면(">" 를 누르기 전이라도) 고른 선택지를 따라 바뀐다.
   // - 둘째 질문부터: 처음엔 앞에서 답한 선택들로 고른 3대를 보여 주고, 눈금을 움직이면 가리키는 선택지까지 넣어 다시 고른다.
   const partial = useMemo(() => {
-    if (stepIndex === 0 && !answers[step.id]) return null;
+    if (stepIndex === 0 && !answers[step.id] && touchedStep !== step.id) return null;
     const picked = {};
     steps.slice(0, stepIndex).forEach((earlier) => {
       if (answers[earlier.id]) picked[earlier.id] = answers[earlier.id];
