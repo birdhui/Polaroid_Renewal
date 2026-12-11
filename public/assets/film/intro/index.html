@@ -32,12 +32,12 @@
   #track { height: 4690vh; }   /* 푸터 높이만큼은 스크립트가 더함 */                               /* 스크롤 길이: 0~4.5화면 사진 속으로 다가감 · 4.8~28.8화면 카메라 촬영 → FILM 01~04 · 29~37화면 온도 섹션 */
   body { user-select: none; -webkit-user-select: none; }
   html.embed #sfoot { display: none; }
-  #errbox, #hud { position: fixed; z-index: 2147483647; margin: 0; padding: 8px 10px; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; pointer-events: none; background: rgba(0,0,0,.78); }
-  #errbox { left: 8px; bottom: 8px; max-width: 70vw; color: #ff6b6b; }
-  #hud { left: 8px; top: 8px; color: #9fe870; }
 
   /* ---------- 배경 사진 ---------- */
-  #cloud { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  /* 스크롤하면 사진 사이를 앞으로 지나감 (History 페이지와 같은 방식: 황금각으로 둘러싼 고리 · 깊이 차이 · 거리로 투명도) */
+  #drift { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; perspective-origin: 50% 50%; visibility: hidden; }
+  #drift .fl { position: absolute; left: 50%; top: 50%; visibility: hidden; opacity: 0; will-change: transform, opacity; backface-visibility: hidden; }
+  #drift .fl img { display: block; width: 100%; height: auto; user-select: none; filter: drop-shadow(0 6px 14px rgba(0,0,0,.08)); }
   .print {
     position: absolute; left: 0; top: 0;
     width: var(--w); padding: calc(var(--w) * .055) calc(var(--w) * .055) calc(var(--w) * .2);
@@ -112,16 +112,22 @@
   #tphoto { position: absolute; left: 1078px; top: 250px; width: 293px; height: 370px; }   /* 프레임 크기 · 얼굴 위치 세 장 모두 같음 (사진 부분만 바뀜) */
   #tphoto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; }
   /* 온도계(조리개 눈금): 눈금 띠가 오른쪽 → 왼쪽으로 감기며 지나가고, 가운데 표시를 지난 눈금은 온도만큼 빨갛게 */
-  #ruler { position: absolute; left: 861px; top: 720px; width: 720px; height: 110px; overflow: clip;
+  #ruler { position: absolute; left: 861px; top: 700px; width: 720px; height: 112px; overflow: clip;
            -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
-  #rband { position: absolute; left: 0; top: 0; height: 100%; will-change: transform; }
-  #rband i { position: absolute; bottom: 47px; width: 2px; margin-left: -1px; height: 33px; background: #3346ff; }
-  #rband i.lg { height: 56px; }
-  #rband b { position: absolute; top: 81px; transform: translateX(-50%); font: 400 18px/22px 'Outfit', sans-serif; color: #fff; white-space: nowrap; }
+  /* 온도 눈금 (이전 Film 페이지 FilmTemperature 디자인): 1px 눈금 · 9칸마다 긴 눈금 · 가운데에 온 눈금만 길고 진하게 ·
+     눈금 색은 위치에 따라 흰색 → 하늘 → 초록 → 노랑 → 빨강 그라데이션 · 양 끝은 흐리게 · 라벨 10℃ 28℃ 32℃ (현재 온도만 흰색 굵게) */
+  #ruler { -webkit-mask-image: linear-gradient(to right, transparent, #000 15% 85%, transparent); mask-image: linear-gradient(to right, transparent, #000 15% 85%, transparent); }
+  #rband { position: absolute; left: 0; top: 0; height: 100%; }
+  #rband i { position: absolute; top: 0; height: 72px; width: calc(1px / var(--rs, 1)); }   /* 화면에서 정확히 1px (무대 축소 비율만큼 보정) */
+  #rband i.lg { --h: 38px; }
+  #rband i::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h, 22px); background: var(--tc); opacity: var(--o, .85);
+}
+  #rband b { position: absolute; top: 86px; transform: translateX(-50%); font: 400 14px/21px 'Outfit', sans-serif; color: rgb(255 255 255 / .62); white-space: nowrap; }
+  #rband b.on { color: #fff; font-weight: 600; }
   #ruler { pointer-events: auto; cursor: grab; touch-action: pan-y; user-select: none; }   /* 손가락 좌우 끌기는 눈금 조절, 위아래는 페이지 스크롤 */
   #ruler.drag { cursor: grabbing; }
   #rband b { cursor: pointer; }
-  #rcenter { pointer-events: none; position: absolute; left: 1221px; top: 712px; width: 3px; margin-left: -1.5px; height: 71px; background: #fff; }
+  #rcenter { display: none; }   /* 가운데 선 대신 가운데에 온 눈금이 길어짐 */
   .lens.hint::after { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.8); animation: lensPulse 1.8s ease-out infinite; }
   @keyframes lensPulse { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.28); opacity: 0; } }
   /* ===== 마지막 섹션: Embrace the beauty of the unexpected. with COCO CAPITÁN (영상) ===== */
@@ -137,8 +143,8 @@
   #qplay svg { display: block; width: 100%; height: 100%; }
   /* 호버: 모션 없이 바로 흰 바탕(#fff) + 아이콘 #151515 */
   #qplay .bg { fill: #fff; opacity: 0; }
-  #qplay:hover .bg { opacity: 1; }
-  #qplay:hover .tri { fill: #151515; }
+  #qvideo:hover #qplay .bg { opacity: 1; }   /* 영상 사진 어디에 올려도 재생 아이콘이 호버 상태로 */
+  #qvideo:hover #qplay .tri { fill: #151515; }
   #qstage .q-mark { position: absolute; left: 0; right: 0; margin: 0; font: 600 30px/30px 'Outfit', serif; font-style: italic; }
   #qstage .q-text { position: absolute; left: 0; right: 0; top: 813px; margin: 0; font: 300 18px/24px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; }
   #qstage .q-by { position: absolute; left: 0; right: 0; top: 924px; margin: 0; font: 400 13px/18px 'Outfit', sans-serif; }
@@ -208,7 +214,7 @@
   .fcam img { max-width: 84px; max-height: 80px; transition: transform .4s cubic-bezier(.2,.7,.2,1); }
   .fcam:hover img { transform: scale(1.06); }
   .fcam b { font: 400 12px/18px 'Outfit', sans-serif; letter-spacing: .02em; }
-  .fcam:hover span.im, .fcam:focus-visible span.im, .fcam.on span.im { background: #ebebeb; }   /* 호버 = 선택: 회색 박스 + 네 모서리 꺾쇠 */
+  .fcam:hover span.im, .fcam:focus-visible span.im, .fcam.on span.im { background: #f5f5f5; }   /* 호버 = 선택: 회색 박스 + 네 모서리 꺾쇠 */
   .fcam:hover span.im::before, .fcam:focus-visible span.im::before, .fcam.on span.im::before { opacity: 1; }
   .fcam.on b { font-weight: 600; }
   #fdfoot { position: absolute; left: 16px; right: 16px; display: flex; gap: 16px; }
@@ -402,7 +408,7 @@
   html.m #tphoto { left: 105px; top: 276px; width: 220px; height: 278px; }
   html.m #ruler { left: 0; top: 640px; width: 430px; }
   html.m #rcenter { left: 215px; top: 632px; }
-  html.m #rband b { font-size: 14px; }
+  html.m #rband b { font-size: 13px; }
   /* 영상 */
   html.m #qstage .q-title { top: 116px; font-size: 26px; line-height: 32px; }
   html.m #qstage .q-with { top: 190px; font-size: 16px; line-height: 20px; }
@@ -444,11 +450,14 @@
   html.m .zq { font-size: 15px; letter-spacing: -0.3px; }
   html.m .zans { margin-top: 14px; font-size: 15px; letter-spacing: -0.4px; }
   /* 모바일 FAQ: 답변 사진을 질문 아래 왼쪽에 띄우고, 사진 위쪽 오른편부터 답변 글이 시작돼 사진을 감싸며 흐름 */
-  .zimg { display: none; }
-  html.m .zpanel > div { display: flow-root; }
+  /* 답변: 사진은 왼쪽에 고정, 글은 그 오른쪽 (데스크톱) */
+  .zpanel > div > .zwrap { display: grid; grid-template-columns: 200px 1fr; column-gap: 40px; align-items: start; margin-top: 20px; }
+  .zimg { display: block; position: relative; width: 200px; aspect-ratio: 882 / 1073; overflow: hidden; }
+  .zwrap .zans { margin-top: 0; word-break: keep-all; }
+  html.m .zpanel > div, html.m .zpanel > div > .zwrap { display: flow-root; margin-top: 0; }
   html.m .zans span { display: inline; }   /* 모바일: 문장마다 줄을 바꾸지 않고 이어서 씀 */
   html.m .zans span + span::before { content: ' '; }
-  html.m .zimg { display: block; position: relative; float: left; width: 112px; aspect-ratio: 882 / 1073; overflow: hidden; margin: 14px 14px 6px 0; }
+  html.m .zimg { display: block; position: relative; float: left; width: 144px; aspect-ratio: 882 / 1073; overflow: hidden; margin: 14px 14px 6px 0; }
   html.m .zitem { padding-bottom: 24px; }
   html.m .zitem + .zitem { margin-top: 24px; }
   /* 필터 패널: 모바일은 화면 전체 폭 */
@@ -479,7 +488,7 @@
 </head>
 <body>
 <div id="track"></div>
-<div id="cloud"></div>
+<div id="drift" aria-hidden="true"></div>
 
 
 <!-- 2부: 카메라 촬영 → 현상 -->
@@ -634,7 +643,7 @@
 <script>
 history.scrollRestoration = 'manual'; scrollTo(0, 0);    // 새로고침하면 항상 맨 위에서 시작
 /* ===== 반응형: 모바일 · 세로 화면이면 html.m (430×932 무대), 아니면 1920×1080 무대 ===== */
-/* 앱(/film) 안 iframe 으로 열렸을 때: 공통 헤더·푸터는 앱이 그림 → 이 페이지의 푸터는 숨기고, 휠은 앱이 받아서 스크롤함 */
+/* 앱(/film) 안 iframe 으로 열렸을 때: 공통 헤더·푸터는 앱이 그림 → 이 페이지의 푸터는 숨김. 스크롤은 이 페이지가 직접 함 */
 const EMBED = window.parent !== window;
 if (EMBED) document.documentElement.classList.add('embed');
 let headerLight = true, bgLight = true;                                  // 맨 위(헤더 자리)가 밝은 바탕인지 — 앱 헤더 글자색을 정할 때 씀
@@ -658,9 +667,7 @@ let DTF = 1;
 const kf = (r) => 1 - Math.pow(1 - r, DTF);
 /* ===== 설정 ===== */
 const TITLE = 'Polaroid Instant Film';
-const PHOTOS = ['bubbles','cheers','daisies','dog','grandma','mother','sisters','snow-girl','snow-kids','snow-tree','sofa','sunset','tent','train','watermelon','xmas-dog']
-  .map((n) => `photos/film-${n}.jpg`);
-const COUNT = 26;            // 떠 있는 사진 수 (16장을 돌려 씀)
+const PHOTOS = Array.from({ length: 18 }, (_, i) => `drift/film-${String(i + 1).padStart(2, '0')}.webp`);   // 메인 페이지 갤러리와 같은 인화지 사진 18장 (흰 테두리 포함 · 배경 투명)
 const MIN_LOAD = 800;        // 글자 채우기 시간 ms (예전 1600 → 2배 빠르게)
 
 /* ===== 레이아웃: 원본 비율 (1280 기준 측정값) =====
@@ -715,51 +722,83 @@ function intro() {
   setTimeout(showCloud, 1300);                         // 제목이 거의 자리 잡을 즈음 사진 시작
 }
 
-/* ===== 3) 배경 사진: 레퍼런스처럼 불규칙한 3D 공간에 흩어 놓고, 한꺼번에 뒤(먼 곳)에서 앞으로 부드럽게 다가옴 =====
-   - 자리: 화면 앞뒤 깊이가 있는 상자 안에 무작위(매번 같은 배치가 나오도록 고정 시드)
-   - 등장: 모든 사진이 거의 동시에(0~0.35초 차이) 멀리서 출발해 2.4초 동안 제자리로 다가옴 · 흐림 → 또렷
-   - 초점: 화면 가운데가 또렷하고 가장자리로 갈수록 흐림. 등장하면서 가운데부터 초점이 맞아 들어옴
-   - 등장이 끝나면 아주 천천히 흔들리고, 마우스 커서 위치를 따라 살짝 돌아감 (클릭 · 드래그 없음) */
-const cloud = $('cloud');
-let seed = 7;
-const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-const COLS = 6, ROWS = 5;
-const cells = [...Array(COLS * ROWS).keys()].sort(() => rnd() - 0.5);   // 칸 순서 섞기
-const cellX = (i) => ((cells[i] % COLS) + 0.15 + rnd() * 0.7) / COLS * 2 - 1;
-const cellY = (i) => (Math.floor(cells[i] / COLS) + 0.15 + rnd() * 0.7) / ROWS * 2 - 1;
-const items = [];
-for (let i = 0; i < COUNT; i++) {
-  const el = document.createElement('div');
-  el.className = 'print';
-  el.innerHTML = `<img src="${PHOTOS[i % PHOTOS.length]}" alt="">`;
-  cloud.appendChild(el);
-  items.push({
-    el,
-    x: cellX(i),                       // -1 ~ 1 (가로) — 칸을 나눈 뒤 칸 안에서 무작위: 불규칙하지만 한쪽으로 몰리지 않음
-    y: cellY(i),                       // -1 ~ 1 (세로)
-    z: rnd() * 2 - 1,                  // -1 뒤 ~ 1 앞
-    base: 0.8 + rnd() * 0.5,           // 크기 차이
-    tilt: 0,                           // 기울기 없음 (0도)
-    delay: rnd() * 350,                // 거의 동시에 출발
-    born: Infinity,
-  });
+/* ===== 3) 사진: 처음 등장부터 스크롤까지 같은 사진들이 한 흐름으로 =====
+   History 페이지와 같은 구조 (참고 otsuka-air.jp Chapter 2): 사진 20장을 화면 가운데를 둘러싼 고리 위에 황금각으로 돌려 놓고,
+   한 장마다 깊이를 8.75씩 뒤로. 카메라(세로 화각 45°)가 그 터널 안을 앞으로 지나감. 투명도는 거리로 (바로 앞 0 → 50 가장 진함 → 100 사라짐).
+   - 처음: 카메라가 터널 입구쯤(CAM0)에 있어 앞쪽 사진 몇 장이 보이고, 그 사진들이 멀리서 다가오며 흐림 → 또렷하게 등장
+   - 스크롤: 같은 사진들 사이를 그대로 앞으로 지나감 (별도 장면 없이 이어짐)
+   - 제목 · 오른쪽 작은 글씨가 있는 가로 띠에는 사진이 놓이지 않게, 고리 위 각도를 위·아래 부채꼴로만 나눠 씀 */
+const driftBox = $('drift');
+const DRIFT_N = 20, GA = 137.50776405 * Math.PI / 180;
+const D_GAP = 8.75, D_START = 95, D_PEAK = 50, D_FAR = 100, D_NEAR = 6;
+const D_TRAVEL = D_START + D_GAP * (DRIFT_N - 1) - 28;
+const CAM0 = 62;                                        // 처음 카메라 위치: 앞쪽 7~8장이 보이는 깊이
+const IN_FAR = 70;                                      // 등장할 때 얼마나 멀리서 다가오는지 (깊이 단위)
+let DF = 1000, DK = 20, DR = 18, DRX = 1, BU = 0.56, BD = 0.56;   // 가로 띠 위·아래로 비워 둘 각도 (라디안)
+const floats = Array.from({ length: DRIFT_N }, (_, i) => {
+  const el = document.createElement('div'); el.className = 'fl';
+  el.innerHTML = `<img src="${PHOTOS[i % PHOTOS.length]}" alt="" decoding="async" draggable="false">`;
+  driftBox.appendChild(el);
+  return { el, on: false, g: (i * GA + 0.9) % (Math.PI * 2), z: i * D_GAP, born: Infinity };
+});
+/* 황금각(0~360°)을 위·아래 부채꼴(가로 띠를 뺀 범위)에 고르게 옮김. 위쪽 부채꼴은 BU, 아래쪽은 BD 만큼 띠에서 떨어짐 */
+function sectorAngle(g) {
+  const f = g / (Math.PI * 2) * 2;                      // 0~2: 0~1 위쪽 부채꼴, 1~2 아래쪽
+  return f < 1 ? -(BU + f * (Math.PI - 2 * BU)) : BD + (f - 1) * (Math.PI - 2 * BD);   // 화면 좌표: 위쪽은 음수
 }
+function driftLayout() {
+  const W = innerWidth, H = innerHeight;
+  DF = (H / 2) / Math.tan(22.5 * Math.PI / 180); DK = DF / D_PEAK; DR = MOBILE ? 10 : 18; DRX = Math.max(1, (W / H) * 0.78);
+  BU = (MOBILE ? 40 : 32) * Math.PI / 180; BD = (MOBILE ? 74 : 32) * Math.PI / 180;   // 모바일은 제목 아래에 작은 글씨가 있어 아래쪽을 더 비움
+  driftBox.style.perspective = DF + 'px';
+  const fw = (MOBILE ? 7 : 9.5) * DK, fh = fw * 1.24;
+  floats.forEach((f) => { f.ang = sectorAngle(f.g); f.el.style.width = fw + 'px'; f.el.style.margin = `${-fh / 2}px 0 0 ${-fw / 2}px`; });
+}
+driftLayout();
+addEventListener('resize', driftLayout);
 let yaw = 0, pitch = 0, started = false, t0Cloud = 0;
 function showCloud() {
   started = true; t0Cloud = performance.now();
-  items.forEach((it) => { it.born = t0Cloud + it.delay; });
+  floats.forEach((f, i) => { f.born = t0Cloud + (i % 8) * 45 + ((i * 37) % 11) * 12; });   // 거의 동시에 (0~0.45초 차이)
   setTimeout(() => document.documentElement.classList.add('scrollable'), ENTER * 0.7);   // 사진이 거의 다 나온 뒤 스크롤 허용
 }
-
-/* 가운데 사진 한 장: 처음부터 화면 정중앙에 놓음 (가운데 칸에 가장 가까운 사진을 정중앙 · 초점 깊이로 옮김) */
-const hero = items.reduce((best, it) => (!best || Math.hypot(it.x, it.y) < Math.hypot(best.x, best.y) ? it : best), null);
-Object.assign(hero, { x: 0, y: 0, z: 0.1, base: 1.25 });
-/* 가운데 사진보다 앞(카메라 쪽)에 3장: 처음부터 가운데 가까이(가운데 사진은 가리지 않게) 놓아 두고, 깊이를 다르게 해서
-   다가가면 한 장씩 시간차를 두고 자연스럽게 옆을 스쳐 지나간 뒤 가운데 사진을 통과함 (가운데 사진 다음으로 가까운 3장을 옮김) */
-const passers = items.filter((it) => it !== hero).sort((p1, p2) => Math.hypot(p1.x, p1.y) - Math.hypot(p2.x, p2.y)).slice(0, 3);
-[{ x: -0.2, y: -0.26, z: 1.6, base: 1.0 }, { x: 0.25, y: 0.2, z: 1.05, base: 1.0 }, { x: -0.27, y: 0.3, z: 0.55, base: 0.95 }]   // 앞일수록(z 큼) 먼저 지나감 → 3장이 시간차를 두고 하나씩
-  .forEach((pos, i) => Object.assign(passers[i], pos, { pass: i + 1 }));
-let heroCover = 0;                                      // 가운데 사진이 화면을 덮은 정도 (사진 폭 ÷ 화면 긴 변)
+const driftAlpha = (d) => d < D_NEAR ? 0 : d <= D_PEAK ? d / D_PEAK : d < D_FAR ? (D_FAR - d) / (D_FAR - D_PEAK) : 0;
+const easeInOut = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+let tbCache = null, tbAt = 0;
+function textBox() {                                    // 제목 · 작은 글씨 전체를 감싼 상자 (화면 px) — 0.5초마다 다시 잼
+  const now = performance.now();
+  if (tbCache && now - tbAt < 500) return tbCache;
+  const rs = [...title.children, m1, m2].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+  tbAt = now;
+  tbCache = rs.length ? { l: Math.min(...rs.map((r) => r.left)), r: Math.max(...rs.map((r) => r.right)), t: Math.min(...rs.map((r) => r.top)), b: Math.max(...rs.map((r) => r.bottom)) } : { l: 0, r: 0, t: 0, b: 0 };
+  return tbCache;
+}
+function driftUpdate(p, t) {
+  const fade = 1 - sstep(0.9, 1, p);                    // 끝에서 어두워지며 사라짐
+  const vis = started && fade > 0.003;
+  driftBox.style.visibility = vis ? 'visible' : 'hidden';
+  if (!vis) return;
+  const cam = CAM0 + (0.18 * easeInOut(clamp01(p / 0.3)) + 0.82 * p) * (D_TRAVEL - CAM0);
+  yaw += (mx * (1 - p) - yaw) * 0.04; pitch += (my * (1 - p) - pitch) * 0.04;   // 커서 따라 아주 살짝 (스크롤할수록 멈춤)
+  driftBox.style.perspectiveOrigin = `${(50 - yaw * 2.5).toFixed(2)}% ${(50 - pitch * 2.5).toFixed(2)}%`;
+  // 글씨(제목 · 작은 글씨) 자리: 멀리 있는 사진은 가운데로 모여 보여 글씨 뒤에 겹칠 수 있음 → 글씨와 겹치는 동안은 숨기고, 벗어나며 서서히 나타남
+  const W = innerWidth, H = innerHeight, tb = textBox(), ui = sstep(0.8, 0.96, p);
+  const fw = (MOBILE ? 7 : 9.5) * DK, fh = fw * 1.24;
+  for (const f of floats) {
+    const a = easeOut(clamp01((t - f.born) / ENTER));   // 등장: 멀리서 → 제자리
+    const d = D_START + f.z - cam + IN_FAR * (1 - a);
+    const x = Math.cos(f.ang) * DR * DRX, y = Math.sin(f.ang) * DR;
+    const k = D_PEAK / Math.max(d, 0.5), cx = W / 2 + x * DK * k, cy = H / 2 + y * DK * k, hw = fw * k / 2, hh = fh * k / 2;
+    const out = Math.max(tb.l - (cx + hw), (cx - hw) - tb.r, tb.t - (cy + hh), (cy - hh) - tb.b);   // 글씨 상자 밖으로 떨어진 거리 (겹치면 0 이하)
+    const clear = ui + (1 - ui) * clamp01(out / 28);
+    const o = fade * driftAlpha(d) * Math.min(1, a * 1.6) * clear;
+    if (o <= 0.003) { if (f.on) { f.el.style.visibility = 'hidden'; f.on = false; } continue; }
+    if (!f.on) { f.el.style.visibility = 'visible'; f.on = true; }
+    f.el.style.opacity = o.toFixed(3);
+    f.el.style.filter = a < 0.999 ? `blur(${((1 - a) * 8).toFixed(1)}px)` : '';
+    f.el.style.transform = `translate3d(${(x * DK).toFixed(1)}px,${(y * DK).toFixed(1)}px,${(DF - d * DK).toFixed(1)}px)`;
+  }
+}
 
 /* 마우스 따라 움직임: 클릭·드래그 없이 커서 위치에 따라 사진 덩어리가 살짝 돌아감 (레퍼런스처럼)
    커서가 화면 왼쪽 끝 ~ 오른쪽 끝 → -1 ~ 1, 부드럽게 따라감 */
@@ -783,28 +822,29 @@ const bar = $('bar');
 const easeOut = (t) => 1 - Math.pow(1 - t, 4);         // 끝에서 아주 부드럽게 멈춤
 const ENTER = 2400;                                     // 다가오는 시간 ms
 const FAR = 2.6;                                        // 출발할 때 얼마나 멀리서 오는지 (깊이 단위)
-/* 2부(카메라 → FILM 01~04) 스크롤 길이: 아무 것도 변하지 않던 구간(플래시 전, 단계 사이, INSPECT 뒤)을 짧게 줄인 구간표.
-   [스크롤(화면), b] — 그 사이는 직선으로 이어짐. 단계 사이 쉬는 구간은 0.3화면만 남김 (전: 1~3화면 동안 화면이 그대로여서 스크롤이 막힌 것처럼 보였음) */
-const FILM_KEYS = [[0, 0], [0.6, 0.08], [8.28, 0.40], [8.58, 0.44], [11.7, 0.57], [12.0, 0.62], [14.88, 0.74], [15.18, 0.80], [17.1, 0.88], [17.4, 1]];
+/* 2부(카메라 → FILM 01~04) 스크롤 길이 [스크롤(화면), b] — 그 사이는 직선.
+   스크롤 한 번에 화면이 바뀌는 양이 구간마다 비슷하도록 맞춤 (전: 카메라·각 단계가 3~7화면씩 늘어져 느리고, 사이는 0.3화면에 휙 지나가 빨랐음)
+   카메라 등장·플래시 0.8 · 사진 배출~01번 자리 2.4 · DEVELOP 1.4 · MARK 1.6 · COMPARE 1.5 · INSPECT 1.2 · 단계 사이 0.3 (합 10화면) */
+const FILM_KEYS = [[0, 0], [0.8, 0.08], [3.2, 0.30], [4.6, 0.40], [4.9, 0.44], [6.5, 0.57], [6.8, 0.62], [8.3, 0.74], [8.6, 0.80], [9.8, 0.88], [10.0, 1]];
+const FILM_LEN = 10.0;
+const FILM_START = 4.5;                                 // 인트로가 끝나자마자 바로 카메라 장면 (전: 0.3화면 빈 구간)
 function filmB(u) {
   if (u <= 0) return 0;
   for (let i = 1; i < FILM_KEYS.length; i++) { const [u1, b1] = FILM_KEYS[i], [u0, b0] = FILM_KEYS[i - 1]; if (u <= u1) return b0 + (b1 - b0) * (u - u0) / (u1 - u0); }
   return 1;
 }
-const T_TEMP = 4.8 + 17.4 + 0.2;                        // 온도 섹션이 시작되는 스크롤 위치 (화면)
-const TEMP_LEN = 3.5;                                   // 온도 섹션 길이 (전: 8화면 — 눈금만 조금씩 움직여 스크롤이 막힌 것처럼 느껴졌음)
+const T_TEMP = FILM_START + FILM_LEN + 0.2;                       // 온도 섹션이 시작되는 스크롤 위치 (화면)
+const TEMP_LEN = 2.6;                                   // 온도 섹션 길이 (눈금만 조금씩 움직이는 구간이라 짧게: 8 → 3.5 → 2.6화면)
 let lastT = 0;
 /* 화면 갱신이 한 번이라도 멈추면 스크롤해도 화면이 그대로라 '스크롤이 안 된다'처럼 보임
    → 다음 프레임 예약을 맨 먼저 하고, 각 부분을 따로 감싸서 한 곳의 오류가 다른 섹션을 멈추지 않게.
-   오류가 나면 화면 왼쪽 아래에 빨간 글씨로 표시 (원인 확인용, 오류가 없으면 아무것도 안 보임) */
+   오류는 콘솔에만 남김 */
 const ERRS = new Set();
 function reportErr(where, e) {
   const msg = where + ': ' + (e && e.message ? e.message : e);
   if (/WebGL/i.test(msg)) { if (typeof camFallbackStart === 'function') camFallbackStart('WebGL 오류'); return; }   // 3D 를 못 쓰는 기기 → 미리 그린 장면으로 (오류 표시 안 함)
   if (ERRS.has(msg)) return; ERRS.add(msg); console.error('[film-intro]', where, e);
-  let box = document.getElementById('errbox');
-  if (!box) { box = document.createElement('pre'); box.id = 'errbox'; document.body.appendChild(box); }
-  box.textContent = [...ERRS].slice(-5).join('\n');
+
 }
 addEventListener('error', (e) => reportErr('page', e.error || e.message));
 addEventListener('unhandledrejection', (e) => reportErr('promise', e.reason));
@@ -812,14 +852,13 @@ const safe = (where, fn) => { try { fn(); } catch (e) { reportErr(where, e); } }
 function frame(t) {
   requestAnimationFrame(frame);
   safe('frame', () => frameBody(t));
-  safe('hud', hud);
 }
 function frameBody(t) {
   if (!Number.isFinite(t)) t = performance.now();
   DTF = lastT ? Math.min(6, Math.max(0.25, (t - lastT) / 16.667)) : 1; lastT = t;
   const VH = innerHeight;
   const pRaw = clamp01(scrollY / (VH * 4.5));           // 1부: 사진 속으로 다가가기 (스크롤 0 ~ 4.5화면, 예전 3화면)
-  const bRaw = filmB((scrollY - VH * 4.8) / VH);           // 2부: 카메라 촬영 → FILM 01~04 (아무 변화 없던 구간을 줄여 스크롤이 막힌 느낌이 없게)
+  const bRaw = filmB((scrollY - VH * FILM_START) / VH);           // 2부: 카메라 촬영 → FILM 01~04 (아무 변화 없던 구간을 줄여 스크롤이 막힌 느낌이 없게)
   pS += (pRaw - pS) * kf(0.09);
   bS += ((pS > 0.97 ? bRaw : 0) - bS) * kf(0.09);          // 1부(어두워지는 전환)가 다 끝난 뒤에만 2부 시작
   const cRaw = clamp01((scrollY - VH * T_TEMP) / (VH * TEMP_LEN));   // 3부: FILM 이 위로 올라가고 온도 섹션
@@ -847,106 +886,20 @@ function frameBody(t) {
 
   // 제목 · 작은 글씨
   // 스크롤 동안 그대로 있다가, 가운데 사진을 통과하며 어두운 배경으로 바뀌는 순간 함께 흐려지며 사라짐
-  const ui = sstep(0.9, 2.0, heroCover);
+  const ui = sstep(0.8, 0.96, p);                      // 사진 사이를 다 지나갈 즈음 흐려지며 사라짐
   bar.style.opacity = (1 - ui).toFixed(3);
   bar.style.filter = ui > 0 ? `blur(${(ui * 8).toFixed(1)}px)` : '';
   bar.style.transform = `translateY(${-ui * 24}px)`;
   // 배경
-  const dk = sstep(1.1, 2.4, heroCover);              // 사진을 통과하는 만큼 어두워짐
+  const dk = sstep(0.86, 1, p);                        // 끝에서 어두운 배경으로 (다음 카메라 장면)
   bgLight = dk < 0.5;
   const bg = `rgb(${mix(255, DARK[0], dk)},${mix(255, DARK[1], dk)},${mix(255, DARK[2], dk)})`;
   document.documentElement.style.background = bg; document.body.style.background = bg;
 
-  const cloudDone = p > 0.995 && heroCover > 3;            // 사진 구름을 다 지나간 뒤에는 계산·그리기 안 함 (아래 섹션 스크롤이 무거워지지 않게)
-  cloud.style.visibility = cloudDone ? 'hidden' : '';
-  if (started && !cloudDone) {
-    yaw += (mx * 0.045 - yaw) * 0.03;                   // 좌우 최대 약 2.6° (전 5°) · 천천히 따라감
-    pitch += (my * 0.03 - pitch) * 0.03;                // 위아래 최대 약 1.7° (전 3.4°)
-    const idle = (t - t0Cloud) / 1000;
-    const yawNow = (yaw + Math.sin(idle * 0.18) * 0.05) * (1 - p);   // 다가갈수록 흔들림 멈춤
-    const W = innerWidth, H = innerHeight;
-    const SX = W * 0.25, SY = H * 0.29, SZ = Math.min(W, H) * 0.45, P = SZ * 4.2;   // 레퍼런스처럼 화면 가운데 덩어리로
-    const cy = Math.cos(yawNow), sy = Math.sin(yawNow), cp = Math.cos(pitch * (1 - p)), sp = Math.sin(pitch * (1 - p));
-    const size = Math.min(W, H) * 0.075;
-    const free = sstep(0, 0.12, p);                     // 스크롤 시작하면 화면 안 가두기 해제
-    /* 카메라 전진: 사진들은 제자리, 카메라만 앞으로 감.
-       끝 지점 = 가운데 사진이 화면 긴 변의 약 3.4배로 보일 만큼 가까이 (= 사진을 통과) */
-    const heroZ = 0.1 * SZ;
-    const endDist = (size * hero.base * P) / (Math.max(W, H) * 3.4);
-    const cam = sstep(0.02, 0.97, p) * (P - heroZ - endDist);
-    const after = sstep(1.6, 2.6, heroCover);           // 가운데 사진을 통과한 뒤 — 나머지 사진도 정리
-    for (const it of items) {
-      const a = easeOut(Math.max(0, Math.min(1, (t - it.born) / ENTER)));
-      const isHero = it === hero;
-      const zz = it.z - FAR * (1 - a);                  // 등장: 멀리서 → 제자리 (그 뒤로는 움직이지 않음)
-      let x = it.x * SX, y = it.y * SY, z = zz * SZ;
-      const x1 = x * cy - z * sy, z1 = x * sy + z * cy;   // 좌우 회전
-      const y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp; // 위아래 회전
-      const dist = P - z2 - cam;                        // 카메라와 사진 사이 거리
-      if (dist <= P * 0.01) {                           // 이미 카메라 뒤로 지나감
-        it.el.style.visibility = 'hidden'; it.el.style.opacity = 0;
-        if (isHero) heroCover = 99;
-        continue;
-      }
-      const k = P / dist;                               // 원근 배율 (가까울수록 큼)
-      const near = 1 - sstep(P * 0.02, P * 0.12, dist); // 카메라 바로 앞 — 크게 보인 뒤 지나가며 사라짐
-      let w = size * it.base * k;
-      const hgt = w * 1.15, M = 12;                      // 액자 높이 · 화면 가장자리 여백
-      let px = W / 2 + x1 * k - w / 2, py = H / 2 + y1 * k - hgt / 2;
-      const cpx = Math.max(M, Math.min(W - w - M, px)), cpy = Math.max(M, Math.min(H - hgt - M, py));
-      px = mix(cpx, px, free); py = mix(cpy, py, free);  // 처음엔 화면 안에 가두고, 스크롤하면 자연스럽게 풀어줌
-      /* 초점: 레퍼런스처럼 화면 가운데가 또렷하고 가장자리로 갈수록 흐림.
-         등장할 때는 전부 흐린 상태에서 가운데부터 초점이 맞아 들어옴 (초점 반경이 0 → 0.32 로 넓어짐) */
-      const dc = Math.hypot((px + w / 2 - W / 2) / (W * 0.5), (py + hgt / 2 - H / 2) / (H * 0.5));
-      const focusR = 0.32 * a;                          // 또렷한 범위 (등장하며 넓어짐)
-      const radial = sstep(focusR, focusR + 0.55, dc);  // 0 또렷 · 1 가장자리
-      const depth = Math.abs((P - dist) / SZ - 0.1 - cam / SZ);   // 초점 깊이(가운데 사진)에서 떨어진 정도
-      let blur = Math.min(16, radial * 11 + depth * 2.5 + (1 - a) * 6) + near * 14;
-      let op = Math.min(1, a * 1.6) * (1 - near);
-      if (it.pass) {                                      // 스쳐 가는 3장은 또렷하게 크게 보이다가 카메라 바로 앞에서 흐려지며 사라짐
-        const nearP = 1 - sstep(P * 0.015, P * 0.07, dist);
-        blur = Math.min(blur, 3) * (1 - sstep(1.5, 4, k)) + nearP * 18;
-        op = Math.min(1, a * 1.6) * (1 - nearP);
-      }
-      // 앞뒤 순서: 등장하며 다가오는 동안 순서가 뒤바뀌지 않게, 등장 이동량을 뺀 '제자리 깊이'로 정함. 가운데 사진(아이)은 항상 맨 앞
-      let zi = isHero ? 5000 : it.pass ? 6000 - it.pass : Math.round((z2 + FAR * (1 - a) * SZ * cy * cp) / SZ * 100 + 1000);   // 앞을 스쳐 가는 3장은 가운데 사진보다 위
-      if (isHero) {
-        py += w * 0.045 * free;                         // 액자 아래 여백을 빼고 사진 부분이 정중앙
-        heroCover = w / Math.max(W, H);
-        op = Math.min(1, a * 1.6) * (1 - sstep(1.7, 3.0, heroCover));   // 화면보다 커지면(통과) 사라짐
-        blur = Math.min(blur, 2) * (1 - free) + sstep(1.5, 3.0, heroCover) * 12;
-      } else {
-        op *= 1 - after;
-      }
-      it.el.style.setProperty('--w', w + 'px');
-      it.el.style.transform = `translate(${px}px, ${py}px)`;
-      it.el.style.filter = `blur(${blur.toFixed(1)}px)`;
-      it.el.style.opacity = op.toFixed(3);
-      it.el.style.visibility = op < 0.01 ? 'hidden' : 'visible';
-      it.el.style.zIndex = zi;
-    }
-  }
+  safe('drift', () => driftUpdate(p, t));
 }
 requestAnimationFrame(frame);
-/* 확인용 표시: Shift + D 를 누르면 왼쪽 위에 스크롤 위치 · 섹션 진행도가 뜸 (다시 누르면 꺼짐) */
-let hudOn = false, hudEl = null, lastWheelDY = 0, lastWheelAt = 0, hudX = 0, hudY = 0;
-addEventListener('keydown', (e) => { if (e.shiftKey && (e.key === 'D' || e.key === 'd')) { hudOn = !hudOn; if (hudEl) hudEl.style.display = hudOn ? '' : 'none'; } });
-addEventListener('wheel', (e) => { lastWheelDY = e.deltaY; lastWheelAt = performance.now(); }, { passive: true, capture: true });
-addEventListener('pointermove', (e) => { hudX = e.clientX; hudY = e.clientY; }, { passive: true });
-function hud() {
-  if (!hudOn) return;
-  if (!hudEl) { hudEl = document.createElement('pre'); hudEl.id = 'hud'; document.body.appendChild(hudEl); }
-  const at = document.elementFromPoint(hudX, hudY), de = document.documentElement;
-  hudEl.textContent = [
-    'scrollY ' + Math.round(scrollY) + ' / ' + (de.scrollHeight - innerHeight) + '  (' + (scrollY / innerHeight).toFixed(2) + ' 화면)',
-    'p ' + pS.toFixed(3) + '  b ' + bS.toFixed(3) + '  c ' + cS.toFixed(3) + '  d ' + dS.toFixed(3),
-    'html ' + de.className + '  overflow ' + (de.style.overflow || '-') + ' / ' + getComputedStyle(de).overflowY,
-    'wheel ' + lastWheelDY.toFixed(1) + '  ' + Math.round(performance.now() - lastWheelAt) + 'ms 전',
-    'temp ' + TE.root.style.visibility + ' ' + TE.root.style.transform + '  film ' + D.dev.style.visibility,
-    'cursor ' + (at ? at.tagName.toLowerCase() + (at.id ? '#' + at.id : '') + (at.className && typeof at.className === 'string' ? '.' + at.className.split(' ').join('.') : '') : '-'),
-    'view ' + innerWidth + '×' + innerHeight + ' dpr ' + devicePixelRatio,
-  ].join('\n');
-}
+
 
 /* ===================== 5) 2부: 어두워진 뒤 — 메인 페이지 카메라 연출 → FILM 01 ~ 04 (Figma) =====================
    b = 2부 스크롤 진행도 0~1 (3D 구간 값은 아래 module 스크립트의 B)
@@ -1110,18 +1063,50 @@ function develop(b, t) {
    0.00~0.16 FILM 01~04 화면이 위로 올라가고, 온도 섹션이 아래에서 올라옴
    0.18~0.96 온도 10°C → 32°C: 눈금 띠가 오른쪽 → 왼쪽으로 감기며 가운데 표시가 온도를 가리킴,
              가운데를 지난 눈금은 온도가 오를수록 점점 빨갛게, 사진은 10°C · 28°C · 32°C 사진으로 이어서 바뀜 */
-const TEMP = { min: 0, max: 44, from: 10, to: 32, step: 26.8, labels: [10, 28, 32] };   // 눈금 1칸 = 1°C (Figma 눈금 간격 26.8px)
+const TEMP = { from: 10, to: 32, labels: [10, 28, 32] };
+/* 눈금 위치는 '라벨 진행도' P (10℃ = 0, 28℃ = 1, 32℃ = 2) 로 잼. 라벨 사이 = 눈금 9칸 = 눈금 상자 폭의 25% */
+const degToP = (d) => d <= 28 ? (d - 10) / 18 : 1 + (d - 28) / 4;
+const pToDeg = (p) => p <= 1 ? 10 + 18 * p : 28 + 4 * (p - 1);
+const rulerW = () => (MOBILE ? 430 : 720);
+const labelGap = () => rulerW() * 0.25;                   // 라벨 사이 거리 (무대 px)
 const TE = { root: $('temp'), stage: $('tstage'), band: $('rband'), photos: [$('t10'), $('t28'), $('t32')] };
-const ticks = [];
-for (let d = TEMP.min; d <= TEMP.max; d++) {
-  const i = document.createElement('i'); i.style.left = (d - TEMP.min) * TEMP.step + 'px';
-  if (d % 5 === 0 || TEMP.labels.includes(d)) i.className = 'lg';
-  TE.band.appendChild(i); ticks.push([d, i]);
+const TICK_COLORS = [[0, [255, 255, 255]], [180, [135, 213, 255]], [255, [134, 214, 158]], [310, [245, 219, 114]], [360, [244, 117, 104]], [630, [220, 73, 76]]];
+const tickColor = (x) => {                                // 그라데이션(0~630px)에서 x 위치의 색
+  for (let i = 1; i < TICK_COLORS.length; i++) {
+    const [x1, c1] = TICK_COLORS[i], [x0, c0] = TICK_COLORS[i - 1];
+    if (x <= x1) { const t = Math.max(0, (x - x0) / (x1 - x0)); return `rgb(${c0.map((v, k) => Math.round(v + (c1[k] - v) * t)).join(',')})`; }
+  }
+  return 'rgb(220,73,76)';
+};
+const ticks = [], tlabels = [];
+/* 눈금이 화면 픽셀 사이에 걸치면 1px 선이 흐린 두 줄로 보임 → 매 프레임 각 눈금을 화면 픽셀 경계에 맞춤 */
+let snapKey = '';
+let lastNear = null, lastLab = null, tallT = null, tallEl = null, tallK = 0;
+function snapTicks() {
+  const R = $('ruler'), s = stageFit(innerWidth, innerHeight).s, dpr = devicePixelRatio || 1;
+  const left = R.getBoundingClientRect().left, m = /translateX\((-?[\d.]+)px\)/.exec(TE.band.style.transform), tx = m ? +m[1] : 0;
+  const key = [left.toFixed(2), tx, s.toFixed(4), dpr].join();
+  if (key === snapKey) return; snapKey = key;
+  R.style.setProperty('--rs', s.toFixed(4));
+  for (const [t, el] of ticks) {
+    const u = t / 9 * labelGap(), x = left + (tx + u) * s;            // 이 눈금의 화면 위치
+    const snapped = Math.round(x * dpr) / dpr;
+    el.style.transform = `translateX(${((snapped - x) / s).toFixed(3)}px)`;
+  }
 }
-TEMP.labels.forEach((d) => { const b = document.createElement('b'); b.textContent = d + '°C'; b.style.left = (d - TEMP.min) * TEMP.step + 'px'; TE.band.appendChild(b); });
-const BLUE = [51, 70, 255], RED = [255, 52, 40];
-const rgb = (a, c, t) => `rgb(${a.map((v, i) => Math.round(mix(v, c[i], t))).join(',')})`;
-let lastDeg = -1;
+function buildRuler() {
+  TE.band.textContent = ''; ticks.length = 0; tlabels.length = 0; snapKey = ''; tallT = null; tallEl = null;
+  for (let t = -18; t <= 45; t++) {                        // 이전 디자인과 같은 64개
+    const i = document.createElement('i');
+    i.style.left = (t / 9 * labelGap()).toFixed(2) + 'px';
+    i.style.setProperty('--tc', tickColor(10 * (t + 18)));
+    if (t % 9 === 0) i.className = 'lg';
+    TE.band.appendChild(i); ticks.push([t, i]);
+  }
+  ['10℃', '28℃', '32℃'].forEach((txt, k) => { const b = document.createElement('b'); b.textContent = txt; b.style.left = (k * labelGap()).toFixed(2) + 'px'; TE.band.appendChild(b); tlabels.push(b); });
+}
+buildRuler();
+let rulerMode = MOBILE;
 let teY = 0;   // 온도 섹션의 세로 위치 (px): 온도 섹션이 들어오는 전환이 정함
 /* 고친 오류: 영상 섹션까지 내려갔다가 위로 올라오면 온도 섹션이 10°C 화면 그대로 남아 아래 섹션이 안 보였음.
    영상 전환 값(d)이 0 에 끝없이 가까워지기만 하고 0 이 되지 않아, 영상 전환이 계속 온도 섹션을 '제자리(0px)'로 덮어썼기 때문.
@@ -1137,16 +1122,24 @@ function temperature(c) {
   TE.root.style.transform = `translateY(${teY.toFixed(1)}px)`;
   TE.stage.style.transform = stageFit(W, H).css;
   // 온도
-  const k = sstep(0.18, 0.96, c), deg = mix(TEMP.from, TEMP.to, k);
-  TE.band.style.transform = `translateX(${((MOBILE ? 215 : 360) - (deg - TEMP.min) * TEMP.step).toFixed(1)}px)`;   // 가운데(띠 상자 폭 720 의 절반)에 현재 온도
-  const heat = (deg - TEMP.from) / (TEMP.to - TEMP.from);                                        // 0 (10°C) ~ 1 (32°C)
-  if (Math.abs(deg - lastDeg) > 0.02) {
-    lastDeg = deg;
-    for (const [d, el] of ticks) {
-      const passed = d <= deg;                                                                    // 가운데 표시를 지나 감긴 눈금
-      el.style.background = passed ? rgb(BLUE, RED, Math.min(1, 0.25 + 0.75 * heat) * Math.min(1, 0.5 + 0.5 * (d - TEMP.from + 6) / (deg - TEMP.from + 6))) : rgb(BLUE, BLUE, 0);
-    }
+  const k = sstep(0.18, 0.96, c), deg = mix(TEMP.from, TEMP.to, k), P = degToP(deg);
+  if (rulerMode !== MOBILE) { rulerMode = MOBILE; buildRuler(); lastNear = lastLab = null; }   // 모바일 ↔ 데스크톱: 눈금 간격 다시
+  TE.band.style.transform = `translateX(${(rulerW() / 2 - P * labelGap()).toFixed(1)}px)`;      // 가운데에 현재 온도
+  const near = Math.round(9 * P), lab = Math.round(P);
+  snapTicks();
+  /* 가운데 선: 가장 가까운 눈금 하나만 길어짐. 다른 눈금으로 넘어가면 이전 선은 바로 원래 길이로, 새 선은 부드럽게 올라옴
+     → 오르내림은 부드럽고, 긴 선이 두 개 겹쳐 보이는 순간은 없음 */
+  if (near !== tallT) {
+    if (tallEl) { tallEl.style.removeProperty('--h'); tallEl.style.removeProperty('--o'); }
+    tallT = near; tallEl = (ticks.find(([t]) => t === near) || [])[1] || null; tallK = 0;
   }
+  if (tallEl) {
+    tallK += (1 - tallK) * kf(0.22);
+    const base = tallT % 9 === 0 ? 38 : 22, e = tallK * tallK * (3 - 2 * tallK);
+    tallEl.style.setProperty('--h', (base + (72 - base) * e).toFixed(1) + 'px');
+    tallEl.style.setProperty('--o', (0.85 + 0.15 * e).toFixed(3));
+  }
+  if (lab !== lastLab) { lastLab = lab; tlabels.forEach((b, i) => b.classList.toggle('on', i === lab)); }
   // 사진: 10°C → 28°C → 32°C
   const a = clamp01((deg - 10) / 18), b2 = clamp01((deg - 28) / 4);
   TE.photos[1].style.opacity = a.toFixed(3);
@@ -1184,16 +1177,16 @@ function goDeg(deg, instant) {
       if (drag.touch) { if (Math.abs(e.clientY - drag.y) > Math.abs(dx)) { stop(); return; } try { R.setPointerCapture(drag.id); } catch (_) {} }
     }
     drag.moved = true; R.classList.add('drag');
-    goDeg(drag.deg - dx / (TEMP.step * scale()), true);   // 왼쪽으로 끌면 온도 올라감 (띠가 왼쪽으로 감김)
+    goDeg(pToDeg(degToP(drag.deg) - dx / (labelGap() * scale())), true);   // 왼쪽으로 끌면 온도 올라감 (띠가 왼쪽으로 감김)
   });
   const end = (e) => {
     if (!drag) return;
     if (!drag.moved && performance.now() - lastRulerWheel > 400) {   // 클릭: 누른 자리의 온도로 (스크롤하는 중에 생긴 탭은 무시)
       const r = R.getBoundingClientRect(), xd = (e.clientX - r.left) / scale();
-      const band = (MOBILE ? 215 : 360) - (curDeg() - TEMP.min) * TEMP.step;
-      let deg = (xd - band) / TEMP.step + TEMP.min;
-      const near = TEMP.labels.find((l) => Math.abs(l - deg) < 1.2);   // 라벨 근처면 라벨 온도에 딱 맞춤
-      goDeg(near ?? Math.round(deg), false);
+      let p = degToP(curDeg()) + (xd - rulerW() / 2) / labelGap();   // 누른 자리의 진행도
+      p = Math.max(0, Math.min(2, p));
+      const lab = Math.round(p);
+      goDeg(pToDeg(Math.abs(p - lab) < 0.15 ? lab : Math.round(p * 9) / 9), false);   // 라벨 근처면 라벨에, 아니면 가장 가까운 눈금에
     }
     drag = null; R.classList.remove('drag');
   };
@@ -1205,7 +1198,6 @@ function goDeg(deg, instant) {
      눈금 영역은 끌기용으로 마우스 이벤트를 받는 데다 안쪽 띠가 넘쳐서 브라우저가 스크롤을 이 영역에 붙잡아 두는 경우가 있음
      → 눈금 위의 휠은 직접 페이지 스크롤로 넘겨 줌 (위·아래 모두, 어느 브라우저든 항상 움직임) */
   R.addEventListener('wheel', (e) => {
-    if (EMBED) return;                                     // 앱 안에서는 앱이 휠을 받아 스크롤함 (두 번 움직이지 않게)
     if (drag) stop();
     const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1;
     window.scrollBy(0, e.deltaY * unit);
@@ -1509,7 +1501,7 @@ const ZQ = [
 ];
 const ZS = { root: $('faq'), stage: $('zstage'), list: $('zqs'), photo: $('zphoto') };
 ZS.list.innerHTML = ZQ.map((it, i) => `<div class="zitem" data-open="false"><button class="zq" type="button" aria-expanded="false" aria-controls="zans${i}">${it.q}<span class="zicon" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="M1 7h12M7 1v12"/></svg></span></button>`
-  + `<div class="zpanel" id="zans${i}" aria-hidden="true"><div><div class="zimg" data-q="${i}" aria-hidden="true"><img src="${it.img}" alt=""></div><p class="zans">${it.a.map((l) => `<span>${l}</span>`).join('')}</p></div></div>`
+  + `<div class="zpanel" id="zans${i}" aria-hidden="true"><div><div class="zwrap"><div class="zimg" data-q="${i}" aria-hidden="true"><img src="${it.img}" alt=""></div><p class="zans">${it.a.map((l) => `<span>${l}</span>`).join('')}</p></div></div></div>`
   + `<div class="zdiv" aria-hidden="true"><img class="cl" src="faq/faq-divider.svg" alt=""><img class="op" src="faq/faq-open-divider.svg" alt=""></div></div>`).join('');
 const zItems = [...ZS.list.querySelectorAll('.zitem')];
 let zOpen = -1, zPhotoOn = false;
@@ -1518,10 +1510,7 @@ function zHidePhoto() { zPhotoOn = false; ZS.photo.classList.remove('on'); }
 zItems.forEach((item, i) => item.querySelector('.zq').addEventListener('click', (e) => {
   const opening = zOpen !== i; zOpen = opening ? i : -1;
   zItems.forEach((it, j) => { const o = j === zOpen; it.dataset.open = o; it.querySelector('.zq').setAttribute('aria-expanded', o); it.querySelector('.zpanel').setAttribute('aria-hidden', !o); });
-  if (opening && e.detail > 0 && !MOBILE) {             // 모바일은 답변 안의 사진으로 보여 줌                       // 마우스로 열었을 때만 (키보드로 열면 사진 없음)
-    ZS.photo.dataset.q = i; ZS.photo.querySelector('img').src = ZQ[i].img; zMove(e);
-    zPhotoOn = true; ZS.photo.classList.add('on'); e.stopPropagation();
-  } else zHidePhoto();
+  zHidePhoto();                                          // 사진은 이제 답변 안 왼쪽에 고정으로 보여 줌 (커서를 따라다니던 사진은 쓰지 않음)
 }));
 addEventListener('pointermove', (e) => { if (zPhotoOn) zMove(e); }, { passive: true });
 addEventListener('click', (e) => { if (zPhotoOn && !e.target.closest('button, a, input, select, textarea, label, summary, [contenteditable="true"]')) zHidePhoto(); });
@@ -1542,9 +1531,9 @@ function faqSection(z) {
    Find your Film 이 영상 섹션을 덮으며 올라온 뒤로는 Find → Which one's yours? → FAQ → 푸터가 한 장의 긴 페이지처럼 이어져
    스크롤한 만큼 바로 위아래로 움직인다 (부드럽게 따라오는 지연 없이) */
 const SEAM = 0;                                 // (섹션 경계 틈은 CSS 에서 각 섹션 아래를 6px 늘려 다음 섹션 밑으로 겹치게 해서 막음)
-let lowSY = null, lastTrackH = 0, zH = 1080, ftH = 800;
-const LOW_START = T_TEMP + TEMP_LEN + 3.4;                // 영상 섹션이 다 올라온 뒤 1.6화면 머문 다음부터
-const LOW_SLOW = 1.8;                          // Find your Film ~ 푸터: 섹션마다 스크롤 거리를 1.8배로 (멈추지 않고 천천히 넘어감)                         // 영상 섹션이 다 올라온 뒤 1.6화면 머문 다음부터 (화면 단위)
+let lastTrackH = 0, zH = 1080, ftH = 800;
+const LOW_START = T_TEMP + TEMP_LEN + 0.2 + 1.6 + 1.0;    // 영상 섹션이 다 올라온 뒤 1화면 머문 다음부터
+const LOW_SLOW = 1;                          // Find your Film ~ FAQ: 스크롤과 같은 속도로 (전: 1.8배 느리게 움직여 이 구간만 느렸음)
 function lowerFlow() {
   // 안전장치: 영상 플레이어·필터 패널이 닫혀 있는데 페이지 스크롤이 잠겨 있으면 풀어 줌 (어디서도 스크롤이 막히지 않게)
   const de = document.documentElement;
@@ -1561,9 +1550,7 @@ function lowerFlow() {
   const trackH = Math.round(H * LOW_START + (hF + hY + hZ + FH) * LOW_SLOW + H);
   if (Math.abs(trackH - lastTrackH) > 1) { lastTrackH = trackH; $('track').style.height = trackH + 'px'; }
   // 휠 한 칸씩 뚝뚝 끊기지 않게 스크롤 위치를 부드럽게 따라감 (영상 섹션을 Find your Film 이 덮으며 올라오는 구간부터 끝까지)
-  // 스크롤 위치를 그대로 씀 (따라가는 지연 모션 없음) — 지연이 있으면 FAQ → 푸터로 넘어갈 때 섹션이 실제 스크롤과 어긋나 흔들려 보였음.
-  // 부드러움은 브라우저 자체 스크롤(휠 부드럽게 스크롤)이 맡음
-  lowSY = scrollY;
+  const lowSY = scrollY;   // 스크롤 위치 그대로 (따라가는 지연 모션 없음)
   const off = (lowSY - H * LOW_START) / LOW_SLOW;  // 아래쪽 흐름이 시작된 뒤 움직인 거리 (px) — 스크롤 LOW_SLOW px 에 1px 씩 천천히
   const fit = fitL;
   const place = (root, top, h = H) => {
@@ -1658,7 +1645,7 @@ if (window.ResizeObserver) {
 addEventListener('resize', () => {
   setMode(); updateMarks(); applyFilter(); renderYours(false);
   if (FD.drawer.classList.contains('on')) layoutDrawer();
-  lowSY = null; lastDeg = -1;
+  lastNear = lastLab = null;
 });
 /* INSPECT 돋보기: 03·04 중 커서가 올라간 사진에서만, 그 자리를 2.6배로 확대한 원이 따라감 (사진마다 따로)
    처음 INSPECT 에 들어오면 두 사진의 아이 부분에 돋보기가 미리 떠 있어 '확대해 볼 수 있다'는 걸 알려 줌 (Google Arts & Culture 처럼).
