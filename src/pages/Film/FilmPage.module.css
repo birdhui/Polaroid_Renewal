@@ -27,7 +27,7 @@
 
 .page {
   --film-gutter: var(--page-x);   /* 서브페이지 공통 좌우 여백 (1920 → 280px) */
-  --film-stage-height: min(1080px, 100svh);
+  --film-stage-height: min(56.25cqw, 100svh);
   --film-ink: #171717;
   color: var(--film-ink);
   background: #fff;
@@ -37,106 +37,6 @@
 
 .page [lang='en'] {
   font-family: 'Film Outfit', sans-serif;
-}
-
-.indexStage {
-  margin: 0;
-  padding-inline: var(--film-gutter);
-}
-
-.indexStage {
-  --film-preview-gap: clamp(32px, 5cqw, 96px);
-  background: #fff;
-  padding-block: 8cqw var(--film-preview-gap);
-}
-
-.indexSequence {
-  scroll-margin-top: 70px;
-}
-
-.indexStage h2 {
-  margin: 0;
-  text-align: center;
-  font: var(--fw-title) var(--fs-h1) / var(--lh-title) 'Film Outfit', sans-serif;
-  letter-spacing: var(--ls-title);
-}
-
-.filmList {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.filmList li + li {
-  border-inline-start: 1px solid #15151533;
-}
-
-.filmList button {
-  border: 0;
-  padding: 0 clamp(11px, 1.35cqw, 25px);
-  background: transparent;
-  color: #6b706c;
-  cursor: pointer;
-  font: inherit;
-  font-size: clamp(17px, 1.5cqw, 29px);
-  line-height: 1.1;
-  transition: color 180ms ease;
-}
-
-.filmList button[aria-pressed='true'] {
-  color: #151515;
-}
-
-.filmExample {
-  display: grid;
-  --preview-column-gap: clamp(24px, 5cqw, 100px);
-  --preview-figure-width: calc((min(940px, 100cqw - 2 * var(--film-gutter)) - var(--preview-column-gap)) / 2);
-  --preview-specs-font-size: clamp(14px, 0.98cqw, 18px);
-  grid-template-columns: minmax(0, var(--preview-figure-width)) calc(19 * var(--preview-specs-font-size));
-  width: fit-content;
-  max-inline-size: 100%;
-  align-items: center;
-  gap: var(--preview-column-gap);
-  margin: var(--film-preview-gap) auto 0;
-}
-
-.filmExample .specs {
-  margin: 0;
-  width: min(100%, calc(19 * var(--preview-specs-font-size)));
-  justify-self: start;
-  font-size: var(--preview-specs-font-size);
-}
-
-@media (max-width: 760px) {
-  .indexStage {
-    padding-block: clamp(32px, 8cqw, 60px);
-  }
-
-  .filmList button {
-    min-block-size: 44px;
-  }
-
-  .filmExample {
-    grid-template-columns: minmax(0, 1fr);
-    width: 100%;
-    gap: 24px;
-  }
-
-  .filmExample .specs {
-    justify-self: center;
-  }
-}
-
-.filmExample figcaption {
-  display: flex;
-  justify-content: space-between;
-  margin: 2.5cqw auto 0;
-  width: 85%;
-  font-size: max(13px, 1.1cqw);
 }
 
 .sample {
@@ -208,35 +108,6 @@
   filter: brightness(0);
 }
 
-.filmFigure {
-  margin: 0;
-  --sample-max-width: 26cqw;
-}
-
-.specs {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.6em 2em;
-  margin-block: 1.2em 2em;
-}
-
-.specs dd {
-  margin: 0;
-  position: relative;
-  padding-inline-start: 1em;
-}
-
-.specs dd::before {
-  position: absolute;
-  inset: 50% auto auto -10px;
-  width: 20px;
-  height: 2px;
-  translate: 0 -50%;
-  rotate: 90deg;
-  background: url('@/assets/film/studio/type-divider.svg') center / contain no-repeat;
-  content: '';
-}
-
 .faq {
   padding-block-start: 6cqw;
 }
@@ -264,44 +135,29 @@
   }
 }
 
-@media (width > 760px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
-  .indexSequence {
-    min-block-size: calc(var(--film-stage-height) + 280svh);
-  }
-
-  .indexStage {
-    position: sticky;
-    inset-block-start: calc((100svh - var(--film-stage-height)) / 2);
-  }
-}
-
 @media (width > 760px) {
-  .indexStage {
-    display: grid;
-    align-content: safe center;
-    box-sizing: border-box;
-    min-block-size: var(--film-stage-height);
-    padding-block: 24px;
-    --film-preview-gap: clamp(24px, min(5cqw, 8.889svh), 96px);
-  }
-
-  .filmExample {
-    --preview-figure-width: min(calc((min(940px, 100cqw - 2 * var(--film-gutter)) - var(--preview-column-gap)) / 2), 39svh);
-  }
-
   .faq {
     padding-block-start: 0;
   }
 }
 
 @media (max-width: 760px) {
-
-  .filmFigure {
-    --sample-max-width: 330px;
-  }
-
   .sample {
     margin-block-start: calc(-0.20238 * min(100%, var(--sample-max-width)));
     margin-inline: auto;
+  }
+}
+
+.cameraHandoff {
+  position: relative;
+  pointer-events: none;
+  background: #1b1b1b;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cameraHandoff {
+    z-index: 7;
+    margin-block-start: -90svh;
+    background: linear-gradient(transparent 100svh, #1b1b1b 100svh);
   }
 }

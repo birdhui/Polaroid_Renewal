@@ -1,0 +1,96 @@
+.sequence {
+  height: 300svh;
+  background: #1b1b1b;
+  color: #fff;
+}
+
+.stage {
+  --point-unit: min(100vw / 1920, 100svh / 1080);
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  text-align: center;
+}
+
+.badge, .title, .description {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  margin: 0;
+  letter-spacing: -.02em;
+}
+
+.badge {
+  top: 13.52%;
+  padding: calc(8 * var(--point-unit)) calc(24 * var(--point-unit));
+  border: .5px solid #151515;
+  background: #fff;
+  color: #151515;
+  font-size: max(10px, calc(12 * var(--point-unit)));
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.title {
+  top: 18.98%;
+  width: 96%;
+  font-size: max(23px, calc(38 * var(--point-unit)));
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.description {
+  top: 24.35%;
+  width: 94%;
+  font-size: max(13px, calc(16 * var(--point-unit)));
+  line-height: 1.2;
+}
+
+.stage .print[data-point='2'] {
+  position: absolute;
+  inset: 34.44% auto auto 50%;
+  width: min(64vw, calc(272 / 1080 * 100svh));
+  translate: -50% 0;
+  margin: 0;
+  overflow: hidden;
+  aspect-ratio: 272 / 338;
+}
+
+.stage .dial {
+  position: absolute;
+  top: 71.02%;
+  left: 50%;
+  translate: -50% 0;
+  width: min(90vw, calc(720 / 1080 * 100svh));
+  font-size: max(12px, calc(14 * var(--point-unit)));
+  --ruler-label-height: 1.5em;
+}
+
+.dial .labels {
+  margin-top: 14px;
+}
+
+.stage[data-temperature='0'] [data-temperature-label='0'],
+.stage[data-temperature='1'] [data-temperature-label='1'],
+.stage[data-temperature='2'] [data-temperature-label='2'] {
+  color: #fff;
+  font-weight: 600;
+}
+
+@media (max-height: 580px) {
+  .description { top: 27%; }
+  .stage .print[data-point='2'] { inset-block-start: 38%; width: min(64vw, 23svh); }
+}
+
+@media (min-width: 1920px) {
+  .stage .ticks { height: calc(50 * var(--point-unit)); }
+  .stage .dial[data-point='2'] .ticks span {
+    width: var(--point-unit);
+    height: calc((var(--point-tick-height, 12) + (50 - var(--point-tick-height, 12)) * var(--is-nearest)) * var(--point-unit));
+    background-size: calc(631 * var(--point-unit)) 100%;
+    background-position: calc(-10 * var(--point-unit) * (var(--tick-index) + 18)) 0;
+  }
+  .stage .ticks [data-major='true'] { --point-tick-height: 22; }
+  .dial .labels { margin-top: calc(14 * var(--point-unit)); }
+}
