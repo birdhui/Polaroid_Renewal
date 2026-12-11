@@ -119,10 +119,8 @@
   #ruler { -webkit-mask-image: linear-gradient(to right, transparent, #000 15% 85%, transparent); mask-image: linear-gradient(to right, transparent, #000 15% 85%, transparent); }
   #rband { position: absolute; left: 0; top: 0; height: 100%; }
   #rband i { position: absolute; top: 0; height: 72px; width: calc(1px / var(--rs, 1)); }   /* 화면에서 정확히 1px (무대 축소 비율만큼 보정) */
-  #rband i::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: var(--tc); opacity: .85;
+  #rband i::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h, 22px); background: var(--tc); opacity: var(--o, .85);
 }
-  #rband i.lg::after { height: 38px; }
-  #rband i.on::after { height: 72px; opacity: 1; }
   #rband b { position: absolute; top: 86px; transform: translateX(-50%); font: 400 14px/21px 'Outfit', sans-serif; color: rgb(255 255 255 / .62); white-space: nowrap; }
   #rband b.on { color: #fff; font-weight: 600; }
   #ruler { pointer-events: auto; cursor: grab; touch-action: pan-y; user-select: none; }   /* 손가락 좌우 끌기는 눈금 조절, 위아래는 페이지 스크롤 */
@@ -1085,14 +1083,20 @@ function snapTicks() {
   const key = [left.toFixed(2), tx, s.toFixed(4), dpr].join();
   if (key === snapKey) return; snapKey = key;
   R.style.setProperty('--rs', s.toFixed(4));
+  const step = labelGap() / 9, cx = rulerW() / 2;
   for (const [t, el] of ticks) {
     const u = t / 9 * labelGap(), x = left + (tx + u) * s;            // 이 눈금의 화면 위치
     const snapped = Math.round(x * dpr) / dpr;
     el.style.transform = `translateX(${((snapped - x) / s).toFixed(3)}px)`;
+    /* 가운데에 가까워질수록 부드럽게 길어지고 멀어지면 줄어듦: 눈금 한 칸 거리 안에서만 → 가장 긴 선은 항상 하나 */
+    const near = Math.max(0, 1 - Math.abs(tx + u - cx) / step), e = near * near * (3 - 2 * near);
+    const base = t % 9 === 0 ? 38 : 22;
+    el.style.setProperty('--h', (base + (72 - base) * e).toFixed(1) + 'px');
+    el.style.setProperty('--o', (0.85 + 0.15 * e).toFixed(3));
   }
 }
 function buildRuler() {
-  TE.band.textContent = ''; ticks.length = 0; tlabels.length = 0;
+  TE.band.textContent = ''; ticks.length = 0; tlabels.length = 0; snapKey = '';
   for (let t = -18; t <= 45; t++) {                        // 이전 디자인과 같은 64개
     const i = document.createElement('i');
     i.style.left = (t / 9 * labelGap()).toFixed(2) + 'px';
@@ -1124,7 +1128,6 @@ function temperature(c) {
   if (rulerMode !== MOBILE) { rulerMode = MOBILE; buildRuler(); lastNear = lastLab = null; }   // 모바일 ↔ 데스크톱: 눈금 간격 다시
   TE.band.style.transform = `translateX(${(rulerW() / 2 - P * labelGap()).toFixed(1)}px)`;      // 가운데에 현재 온도
   const near = Math.round(9 * P), lab = Math.round(P);
-  if (near !== lastNear) { lastNear = near; for (const [t, el] of ticks) el.classList.toggle('on', t === near); }   // 긴 선은 항상 하나 (전: 바뀔 때 길이 전환이 겹쳐 두 줄로 보였음)
   snapTicks();
   if (lab !== lastLab) { lastLab = lab; tlabels.forEach((b, i) => b.classList.toggle('on', i === lab)); }
   // 사진: 10°C → 28°C → 32°C
