@@ -166,6 +166,11 @@
   cursor: grab;
   touch-action: pan-y;
   outline: none;
+  /* 끄는 동안 사진이 선택되거나 끌려 나가지 않게 (두 번째 끌기부터 안 돌던 원인) */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -webkit-touch-callout: none;
 }
 
 .spin:active {
