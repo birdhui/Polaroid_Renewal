@@ -119,6 +119,7 @@
   #ruler { -webkit-mask-image: linear-gradient(to right, transparent, #000 15% 85%, transparent); mask-image: linear-gradient(to right, transparent, #000 15% 85%, transparent); }
   #rband { position: absolute; left: 0; top: 0; height: 100%; }
   #rband i { position: absolute; top: 0; height: 72px; width: calc(1px / var(--rs, 1)); }   /* 화면에서 정확히 1px (무대 축소 비율만큼 보정) */
+  #rband i.lg { --h: 38px; }
   #rband i::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h, 22px); background: var(--tc); opacity: var(--o, .85);
 }
   #rband b { position: absolute; top: 86px; transform: translateX(-50%); font: 400 14px/21px 'Outfit', sans-serif; color: rgb(255 255 255 / .62); white-space: nowrap; }
@@ -1077,26 +1078,21 @@ const tickColor = (x) => {                                // 그라데이션(0~6
 const ticks = [], tlabels = [];
 /* 눈금이 화면 픽셀 사이에 걸치면 1px 선이 흐린 두 줄로 보임 → 매 프레임 각 눈금을 화면 픽셀 경계에 맞춤 */
 let snapKey = '';
+let lastNear = null, lastLab = null, tallT = null, tallEl = null, tallK = 0;
 function snapTicks() {
   const R = $('ruler'), s = stageFit(innerWidth, innerHeight).s, dpr = devicePixelRatio || 1;
   const left = R.getBoundingClientRect().left, m = /translateX\((-?[\d.]+)px\)/.exec(TE.band.style.transform), tx = m ? +m[1] : 0;
   const key = [left.toFixed(2), tx, s.toFixed(4), dpr].join();
   if (key === snapKey) return; snapKey = key;
   R.style.setProperty('--rs', s.toFixed(4));
-  const step = labelGap() / 9, cx = rulerW() / 2;
   for (const [t, el] of ticks) {
     const u = t / 9 * labelGap(), x = left + (tx + u) * s;            // 이 눈금의 화면 위치
     const snapped = Math.round(x * dpr) / dpr;
     el.style.transform = `translateX(${((snapped - x) / s).toFixed(3)}px)`;
-    /* 가운데에 가까워질수록 부드럽게 길어지고 멀어지면 줄어듦: 눈금 한 칸 거리 안에서만 → 가장 긴 선은 항상 하나 */
-    const near = Math.max(0, 1 - Math.abs(tx + u - cx) / step), e = near * near * (3 - 2 * near);
-    const base = t % 9 === 0 ? 38 : 22;
-    el.style.setProperty('--h', (base + (72 - base) * e).toFixed(1) + 'px');
-    el.style.setProperty('--o', (0.85 + 0.15 * e).toFixed(3));
   }
 }
 function buildRuler() {
-  TE.band.textContent = ''; ticks.length = 0; tlabels.length = 0; snapKey = '';
+  TE.band.textContent = ''; ticks.length = 0; tlabels.length = 0; snapKey = ''; tallT = null; tallEl = null;
   for (let t = -18; t <= 45; t++) {                        // 이전 디자인과 같은 64개
     const i = document.createElement('i');
     i.style.left = (t / 9 * labelGap()).toFixed(2) + 'px';
@@ -1108,7 +1104,6 @@ function buildRuler() {
 }
 buildRuler();
 let rulerMode = MOBILE;
-let lastNear = null, lastLab = null;
 let teY = 0;   // 온도 섹션의 세로 위치 (px): 온도 섹션이 들어오는 전환이 정함
 /* 고친 오류: 영상 섹션까지 내려갔다가 위로 올라오면 온도 섹션이 10°C 화면 그대로 남아 아래 섹션이 안 보였음.
    영상 전환 값(d)이 0 에 끝없이 가까워지기만 하고 0 이 되지 않아, 영상 전환이 계속 온도 섹션을 '제자리(0px)'로 덮어썼기 때문.
@@ -1129,6 +1124,18 @@ function temperature(c) {
   TE.band.style.transform = `translateX(${(rulerW() / 2 - P * labelGap()).toFixed(1)}px)`;      // 가운데에 현재 온도
   const near = Math.round(9 * P), lab = Math.round(P);
   snapTicks();
+  /* 가운데 선: 가장 가까운 눈금 하나만 길어짐. 다른 눈금으로 넘어가면 이전 선은 바로 원래 길이로, 새 선은 부드럽게 올라옴
+     → 오르내림은 부드럽고, 긴 선이 두 개 겹쳐 보이는 순간은 없음 */
+  if (near !== tallT) {
+    if (tallEl) { tallEl.style.removeProperty('--h'); tallEl.style.removeProperty('--o'); }
+    tallT = near; tallEl = (ticks.find(([t]) => t === near) || [])[1] || null; tallK = 0;
+  }
+  if (tallEl) {
+    tallK += (1 - tallK) * kf(0.22);
+    const base = tallT % 9 === 0 ? 38 : 22, e = tallK * tallK * (3 - 2 * tallK);
+    tallEl.style.setProperty('--h', (base + (72 - base) * e).toFixed(1) + 'px');
+    tallEl.style.setProperty('--o', (0.85 + 0.15 * e).toFixed(3));
+  }
   if (lab !== lastLab) { lastLab = lab; tlabels.forEach((b, i) => b.classList.toggle('on', i === lab)); }
   // 사진: 10°C → 28°C → 32°C
   const a = clamp01((deg - 10) / 18), b2 = clamp01((deg - 28) / 4);
