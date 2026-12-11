@@ -451,13 +451,13 @@
   html.m .zans { margin-top: 14px; font-size: 15px; letter-spacing: -0.4px; }
   /* 모바일 FAQ: 답변 사진을 질문 아래 왼쪽에 띄우고, 사진 위쪽 오른편부터 답변 글이 시작돼 사진을 감싸며 흐름 */
   /* 답변: 사진은 왼쪽에 고정, 글은 그 오른쪽 (데스크톱) */
-  .zpanel > div > .zwrap { display: grid; grid-template-columns: 136px 1fr; column-gap: 32px; align-items: start; margin-top: 20px; }
-  .zimg { display: block; position: relative; width: 136px; aspect-ratio: 882 / 1073; overflow: hidden; }
-  .zwrap .zans { margin-top: 0; }
+  .zpanel > div > .zwrap { display: grid; grid-template-columns: 200px 1fr; column-gap: 40px; align-items: start; margin-top: 20px; }
+  .zimg { display: block; position: relative; width: 200px; aspect-ratio: 882 / 1073; overflow: hidden; }
+  .zwrap .zans { margin-top: 0; word-break: keep-all; }
   html.m .zpanel > div, html.m .zpanel > div > .zwrap { display: flow-root; margin-top: 0; }
   html.m .zans span { display: inline; }   /* 모바일: 문장마다 줄을 바꾸지 않고 이어서 씀 */
   html.m .zans span + span::before { content: ' '; }
-  html.m .zimg { display: block; position: relative; float: left; width: 112px; aspect-ratio: 882 / 1073; overflow: hidden; margin: 14px 14px 6px 0; }
+  html.m .zimg { display: block; position: relative; float: left; width: 144px; aspect-ratio: 882 / 1073; overflow: hidden; margin: 14px 14px 6px 0; }
   html.m .zitem { padding-bottom: 24px; }
   html.m .zitem + .zitem { margin-top: 24px; }
   /* 필터 패널: 모바일은 화면 전체 폭 */
