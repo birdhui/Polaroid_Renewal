@@ -26,6 +26,7 @@ export function useHistoryFrame(rootRef, frameRef) {
     let pageHeight = 0;
     let flowTop = Infinity;
     let headerEdge = 0;
+    let pendingFrameScroll = null;
 
     const frameY = () => Math.min(maxScroll, Math.max(0, window.scrollY - pageTop));
     const menuOpen = () => header?.dataset.open === 'true';
@@ -43,7 +44,10 @@ export function useHistoryFrame(rootRef, frameRef) {
       scrollRaf = 0;
       const y = frameY();
       // Avoid touching the inner scroll during native touch momentum unless needed.
-      if (Math.abs(win.scrollY - y) > 1) win.scrollTo(0, y);
+      if (Math.abs(win.scrollY - y) > 1) {
+        pendingFrameScroll = y;
+        win.scrollTo(0, y);
+      }
       updateTone();
     };
     const scheduleSync = () => {
@@ -52,6 +56,11 @@ export function useHistoryFrame(rootRef, frameRef) {
     const syncFromFrame = () => {
       // Programmatic synchronization also emits scroll. Ignore it to avoid feedback
       // and to let the outer page continue naturally into the shared footer.
+      if (pendingFrameScroll !== null && Math.abs(win.scrollY - pendingFrameScroll) <= 1) {
+        pendingFrameScroll = null;
+        updateTone();
+        return;
+      }
       if (!coarsePointer.matches && Math.abs(win.scrollY - frameY()) > 1 && !menuOpen()) {
         window.scrollTo(0, pageTop + win.scrollY);
       }
@@ -93,10 +102,21 @@ export function useHistoryFrame(rootRef, frameRef) {
     const touchmove = (event) => {
       if (menuOpen()) event.preventDefault();
     };
+    const activateFrameControl = (event) => {
+      if (!coarsePointer.matches || menuOpen()) return;
+      const rect = frame.getBoundingClientRect();
+      const element = doc.elementFromPoint(event.clientX - rect.left, event.clientY - rect.top);
+      element?.closest('.hz-yrs button')?.click();
+    };
 
     win.__pfHeaderTone = (light) => { heroLight = light; updateTone(); };
     // The supplied journey changes its background after its scroll easing settles.
     win.__applyTone = updateTone;
+    win.__historyScrollTo = (top, behavior = 'auto') => {
+      if (!menuOpen()) window.scrollTo({ top: pageTop + Math.min(maxScroll, Math.max(0, top)), behavior });
+    };
+    // Preserve native outer-page touch momentum while allowing taps on the year ruler.
+    root.addEventListener('click', activateFrameControl, { signal });
     window.addEventListener('scroll', scheduleSync, { passive: true, signal });
     window.addEventListener('resize', scheduleMeasure, { signal });
     win.addEventListener('scroll', syncFromFrame, { passive: true, signal });
@@ -114,6 +134,7 @@ export function useHistoryFrame(rootRef, frameRef) {
       cancelAnimationFrame(scrollRaf);
       delete win.__pfHeaderTone;
       delete win.__applyTone;
+      delete win.__historyScrollTo;
       if (header) delete header.dataset.historyTheme;
     };
   }, [rootRef, frameRef]);
