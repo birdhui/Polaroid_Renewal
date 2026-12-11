@@ -9,6 +9,7 @@ import styles from './CameraDetail.module.css';
  * - 아래에 네모 색상칩을 늘어놓는다 (색이 하나뿐인 모델도 칩과 이름을 보여 준다). 고른 칩에만 #151515 모서리 표시와 아래 한글 색 이름이 붙는다.
  *   색을 바꿔도 보고 있던 각도는 그대로다.
  * - 고른 색의 사진을 뒤에서 미리 불러 둔다 (끌 때 깜빡이지 않게)
+ * - 사진마다 카메라가 가운데에서 벗어난 만큼(color.shift, compareSpinShift.js) 옮겨, 어느 각도에서든 카메라가 360° 표시·색상칩과 가운데가 맞게 한다
  */
 const DRAG_STEP = 8;
 
@@ -69,6 +70,7 @@ const ProductSpin = forwardRef(function ProductSpin({ colors, start = 0, alt, cl
     event.preventDefault();
   };
 
+  const shift = color.shift?.[index] ?? 0;
   const degree = Math.round((index / total) * 360);
 
   return (
@@ -101,6 +103,7 @@ const ProductSpin = forwardRef(function ProductSpin({ colors, start = 0, alt, cl
         onDragStart={(event) => event.preventDefault()}
         onKeyDown={onKeyDown}
         {...rest}
+        style={{ ...rest.style, '--spin-shift': shift }}
       />
       {colors.length > 0 ? (
         <ul className={styles.spinColors} aria-label="색상 선택">

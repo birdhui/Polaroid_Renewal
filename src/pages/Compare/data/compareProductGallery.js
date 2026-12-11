@@ -1,4 +1,5 @@
 import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
+import SPIN_SHIFT from '@/pages/Compare/data/compareSpinShift.js';
 import nowAngle from '@/assets/compare/detail/now-angle.webp';
 import nowSide from '@/assets/compare/detail/now-side.webp';
 import nowBack from '@/assets/compare/detail/now-back.webp';
@@ -89,22 +90,23 @@ const SPIN = {
       label: '블랙',
       hex: '#1f1f1f',
       frames: spinFrames(import.meta.glob('@/assets/compare/detail/i2-360/*.webp', { eager: true, import: 'default' })),
+      shift: SPIN_SHIFT['i2-360'],
     },
   ],
   // Go: compareProducts.js 색상 순서 (퍼플 · 틸 · 라이트 블루 · 화이트 · 블랙) — hex 도 같다
   go: [
-    { id: 'purple', colorId: 'purple', label: '퍼플', hex: '#ba91d4', frames: goSpin('purple') },
-    { id: 'teal', colorId: 'teal', label: '틸', hex: '#4ebcb0', frames: goSpin('teal') },
-    { id: 'light-blue', colorId: 'light-blue', label: '라이트 블루', hex: '#87a5b7', frames: goSpin('light-blue') },
-    { id: 'white', colorId: 'white', label: '화이트', hex: '#f0f0f0', frames: goSpin('white') },
-    { id: 'black', colorId: 'black', label: '블랙', hex: '#3e3e3e', frames: goSpin('black') },
+    { id: 'purple', colorId: 'purple', label: '퍼플', hex: '#ba91d4', frames: goSpin('purple'), shift: SPIN_SHIFT['go-360/purple'] },
+    { id: 'teal', colorId: 'teal', label: '틸', hex: '#4ebcb0', frames: goSpin('teal'), shift: SPIN_SHIFT['go-360/teal'] },
+    { id: 'light-blue', colorId: 'light-blue', label: '라이트 블루', hex: '#87a5b7', frames: goSpin('light-blue'), shift: SPIN_SHIFT['go-360/light-blue'] },
+    { id: 'white', colorId: 'white', label: '화이트', hex: '#f0f0f0', frames: goSpin('white'), shift: SPIN_SHIFT['go-360/white'] },
+    { id: 'black', colorId: 'black', label: '블랙', hex: '#3e3e3e', frames: goSpin('black'), shift: SPIN_SHIFT['go-360/black'] },
   ],
   // Now+: 국내 판매 색상 순서 (화이트 · 블랙 · 코랄 · 아틱 블루) — hex 는 compareProducts.js 색상과 같다
   nowPlus: [
-    { id: 'white', colorId: 'white', label: '화이트', hex: '#ffffff', frames: nowPlusSpin('white') },
-    { id: 'black', colorId: 'black', label: '블랙', hex: '#000000', frames: nowPlusSpin('black') },
-    { id: 'coral', colorId: 'coral', label: '코랄', hex: '#f67952', frames: nowPlusSpin('coral') },
-    { id: 'arctic-blue', colorId: 'arctic-blue', label: '아틱 블루', hex: '#82cada', frames: nowPlusSpin('arctic-blue') },
+    { id: 'white', colorId: 'white', label: '화이트', hex: '#ffffff', frames: nowPlusSpin('white'), shift: SPIN_SHIFT['now-plus-360/white'] },
+    { id: 'black', colorId: 'black', label: '블랙', hex: '#000000', frames: nowPlusSpin('black'), shift: SPIN_SHIFT['now-plus-360/black'] },
+    { id: 'coral', colorId: 'coral', label: '코랄', hex: '#f67952', frames: nowPlusSpin('coral'), shift: SPIN_SHIFT['now-plus-360/coral'] },
+    { id: 'arctic-blue', colorId: 'arctic-blue', label: '아틱 블루', hex: '#82cada', frames: nowPlusSpin('arctic-blue'), shift: SPIN_SHIFT['now-plus-360/arctic-blue'] },
   ],
   // Mod: 단일 색상(그래파이트)
   mod: [
@@ -114,23 +116,24 @@ const SPIN = {
       label: '그래파이트',
       hex: '#555555',
       frames: spinFrames(import.meta.glob('@/assets/compare/detail/mod-360/graphite/*.webp', { eager: true, import: 'default' })),
+      shift: SPIN_SHIFT['mod-360/graphite'],
     },
   ],
   // Flip: 덮개가 열린 상태로 한 바퀴 (화이트 · 블랙)
   flip: [
-    { id: 'white', colorId: 'white', label: '화이트', hex: '#ffffff', frames: flipSpin('white') },
-    { id: 'black', colorId: 'black', label: '블랙', hex: '#2b2b2b', frames: flipSpin('black') },
+    { id: 'white', colorId: 'white', label: '화이트', hex: '#ffffff', frames: flipSpin('white'), shift: SPIN_SHIFT['flip-360/white'] },
+    { id: 'black', colorId: 'black', label: '블랙', hex: '#2b2b2b', frames: flipSpin('black'), shift: SPIN_SHIFT['flip-360/black'] },
   ],
   // 색상칩 순서·이름 (시안): 화이트 · 틸 · 핑크 · 코랄 · 라이트 블루 · 퍼플 · 옐로 · 블랙 — hex 는 compareProducts.js 색상과 같다
   now: [
-    { id: 'pebble-white', colorId: 'white', label: '화이트', hex: '#e9e7e0', frames: nowSpin('pebble-white') },
-    { id: 'teal', colorId: 'teal', label: '틸', hex: '#00aea3', frames: nowSpin('teal') },
-    { id: 'pink', colorId: 'pink', label: '핑크', hex: '#f2b5ba', frames: nowSpin('pink') },
-    { id: 'coral', colorId: 'coral', label: '코랄', hex: '#f59c7a', frames: nowSpin('coral') },
-    { id: 'arctic-blue', colorId: 'light-blue', label: '라이트 블루', hex: '#acdbe3', frames: nowSpin('arctic-blue') },
-    { id: 'purple', colorId: 'purple', label: '퍼플', hex: '#a48aba', frames: nowSpin('purple') },
-    { id: 'yellow', colorId: 'yellow', label: '옐로', hex: '#ecde60', frames: nowSpin('yellow') },
-    { id: 'black', colorId: 'black', label: '블랙', hex: '#494a4c', frames: nowSpin('black') },
+    { id: 'pebble-white', colorId: 'white', label: '화이트', hex: '#e9e7e0', frames: nowSpin('pebble-white'), shift: SPIN_SHIFT['now-360/pebble-white'] },
+    { id: 'teal', colorId: 'teal', label: '틸', hex: '#00aea3', frames: nowSpin('teal'), shift: SPIN_SHIFT['now-360/teal'] },
+    { id: 'pink', colorId: 'pink', label: '핑크', hex: '#f2b5ba', frames: nowSpin('pink'), shift: SPIN_SHIFT['now-360/pink'] },
+    { id: 'coral', colorId: 'coral', label: '코랄', hex: '#f59c7a', frames: nowSpin('coral'), shift: SPIN_SHIFT['now-360/coral'] },
+    { id: 'arctic-blue', colorId: 'light-blue', label: '라이트 블루', hex: '#acdbe3', frames: nowSpin('arctic-blue'), shift: SPIN_SHIFT['now-360/arctic-blue'] },
+    { id: 'purple', colorId: 'purple', label: '퍼플', hex: '#a48aba', frames: nowSpin('purple'), shift: SPIN_SHIFT['now-360/purple'] },
+    { id: 'yellow', colorId: 'yellow', label: '옐로', hex: '#ecde60', frames: nowSpin('yellow'), shift: SPIN_SHIFT['now-360/yellow'] },
+    { id: 'black', colorId: 'black', label: '블랙', hex: '#494a4c', frames: nowSpin('black'), shift: SPIN_SHIFT['now-360/black'] },
   ],
 };
 
