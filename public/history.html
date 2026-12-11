@@ -336,7 +336,12 @@
 /* ---------- History: horizontal year flow (pinned; vertical scroll moves the years sideways) ---------- */
 #weare.hzs{padding:30vh 0 0;height:auto}
 .hz{position:relative;--u:min(1px,calc(100vw / 1100));--pw:min(1000px,calc(100vw - 120px))}
-.hz-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.hz-stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:rgba(239,239,239,var(--hzbg,1))}
+/* soft hand-over from the hero: a fade above the stage and the years rising in */
+.hz::before{content:'';position:absolute;left:0;right:0;bottom:100%;height:45vh;pointer-events:none;
+  background:linear-gradient(rgba(239,239,239,0),rgba(239,239,239,1));opacity:var(--hzbg,1)}
+.hz-track,.hz-nav{opacity:var(--hzin,1)}
+.hz-track{margin-top:calc((1 - var(--hzin,1)) * 40px)}
 .hz-track{position:absolute;top:0;left:0;height:100%;display:flex;align-items:stretch;gap:calc(200 * var(--u));padding-left:calc((100vw - var(--pw)) / 2);will-change:transform}
 .hz .hz-p{position:relative;flex:none;width:var(--pw);height:100%;padding:0;margin:0;display:grid;
   grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:40px;align-items:center;justify-items:center;text-align:left;box-sizing:border-box}
@@ -1776,6 +1781,9 @@ const SIG={w:1985,h:605},SIG_STROKES=[{len:689,word:0,d:`M400 116 L402 100 L411 
   const goal=()=>C(-box.getBoundingClientRect().top/((dist+S)||1))*(dist+S);
   function frame(now){
     raf=0; const dt=Math.min(64,now-lastT); lastT=now;
+    { const r=box.getBoundingClientRect().top, vh=innerHeight;
+      box.style.setProperty('--hzbg',C(1-(r-vh*.1)/(vh*.8)).toFixed(3));
+      const t=C(1-(r-vh*.05)/(vh*.5)); box.style.setProperty('--hzin',(t*t*(3-2*t)).toFixed(3)); }
     const g=goal(); X=X===null||reduce?g:X+(g-X)*(1-(1-.16)**(dt/16.667));
     if(Math.abs(g-X)<.3) X=g;
     track.style.transform=`translate3d(${(-X).toFixed(1)}px,0,0)`;
