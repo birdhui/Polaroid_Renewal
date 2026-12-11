@@ -109,16 +109,23 @@
   #tphoto { position: absolute; left: 1078px; top: 250px; width: 293px; height: 370px; }   /* 프레임 크기 · 얼굴 위치 세 장 모두 같음 (사진 부분만 바뀜) */
   #tphoto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; }
   /* 온도계(조리개 눈금): 눈금 띠가 오른쪽 → 왼쪽으로 감기며 지나가고, 가운데 표시를 지난 눈금은 온도만큼 빨갛게 */
-  #ruler { position: absolute; left: 861px; top: 720px; width: 720px; height: 110px; overflow: clip;
+  #ruler { position: absolute; left: 861px; top: 700px; width: 720px; height: 112px; overflow: clip;
            -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+  /* 온도 눈금 (이전 Film 페이지 FilmTemperature 디자인): 1px 눈금 · 9칸마다 긴 눈금 · 가운데에 온 눈금만 길고 진하게 ·
+     눈금 색은 위치에 따라 흰색 → 하늘 → 초록 → 노랑 → 빨강 그라데이션 · 양 끝은 흐리게 · 라벨 10℃ 28℃ 32℃ (현재 온도만 흰색 굵게) */
+  #ruler { -webkit-mask-image: linear-gradient(to right, transparent, #000 15% 85%, transparent); mask-image: linear-gradient(to right, transparent, #000 15% 85%, transparent); }
   #rband { position: absolute; left: 0; top: 0; height: 100%; will-change: transform; }
-  #rband i { position: absolute; bottom: 47px; width: 2px; margin-left: -1px; height: 33px; background: #3346ff; }
-  #rband i.lg { height: 56px; }
-  #rband b { position: absolute; top: 81px; transform: translateX(-50%); font: 400 18px/22px 'Outfit', sans-serif; color: #fff; white-space: nowrap; }
+  #rband i { position: absolute; top: 0; height: 72px; width: 1px; margin-left: -0.5px; }
+  #rband i::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: var(--tc); opacity: .85;
+                    transition: height 160ms ease-out, opacity 160ms ease-out; }
+  #rband i.lg::after { height: 38px; }
+  #rband i.on::after { height: 72px; opacity: 1; }
+  #rband b { position: absolute; top: 86px; transform: translateX(-50%); font: 400 14px/21px 'Outfit', sans-serif; color: rgb(255 255 255 / .62); white-space: nowrap; }
+  #rband b.on { color: #fff; font-weight: 600; }
   #ruler { pointer-events: auto; cursor: grab; touch-action: pan-y; user-select: none; }   /* 손가락 좌우 끌기는 눈금 조절, 위아래는 페이지 스크롤 */
   #ruler.drag { cursor: grabbing; }
   #rband b { cursor: pointer; }
-  #rcenter { pointer-events: none; position: absolute; left: 1221px; top: 712px; width: 3px; margin-left: -1.5px; height: 71px; background: #fff; }
+  #rcenter { display: none; }   /* 가운데 선 대신 가운데에 온 눈금이 길어짐 */
   .lens.hint::after { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.8); animation: lensPulse 1.8s ease-out infinite; }
   @keyframes lensPulse { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.28); opacity: 0; } }
   /* ===== 마지막 섹션: Embrace the beauty of the unexpected. with COCO CAPITÁN (영상) ===== */
@@ -399,7 +406,7 @@
   html.m #tphoto { left: 105px; top: 276px; width: 220px; height: 278px; }
   html.m #ruler { left: 0; top: 640px; width: 430px; }
   html.m #rcenter { left: 215px; top: 632px; }
-  html.m #rband b { font-size: 14px; }
+  html.m #rband b { font-size: 13px; }
   /* 영상 */
   html.m #qstage .q-title { top: 116px; font-size: 26px; line-height: 32px; }
   html.m #qstage .q-with { top: 190px; font-size: 16px; line-height: 20px; }
@@ -1089,18 +1096,36 @@ function develop(b, t) {
    0.00~0.16 FILM 01~04 화면이 위로 올라가고, 온도 섹션이 아래에서 올라옴
    0.18~0.96 온도 10°C → 32°C: 눈금 띠가 오른쪽 → 왼쪽으로 감기며 가운데 표시가 온도를 가리킴,
              가운데를 지난 눈금은 온도가 오를수록 점점 빨갛게, 사진은 10°C · 28°C · 32°C 사진으로 이어서 바뀜 */
-const TEMP = { min: 0, max: 44, from: 10, to: 32, step: 26.8, labels: [10, 28, 32] };   // 눈금 1칸 = 1°C (Figma 눈금 간격 26.8px)
+const TEMP = { from: 10, to: 32, labels: [10, 28, 32] };
+/* 눈금 위치는 '라벨 진행도' P (10℃ = 0, 28℃ = 1, 32℃ = 2) 로 잼. 라벨 사이 = 눈금 9칸 = 눈금 상자 폭의 25% */
+const degToP = (d) => d <= 28 ? (d - 10) / 18 : 1 + (d - 28) / 4;
+const pToDeg = (p) => p <= 1 ? 10 + 18 * p : 28 + 4 * (p - 1);
+const rulerW = () => (MOBILE ? 430 : 720);
+const labelGap = () => rulerW() * 0.25;                   // 라벨 사이 거리 (무대 px)
 const TE = { root: $('temp'), stage: $('tstage'), band: $('rband'), photos: [$('t10'), $('t28'), $('t32')] };
-const ticks = [];
-for (let d = TEMP.min; d <= TEMP.max; d++) {
-  const i = document.createElement('i'); i.style.left = (d - TEMP.min) * TEMP.step + 'px';
-  if (d % 5 === 0 || TEMP.labels.includes(d)) i.className = 'lg';
-  TE.band.appendChild(i); ticks.push([d, i]);
+const TICK_COLORS = [[0, [255, 255, 255]], [180, [135, 213, 255]], [255, [134, 214, 158]], [310, [245, 219, 114]], [360, [244, 117, 104]], [630, [220, 73, 76]]];
+const tickColor = (x) => {                                // 그라데이션(0~630px)에서 x 위치의 색
+  for (let i = 1; i < TICK_COLORS.length; i++) {
+    const [x1, c1] = TICK_COLORS[i], [x0, c0] = TICK_COLORS[i - 1];
+    if (x <= x1) { const t = Math.max(0, (x - x0) / (x1 - x0)); return `rgb(${c0.map((v, k) => Math.round(v + (c1[k] - v) * t)).join(',')})`; }
+  }
+  return 'rgb(220,73,76)';
+};
+const ticks = [], tlabels = [];
+function buildRuler() {
+  TE.band.textContent = ''; ticks.length = 0; tlabels.length = 0;
+  for (let t = -18; t <= 45; t++) {                        // 이전 디자인과 같은 64개
+    const i = document.createElement('i');
+    i.style.left = (t / 9 * labelGap()).toFixed(2) + 'px';
+    i.style.setProperty('--tc', tickColor(10 * (t + 18)));
+    if (t % 9 === 0) i.className = 'lg';
+    TE.band.appendChild(i); ticks.push([t, i]);
+  }
+  ['10℃', '28℃', '32℃'].forEach((txt, k) => { const b = document.createElement('b'); b.textContent = txt; b.style.left = (k * labelGap()).toFixed(2) + 'px'; TE.band.appendChild(b); tlabels.push(b); });
 }
-TEMP.labels.forEach((d) => { const b = document.createElement('b'); b.textContent = d + '°C'; b.style.left = (d - TEMP.min) * TEMP.step + 'px'; TE.band.appendChild(b); });
-const BLUE = [51, 70, 255], RED = [255, 52, 40];
-const rgb = (a, c, t) => `rgb(${a.map((v, i) => Math.round(mix(v, c[i], t))).join(',')})`;
-let lastDeg = -1;
+buildRuler();
+let rulerMode = MOBILE;
+let lastNear = null, lastLab = null;
 let teY = 0;   // 온도 섹션의 세로 위치 (px): 온도 섹션이 들어오는 전환이 정함
 /* 고친 오류: 영상 섹션까지 내려갔다가 위로 올라오면 온도 섹션이 10°C 화면 그대로 남아 아래 섹션이 안 보였음.
    영상 전환 값(d)이 0 에 끝없이 가까워지기만 하고 0 이 되지 않아, 영상 전환이 계속 온도 섹션을 '제자리(0px)'로 덮어썼기 때문.
@@ -1116,16 +1141,12 @@ function temperature(c) {
   TE.root.style.transform = `translateY(${teY.toFixed(1)}px)`;
   TE.stage.style.transform = stageFit(W, H).css;
   // 온도
-  const k = sstep(0.18, 0.96, c), deg = mix(TEMP.from, TEMP.to, k);
-  TE.band.style.transform = `translateX(${((MOBILE ? 215 : 360) - (deg - TEMP.min) * TEMP.step).toFixed(1)}px)`;   // 가운데(띠 상자 폭 720 의 절반)에 현재 온도
-  const heat = (deg - TEMP.from) / (TEMP.to - TEMP.from);                                        // 0 (10°C) ~ 1 (32°C)
-  if (Math.abs(deg - lastDeg) > 0.02) {
-    lastDeg = deg;
-    for (const [d, el] of ticks) {
-      const passed = d <= deg;                                                                    // 가운데 표시를 지나 감긴 눈금
-      el.style.background = passed ? rgb(BLUE, RED, Math.min(1, 0.25 + 0.75 * heat) * Math.min(1, 0.5 + 0.5 * (d - TEMP.from + 6) / (deg - TEMP.from + 6))) : rgb(BLUE, BLUE, 0);
-    }
-  }
+  const k = sstep(0.18, 0.96, c), deg = mix(TEMP.from, TEMP.to, k), P = degToP(deg);
+  if (rulerMode !== MOBILE) { rulerMode = MOBILE; buildRuler(); lastNear = lastLab = null; }   // 모바일 ↔ 데스크톱: 눈금 간격 다시
+  TE.band.style.transform = `translateX(${(rulerW() / 2 - P * labelGap()).toFixed(1)}px)`;      // 가운데에 현재 온도
+  const near = Math.round(9 * P), lab = Math.round(P);
+  if (near !== lastNear) { lastNear = near; for (const [t, el] of ticks) el.classList.toggle('on', t === near); }
+  if (lab !== lastLab) { lastLab = lab; tlabels.forEach((b, i) => b.classList.toggle('on', i === lab)); }
   // 사진: 10°C → 28°C → 32°C
   const a = clamp01((deg - 10) / 18), b2 = clamp01((deg - 28) / 4);
   TE.photos[1].style.opacity = a.toFixed(3);
@@ -1163,16 +1184,16 @@ function goDeg(deg, instant) {
       if (drag.touch) { if (Math.abs(e.clientY - drag.y) > Math.abs(dx)) { stop(); return; } try { R.setPointerCapture(drag.id); } catch (_) {} }
     }
     drag.moved = true; R.classList.add('drag');
-    goDeg(drag.deg - dx / (TEMP.step * scale()), true);   // 왼쪽으로 끌면 온도 올라감 (띠가 왼쪽으로 감김)
+    goDeg(pToDeg(degToP(drag.deg) - dx / (labelGap() * scale())), true);   // 왼쪽으로 끌면 온도 올라감 (띠가 왼쪽으로 감김)
   });
   const end = (e) => {
     if (!drag) return;
     if (!drag.moved && performance.now() - lastRulerWheel > 400) {   // 클릭: 누른 자리의 온도로 (스크롤하는 중에 생긴 탭은 무시)
       const r = R.getBoundingClientRect(), xd = (e.clientX - r.left) / scale();
-      const band = (MOBILE ? 215 : 360) - (curDeg() - TEMP.min) * TEMP.step;
-      let deg = (xd - band) / TEMP.step + TEMP.min;
-      const near = TEMP.labels.find((l) => Math.abs(l - deg) < 1.2);   // 라벨 근처면 라벨 온도에 딱 맞춤
-      goDeg(near ?? Math.round(deg), false);
+      let p = degToP(curDeg()) + (xd - rulerW() / 2) / labelGap();   // 누른 자리의 진행도
+      p = Math.max(0, Math.min(2, p));
+      const lab = Math.round(p);
+      goDeg(pToDeg(Math.abs(p - lab) < 0.15 ? lab : Math.round(p * 9) / 9), false);   // 라벨 근처면 라벨에, 아니면 가장 가까운 눈금에
     }
     drag = null; R.classList.remove('drag');
   };
@@ -1634,7 +1655,7 @@ if (window.ResizeObserver) {
 addEventListener('resize', () => {
   setMode(); updateMarks(); applyFilter(); renderYours(false);
   if (FD.drawer.classList.contains('on')) layoutDrawer();
-  lastDeg = -1;
+  lastNear = lastLab = null;
 });
 /* INSPECT 돋보기: 03·04 중 커서가 올라간 사진에서만, 그 자리를 2.6배로 확대한 원이 따라감 (사진마다 따로)
    처음 INSPECT 에 들어오면 두 사진의 아이 부분에 돋보기가 미리 떠 있어 '확대해 볼 수 있다'는 걸 알려 줌 (Google Arts & Culture 처럼).
