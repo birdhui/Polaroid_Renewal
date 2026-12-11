@@ -1,13 +1,12 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initSkyScene, TOTAL } from './sky/skyScene.js';
-import bgNight from '@/assets/cameras/sky/bg-night.webp';
-import bgDawn from '@/assets/cameras/sky/bg-dawn.webp'; // 해 뜨기 전 하늘 (B~)
+import { createAurora } from './sky/auroraBg.js';
+import bgHero from '@/assets/cameras/sky/bg-sky-pink.webp'; // 첫 화면(hero · B 장면) 분홍 구름이 옅게 지나가는 파란 하늘 (사용자 제공 1920×1080)
 import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
 import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
 import bgHill from '@/assets/cameras/sky/bg-hill.webp'; // 마지막 장면 잔디 잎 색을 고르는 그림 (하늘 + 잔디 언덕, 카메라는 지움)
-import storyPhoto from '@/assets/cameras/sky/story-photo.webp'; // footer 위 섹션 사진 (Figma image 783)
 import bgHillGrass from '@/assets/cameras/sky/bg-hill-grass.webp'; // 마지막 장면: 하늘 부분이 투명한 잔디 언덕 (카메라는 3D 로 따로 그림)
 import iconShutter from '@/assets/cameras/sky/icon-shutter.png';
 /* 떠 있는 필름 사진 (Figma "이미지 제작2" 에서 사진 부분만 잘라 512px) — 필름마다 다른 사진, skyScene 의 FILMS[].p 순서 */
@@ -23,6 +22,19 @@ import camMod from '@/assets/cameras/main/m-mod.webp';
 import camI2 from '@/assets/cameras/main/m-i2.webp';
 import camGo from '@/assets/cameras/main/m-go.webp';
 import styles from './CamerasSky.module.css';
+
+/* footer 위 문구: 단어마다 흐릿하게 → 선명하게 차례로 나타남 (i = 나타나는 순서) */
+function Words({ text, from = 0 }) {
+  const ws = text.split(' ');
+  return ws.map((w, k) => (
+    <span key={k}>
+      <span className="w" style={{ '--i': from + k }}>
+        {w}
+      </span>
+      {k < ws.length - 1 ? ' ' : ''}
+    </span>
+  ));
+}
 
 /* 카메라 소개 문구의 모델 이름 (모두 흰색) */
 const C_NAMES = ['Now', 'Now+', 'Flip', 'Mod', 'I-2', 'Go'];
@@ -60,16 +72,45 @@ function ViewfinderIcon() {
 
 export default function CamerasPage() {
   const rootRef = useRef(null);
+  const auroraRef = useRef(null);
+  const outroRef = useRef(null);
 
   useLayoutEffect(() => {
     const scene = initSkyScene(rootRef.current, {
       cameraUrl: cameraGlb,
       filmUrl: filmGlb,
       photoUrls: FILM_PHOTOS,
-      heroUrl: bgNight,
       hillUrl: bgHill,
     });
     return () => scene.destroy();
+  }, []);
+
+  // footer 위 섹션 배경: 랜딩("From Moment to Memory")과 같은 오로라 — 화면에 보일 때만 그림
+  useEffect(() => {
+    const canvas = auroraRef.current;
+    if (!canvas) return undefined;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const aurora = createAurora(canvas, { reduce });
+    const io = new IntersectionObserver(([e]) => aurora.setActive(e.isIntersecting));
+    io.observe(canvas);
+    // 문구: 섹션이 40% 보이면 단어가 차례로 나타남 · 다시 위로 올라가 섹션이 화면 아래로 빠지면 처음 상태로 (다음에 내려올 때 다시 재생)
+    const outro = outroRef.current;
+    const io2 = new IntersectionObserver(
+      ([e]) => {
+        if (e.isIntersecting) outro.classList.add('in');
+        else if (e.boundingClientRect.top > 0) outro.classList.remove('in');
+      },
+      { threshold: 0.4 },
+    );
+    io2.observe(outro);
+    const onPointer = (e) => aurora.pointer((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
+    window.addEventListener('pointermove', onPointer, { passive: true });
+    return () => {
+      io.disconnect();
+      io2.disconnect();
+      window.removeEventListener('pointermove', onPointer);
+      aurora.destroy();
+    };
   }, []);
 
   return (
@@ -80,7 +121,7 @@ export default function CamerasPage() {
       <section className="track" style={{ height: `calc(${TOTAL}vh + 100vh)` }} aria-label="Polaroid 카메라 소개">
         <div className="stage">
           {/* 배경 (Figma 이미지) */}
-          <img className="bg skyA" src={bgDawn} alt="" />
+          <img className="bg skyA" src={bgHero} alt="" />
           <img className="bg skyB" src={bgDay} alt="" />
           {/* 해 쪽 구름이 밝아지는 빛 */}
           <div className="glow" aria-hidden="true" />
@@ -104,20 +145,11 @@ export default function CamerasPage() {
           {/* 마지막 장면: 잔디 아래쪽 → 푸터 색 그라데이션 */}
           <div className="hillFade" aria-hidden="true" />
 
-          {/* hero 이미지 (3D 준비 전 자리 표시 — 준비되면 3D 렌즈 유리 위의 이미지로 바뀜) */}
-          <div className="lens" style={{ backgroundImage: `url(${bgNight})` }} aria-hidden="true" />
           {/* 구름 통과 */}
           <div className="fog" aria-hidden="true" />
 
-          {/* A */}
-          <div className="t-a">
-            <h1>Polaroid Instant Cameras</h1>
-            <p>
-              각기 다른 촬영 방식과 매력으로,
-              <br />
-              당신에게 어울리는 카메라를 소개합니다.
-            </p>
-          </div>
+          {/* 페이지 제목 (화면에는 보이지 않음 — 첫 화면은 B 장면) */}
+          <h1 className="sr-only">Polaroid Instant Cameras</h1>
           {/* B */}
           <p className="t-bl">Take a moment...</p>
           <p className="t-br">Make it yours</p>
@@ -180,29 +212,32 @@ export default function CamerasPage() {
             </ul>
             <div className="dots">
               {MODELS.map((m) => (
-                <button type="button" key={m.name} aria-label={`${m.name} 카드로 이동`}>
-                  {m.name}
-                </button>
+                <button type="button" key={m.name} aria-label={`${m.name} 카드로 이동`} />
               ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* footer 위 섹션 (Figma camera 프레임 "Start Telling Your Story Today", 1920×1081) */}
-      <section className="story" aria-labelledby="cameras-story-title">
-        <h2 id="cameras-story-title">
-          Start Telling
-          <br />
-          Your Story
-          <br />
-          Today
-        </h2>
-        <p>
-          평범한 하루 속에도 문득 오래도록 기억하고 싶은 순간들이 있습니다. 스쳐 지나가는 일상 속 소중한 장면들을 당신만의
-          시선을 폴라로이드 사진 한 장에 담아보세요.
-        </p>
-        <img src={storyPhoto} alt="" />
+      {/* footer 위 마무리 문구 (Figma "camera-" 의 footer 위 섹션) — 배경은 랜딩과 같은 오로라 */}
+      <section ref={outroRef} className="outro" aria-labelledby="cameras-outro-title">
+        <canvas ref={auroraRef} className="outroBg" aria-hidden="true" />
+        <div className="outroText">
+          <h2 id="cameras-outro-title">
+            <Words text="Every Moment, Your Way" />
+          </h2>
+          <p>
+            <Words text="서로 다른 기능과 개성으로 완성되는 다양한 촬영 경험." from={5} />
+            <br />
+            <Words text="당신의 시선에 어울리는" from={12} />{' '}
+            <span className="w" style={{ '--i': 15 }}>
+              <em>폴라로이드</em>를
+            </span>{' '}
+            <span className="w" style={{ '--i': 16 }}>
+              만나보세요.
+            </span>
+          </p>
+        </div>
       </section>
     </div>
   );

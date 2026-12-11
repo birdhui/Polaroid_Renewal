@@ -27,18 +27,15 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { createHill } from './hillScene.js';
 
 /** 스크롤 구간 전체 길이 (vh) */
-/*
- * 렌즈를 빠져나와 카메라가 돌아 B 자리에 서는 구간(u 20~ARRIVE)은 스크롤을 SPIN_SLOW 배 길게 받아 천천히 돌게 함.
- * 아래 장면 시점들은 모두 "늘리기 전" 타임라인 기준이고, 실제 스크롤 위치는 그만큼 뒤로 밀림 (mapU 참고).
- */
 /** 카메라가 B 자리(가운데, "Take a moment… / Make it yours" 사이)에 도착하는 시점 — 위치 · 회전이 함께 끝남 */
 const ARRIVE = 190;
-const SPIN_A = 20;
-const SPIN_B = ARRIVE; // 도착 이후(문구가 나오는 구간)는 늘리지 않음
-const SPIN_SLOW = 2.2;
-const SPIN_EXTRA = (SPIN_B - SPIN_A) * (SPIN_SLOW - 1);
+/*
+ * 첫 화면(hero) = B 장면 (하늘 위 카메라 + "Take a moment… / Make it yours")
+ *   렌즈 속 장면 → 렌즈를 빠져나오는 구간(장면 u 0 ~ ARRIVE)은 쓰지 않고, 스크롤 0 이 장면 u ARRIVE 에서 시작함 (코드는 남겨 둠)
+ */
+const START_U = ARRIVE;
 /** 실제 스크롤 위치(vh) → 장면 타임라인 */
-const mapU = (r) => (r < SPIN_A ? r : r < SPIN_A + (SPIN_B - SPIN_A) * SPIN_SLOW ? SPIN_A + (r - SPIN_A) / SPIN_SLOW : r - SPIN_EXTRA);
+const mapU = (r) => r + START_U;
 /** 스크롤 구간 전체 길이 (vh) */
 /*
  * 흰 배경 (레퍼런스 thetinypod 처럼): B 구름 장면에서 카메라가 돌기 시작하면 흰 배경이 아래에서 위로 밀려 올라와 하늘을 덮고,
@@ -46,10 +43,10 @@ const mapU = (r) => (r < SPIN_A ? r : r < SPIN_A + (SPIN_B - SPIN_A) * SPIN_SLOW
  */
 const WHITE_BG = true;
 const WHITE_IN = [340, 425]; // 흰 배경이 아래 → 위로 덮는 구간 (카메라가 B → C 로 돌기 시작 ~ C 문구가 나오기 직전)
-/** 스크롤 구간이 끝나는 시점 — 흰 배경: 카드 구간(E)이 끝나면 바로 끝나, 아래 "Start Telling Your Story Today" 섹션(일반 섹션)이
- *  페이지와 함께 올라오고 이어서 푸터 (구름 바다 · 잔디 언덕을 쓸 때는 잔디 언덕이 다 올라오는 1425) */
+/** 스크롤 구간이 끝나는 시점 — 흰 배경: 카드 구간(E)이 끝나면 바로 끝나 푸터로 이어짐
+ *  (구름 바다 · 잔디 언덕을 쓸 때는 잔디 언덕이 다 올라오는 1425) */
 const SCENE_END = WHITE_BG ? 1060 : 1425;
-export const TOTAL = SCENE_END + SPIN_EXTRA;
+export const TOTAL = SCENE_END - START_U;
 
 /*
  * G 이후 긴 하늘 배경(bg-sky-tall.webp): G 하늘 → 하늘 한 화면(같은 하늘 이미지) → 잔디 언덕 장면의 하늘,
@@ -68,6 +65,8 @@ const CLOUD_TOP = 0.765;
 const SKY_SCROLL = [1225, 1425];
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+// 렌즈 속 hero 가 보이는 구간: 렌즈 유리 반지름 / 화면 반대각선 이 [0] 이하로 작아지면 옅어지기 시작해 [1] 에서 다 사라짐
+const LENS_HERO = [0.15, 0.09];
 const seg = (u, a, b) => clamp((u - a) / (b - a));
 const lerp = (a, b, t) => a + (b - a) * t;
 const eio = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -109,7 +108,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   const gnb = document.querySelector('header');
   let gnbDark = null;
   const sunRays = $('.sun .rays');
-  const lens = $('.lens');
   const fog = $('.fog');
   const bg = {
     skyA: $('.bg.skyA'),
@@ -118,7 +116,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     hill: $('.bg.hill'),
   };
   const tx = {
-    a: $('.t-a'),
     bl: $('.t-bl'),
     br: $('.t-br'),
     c: $('.t-c'),
@@ -245,10 +242,13 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   const boxP = new THREE.Vector3();
   const ROLL0 = -Math.PI * 0.9; // 처음 렌즈 접사 때 카메라가 굴러(roll) 있는 각도
   const LENS_FILL = 0.62; // 처음 렌즈 유리 반지름 = 화면 대각선 × 이 값 (화면을 다 덮음)
-  const heroTex = new THREE.TextureLoader().load(heroUrl, (t) => {
-    heroAspect = t.image.width / t.image.height;
-    kick();
-  });
+  // 렌즈 속 hero 이미지 (heroUrl 을 넘길 때만 — 지금은 렌즈 속 장면을 쓰지 않아 넘기지 않음)
+  const heroTex = heroUrl
+    ? new THREE.TextureLoader().load(heroUrl, (t) => {
+        heroAspect = t.image.width / t.image.height;
+        kick();
+      })
+    : new THREE.Texture();
   heroTex.colorSpace = THREE.SRGBColorSpace;
   let heroAspect = 16 / 9;
   /*
@@ -415,14 +415,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     const pS = seg(u, 540, 700);
     const scr = pS * pS * (3 - 2 * pS); // 0 → 1
     /* 문구 */
-    setOp(tx.a, 1 - eio(seg(u, 22, 60)));
-    const dark = u < 345;
-    if (gnb && dark !== gnbDark) {
-      gnbDark = dark;
-      if (dark) gnb.dataset.historyTheme = 'dark';
-      else delete gnb.dataset.historyTheme;
-    }
-    tx.a.style.transform = `translate(-50%, -50%) scale(${1 + 0.06 * seg(u, 22, 60)})`;
     const oB = inOut(u, ARRIVE - 35, ARRIVE, 330, 360); // 카메라가 B 자리에 멈춰 서는 것과 동시에 (도착과 함께 다 보임)
     setOp(tx.bl, oB);
     setOp(tx.br, oB);
@@ -462,7 +454,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     // 화면 가운데에 그대로 — 구름들이 지나간 뒤 잔디 언덕이 올라올 때 살짝 위로 옅어지며 사라짐
     const gEnd = WHITE_BG ? 0 : seg(u, SKY_SCROLL[1] - 45, SKY_SCROLL[1] - 5); // 흰 배경: 사라지지 않고 페이지와 함께 위로
     if (tx.g) {
-      // G 문구 (흰 배경에서는 쓰지 않음 — 그 자리에 아래 일반 섹션 "Start Telling Your Story Today")
+      // G 문구 (흰 배경에서는 쓰지 않음)
       setOp(tx.g, scr2 <= 0 || gEnd >= 1 ? 0 : 1 - eio(gEnd));
       tx.g.style.transform = `translate(-50%, calc(-50% + ${(1 - scr2) * vh - gEnd * 0.1 * vh}px))`;
     }
@@ -518,7 +510,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       rx += tD * 0.7;
       camGroup.rotation.set(rx, ry, rz, 'ZXY');
       // 잔잔한 떠 있음 (B · C 정지 구간)
-      const hover = reduce ? 0 : Math.sin(time * 0.0011) * 0.004 * seg(u, ARRIVE, ARRIVE + 40) * (1 - tD);
+      const hover = reduce ? 0 : Math.sin(time * 0.0011) * 0.004 * (1 - tD); // 첫 화면부터 잔잔히 떠 있음
       camGroup.position.y += hover * (2 * Math.abs(camGroup.position.z) * TAN);
       camGroup.visible = u < 700;
       // 흰 배경 위 카메라 밑 옅은 그림자 — 화면에 보이는 카메라 아래 가운데를 따라감
@@ -542,7 +534,17 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       }
 
       // 렌즈 속 hero 이미지: 빠져나오는 동안 렌즈에 붙어 같이 움직이다가 서서히 사라지며 렌즈 유리가 드러남
-      const lensOp = 1 - eio(seg(u, 115, 175));
+      // 렌즈 유리가 화면을 다 덮는 동안(= 아직 렌즈 속)만 hero 가 보이고, 카메라가 빠져나와 렌즈가 화면보다 작아지기 시작하면
+      // 빠르게 사라져 실제 렌즈 유리가 드러남 (전: 스크롤 u 115 → 175 고정 — 렌즈 밖으로 나온 뒤에도 렌즈 속에 hero 가 남아 보였음)
+      let lensOp = 0;
+      if (u < 190) {
+        camGroup.updateMatrixWorld(true);
+        lensDisc.getWorldPosition(lensW);
+        const wd0 = Math.max(-lensW.z, 1e-5);
+        const rNow = (lensR * vh) / (2 * wd0 * TAN); // 지금 렌즈 유리 반지름 (px)
+        const cover = rNow / (Math.hypot(vw, vh) / 2); // 1 이상이면 화면을 다 덮음
+        lensOp = 1 - eio(clamp((LENS_HERO[0] - cover) / (LENS_HERO[0] - LENS_HERO[1]), 0, 1));
+      }
       lensDisc.visible = lensOp > 0.002;
       if (lensDisc.visible) {
         camGroup.updateMatrixWorld(true);
@@ -566,9 +568,13 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
         lensUni.uDpr.value = renderer.getPixelRatio();
         lensUni.uOpacity.value = lensOp;
       }
-      setOp(lens, 0); // 3D 준비 전 자리 표시용 hero(화면 전체)는 숨김
-    } else {
-      setOp(lens, 1);
+    }
+    // GNB: 파란 하늘 위에서는 흰 글자, 아래에서 올라온 흰 배경이 GNB 자리(화면 위)까지 덮으면 검은 글자
+    const dark = wIn < 0.97;
+    if (gnb && dark !== gnbDark) {
+      gnbDark = dark;
+      if (dark) gnb.dataset.historyTheme = 'dark';
+      else delete gnb.dataset.historyTheme;
     }
 
     /* 태양 — 카메라 소개(C) 문구가 뜨면 왼쪽 아래 구름 위로 떠올라 아치를 그리고, 모델 소개(E)에 들어서면 오른쪽 구름 뒤로 진다
@@ -653,7 +659,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       renderer.autoClear = true;
     } else renderer.render(scene, cam);
     // 움직임이 남아 있거나(스크롤 따라잡기) 떠 있는 장면이면 계속, 아니면 잠시 쉼
-    const floating = (mu > 200 && mu < 780) || (!WHITE_BG && mu > 1160) || (hillOn && hill.settling()); // 잔디 언덕은 바람에 계속 흔들림
+    const floating = (mu >= START_U && mu < 780) || (!WHITE_BG && mu > 1160) || (hillOn && hill.settling()); // 잔디 언덕은 바람에 계속 흔들림
     if (Math.abs(tu - cu) > 0.01) lastActive = time;
     if (inView && (time - lastActive < 400 || (floating && !reduce))) raf = requestAnimationFrame(frame);
     else running = false;
@@ -697,7 +703,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       else hi = mid;
     }
     const sceneU = E_A + ((lo + hi) / 2) * (E_B - E_A);
-    const scrollU = sceneU + SPIN_EXTRA; // 장면 타임라인 → 실제 스크롤 위치 (렌즈 회전 구간만큼 뒤)
+    const scrollU = sceneU - START_U; // 장면 타임라인 → 실제 스크롤 위치
     dotLock = { i, u: sceneU, until: performance.now() + 2500 };
     window.scrollTo({ top: trackTop + (scrollU / 100) * vh, behavior: reduce ? 'auto' : 'smooth' });
     kick();
