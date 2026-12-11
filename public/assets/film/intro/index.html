@@ -35,6 +35,10 @@
 
   /* ---------- 배경 사진 ---------- */
   #cloud { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  /* 스크롤하면 사진 사이를 앞으로 지나감 (History 페이지와 같은 방식: 황금각으로 둘러싼 고리 · 깊이 차이 · 거리로 투명도) */
+  #drift { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; perspective-origin: 50% 50%; visibility: hidden; }
+  #drift .fl { position: absolute; left: 50%; top: 50%; visibility: hidden; opacity: 0; will-change: transform, opacity; backface-visibility: hidden; }
+  #drift .fl .print { position: relative; opacity: 1; will-change: auto; }
   .print {
     position: absolute; left: 0; top: 0;
     width: var(--w); padding: calc(var(--w) * .055) calc(var(--w) * .055) calc(var(--w) * .2);
@@ -484,6 +488,7 @@
 <body>
 <div id="track"></div>
 <div id="cloud"></div>
+<div id="drift" aria-hidden="true"></div>
 
 
 <!-- 2부: 카메라 촬영 → 현상 -->
@@ -664,7 +669,7 @@ const kf = (r) => 1 - Math.pow(1 - r, DTF);
 const TITLE = 'Polaroid Instant Film';
 const PHOTOS = ['bubbles','cheers','daisies','dog','grandma','mother','sisters','snow-girl','snow-kids','snow-tree','sofa','sunset','tent','train','watermelon','xmas-dog']
   .map((n) => `photos/film-${n}.jpg`);
-const COUNT = 26;            // 떠 있는 사진 수 (16장을 돌려 씀)
+const COUNT = 12;            // 처음 떠 있는 사진 수 (전 26장 — 너무 많아 줄임)
 const MIN_LOAD = 800;        // 글자 채우기 시간 ms (예전 1600 → 2배 빠르게)
 
 /* ===== 레이아웃: 원본 비율 (1280 기준 측정값) =====
@@ -695,7 +700,7 @@ function layout() {
 /* 자리를 바꿀 때는 애니메이션 없이 바로 옮김 — offsetWidth 로 한 번 그려지게 한 뒤에 transition 을 되돌린다
    (이걸 안 하면 처음 로드 때 제목이 왼쪽 끝에서 가운데로 미끄러져 들어옴) */
 function place() { title.style.transition = 'none'; layout(); void title.offsetWidth; title.style.transition = ''; }
-addEventListener('resize', () => { setMode(); place(); });
+addEventListener('resize', () => { setMode(); place(); if (typeof started !== 'undefined' && started) arrange(); });
 place();
 document.fonts.ready.then(() => { place(); title.classList.add('placed'); });   // Outfit 로드 후 폭이 바뀌므로 다시 계산
 
@@ -750,20 +755,83 @@ for (let i = 0; i < COUNT; i++) {
 }
 let yaw = 0, pitch = 0, started = false, t0Cloud = 0;
 function showCloud() {
+  arrange();
   started = true; t0Cloud = performance.now();
   items.forEach((it) => { it.born = t0Cloud + it.delay; });
   setTimeout(() => document.documentElement.classList.add('scrollable'), ENTER * 0.7);   // 사진이 거의 다 나온 뒤 스크롤 허용
 }
 
-/* 가운데 사진 한 장: 처음부터 화면 정중앙에 놓음 (가운데 칸에 가장 가까운 사진을 정중앙 · 초점 깊이로 옮김) */
-const hero = items.reduce((best, it) => (!best || Math.hypot(it.x, it.y) < Math.hypot(best.x, best.y) ? it : best), null);
-Object.assign(hero, { x: 0, y: 0, z: 0.1, base: 1.25 });
-/* 가운데 사진보다 앞(카메라 쪽)에 3장: 처음부터 가운데 가까이(가운데 사진은 가리지 않게) 놓아 두고, 깊이를 다르게 해서
-   다가가면 한 장씩 시간차를 두고 자연스럽게 옆을 스쳐 지나간 뒤 가운데 사진을 통과함 (가운데 사진 다음으로 가까운 3장을 옮김) */
-const passers = items.filter((it) => it !== hero).sort((p1, p2) => Math.hypot(p1.x, p1.y) - Math.hypot(p2.x, p2.y)).slice(0, 3);
-[{ x: -0.2, y: -0.26, z: 1.6, base: 1.0 }, { x: 0.25, y: 0.2, z: 1.05, base: 1.0 }, { x: -0.27, y: 0.3, z: 0.55, base: 0.95 }]   // 앞일수록(z 큼) 먼저 지나감 → 3장이 시간차를 두고 하나씩
-  .forEach((pos, i) => Object.assign(passers[i], pos, { pass: i + 1 }));
-let heroCover = 0;                                      // 가운데 사진이 화면을 덮은 정도 (사진 폭 ÷ 화면 긴 변)
+/* 처음 배치: 제목 · 오른쪽 작은 글씨 뒤에 사진이 겹치지 않게, 글씨 자리를 피해서 놓음 (사진끼리도 크게 겹치지 않게) */
+function restRect(it, W, H) {                         // 스크롤 전 · 등장이 끝난 상태의 화면 위치
+  const SX = W * 0.25, SY = H * 0.29, SZ = Math.min(W, H) * 0.45, P = SZ * 4.2, size = Math.min(W, H) * 0.075;
+  const k = P / (P - it.z * SZ), w = size * it.base * k, h = w * 1.15, M = 12;
+  const px = Math.max(M, Math.min(W - w - M, W / 2 + it.x * SX * k - w / 2)), py = Math.max(M, Math.min(H - h - M, H / 2 + it.y * SY * k - h / 2));
+  return { l: px, t: py, r: px + w, b: py + h };
+}
+function textRects(W, H) {
+  const pad = MOBILE ? 14 : 28, out = [];
+  const th = title.offsetHeight * small.s, tw = title.scrollWidth * small.s;
+  out.push({ l: small.x - pad, r: small.x + tw + pad, t: H / 2 - th / 2 - pad, b: H / 2 + th / 2 + pad });
+  for (const m of [m1, m2]) { const r = m.getBoundingClientRect(); if (r.width) out.push({ l: r.left - pad, r: r.right + pad, t: r.top - pad, b: r.bottom + pad }); }
+  return out;
+}
+const hit = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
+function arrange() {
+  const W = innerWidth, H = innerHeight, avoid = textRects(W, H), placed = [];
+  let sd = 11; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647;   // 매번 같은 배치
+  for (const it of items) {
+    let best = null, bestScore = Infinity;
+    for (let tries = 0; tries < 160; tries++) {
+      const c = { x: r() * 2 - 1, y: r() * 2 - 1, z: r() * 2 - 1, base: 0.8 + r() * 0.5 };
+      const rc = restRect(c, W, H);
+      if (avoid.some((a) => hit(rc, a))) continue;
+      const over = placed.reduce((n, p) => n + (hit(rc, p) ? 1 : 0), 0);
+      if (over < bestScore) { best = c; bestScore = over; }
+      if (over === 0) break;
+    }
+    if (best) { Object.assign(it, best); placed.push(restRect(it, W, H)); it.hide = false; } else it.hide = true;   // 자리가 없으면 그 사진은 쓰지 않음
+  }
+}
+/* 스크롤: 사진 사이를 앞으로 지나감 (History 페이지와 같은 구조 — 참고 otsuka-air.jp Chapter 2)
+   사진 20장을 화면 가운데를 둘러싼 같은 반지름의 고리 위에 황금각(137.5°)씩 돌려 놓고, 한 장마다 깊이를 8.75씩 뒤로.
+   카메라(세로 화각 45°)가 그 터널 안을 앞으로 지나가며, 투명도는 거리로 (바로 앞 0 → 50에서 가장 진함 → 100에서 사라짐) */
+const DRIFT_N = 20, GA = 137.50776405 * Math.PI / 180;
+const D_GAP = 8.75, D_START = 95, D_PEAK = 50, D_FAR = 100, D_NEAR = 6;
+const D_TRAVEL = D_START + D_GAP * (DRIFT_N - 1) - 28;
+let DF = 1000, DK = 20, DR = 18, DRX = 1;
+const driftBox = $('drift');
+const floats = Array.from({ length: DRIFT_N }, (_, i) => {
+  const el = document.createElement('div'); el.className = 'fl';
+  el.innerHTML = `<div class="print"><img src="${PHOTOS[(i * 7 + 3) % PHOTOS.length]}" alt="" decoding="async" draggable="false"></div>`;
+  driftBox.appendChild(el);
+  return { el, on: false, ang: i * GA + 0.9, z: i * D_GAP };
+});
+function driftLayout() {
+  const W = innerWidth, H = innerHeight;
+  DF = (H / 2) / Math.tan(22.5 * Math.PI / 180); DK = DF / D_PEAK; DR = MOBILE ? 10 : 18; DRX = Math.max(1, (W / H) * 0.78);
+  driftBox.style.perspective = DF + 'px';
+  const fw = (MOBILE ? 7 : 9.5) * DK, fh = fw * 1.15;
+  floats.forEach((f) => { f.el.style.width = fw + 'px'; f.el.style.margin = `${-fh / 2}px 0 0 ${-fw / 2}px`; f.el.firstChild.style.setProperty('--w', fw + 'px'); });
+}
+driftLayout();
+addEventListener('resize', driftLayout);
+const driftAlpha = (d) => d < D_NEAR ? 0 : d <= D_PEAK ? d / D_PEAK : d < D_FAR ? (D_FAR - d) / (D_FAR - D_PEAK) : 0;
+const easeInOut = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+function driftUpdate(p) {
+  const g = easeInOut(clamp01((p - 0.04) / 0.22)) * (1 - sstep(0.9, 1, p));   // 처음 사진이 물러나는 사이 서서히 드러나고, 끝에서 어두워지며 사라짐
+  driftBox.style.visibility = g > 0.003 ? 'visible' : 'hidden';
+  if (g <= 0.003) return;
+  const u = clamp01((p - 0.04) / 0.96);
+  const cam = (0.18 * easeInOut(clamp01(u / 0.3)) + 0.82 * u) * D_TRAVEL;
+  for (const f of floats) {
+    const d = D_START + f.z - cam, o = g * driftAlpha(d);
+    if (o <= 0.003) { if (f.on) { f.el.style.visibility = 'hidden'; f.on = false; } continue; }
+    if (!f.on) { f.el.style.visibility = 'visible'; f.on = true; }
+    const x = Math.cos(f.ang) * DR * DRX, y = Math.sin(f.ang) * DR;
+    f.el.style.opacity = o.toFixed(3);
+    f.el.style.transform = `translate3d(${(x * DK).toFixed(1)}px,${(y * DK).toFixed(1)}px,${(DF - d * DK).toFixed(1)}px)`;
+  }
+}
 
 /* 마우스 따라 움직임: 클릭·드래그 없이 커서 위치에 따라 사진 덩어리가 살짝 돌아감 (레퍼런스처럼)
    커서가 화면 왼쪽 끝 ~ 오른쪽 끝 → -1 ~ 1, 부드럽게 따라감 */
@@ -851,17 +919,18 @@ function frameBody(t) {
 
   // 제목 · 작은 글씨
   // 스크롤 동안 그대로 있다가, 가운데 사진을 통과하며 어두운 배경으로 바뀌는 순간 함께 흐려지며 사라짐
-  const ui = sstep(0.9, 2.0, heroCover);
+  const ui = sstep(0.8, 0.96, p);                      // 사진 사이를 다 지나갈 즈음 흐려지며 사라짐
   bar.style.opacity = (1 - ui).toFixed(3);
   bar.style.filter = ui > 0 ? `blur(${(ui * 8).toFixed(1)}px)` : '';
   bar.style.transform = `translateY(${-ui * 24}px)`;
   // 배경
-  const dk = sstep(1.1, 2.4, heroCover);              // 사진을 통과하는 만큼 어두워짐
+  const dk = sstep(0.86, 1, p);                        // 끝에서 어두운 배경으로 (다음 카메라 장면)
   bgLight = dk < 0.5;
   const bg = `rgb(${mix(255, DARK[0], dk)},${mix(255, DARK[1], dk)},${mix(255, DARK[2], dk)})`;
   document.documentElement.style.background = bg; document.body.style.background = bg;
 
-  const cloudDone = p > 0.995 && heroCover > 3;            // 사진 구름을 다 지나간 뒤에는 계산·그리기 안 함 (아래 섹션 스크롤이 무거워지지 않게)
+  safe('drift', () => driftUpdate(p));
+  const cloudDone = p > 0.3;                              // 처음 사진들이 다 물러난 뒤에는 계산·그리기 안 함
   cloud.style.visibility = cloudDone ? 'hidden' : '';
   if (started && !cloudDone) {
     yaw += (mx * 0.045 - yaw) * 0.03;                   // 좌우 최대 약 2.6° (전 5°) · 천천히 따라감
@@ -873,15 +942,11 @@ function frameBody(t) {
     const cy = Math.cos(yawNow), sy = Math.sin(yawNow), cp = Math.cos(pitch * (1 - p)), sp = Math.sin(pitch * (1 - p));
     const size = Math.min(W, H) * 0.075;
     const free = sstep(0, 0.12, p);                     // 스크롤 시작하면 화면 안 가두기 해제
-    /* 카메라 전진: 사진들은 제자리, 카메라만 앞으로 감.
-       끝 지점 = 가운데 사진이 화면 긴 변의 약 3.4배로 보일 만큼 가까이 (= 사진을 통과) */
-    const heroZ = 0.1 * SZ;
-    const endDist = (size * hero.base * P) / (Math.max(W, H) * 3.4);
-    const cam = sstep(0.02, 0.97, p) * (P - heroZ - endDist);
-    const after = sstep(1.6, 2.6, heroCover);           // 가운데 사진을 통과한 뒤 — 나머지 사진도 정리
+    const back = sstep(0, 0.25, p);                     // 스크롤하면 처음 사진들은 흐려지며 물러나고, 터널 사진이 이어받음
+    const cam = -back * P * 0.6;
     for (const it of items) {
+      if (it.hide) { it.el.style.visibility = 'hidden'; continue; }
       const a = easeOut(Math.max(0, Math.min(1, (t - it.born) / ENTER)));
-      const isHero = it === hero;
       const zz = it.z - FAR * (1 - a);                  // 등장: 멀리서 → 제자리 (그 뒤로는 움직이지 않음)
       let x = it.x * SX, y = it.y * SY, z = zz * SZ;
       const x1 = x * cy - z * sy, z1 = x * sy + z * cy;   // 좌우 회전
@@ -889,7 +954,6 @@ function frameBody(t) {
       const dist = P - z2 - cam;                        // 카메라와 사진 사이 거리
       if (dist <= P * 0.01) {                           // 이미 카메라 뒤로 지나감
         it.el.style.visibility = 'hidden'; it.el.style.opacity = 0;
-        if (isHero) heroCover = 99;
         continue;
       }
       const k = P / dist;                               // 원근 배율 (가까울수록 큼)
@@ -906,22 +970,9 @@ function frameBody(t) {
       const radial = sstep(focusR, focusR + 0.55, dc);  // 0 또렷 · 1 가장자리
       const depth = Math.abs((P - dist) / SZ - 0.1 - cam / SZ);   // 초점 깊이(가운데 사진)에서 떨어진 정도
       let blur = Math.min(16, radial * 11 + depth * 2.5 + (1 - a) * 6) + near * 14;
-      let op = Math.min(1, a * 1.6) * (1 - near);
-      if (it.pass) {                                      // 스쳐 가는 3장은 또렷하게 크게 보이다가 카메라 바로 앞에서 흐려지며 사라짐
-        const nearP = 1 - sstep(P * 0.015, P * 0.07, dist);
-        blur = Math.min(blur, 3) * (1 - sstep(1.5, 4, k)) + nearP * 18;
-        op = Math.min(1, a * 1.6) * (1 - nearP);
-      }
-      // 앞뒤 순서: 등장하며 다가오는 동안 순서가 뒤바뀌지 않게, 등장 이동량을 뺀 '제자리 깊이'로 정함. 가운데 사진(아이)은 항상 맨 앞
-      let zi = isHero ? 5000 : it.pass ? 6000 - it.pass : Math.round((z2 + FAR * (1 - a) * SZ * cy * cp) / SZ * 100 + 1000);   // 앞을 스쳐 가는 3장은 가운데 사진보다 위
-      if (isHero) {
-        py += w * 0.045 * free;                         // 액자 아래 여백을 빼고 사진 부분이 정중앙
-        heroCover = w / Math.max(W, H);
-        op = Math.min(1, a * 1.6) * (1 - sstep(1.7, 3.0, heroCover));   // 화면보다 커지면(통과) 사라짐
-        blur = Math.min(blur, 2) * (1 - free) + sstep(1.5, 3.0, heroCover) * 12;
-      } else {
-        op *= 1 - after;
-      }
+      blur += back * 10;
+      const op = Math.min(1, a * 1.6) * (1 - near) * (1 - back);
+      const zi = Math.round((z2 + FAR * (1 - a) * SZ * cy * cp) / SZ * 100 + 1000);   // 등장 이동량을 뺀 제자리 깊이로 앞뒤 순서
       it.el.style.setProperty('--w', w + 'px');
       it.el.style.transform = `translate(${px}px, ${py}px)`;
       it.el.style.filter = `blur(${blur.toFixed(1)}px)`;
