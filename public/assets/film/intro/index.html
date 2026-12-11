@@ -1,0 +1,2154 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Polaroid Instant Film</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@200;300;400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<style>
+  /* perfectdaymedia.se 인트로 구조를 따라 만든 것
+     1) 로딩: 큰 제목이 화면 가운데, 글자가 왼쪽부터 회색 → 검정으로 채워짐
+     2) 제목이 줄어들며 왼쪽 칸으로 이동, 작은 메뉴 글자는 아래에서 위로 올라옴 (1.5s, cubic-bezier(.6,0,0,1))
+     3) 뒤 배경에 사진들이 불규칙하게 흩어진 채 한꺼번에 뒤에서 앞으로 다가옴 (가운데만 또렷 · 마우스 위치를 따라 살짝 움직임)
+     4) 스크롤하면 사진 속으로 다가가고, 한 장이 가운데로 오며 배경이 어두워짐
+     5) 어두워진 뒤: 메인 페이지 3D 카메라 연출 그대로 — 플래시 → 슬롯에서 사진(현상액 번짐) → FILM 01 의 01번 자리로 → FILM 01~04 (Figma)
+     6) FILM 화면이 위로 올라가고 온도 섹션: 눈금 온도계가 감기며 빨개지고 사진 색이 온도에 따라 바뀜
+     7) 온도 섹션이 위로 올라가고 마지막 섹션: Embrace the beauty of the unexpected. with COCO CAPITÁN — 영상(커서 따라가는 재생 아이콘 → 전체 화면 플레이어) */
+  :root {
+    --ease-hard: cubic-bezier(.6, 0, 0, 1);   /* 원본 사이트 ease-hard 값 */
+    --dur: 1500ms;
+    --ink: #151515;
+    --mute: #d4d4d4;
+      --pad: clamp(16px, 1.6vw, 28px);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: #fff; color: var(--ink); font-family: 'Outfit', system-ui, sans-serif; }
+  html { overflow: hidden; height: 100%; }                 /* 인트로 동안은 스크롤 막음 */
+  html.scrollable { overflow-y: auto; height: auto; overflow-anchor: none; }
+  body { overflow-anchor: none; }
+  html.scrollable { scrollbar-width: none; } html.scrollable::-webkit-scrollbar { display: none; }
+  #track { height: 4690vh; }   /* 푸터 높이만큼은 스크립트가 더함 */                               /* 스크롤 길이: 0~4.5화면 사진 속으로 다가감 · 4.8~28.8화면 카메라 촬영 → FILM 01~04 · 29~37화면 온도 섹션 */
+  body { user-select: none; -webkit-user-select: none; }
+  html.embed #sfoot { display: none; }
+  #errbox, #hud { position: fixed; z-index: 2147483647; margin: 0; padding: 8px 10px; font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; pointer-events: none; background: rgba(0,0,0,.78); }
+  #errbox { left: 8px; bottom: 8px; max-width: 70vw; color: #ff6b6b; }
+  #hud { left: 8px; top: 8px; color: #9fe870; }
+
+  /* ---------- 배경 사진 ---------- */
+  #cloud { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+  .print {
+    position: absolute; left: 0; top: 0;
+    width: var(--w); padding: calc(var(--w) * .055) calc(var(--w) * .055) calc(var(--w) * .2);
+    background: #f4f4f2; box-shadow: 0 calc(var(--w) * .04) calc(var(--w) * .12) rgba(0, 0, 0, .12);
+    opacity: 0; will-change: transform, opacity, filter;
+  }
+  .print img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+
+  /* ---------- 가운데 한 줄 (메뉴 · 제목 · 작은 글씨 · 사운드) ---------- */
+  #bar { position: fixed; left: 0; right: 0; top: 50%; z-index: 2; height: 0; pointer-events: none; }
+
+  #title {
+    position: absolute; left: 0; top: 0; margin: 0;
+    font-weight: 600; letter-spacing: -0.04em; line-height: 1; white-space: nowrap;
+    font-size: var(--big); transform-origin: 0 50%;
+    transition: transform var(--dur) var(--ease-hard);
+    will-change: transform;
+  }
+  /* 아직 안 채워진 글자는 회색 → 왼쪽부터 검정으로 채워짐 */
+  #title span { color: var(--mute); }        /* 페이드 없이 한 글자씩 바로 검정으로 */
+  #title span.on { color: var(--ink); }
+  #title { visibility: hidden; }            /* 글꼴 로드 + 가운데 자리 계산 뒤에 보임 */
+  #title.placed { visibility: visible; }
+
+  .menu { position: absolute; top: 0; transform: translateY(-50%); font-size: 16px; line-height: 1.32; }
+  .menu .line { display: block; overflow: hidden; }                      /* 글자를 가리는 마스크 */
+  .menu .line > span { display: block; transform: translateY(105%); transition: transform var(--dur) var(--ease-hard); transition-delay: var(--d); }
+  .ready .menu .line > span { transform: none; }
+
+  /* ===================== 2부: 카메라 촬영 → 현상 ===================== */
+  #dev { position: fixed; inset: 0; z-index: 3; pointer-events: none; color: #fff; }
+  #dev .abs { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+  #devCam { position: fixed; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; display: block; }   /* 메인 페이지 3D 카메라 · 사진 */
+  /* 플래시 섬광 막 — 메인 페이지 landing.css 의 .flash-veil 그대로 */
+  .flash-veil { position: fixed; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; opacity: 0; mix-blend-mode: screen; will-change: opacity; }
+  .flash-veil i { position: absolute; left: 0; top: 0; width: 300vmax; height: 300vmax; margin: -150vmax 0 0 -150vmax; will-change: transform;
+    background: radial-gradient(circle closest-side, #fff 0, #fff 14%, rgba(255,251,244,.97) 26%, rgba(255,245,232,.9) 42%, rgba(255,240,224,.84) 62%, rgba(255,236,218,.8) 100%); }
+  /* ===== FILM 01 ~ 04 (Figma 1차-4조 FILM 01~04 프레임, 1920×1080 좌표 그대로 · 화면에 맞춰 비율 축소) ===== */
+  #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; font-family: 'Outfit', 'Pretendard Variable', Pretendard, sans-serif; }
+  /* 왼쪽 글(번호 · 타이틀 · 설명)은 01~04 모두 x 98px — Figma 194px 보다 왼쪽으로 옮겨 사진과 간격을 넓힘 */
+  #stage .t { position: absolute; margin: 0; white-space: nowrap; opacity: 0; will-change: opacity, filter, transform; }
+  #stage .cnt { font: 400 13px/18px 'Outfit', sans-serif; letter-spacing: .04em; }
+  #stage .ttl { font: 500 72px/80px 'Outfit', sans-serif; letter-spacing: -0.01em; }   /* 타이틀 56px → 72px */
+  #stage .body { white-space: normal; word-break: keep-all; font: 300 18px/24px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; color: #fff; }   /* 설명글 18px · 굵기 300 (1920 기준, 화면에 맞춰 같이 줄어듦) */
+  #stage .body b { font-weight: 700; font-size: 20px; line-height: 28px; }   /* 첫 문장 20px */
+  /* 목차: 숫자 칸 · 이름 칸을 나눈 표(그리드) — 숫자는 왼쪽 세로줄에 맞춰 정렬, 이름은 오른쪽 끝 정렬 */
+  #nav { position: absolute; left: 1688px; top: 150px; width: 120px; display: grid; grid-template-columns: auto 1fr; column-gap: 24px; row-gap: 6px;
+         font: 400 13px/18px 'Outfit', sans-serif; font-variant-numeric: tabular-nums; }
+  #nav div { display: contents; color: #6e6e6e; }
+  #nav div span { color: inherit; }
+  #nav div span:first-child { text-align: left; }
+  #nav div span:last-child { text-align: right; }
+  .pr { position: absolute; opacity: 0; will-change: transform, opacity, filter; }
+  .pr img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pr .lab { position: absolute; left: 0; right: 0; top: 89.7%; transform: translateY(-50%); text-align: center;   /* 사진 아래 흰 여백(79.4%~100%)의 정가운데 */ color: #151515; font: 500 16px/24px 'Pretendard Variable', Pretendard, sans-serif; opacity: 0; }
+  .num { position: absolute; margin: 0; font: 400 14px/18px 'Outfit', sans-serif; color: #9a9a9a; opacity: 0; }   /* 사진 번호 9px → 14px, 조금 더 밝게 */
+  #marks { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+  #marks path { fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  #marks #crop, #marks #crop2 { stroke-width: 1.5; stroke-linecap: butt; opacity: 0; }   /* 모서리 재단 표시 (레퍼런스) */
+  /* INSPECT 돋보기: 커서가 올라간 사진에서만 따라가는 원 */
+  .lens { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; border: 1.5px solid #fff;
+          box-shadow: 0 8px 24px rgba(0,0,0,.45); background-repeat: no-repeat; pointer-events: none; opacity: 0; transition: opacity .25s; }
+  /* ===== 온도 섹션 (FILM 다음): 온도가 만드는 사진의 색 — 1920×1080 좌표 ===== */
+  #temp { position: fixed; inset: 0; z-index: 5; pointer-events: none; color: #fff; visibility: hidden; background: #050505; }
+  #tstage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  /* 배치: 왼쪽 글(FILM 01~04 와 같은 자리 · 같은 크기) + 오른쪽 사진 · 온도계 (Figma POINT 프레임) */
+  #tstage .tcnt { position: absolute; left: 98px; top: 152px; margin: 0; font: 400 13px/18px 'Outfit', sans-serif; letter-spacing: .04em; }
+  #tstage h2 { position: absolute; left: 98px; top: 210px; margin: 0; white-space: nowrap; font: 700 46px/60px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.02em; }
+  #tstage p.tbody { position: absolute; left: 98px; top: 290px; margin: 0; white-space: nowrap; font: 300 18px/24px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; }
+  #stage .foot { font: 500 14px/20px 'Outfit', sans-serif; letter-spacing: .02em; color: #fff; }   /* 온도 섹션 '05 / 06 - POINT' 와 같은 자리·글씨 */
+  #tstage .tfoot { position: absolute; left: 98px; top: 903px; margin: 0; font: 500 14px/20px 'Outfit', sans-serif; letter-spacing: .02em; }
+  #tphoto { position: absolute; left: 1078px; top: 250px; width: 293px; height: 370px; }   /* 프레임 크기 · 얼굴 위치 세 장 모두 같음 (사진 부분만 바뀜) */
+  #tphoto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; }
+  /* 온도계(조리개 눈금): 눈금 띠가 오른쪽 → 왼쪽으로 감기며 지나가고, 가운데 표시를 지난 눈금은 온도만큼 빨갛게 */
+  #ruler { position: absolute; left: 861px; top: 720px; width: 720px; height: 110px; overflow: clip;
+           -webkit-mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); mask: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+  #rband { position: absolute; left: 0; top: 0; height: 100%; will-change: transform; }
+  #rband i { position: absolute; bottom: 47px; width: 2px; margin-left: -1px; height: 33px; background: #3346ff; }
+  #rband i.lg { height: 56px; }
+  #rband b { position: absolute; top: 81px; transform: translateX(-50%); font: 400 18px/22px 'Outfit', sans-serif; color: #fff; white-space: nowrap; }
+  #ruler { pointer-events: auto; cursor: grab; touch-action: pan-y; user-select: none; }   /* 손가락 좌우 끌기는 눈금 조절, 위아래는 페이지 스크롤 */
+  #ruler.drag { cursor: grabbing; }
+  #rband b { cursor: pointer; }
+  #rcenter { pointer-events: none; position: absolute; left: 1221px; top: 712px; width: 3px; margin-left: -1.5px; height: 71px; background: #fff; }
+  .lens.hint::after { content: ''; position: absolute; inset: -1.5px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,.8); animation: lensPulse 1.8s ease-out infinite; }
+  @keyframes lensPulse { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.28); opacity: 0; } }
+  /* ===== 마지막 섹션: Embrace the beauty of the unexpected. with COCO CAPITÁN (영상) ===== */
+  #quote { position: fixed; inset: 0; z-index: 6; color: #fff; visibility: hidden; background: #050505; pointer-events: none; }
+  #qstage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; text-align: center; }
+  #qstage .q-title { position: absolute; left: 0; right: 0; top: 146px; margin: 0; font: 600 34px/40px 'Outfit', sans-serif; letter-spacing: -0.02em; }
+  #qstage .q-with { position: absolute; left: 0; right: 0; top: 230px; margin: 0; font: 300 19px/24px 'Outfit', sans-serif; }
+  #qstage .q-name { position: absolute; left: 50%; top: 274px; width: 292px; height: auto; transform: translateX(-50%); z-index: 2; pointer-events: none; }
+  #qvideo { position: absolute; left: 606px; top: 293px; width: 709px; height: 438px; overflow: hidden; cursor: pointer; pointer-events: auto; background: #111; }
+  #qvideo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* 재생 아이콘: 영상 가운데 고정, 네 모퉁이 모양 */
+  #qplay { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: auto; cursor: pointer; }
+  #qplay svg { display: block; width: 100%; height: 100%; }
+  /* 호버: 흰 배경이 가운데에서 부드럽게 퍼지며 채워짐 */
+  #qplay .bg { fill: #fff; transform-box: fill-box; transform-origin: center; transform: scale(0); opacity: 0;
+               transition: transform .55s cubic-bezier(.22,.75,.25,1), opacity .35s ease; }
+  #qplay .tri { transition: fill .4s ease .08s; }
+  #qplay:hover .bg { transform: scale(1); opacity: 1; }
+  #qplay:hover .tri { fill: #151515; }
+  #qstage .q-mark { position: absolute; left: 0; right: 0; margin: 0; font: 600 30px/30px 'Outfit', serif; font-style: italic; }
+  #qstage .q-text { position: absolute; left: 0; right: 0; top: 813px; margin: 0; font: 300 18px/24px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; }
+  #qstage .q-by { position: absolute; left: 0; right: 0; top: 924px; margin: 0; font: 400 13px/18px 'Outfit', sans-serif; }
+  #qstage .q-by b { font-weight: 500; }
+  /* 재생: 화면 전체를 덮는 플레이어 (왼쪽 위 소리 · 오른쪽 위 닫기 · 왼쪽 아래 시간 + 눈금 진행바) */
+  #player { position: fixed; inset: 0; z-index: 9000; background: #000; opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; color: #fff; }
+  #player.on { opacity: 1; visibility: visible; }
+  #ytwrap { position: absolute; inset: 0; pointer-events: none; }
+  #pnote { position: absolute; left: 50%; bottom: 120px; transform: translateX(-50%); margin: 0; padding: 14px 20px; background: rgba(0,0,0,.75); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; font: 400 14px/22px 'Pretendard Variable', sans-serif; text-align: center; z-index: 2; }
+  #pnote a { color: #fff; }
+  #ytwrap iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  #player button { position: absolute; background: none; border: 0; padding: 0; color: #fff; cursor: pointer; }
+  #pmute { left: 28px; top: 28px; width: 40px; height: 40px; }
+  #pclose { right: 22px; top: 22px; width: 40px; height: 40px; }
+  #pclose span { position: absolute; inset: 4px; border: 1.5px solid #fff; border-radius: 9px; display: grid; place-items: center; font: 300 16px/1 'Outfit', sans-serif; }
+  #ptime { position: absolute; left: 40px; bottom: 50px; width: 520px; height: 46px; cursor: pointer; }
+  #ptime .t { position: absolute; top: 0; transform: translateX(-50%); font: 500 14px/16px 'Outfit', sans-serif; white-space: nowrap; }
+  #ptime .dot { position: absolute; top: 22px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #fff; }
+  #ptime .ticks { position: absolute; left: 0; right: 0; bottom: 0; height: 14px; display: flex; justify-content: space-between; }
+  #ptime .ticks i { width: 1px; height: 100%; background: rgba(255,255,255,.55); }
+  #ptime .ticks i.done { background: #fff; }
+  /* ===== 마지막: Find your Film (흰 배경) + 오른쪽 필터 패널 ===== */
+  #find { position: fixed; inset: 0; z-index: 20; background: #fff; color: #111; visibility: hidden; pointer-events: none; }
+  #fstage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  #fstage h2 { position: absolute; left: 0; right: 0; top: 194px; margin: 0; text-align: center; font: 600 44px/52px 'Outfit', sans-serif; letter-spacing: -0.02em; }
+  #fstage .fsub { position: absolute; left: 0; right: 0; top: 260px; margin: 0; text-align: center; font: 300 16px/24px 'Pretendard Variable', Pretendard, sans-serif; color: #444; }
+  #fbtn { position: absolute; left: 1425px; top: 428px; width: 120px; height: 42px; border: 1px solid #bdbdbd; border-radius: 0; background: #fff; color: #111;
+          font: 400 16px/1 'Outfit', sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: border-color .2s, background .2s; }
+  #fbtn:hover { border-color: #111; }
+  #fgrid { position: absolute; left: 373px; top: 496px; width: 1172px; height: 322px; }
+  .fcard { display: block; color: inherit; text-decoration: none; cursor: pointer; position: absolute; top: 0; width: 266px; height: 322px; background: #f4f4f4; transition: left .6s cubic-bezier(.2,.7,.2,1), opacity .45s, transform .6s cubic-bezier(.2,.7,.2,1); }
+  .fcard.off { opacity: 0; transform: scale(.94); pointer-events: none; }
+  .fcard img { position: absolute; left: 50%; top: 50%; width: 176px; transform: translate(-50%, -50%); transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+  .fcard:hover img { transform: translate(-50%, -50%) scale(1.05); }
+  .fcard .nm { position: absolute; left: 18px; bottom: 20px; margin: 0; font: 400 14px/18px 'Outfit', sans-serif; }
+  .fcard .ar { position: absolute; right: 16px; top: 16px; width: 12px; height: 12px; }
+  /* 필터 패널: 오른쪽에서 부드럽게 */
+  #fback { position: fixed; inset: 0; z-index: 8000; background: rgba(0,0,0,0); visibility: hidden; transition: background .5s, visibility .5s; }
+  #fback.on { visibility: visible; background: rgba(0,0,0,.06); }
+  #fdrawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 8001; background: #fff; color: #111; overflow: hidden;
+             transform: translateX(100%); transition: transform .65s cubic-bezier(.2,.75,.15,1); }
+  #fdrawer.on { transform: none; box-shadow: -1px 0 0 #e6e6e6; }
+  #fdin { position: absolute; left: 0; top: 0; width: 570px; transform-origin: 0 0; }
+  /* 필터 패널 글씨·간격: 8pt 그리드 (32 · 16 · 간격 8의 배수) */
+  #fdin h3 { position: absolute; left: 64px; top: 48px; margin: 0; font: 600 32px/40px 'Outfit', sans-serif; letter-spacing: -0.01em; }
+  #facc { position: absolute; left: 64px; right: 40px; top: 152px; }
+  .fsec > button { display: block; background: none; border: 0; padding: 8px 0; color: #111; cursor: pointer; font: 500 16px/24px 'Outfit', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+  .fsec > button i { display: inline-block; width: 16px; font-style: normal; }
+  .fbody { overflow: hidden; height: 0; transition: height .5s cubic-bezier(.2,.7,.2,1); }
+  .fsort { padding: 16px 0 32px; display: grid; row-gap: 16px; }
+  .fsort label { display: flex; align-items: center; gap: 16px; font: 400 16px/24px 'Pretendard Variable', Pretendard, sans-serif; cursor: pointer; user-select: none; }
+  .fsort input { appearance: none; width: 16px; height: 16px; margin: 0; border: 1px solid #9a9a9a; border-radius: 1px; display: grid; place-items: center; cursor: pointer; }
+  .fsort input:checked { background: #111; border-color: #111; }
+  .fsort input:checked::after { content: ''; width: 8px; height: 4px; border: solid #fff; border-width: 0 0 1.5px 1.5px; transform: translateY(-1px) rotate(-45deg); }
+  .fcams { padding: 24px 0 32px; display: grid; grid-template-columns: repeat(3, 1fr); row-gap: 32px; }
+  .fcam { background: none; border: 0; padding: 0; color: #111; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .fcam span.im { position: relative; width: 132px; height: 120px; display: grid; place-items: center; border-radius: 0; transition: background-color .3s ease; }
+  /* 네 모서리 꺾쇠 (호버·선택 때 나타남) */
+  .fcam span.im::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s ease;
+    background:
+      linear-gradient(#111, #111) left top / 24px 2px, linear-gradient(#111, #111) left top / 2px 24px,
+      linear-gradient(#111, #111) right top / 24px 2px, linear-gradient(#111, #111) right top / 2px 24px,
+      linear-gradient(#111, #111) left bottom / 24px 2px, linear-gradient(#111, #111) left bottom / 2px 24px,
+      linear-gradient(#111, #111) right bottom / 24px 2px, linear-gradient(#111, #111) right bottom / 2px 24px;
+    background-repeat: no-repeat; }
+  .fcam img { max-width: 84px; max-height: 80px; transition: transform .4s cubic-bezier(.2,.7,.2,1); }
+  .fcam:hover img { transform: scale(1.06); }
+  .fcam b { font: 400 16px/24px 'Outfit', sans-serif; letter-spacing: .02em; }
+  .fcam:hover span.im, .fcam:focus-visible span.im, .fcam.on span.im { background: #ebebeb; }   /* 호버 = 선택: 회색 박스 + 네 모서리 꺾쇠 */
+  .fcam:hover span.im::before, .fcam:focus-visible span.im::before, .fcam.on span.im::before { opacity: 1; }
+  .fcam.on b { font-weight: 600; }
+  #fdfoot { position: absolute; left: 16px; right: 16px; display: flex; gap: 16px; }
+  #fdfoot button { flex: 1; height: 48px; font: 400 16px/1 'Pretendard Variable', Pretendard, sans-serif; cursor: pointer; border-radius: 0; }
+  #freset { background: #fff; color: #111; border: 1px solid #bdbdbd; }
+  #fclose { background: #111; color: #fff; border: 1px solid #111; }
+  #fcount { position: absolute; left: 64px; top: 96px; margin: 0; font: 300 16px/24px 'Pretendard Variable', Pretendard, sans-serif; color: #777; }
+  /* ===== Which one's yours? — 필름 규격 (선택하면 치수선이 양옆으로 늘어남) ===== */
+  #yours { position: fixed; inset: 0; z-index: 21; background: #fff; color: #151515; visibility: hidden; pointer-events: none; }
+  #ystage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
+  #ystage h2 { position: absolute; left: 268px; width: 1305px; top: 110px; margin: 0; text-align: center; font: 600 44px/52px 'Outfit', sans-serif; letter-spacing: -0.02em; }
+  #yprev { position: absolute; left: 268px; top: 246px; width: 765px; height: 692px; border: 1px solid #e6e6e6; box-sizing: border-box; overflow: hidden; }
+  #yprint { position: absolute; transition: left .7s cubic-bezier(.2,.7,.2,1), top .7s cubic-bezier(.2,.7,.2,1), width .7s cubic-bezier(.2,.7,.2,1), height .7s cubic-bezier(.2,.7,.2,1); filter: drop-shadow(0 6px 14px rgba(0,0,0,.10)); }
+  #yprint > img, #yprint .yfr > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: filter .5s; }
+  #yprint[data-bw='1'] > img { filter: grayscale(1) contrast(1.05); }
+  #yprint .yfr { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; pointer-events: none; }
+  #yprint .yfr.on { opacity: 1; }
+  #yprint .yfr.black > img { filter: grayscale(1) brightness(.15); }
+  #yprint .yfr.color > img { filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='t' color-interpolation-filters='sRGB'%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.407843'/%3E%3CfeFuncG type='linear' slope='.6'/%3E%3CfeFuncB type='linear' slope='.682353'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3C/svg%3E#t"); }
+  #yprint .yfr.grad { background: linear-gradient(145deg, #ee9e86, #efd487 36%, #92b9b3 66%, #9d9bd4); }
+  #yprint .yfr.grad > img { filter: grayscale(1) brightness(1.3); mix-blend-mode: multiply; opacity: .35; }   /* 종이 질감만 살짝 남기고 무지개 그라데이션이 그대로 보이게 (전: 회색으로 탁해 보임) */
+  #yprint .yround { position: absolute; background: #efeee9; opacity: 0; transition: opacity .5s; -webkit-mask: radial-gradient(circle closest-side, transparent 99.2%, #000 100%); mask: radial-gradient(circle closest-side, transparent 99.2%, #000 100%); }
+  #yprint .yround.on { opacity: 1; }
+  /* 치수선: 가운데 숫자에서 양끝으로 늘어남 */
+  .ydim { position: absolute; --half: 50px; }
+  .ydim .ln { position: absolute; background-image: linear-gradient(to right, #151515 50%, transparent 0); background-size: 4px 1px; transform: scaleX(0); transition: transform .8s cubic-bezier(.22,.75,.25,1); }
+  .ydim .lab { position: absolute; font: 500 14px/16px 'Outfit', sans-serif; white-space: nowrap; opacity: 0; transition: opacity .4s; background: #fff; padding: 0 6px; }
+  .ydim .ar { position: absolute; width: 0; height: 0; opacity: 0; transition: transform .8s cubic-bezier(.22,.75,.25,1), opacity .25s; }
+  .ydim.h { height: 9px; }
+  .ydim.h .ln { top: 4px; height: 1px; width: calc(50% - var(--gap)); }
+  .ydim.h .ln.a { left: 0; transform-origin: right center; }
+  .ydim.h .ln.b { right: 0; transform-origin: left center; }
+  .ydim.h .lab { left: 50%; top: -3px; transform: translateX(-50%); }
+  .ydim.h .ar.s { left: 0; top: 0.5px; border-right: 7px solid #151515; border-top: 4px solid transparent; border-bottom: 4px solid transparent; transform: translateX(var(--half)); }
+  .ydim.h .ar.e { right: 0; top: 0.5px; border-left: 7px solid #151515; border-top: 4px solid transparent; border-bottom: 4px solid transparent; transform: translateX(calc(-1 * var(--half))); }
+  .ydim.v { width: 9px; }
+  .ydim.v .ln { left: 4px; width: 1px; height: calc(50% - var(--gap)); background-image: linear-gradient(to bottom, #151515 50%, transparent 0); background-size: 1px 4px; transform: scaleY(0); }
+  .ydim.v .ln.a { top: 0; transform-origin: center bottom; }
+  .ydim.v .ln.b { bottom: 0; transform-origin: center top; }
+  .ydim.v .lab { top: 50%; left: 4px; transform: translate(-50%, -50%); padding: 3px 0; }
+  .ydim.v .ar.s { top: 0; left: 0.5px; border-bottom: 7px solid #151515; border-left: 4px solid transparent; border-right: 4px solid transparent; transform: translateY(var(--half)); }
+  .ydim.v .ar.e { bottom: 0; left: 0.5px; border-top: 7px solid #151515; border-left: 4px solid transparent; border-right: 4px solid transparent; transform: translateY(calc(-1 * var(--half))); }
+  .ydim.play .ln { transform: none; }
+  .ydim.play .lab { opacity: 1; }
+  .ydim.play .ar.s, .ydim.play .ar.e { transform: none; opacity: 1; }
+  /* 오른쪽 선택 */
+  /* 왼쪽 미리보기 박스를 48px 줄이고 사이 간격 45 → 24px, 오른쪽 선택 영역을 448 → 517px 로 넓힘 (호환 문구가 줄바꿈되지 않게) */
+  #yctl { position: absolute; left: 1057px; top: 246px; width: 517px; height: 692px; display: flex; flex-direction: column; justify-content: space-between; }   /* 세 그룹과 구매하기 사이 간격을 모두 같게 */   /* 왼쪽 미리보기(246~938)와 아래 끝 맞춤 */
+  .ygrp { margin-bottom: 0; flex: none; }
+  .ygrp h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 500 24px/32px 'Outfit', sans-serif; letter-spacing: -0.01em; }
+  .ygrp h4 img { width: 24px; height: 24px; object-fit: contain; }
+  .ygrp h4 .sq { width: 24px; height: 24px; border: 1px solid #151515; box-sizing: border-box; }
+  .yopts { display: grid; gap: 6px; padding: 6px; background: #f4f4f4; }
+  .yopts.sz { grid-template-columns: 1fr 1fr; }
+  .yopts.sw { grid-template-columns: repeat(4, 1fr); }
+  .yopt { min-height: 104px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid transparent; background: transparent; color: #151515; cursor: pointer; text-align: left; font: 400 14px/1.25 'Outfit', sans-serif; transition: background .25s, border-color .25s; }
+  .yopt:hover { border-color: #c4c4c4; }
+  .yopt.on { background: #fff; }
+  .yopt > img { width: 48px; height: auto; flex: none; transition: filter .3s; }
+  .yopt .tag { display: inline-block; padding: 4px 8px; border: 1px solid #e6e6e6; background: #f4f4f4;   /* 바탕·선 모두 회색 박스 색 */ font-size: 12px; line-height: 16px; transition: background .25s, color .25s, border-color .25s; }
+  .yopt.on .tag { background: #3a3a3a; border-color: #3a3a3a; color: #fff; }
+  .yopt small { display: block; margin-top: 8px; font-size: 12px; line-height: 16px; color: #333; }
+  .yopts.sw .yopt { flex-direction: column; justify-content: center; gap: 8px; font-size: 12px; line-height: 16px; text-align: center; }
+  .yopts.sw .yopt > img { width: 40px; }
+  .yopt[data-v='B & W'] > img, .yopt[data-v='Black'] > img { filter: grayscale(1) brightness(.35); }
+  .yopt[data-v='Color'][data-k='frame'] > img { filter: sepia(1) hue-rotate(160deg) saturate(1.6) brightness(.85); }
+  /* Gradient 프레임 아이콘: 미리보기 인화와 같은 무지개 그라데이션 프레임 + 가운데 사진 자리 (CSS 로만 그림 — 파일로 열어도 보이게, 전: 마스크 이미지가 file:// 에서 막혀 안 보였음) */
+  .yopt .gicon { position: relative; display: block; width: 40px; height: 48px; background: linear-gradient(145deg, #ee9e86, #efd487 36%, #92b9b3 66%, #9d9bd4); box-shadow: inset 0 0 0 1px rgba(0,0,0,.06); }
+  .yopt .gicon::before { content: ''; position: absolute; left: 9%; right: 9%; top: 8%; bottom: 24%; background: #fafafa; box-shadow: inset 0 0 0 1px rgba(0,0,0,.05); }
+  .yopt[data-v='Round'] > img { -webkit-mask: none; border-radius: 0; }
+  /* 선택 배경 (미끄러지는 흰 칸) */
+  .yopts { position: relative; }
+  .yopts .yhl { position: absolute; z-index: 0; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.05);
+                transition: left .5s cubic-bezier(.3,.75,.2,1), top .5s cubic-bezier(.3,.75,.2,1), width .5s cubic-bezier(.3,.75,.2,1), height .5s cubic-bezier(.3,.75,.2,1); pointer-events: none; }
+  .yopt { position: relative; z-index: 1; }
+  .yopt .cmp { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows .5s cubic-bezier(.3,.75,.2,1), opacity .25s ease; }
+  .yopt .cmp > span { overflow: hidden; min-height: 0; }
+  .yopt.on .cmp { grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows .5s cubic-bezier(.3,.75,.2,1), opacity .4s ease .12s; }
+  .yopt > img { transition: filter .3s, opacity .35s; }
+  .yopts.sz .yopt:not(.on) > img { opacity: .7; }
+  /* 필름 사이즈 · 필름 색 · 프레임 색: 흰 칸이 옮겨 다니지 않고, 고른 칸만 제자리에서 부드럽게 흰색으로 */
+  .yopts .yopt { transition: background-color .45s ease, box-shadow .45s ease, border-color .25s; }
+  .yopts .yopt.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+  #ybuy { display: block; flex: none; height: 48px; line-height: 48px; margin-top: 0; background: #151515; color: #fff; text-align: center; text-decoration: none; font: 400 16px/48px 'Pretendard Variable', Pretendard, sans-serif; transition: background .2s; }
+  #ybuy:hover { background: #333; }
+  /* ===== 마지막: Any questions? We got you. (기존 Film 페이지 FilmFaqSection 그대로 — 1920 기준 px 로 옮김, 1cqw = 19.2px) ===== */
+  @font-face { font-family: 'Film FAQ Pretendard'; src: url('faq/faq-pretendard.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+  @font-face { font-family: 'Film FAQ Outfit'; src: url('faq/faq-outfit.woff2') format('woff2'); font-weight: 500 700; font-display: swap; }
+  #faq { position: fixed; inset: 0; z-index: 22; background: #fff; color: #171717; visibility: hidden; pointer-events: none; --faq-duration: 300ms;
+         font-family: 'Film FAQ Pretendard', 'Pretendard Variable', Pretendard, sans-serif; }
+  #zstage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; display: grid; grid-template-columns: 333px 637px; gap: 304px;
+            align-content: start; justify-content: center; padding-top: 329px; box-sizing: border-box; }
+  #zstage .ztitle { margin: 0; font: 600 52px/1.125 'Film FAQ Outfit', 'Outfit', sans-serif; letter-spacing: -0.04em; inline-size: max-content; max-inline-size: 637px; padding-right: 0.12em; }
+  #zstage .zintro { margin: 34px 0 0; inline-size: max-content; max-inline-size: 637px; font-size: 18px; font-weight: 400; line-height: 1.55; letter-spacing: -0.8px; }
+  #zstage .zmore { display: inline-block; margin-top: 107px; color: inherit; text-decoration: none; font: 500 14px/1.25 'Film FAQ Outfit', 'Outfit', sans-serif; }
+  #zstage .zmore:hover { text-decoration: underline; }
+  .rl { display: block; overflow-x: visible; overflow-y: clip; overflow-clip-margin: 0; }   /* 위아래만 잘라서 올라오는 효과 유지, 옆은 안 자름 (마지막 글자 '?' 가 잘리던 문제) */
+  .rl > span { display: block; transform: translateY(100%); transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms); }
+  .ztitle .rl > span { padding-bottom: 0.17em; margin-bottom: -0.17em; }
+  #faq[data-revealed='true'] .rl > span { transform: translateY(0); }
+  .zitem { position: relative; padding-bottom: 35px; }
+  .zitem + .zitem { margin-top: 35px; }
+  .zq { display: flex; align-items: center; justify-content: space-between; gap: 1em; cursor: pointer; inline-size: 100%; padding: 0; border: 0; background: transparent; color: inherit;
+        font-family: inherit; text-align: start; font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -0.8px; }
+  .zicon { display: block; flex: none; inline-size: 14px; block-size: 14px; transform: rotate(0deg); transition: transform var(--faq-duration) cubic-bezier(0.4, 0, 0.6, 1); will-change: transform; }
+  .zicon svg { display: block; inline-size: 100%; block-size: 100%; fill: none; stroke: currentColor; stroke-width: 2; }
+  .zitem[data-open='true'] .zicon { transform: rotate(45deg); }
+  .zpanel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows var(--faq-duration) cubic-bezier(0.45, 0, 0.25, 1); }
+  .zpanel > div { min-block-size: 0; overflow: hidden; opacity: 0; transition: opacity 175ms ease; }
+  .zitem[data-open='true'] .zpanel { grid-template-rows: 1fr; }
+  .zitem[data-open='true'] .zpanel > div { opacity: 1; }
+  .zans { margin: 20px 0 0; font-size: 18px; font-weight: 300; line-height: 1.55; letter-spacing: -0.8px; }
+  .zintro span, .zans span { display: block; }
+  .zdiv { position: absolute; inset-inline: 0; bottom: 0; }
+  .zdiv img { display: block; filter: brightness(0); inline-size: 100%; block-size: 1px; transition: opacity 145ms ease; }
+  .zdiv .op { position: absolute; inset: 0; opacity: 0; }
+  .zitem[data-open='true'] .zdiv .cl { opacity: 0; }
+  .zitem[data-open='true'] .zdiv .op { opacity: 1; }
+  /* 질문을 클릭해서 열면 그 문제 사진이 커서를 따라다님 (다른 곳 클릭하면 사라짐) */
+  #zphoto { position: fixed; z-index: 9500; width: clamp(96px, 9vw, 160px); aspect-ratio: 882 / 1073; overflow: hidden; pointer-events: none; transform: translate(14px, -50%); display: none; }
+  #zphoto.on { display: block; }
+  #zphoto img, .zimg img { position: absolute; inset: -7.27% auto auto -7.03%; display: block; width: 115.42%; max-width: none; height: auto; }
+  #zphoto[data-q='1']::after, .zimg[data-q='1']::after { content: ''; position: absolute; inset: 5.9% 6.4% 20.4%; background: #151515; clip-path: polygon(0 0, 46% 0, 40% 7%, 37% 16%, 34% 25%, 30% 33%, 25% 41%, 18% 48%, 10% 55%, 0 60%); }
+  #zphoto[data-q='2'] img, .zimg[data-q='2'] img { inset: -7.2% auto auto -5.7%; width: 111.4%; }
+  #zphoto[data-q='0'] img, .zimg[data-q='0'] img { inset: -7.65% auto auto -14.61%; width: 118.35%; height: 116.21%; }
+  #zphoto[data-q='3'] img, .zimg[data-q='3'] img { inset: -5.06% auto auto -5.42%; width: 113.72%; height: 113.1%; }
+  #zphoto[data-q='3']::after, .zimg[data-q='3']::after { content: ''; position: absolute; inset: 5.2% 5.4% 20.3% 6.8%; backdrop-filter: blur(1.5px); background: rgb(52 112 187 / 0.3); }
+  @media (prefers-reduced-motion: reduce) { #faq .rl > span, #faq[data-revealed='true'] .rl > span { transform: none; transition: none; } }
+  /* ===== 푸터: 공통 SiteFooter 그대로 (Figma 2158:1056, 1920×1080, --u = 화면 폭 / 1920) ===== */
+  #sfoot { --u: calc(100vw / 1920); --f-out: 'Outfit', sans-serif; --f-pre: 'Pretendard Variable', Pretendard, sans-serif;
+           position: fixed; left: 0; top: 0; width: 100%; z-index: 23; transform: translateY(200vh); background: #151515; color: #fff; overflow: hidden; visibility: hidden; }
+  #sfoot .stage { position: relative; width: 100%; height: calc(1080 * var(--u)); }
+  #sfoot .stage > * { position: absolute; margin: 0; }
+  #sfoot .logo { left: calc(64 * var(--u)); top: calc(454 * var(--u)); width: calc(102 * var(--u)); height: calc(28 * var(--u)); display: block; }
+  #sfoot .logo img { display: block; width: 100%; height: 100%; }
+  #sfoot .tagline { left: calc(64 * var(--u)); top: calc(494 * var(--u)); font: 400 calc(16 * var(--u)) / calc(22.4 * var(--u)) var(--f-pre); letter-spacing: calc(-0.8 * var(--u)); white-space: nowrap; }
+  #sfoot .tagline span { display: block; }
+  #sfoot .copyright { left: calc(64 * var(--u)); top: calc(570 * var(--u)); font: 200 calc(12 * var(--u)) / calc(16.8 * var(--u)) var(--f-out); letter-spacing: calc(-1 * var(--u)); color: rgb(255 255 255 / 0.3); white-space: nowrap; }
+  #sfoot .signature { left: calc(1252 * var(--u)); top: calc(496 * var(--u)); width: calc(604 * var(--u)); height: calc(184 * var(--u)); overflow: visible; transform: rotate(-4deg); transform-origin: 70% 60%; }
+  #sfoot .signature [data-full] { opacity: 0; }
+  #sfoot .nib { fill: #fff; opacity: 0; pointer-events: none; }
+  #sfoot .maskStroke { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 0 100000; }
+  #sfoot .wordmark { left: calc(64 * var(--u)); top: calc(751 * var(--u)); width: calc(940 * var(--u)); height: calc(258 * var(--u)); max-width: none; }
+  #sfoot .columns { inset: 0; pointer-events: none; }
+  #sfoot .column { position: absolute; left: calc(var(--x) * var(--u)); top: calc(808 * var(--u)); pointer-events: auto; }
+  #sfoot .column ul { margin: 0; padding: 0; list-style: none; }
+  #sfoot .heading { margin: 0 0 calc(10 * var(--u)); font: 500 calc(16 * var(--u)) / calc(22.4 * var(--u)) var(--f-out); white-space: nowrap; }
+  #sfoot .item { font: 200 calc(14 * var(--u)) / calc(23 * var(--u)) var(--f-out); white-space: nowrap; }
+  #sfoot .link { color: inherit; text-decoration: none; transition: opacity 0.2s; }
+  #sfoot .link:hover { opacity: 0.6; }
+  /* 타이틀 블러 → 포커스 (레퍼런스 rare-squash…framer.app/about 의 ffFocus 그대로: 단어마다 blur 9px · 투명도 .28 · 크기 1.04 → 또렷하게,
+     단어마다 2.5% 씩 늦게 시작, 타이틀이 화면 아래로 들어오기 시작해서 화면을 32% 지날 때까지 스크롤에 맞춰 진행) */
+  .ffw { display: inline-block; will-change: filter, opacity, transform; }
+  /* 섹션 경계에 가는 선이 보이던 문제: 각 섹션 아래쪽을 6px 더 늘려 다음 섹션(더 위 레이어) 밑으로 겹치게 → 윈도우 125%·150% 배율에서도 틈이 안 생김 */
+  #quote, #find, #yours, #faq { bottom: -6px; }
+  /* 위치 (전: 태그 안 인라인 → 모바일에서 바꿀 수 있게 CSS 로 옮김, 값은 그대로) */
+  #stage .cnt { left: 98px; top: 152px; }
+  #stage .ttl { left: 98px; top: 202px; }
+  #stage .body { left: 98px; top: 300px; width: 400px; }
+  #stage .foot { left: 98px; top: 903px; }
+  .num.n0 { left: 635px; top: 598px; } .num.n1 { left: 889px; top: 598px; } .num.n2 { left: 889px; top: 922px; } .num.n3 { left: 1140px; top: 922px; }
+  #qstage .qm1 { top: 772px; } #qstage .qm2 { top: 874px; }
+
+  /* ======================= 반응형: 모바일 · 세로 화면 (html.m — 폭 768px 미만이거나 세로가 긴 화면) =======================
+     1920×1080 무대 대신 430×932 무대(세로)로 같은 내용 · 같은 모션 · 같은 인터랙션을 다시 배치. 아래쪽(Find ~ 푸터)은 내용 길이만큼 늘어나며 일반 스크롤 */
+  html.m #stage, html.m #tstage, html.m #qstage { width: 430px; height: 932px; }
+  html.m #fstage { width: 430px; height: 840px; }   /* 위·아래 여백 똑같이 88px */
+  html.m #ystage { width: 430px; height: 1374px; }   /* 아래 FAQ 와 간격 넉넉히 */
+  html.m #zstage { width: 430px; height: auto; display: block; padding: 72px 24px 80px; }
+  html.m #find, html.m #yours, html.m #faq { bottom: auto; }
+  /* 인트로 메뉴 글씨 */
+  html.m .menu { font-size: 14px; }
+  /* FILM 01~04 */
+  html.m #stage .cnt { left: 24px; top: 92px; font-size: 12px; }
+  html.m #stage .ttl { left: 24px; top: 118px; font-size: 38px; line-height: 46px; }
+  html.m #stage .body { left: 24px; top: 178px; width: 382px; font-size: 14px; line-height: 21px; }
+  html.m #stage .body b { font-size: 16px; line-height: 23px; }
+  html.m #stage .foot { left: 24px; top: 872px; font-size: 13px; }
+  html.m #nav { display: none; }
+  html.m .num { font-size: 12px; }
+  html.m .num.n0 { left: 57px; top: 562px; } html.m .num.n1 { left: 223px; top: 562px; } html.m .num.n2 { left: 57px; top: 778px; } html.m .num.n3 { left: 223px; top: 778px; }
+  html.m .pr .lab { font-size: 13px; line-height: 18px; }
+  html.m .lens { width: 136px; height: 136px; margin: -68px 0 0 -68px; }   /* 모바일은 돋보기를 크게 */
+  html.m #marks path { stroke-width: 4; }
+  html.m #marks #crop, html.m #marks #crop2 { stroke-width: 1.5; }
+  /* 온도 */
+  html.m #tstage .tcnt { left: 24px; top: 92px; font-size: 12px; }
+  html.m #tstage h2 { left: 24px; top: 118px; font-size: 28px; line-height: 38px; }
+  html.m #tstage p.tbody { left: 24px; top: 168px; width: 382px; white-space: normal; word-break: keep-all; font-size: 14px; line-height: 21px; }
+  html.m #tstage .tfoot { left: 24px; top: 872px; font-size: 13px; }
+  html.m #tphoto { left: 105px; top: 276px; width: 220px; height: 278px; }
+  html.m #ruler { left: 0; top: 640px; width: 430px; }
+  html.m #rcenter { left: 215px; top: 632px; }
+  html.m #rband b { font-size: 14px; }
+  /* 영상 */
+  html.m #qstage .q-title { top: 116px; font-size: 26px; line-height: 32px; }
+  html.m #qstage .q-with { top: 190px; font-size: 16px; line-height: 20px; }
+  html.m #qstage .q-name { top: 212px; width: 200px; }
+  html.m #qvideo { left: 16px; top: 244px; width: 398px; height: 246px; }
+  html.m #qstage .qm1 { top: 526px; } html.m #qstage .qm2 { top: 622px; }
+  html.m #qstage .q-mark { font-size: 26px; line-height: 26px; }
+  html.m #qstage .q-text { top: 562px; font-size: 15px; line-height: 22px; }
+  html.m #qstage .q-by { top: 662px; font-size: 13px; }
+  html.m #ptime { left: 24px; width: calc(100vw - 48px); }
+  /* Find your Film */
+  html.m #fstage h2 { top: 88px; font-size: 32px; line-height: 40px; }
+  html.m #fstage .fsub { top: 136px; font-size: 14px; line-height: 21px; }
+  html.m #fbtn { left: 302px; top: 240px; width: 104px; height: 38px; font-size: 13px; }   /* 상품 바로 위에 붙임 (설명글 아래 여백은 넓게) */
+  html.m #fgrid { left: 24px; top: 292px; width: 382px; height: 460px; }
+  html.m .fcard { width: 183px; height: 222px; }
+  html.m .fcard img { width: 124px; }
+  html.m .fcard .nm { left: 14px; bottom: 14px; font-size: 13px; }
+  html.m .fcard .ar { right: 12px; top: 12px; }
+  /* Which one's yours? */
+  html.m #ystage h2 { left: 24px; width: 382px; top: 50px; font-size: 32px; line-height: 40px; }
+  html.m #yprev { left: 24px; top: 148px; width: 382px; height: 400px; }
+  html.m #yctl { left: 24px; top: 572px; width: 382px; }
+  html.m .yopt { padding: 10px; gap: 8px; }
+  html.m .yopt > img { width: 36px; }
+  html.m .yopts.sw .yopt > img { width: 34px; }
+  html.m .yopt .gicon { width: 34px; height: 41px; }
+  html.m .ygrp h4 { font-size: 22px; }
+  /* FAQ */
+  html.m #zstage .ztitle { font-size: 40px; max-inline-size: none; }
+  html.m #zstage .zintro { inline-size: auto; max-inline-size: none; margin-top: 20px; font-size: 15px; letter-spacing: -0.4px; }
+  html.m #zstage .zmore { margin-top: 24px; }
+  /* 모바일: 소개글 세 문장을 줄 바꾸지 않고 이어서 씀 */
+  html.m .zintro .rl, html.m .zintro .rl > span { display: inline; }
+  html.m .zintro .rl + .rl::before { content: ' '; }
+  html.m #zstage .zintro, html.m .zans { word-break: keep-all; }   /* 단어 중간에서 줄이 끊기지 않게 */
+  html.m #ybuy { font-size: 14px; }
+  html.m #zqs { margin-top: 48px; }
+  html.m .zq { font-size: 15px; letter-spacing: -0.3px; }
+  html.m .zans { margin-top: 14px; font-size: 15px; letter-spacing: -0.4px; }
+  /* 모바일 FAQ: 답변 사진을 질문 아래 왼쪽에 띄우고, 사진 위쪽 오른편부터 답변 글이 시작돼 사진을 감싸며 흐름 */
+  .zimg { display: none; }
+  html.m .zpanel > div { display: flow-root; }
+  html.m .zans span { display: inline; }   /* 모바일: 문장마다 줄을 바꾸지 않고 이어서 씀 */
+  html.m .zans span + span::before { content: ' '; }
+  html.m .zimg { display: block; position: relative; float: left; width: 112px; aspect-ratio: 882 / 1073; overflow: hidden; margin: 14px 14px 6px 0; }
+  html.m .zitem { padding-bottom: 24px; }
+  html.m .zitem + .zitem { margin-top: 24px; }
+  /* 필터 패널: 모바일은 화면 전체 폭 */
+  html.m #fdin h3 { left: 24px; top: 32px; }
+  html.m #fcount { left: 24px; top: 80px; }
+  html.m #facc { left: 24px; right: 24px; top: 128px; }
+  html.m .fcam span.im { width: 92px; height: 84px; }
+  html.m .fcam img { max-width: 62px; max-height: 56px; }
+  html.m .fcams { row-gap: 24px; }
+  /* 모바일 필터 글씨 조금씩 작게 */
+  html.m .fsec > button { font-size: 14px; line-height: 22px; }
+  html.m .fsort label { font-size: 14px; line-height: 22px; gap: 12px; }
+  html.m .fsort { row-gap: 14px; }
+  html.m .fcam b { font-size: 13px; line-height: 20px; }
+  html.m .fcam { gap: 12px; }
+  html.m #fdfoot button { height: 44px; font-size: 14px; }
+  /* 푸터: 기존 SiteFooter 의 좁은 화면(760px 이하) 배치 그대로 */
+  html.m #sfoot .stage { display: grid; gap: 16px; height: auto; padding: 48px 20px 40px; }
+  html.m #sfoot .stage > *, html.m #sfoot .column { position: static; }
+  html.m #sfoot .logo { display: none; }
+  html.m #sfoot .tagline { font: 400 14px / 1.55 var(--f-pre); letter-spacing: -0.02em; white-space: normal; }
+  html.m #sfoot .copyright { font: 200 12px / 1.4 var(--f-out); letter-spacing: 0; white-space: normal; }
+  html.m #sfoot .signature { justify-self: end; width: min(45%, 180px); height: auto; margin-top: 8px; }
+  html.m #sfoot .wordmark { width: 100%; height: auto; }
+  html.m #sfoot .columns { display: flex; flex-wrap: wrap; gap: 20px 32px; margin-top: 8px; pointer-events: auto; }
+  html.m #sfoot .heading { margin-bottom: 6px; font-size: 12px; line-height: 1.4; }
+  html.m #sfoot .item { font-size: 12px; line-height: 1.8; }
+
+</style>
+</head>
+<body>
+<div id="track"></div>
+<div id="cloud"></div>
+
+
+<!-- 2부: 카메라 촬영 → 현상 -->
+<div id="dev">
+  <canvas id="devCam"></canvas>
+  <div id="stage">
+    <p class="t cnt" data-step="0">[ 01 / 04 ]</p>
+    <h2 class="t ttl" data-step="0">Develop</h2>
+    <p class="t body" data-step="0"><b>사진이 모습을 드러내는 15분.</b><br>촬영 직후에는 장면이 흐릿하고 색을 구분하기 어렵습니다. 현상이 진행되면서 윤곽과 색이 드러나고, 컬러 필름은 약 10~15분 후 사진을 확인할 수 있습니다.</p>
+    <p class="t cnt" data-step="1">[ 02 / 04 ]</p>
+    <h2 class="t ttl" data-step="1">MARK</h2>
+    <p class="t body" data-step="1"><b>같은 사진에서 두 시간을 골라봅니다.</b><br>왼쪽은 촬영 후 15분, 오른쪽은 촬영 후 30일의 사진입니다. 이 사례에서는 15분 사진에 옅은 분홍빛이 돌고, 30일 사진에서는 바다의 푸른색과 물 위 반사의 명암이 더 뚜렷하게 보입니다.</p>
+    <p class="t cnt" data-step="2">[ 03 / 04 ]</p>
+    <h2 class="t ttl" data-step="2">COMPARE</h2>
+    <p class="t body" data-step="2"><b>장면은 그대로, 색은 조금 달라집니다.</b><br>왼쪽은 15분 뒤, 오른쪽은 30일 뒤의 사진입니다. 사진이 모습을 드러낸 뒤에도 필름 속 반응은 이어집니다. 옅은 분홍빛이 감돌던 해변과 한층 깊어진 바다의 푸른빛을 비교해 보세요.</p>
+    <p class="t foot" data-step="0">01 / 06 - DEVELOP</p>
+    <p class="t foot" data-step="1">02 / 06 - MARK</p>
+    <p class="t foot" data-step="2">03 / 06 - COMPARE</p>
+    <p class="t foot" data-step="3">04 / 06 - INSPECT</p>
+    <p class="t cnt" data-step="3">[ 04 / 04 ]</p>
+    <h2 class="t ttl" data-step="3">INSPECT</h2>
+    <p class="t body" data-step="3"><b>한 장의 사진에 조금 더 가까이.</b><br>사진 위에서 돋보기를 움직여 원하는 부분을 확대해 보세요. 두 사진에서 수평선, 파도, 물 위 반사처럼 같은 부분을 살펴보면 색과 명암의 차이를 확인할 수 있습니다.</p>
+    <div id="nav"><div><span>01</span><span>DEVELOP</span></div><div><span>02</span><span>MARK</span></div><div><span>03</span><span>COMPARE</span></div><div><span>04</span><span>INSPECT</span></div></div>
+    <div class="pr" id="pr0"><img src="film-01.webp" alt=""></div>
+    <div class="pr" id="pr1"><img src="film-02.webp" alt=""></div>
+    <div class="pr" id="pr2"><img src="film-03.webp" alt=""><div class="lab">촬영 후 15분</div><div class="lens"></div></div>
+    <div class="pr" id="pr3"><img src="film-04.webp" alt=""><div class="lab">촬영 후 30일</div><div class="lens"></div></div>
+    <p class="num n0">01</p><p class="num n1">02</p>
+    <p class="num n2">03</p><p class="num n3">04</p>
+    <svg id="marks" width="1920" height="1080" viewBox="0 0 1920 1080">
+      <path id="crop2" d="M604 352h-13M611 345v-13M936 352h13M929 345v-13M604 739h-13M611 746v13M936 739h13M929 746v13M985 353h-13M992 346v-13M1316 353h13M1309 346v-13M985 739h-13M992 746v13M1316 739h13M1309 746v13"/>   <!-- INSPECT 때 커진 두 사진의 재단 표시 -->
+      <path id="crop" d="M882 632h-13M889 625v-13M1133 632h13M1126 625v-13M882 920h-13M889 927v13M1133 920h13M1126 927v13M1133 633h-13M1140 626v-13M1383 633h13M1376 626v-13M1133 920h-13M1140 927v13M1383 920h13M1376 927v13"/>
+      <path id="mk0" d="M903.2 624.0C988.5 611.8 1092.8 615.7 1135.1 629.4C1145.0 712.6 1141.4 868.2 1129.2 927.1C1059.6 939.6 945.9 935.0 883.1 922.0C870.4 850.9 871.6 683.8 885.8 627.5C896.1 613.0 936.4 615.0 983.8 616.8"/>   <!-- 펜으로 사진 둘레를 한 바퀴 (레퍼런스 lainagency) -->
+      <path id="mk1" d="M1154.2 623.5C1239.1 609.2 1343.0 617.3 1385.1 630.4C1393.2 713.4 1392.6 868.3 1379.2 927.1C1309.9 938.4 1196.6 934.4 1134.2 922.0C1118.6 851.1 1123.4 684.7 1136.8 628.5C1147.1 615.8 1187.2 614.0 1234.4 618.2"/>
+    </svg>
+  </div>
+</div>
+
+<!-- 온도 섹션: FILM 01~04 가 위로 올라가며 아래에서 올라옴 -->
+<div id="temp">
+  <div id="tstage">
+    <p class="tcnt">[ POINT ]</p>
+    <h2>온도가 만드는 사진의 색</h2>
+    <p class="tbody">환경에 따라 달라지는 결과물은<br>폴라로이드 필름이 가진 아날로그한 매력 중 하나입니다.</p>
+    <p class="tfoot">05 / 06 - POINT</p>
+    <div id="tphoto"><img id="t10" src="temp-10.webp" alt=""><img id="t28" src="temp-28.webp" alt=""><img id="t32" src="temp-32.webp" alt=""></div>
+    <div id="ruler"><div id="rband"></div></div>
+    <div id="rcenter"></div>
+  </div>
+</div>
+<!-- 마지막 섹션: 온도 섹션이 위로 올라가며 아래에서 올라옴 -->
+<div id="quote">
+  <div id="qstage">
+    <h2 class="q-title">Embrace the beauty<br>of the unexpected.</h2>
+    <p class="q-with">with</p>
+    <img class="q-name" src="coco-capitan.png" alt="COCO CAPITÁN">
+    <div id="qvideo" role="button" aria-label="영상 재생"><img src="coco-poster.jpg" alt=""><span id="qplay"><svg viewBox="0 0 34 34" fill="none"><rect class="bg" x="0.6" y="0.6" width="32.8" height="32.8"/><path d="M1 10V1h9M24 1h9v9M33 24v9h-9M10 33H1v-9" stroke="#fff" stroke-width="1.2"/><path class="tri" d="M13.5 11.5v11l9-5.5z" fill="#fff"/></svg></span></div>
+    <p class="q-mark qm1">“</p>
+    <p class="q-text">모든 사진은 저마다 특별하며, 사진을 만들어가는 과정은<br>그 결과만큼이나 의미 있습니다.</p>
+    <p class="q-mark qm2">”</p>
+    <p class="q-by"><b>Coco Capitán</b>, Imperfectionist</p>
+  </div>
+</div>
+<div id="player" aria-hidden="true">
+  <div id="ytwrap"></div>
+  <p id="pnote" hidden>index.html 을 파일로 바로 열면 YouTube 가 재생을 막아요.<br>터미널에서 <b>npm run dev</b> 후 <b>http://localhost:5173/_preview/film-intro/</b> 로 열어 주세요.<br><a href="https://www.youtube.com/watch?v=g8xMXd5nnCM" target="_blank" rel="noopener">YouTube 에서 보기 ↗</a></p>
+  <button id="pmute" aria-label="소리 켜기 / 끄기"></button>
+  <button id="pclose" aria-label="닫기"><span>✕</span></button>
+  <div id="ptime"><span class="t">00:00</span><span class="dot"></span><div class="ticks"></div></div>
+</div>
+<!-- 마지막: Find your Film -->
+<div id="find">
+  <div id="fstage">
+    <h2>Find your Film</h2>
+    <p class="fsub">카메라에 따라 필요한 필름도 달라집니다.<br>나에게 맞는 필름을 알아보세요.</p>
+    <button id="fbtn" type="button">Filters <span id="fnum">0</span></button>
+    <div id="fgrid"><a class="fcard" data-f="itype" href="https://www.polaroid.com/en_us/film/itype-film" target="_blank" rel="noopener"><img src="find/itype.webp" alt=""><svg class="ar" viewBox="0 0 12 12" fill="none" stroke="#111" stroke-width="1.2"><path d="M2 10L10 2M3.5 2H10v6.5"/></svg><p class="nm">I-Type Film</p></a><a class="fcard" data-f="film600" href="https://www.polaroid.com/en_us/film/600-film" target="_blank" rel="noopener"><img src="find/film600.webp" alt=""><svg class="ar" viewBox="0 0 12 12" fill="none" stroke="#111" stroke-width="1.2"><path d="M2 10L10 2M3.5 2H10v6.5"/></svg><p class="nm">600 Film</p></a><a class="fcard" data-f="sx70" href="https://www.polaroid.com/en_us/film/sx-70-film" target="_blank" rel="noopener"><img src="find/sx70.webp" alt=""><svg class="ar" viewBox="0 0 12 12" fill="none" stroke="#111" stroke-width="1.2"><path d="M2 10L10 2M3.5 2H10v6.5"/></svg><p class="nm">SX-70 Film</p></a><a class="fcard" data-f="go" href="https://www.polaroid.com/en_us/film/go-film" target="_blank" rel="noopener"><img src="find/go.webp" alt=""><svg class="ar" viewBox="0 0 12 12" fill="none" stroke="#111" stroke-width="1.2"><path d="M2 10L10 2M3.5 2H10v6.5"/></svg><p class="nm">Go Film</p></a></div>
+  </div>
+</div>
+<!-- Which one's yours? -->
+<div id="yours">
+  <div id="ystage">
+    <h2>Which one's yours?</h2>
+    <div id="yprev">
+      <div id="yprint"><img id="yimg" src="yours/itype.webp" alt="">
+        <span class="yfr black"><img src="yours/itype.webp" alt=""></span>
+        <span class="yfr color"><img src="yours/itype.webp" alt=""></span>
+        <span class="yfr grad"><img src="yours/itype.webp" alt=""></span>
+        <span class="yround"></span>
+      </div>
+      <div class="ydim v" id="dPh"><i class="ln a"></i><i class="ln b"></i><i class="ar s"></i><i class="ar e"></i><span class="lab"></span></div>
+      <div class="ydim v d2" id="dFh"><i class="ln a"></i><i class="ln b"></i><i class="ar s"></i><i class="ar e"></i><span class="lab"></span></div>
+      <div class="ydim h" id="dPw"><i class="ln a"></i><i class="ln b"></i><i class="ar s"></i><i class="ar e"></i><span class="lab"></span></div>
+      <div class="ydim h d2" id="dFw"><i class="ln a"></i><i class="ln b"></i><i class="ar s"></i><i class="ar e"></i><span class="lab"></span></div>
+    </div>
+    <div id="yctl">
+      <div class="ygrp"><h4><span class="sq"></span>Film Size</h4><div class="yopts sz" id="ySize"></div></div>
+      <div class="ygrp"><h4><img src="yours/rainbow.webp" alt="">Choose Film Color</h4><div class="yopts sw" id="yColor"></div></div>
+      <div class="ygrp"><h4><img src="yours/rainbow.webp" alt="">Choose Frame Color</h4><div class="yopts sw" id="yFrame"></div></div>
+      <a id="ybuy" href="#" target="_blank" rel="noopener">구매하기</a>
+    </div>
+  </div>
+</div>
+<!-- 마지막: Any questions? We got you. -->
+<div id="faq">
+  <div id="zstage">
+    <div>
+      <h2 class="ztitle" lang="en"><span class="rl"><span>Any questions?</span></span><span class="rl"><span style="--d:85ms">We got you.</span></span></h2>
+      <p class="zintro"><span class="rl"><span style="--d:170ms">사진이 기대했던 것과 다르게 나왔나요?</span></span><span class="rl"><span style="--d:242ms">필름을 찍고 현상할 때 자주 겪는 문제의 원인과 해결 방법을 모았어요.</span></span><span class="rl"><span style="--d:314ms">다음 촬영에 도움이 될 다양한 팁을 확인해보세요.</span></span></p>
+      <a class="zmore" lang="en" href="https://support.polaroid.com/hc/en-us/sections/115003366847-Troubleshooting" target="_blank" rel="noopener">More FAQs →</a>
+    </div>
+    <div id="zqs"></div>
+  </div>
+</div>
+<div id="zphoto" aria-hidden="true"><img alt=""></div>
+<!-- 푸터 (공통 SiteFooter) -->
+<footer id="sfoot">
+  <div class="stage">
+    <a href="/" class="logo" aria-label="Polaroid 홈으로 이동"><img src="footer/footer-logo.svg" alt="" width="102" height="28"></a>
+    <p class="tagline"><span>지나간 순간을, 손에 남는 한 장으로.</span><span>89년을 지나온 폴라로이드는 오늘도 당신이 간직하고 싶은 순간을 한 장의 사진에 담습니다.</span></p>
+    <p class="copyright">© 2026 Polaroid. Made by four</p>
+    <svg class="signature" id="fsig" role="img" aria-label="Edwin Land 서명"></svg>
+    <img class="wordmark" src="footer/footer-wordmark.svg" alt="" aria-hidden="true">
+    <nav class="columns" aria-label="푸터 메뉴" id="fcols"></nav>
+  </div>
+</footer>
+<div id="fback"></div>
+<aside id="fdrawer" aria-hidden="true">
+  <div id="fdin">
+    <h3>Filters</h3>
+    <p id="fcount"></p>
+    <div id="facc">
+      <div class="fsec"><button type="button" data-t="sort"><i>+</i>SORT BY</button>
+        <div class="fbody"><div class="fsort">
+          <label><input type="checkbox" name="fs" value="pop">많이 팔린 순</label>
+          <label><input type="checkbox" name="fs" value="high">가격 높은 순</label>
+          <label><input type="checkbox" name="fs" value="low">가격 낮은 순</label>
+        </div></div></div>
+      <div class="fsec"><button type="button" data-t="cam"><i>+</i>INSTANT CAMERA TYPE</button>
+        <div class="fbody"><div class="fcams"><button class="fcam" data-c="now"><span class="im"><img src="find/now.webp" alt=""></span><b>NOW</b></button><button class="fcam" data-c="nowplus"><span class="im"><img src="find/now-plus.webp" alt=""></span><b>NOW+</b></button><button class="fcam" data-c="flip"><span class="im"><img src="find/flip.webp" alt=""></span><b>FLIP</b></button><button class="fcam" data-c="i2"><span class="im"><img src="find/i2.webp" alt=""></span><b>I-2</b></button><button class="fcam" data-c="mod"><span class="im"><img src="find/mod.webp" alt=""></span><b>MOD</b></button><button class="fcam" data-c="go"><span class="im"><img src="find/go-camera.webp" alt=""></span><b>GO</b></button></div></div></div>
+    </div>
+    <div id="fdfoot"><button id="freset" type="button">초기화</button><button id="fclose" type="button">닫기</button></div>
+  </div>
+</aside>
+<div class="flash-veil" aria-hidden="true"><i></i></div>
+<div id="bar">
+  <h1 id="title" aria-label="Polaroid Instant Film"></h1>
+  <div class="menu" id="m1"><span class="line"><span style="--d:.18s">Film Types</span></span><span class="line"><span style="--d:.26s">Color &amp; B&amp;W</span></span></div>
+  <div class="menu" id="m2"><span class="line"><span style="--d:.26s">Frame Colors</span></span><span class="line"><span style="--d:.34s">Film FAQ</span></span></div>
+</div>
+
+<script>
+history.scrollRestoration = 'manual'; scrollTo(0, 0);    // 새로고침하면 항상 맨 위에서 시작
+/* ===== 반응형: 모바일 · 세로 화면이면 html.m (430×932 무대), 아니면 1920×1080 무대 ===== */
+/* 앱(/film) 안 iframe 으로 열렸을 때: 공통 헤더·푸터는 앱이 그림 → 이 페이지의 푸터는 숨기고, 휠은 앱이 받아서 스크롤함 */
+const EMBED = window.parent !== window;
+if (EMBED) document.documentElement.classList.add('embed');
+let headerLight = true, bgLight = true;                                  // 맨 위(헤더 자리)가 밝은 바탕인지 — 앱 헤더 글자색을 정할 때 씀
+window.__filmHeaderLight = () => headerLight;
+let MOBILE = false;
+function setMode() { MOBILE = innerWidth < 768 || innerWidth / innerHeight < 0.8; document.documentElement.classList.toggle('m', MOBILE); }
+setMode();
+/* 화면 고정 무대: 무대 전체가 화면 안에 들어오게 비율 축소 · 가운데 */
+function stageFit(W, H) {
+  const dw = MOBILE ? 430 : 1920, dh = MOBILE ? 932 : 1080, s = Math.min(W / dw, H / dh);
+  return { s, x: (W - dw * s) / 2, y: (H - dh * s) / 2, css: `translate(${(W - dw * s) / 2}px, ${(H - dh * s) / 2}px) scale(${s})` };
+}
+/* 프레임 시간 보정: 화면이 느리게 그려져도(fps 가 낮아도) 스크롤을 따라가는 속도가 같게 (전: 프레임마다 9% → fps 가 낮으면 훨씬 느리게 따라와 스크롤이 막힌 것처럼 보임) */
+let DTF = 1;
+const kf = (r) => 1 - Math.pow(1 - r, DTF);
+/* ===== 설정 ===== */
+const TITLE = 'Polaroid Instant Film';
+const PHOTOS = ['bubbles','cheers','daisies','dog','grandma','mother','sisters','snow-girl','snow-kids','snow-tree','sofa','sunset','tent','train','watermelon','xmas-dog']
+  .map((n) => `photos/film-${n}.jpg`);
+const COUNT = 26;            // 떠 있는 사진 수 (16장을 돌려 씀)
+const MIN_LOAD = 800;        // 글자 채우기 시간 ms (예전 1600 → 2배 빠르게)
+
+/* ===== 레이아웃: 원본 비율 (1280 기준 측정값) =====
+   큰 제목 폭 = 화면 65% · 가운데 / 작은 제목 시작 x = 17.8% · 폭 29% / 작은 글씨 1열 50.6% · 2열 62% */
+const $ = (id) => document.getElementById(id);
+const title = $('title'), m1 = $('m1'), m2 = $('m2');
+title.innerHTML = [...TITLE].map((c) => `<span>${c === ' ' ? '&nbsp;' : c}</span>`).join('');
+const letters = [...title.children];
+
+let small = { x: 0, s: 1 }, big = { x: 0, s: 1 };
+function layout() {
+  const W = innerWidth;
+  title.style.setProperty('--big', '100px');
+  const w100 = title.scrollWidth;                     // 100px 일 때 폭
+  const bigPx = (W * (MOBILE ? 0.88 : 0.65)) / w100 * 100;
+  title.style.setProperty('--big', bigPx + 'px');
+  const wBig = title.scrollWidth, h = title.offsetHeight;
+  big = { x: (W - wBig) / 2, s: 1 };
+  small = MOBILE ? { x: W * 0.06, s: (W * 0.62) / wBig } : { x: W * 0.178, s: (W * 0.29) / wBig };
+  title.style.top = (-h / 2) + 'px';
+  m1.style.left = (W * (MOBILE ? 0.06 : 0.64)) + 'px';    // 작은 글씨 1열 (원래 50.6% → 오른쪽으로) · 모바일은 제목 아래 왼쪽
+  m2.style.left = (W * (MOBILE ? 0.5 : 0.76)) + 'px';     // 작은 글씨 2열 (원래 62%)
+  const mTop = MOBILE ? h * small.s / 2 + 40 : 0;         // 모바일: 작아진 제목 바로 아래 줄
+  m1.style.top = m2.style.top = mTop + 'px';
+  const st = document.body.classList.contains('ready') ? small : big;
+  title.style.transform = `translateX(${st.x}px) scale(${st.s})`;
+}
+/* 자리를 바꿀 때는 애니메이션 없이 바로 옮김 — offsetWidth 로 한 번 그려지게 한 뒤에 transition 을 되돌린다
+   (이걸 안 하면 처음 로드 때 제목이 왼쪽 끝에서 가운데로 미끄러져 들어옴) */
+function place() { title.style.transition = 'none'; layout(); void title.offsetWidth; title.style.transition = ''; }
+addEventListener('resize', () => { setMode(); place(); });
+place();
+document.fonts.ready.then(() => { place(); title.classList.add('placed'); });   // Outfit 로드 후 폭이 바뀌므로 다시 계산
+
+/* ===== 1) 로딩: 사진을 실제로 미리 받고, 진행도만큼 글자를 왼쪽부터 채움 ===== */
+let loaded = 0;
+const imgs = PHOTOS.map((src) => { const im = new Image(); im.onload = im.onerror = () => loaded++; im.src = src; return im; });
+const t0 = performance.now();
+function loadTick(t) {
+  const p = Math.min((t - t0) / MIN_LOAD, loaded / PHOTOS.length);
+  const n = Math.round(p * letters.length);
+  letters.forEach((l, i) => l.classList.toggle('on', i < n));
+  if (p < 1) return requestAnimationFrame(loadTick);
+  setTimeout(intro, 350);                              // 100% 에서 잠깐 멈춘 뒤
+}
+requestAnimationFrame(loadTick);
+
+/* ===== 2) 제목 축소 · 왼쪽 이동, 작은 글씨 올라옴 ===== */
+function intro() {
+  document.body.classList.add('ready');
+  title.style.transform = `translateX(${small.x}px) scale(${small.s})`;
+  setTimeout(showCloud, 1300);                         // 제목이 거의 자리 잡을 즈음 사진 시작
+}
+
+/* ===== 3) 배경 사진: 레퍼런스처럼 불규칙한 3D 공간에 흩어 놓고, 한꺼번에 뒤(먼 곳)에서 앞으로 부드럽게 다가옴 =====
+   - 자리: 화면 앞뒤 깊이가 있는 상자 안에 무작위(매번 같은 배치가 나오도록 고정 시드)
+   - 등장: 모든 사진이 거의 동시에(0~0.35초 차이) 멀리서 출발해 2.4초 동안 제자리로 다가옴 · 흐림 → 또렷
+   - 초점: 화면 가운데가 또렷하고 가장자리로 갈수록 흐림. 등장하면서 가운데부터 초점이 맞아 들어옴
+   - 등장이 끝나면 아주 천천히 흔들리고, 마우스 커서 위치를 따라 살짝 돌아감 (클릭 · 드래그 없음) */
+const cloud = $('cloud');
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const COLS = 6, ROWS = 5;
+const cells = [...Array(COLS * ROWS).keys()].sort(() => rnd() - 0.5);   // 칸 순서 섞기
+const cellX = (i) => ((cells[i] % COLS) + 0.15 + rnd() * 0.7) / COLS * 2 - 1;
+const cellY = (i) => (Math.floor(cells[i] / COLS) + 0.15 + rnd() * 0.7) / ROWS * 2 - 1;
+const items = [];
+for (let i = 0; i < COUNT; i++) {
+  const el = document.createElement('div');
+  el.className = 'print';
+  el.innerHTML = `<img src="${PHOTOS[i % PHOTOS.length]}" alt="">`;
+  cloud.appendChild(el);
+  items.push({
+    el,
+    x: cellX(i),                       // -1 ~ 1 (가로) — 칸을 나눈 뒤 칸 안에서 무작위: 불규칙하지만 한쪽으로 몰리지 않음
+    y: cellY(i),                       // -1 ~ 1 (세로)
+    z: rnd() * 2 - 1,                  // -1 뒤 ~ 1 앞
+    base: 0.8 + rnd() * 0.5,           // 크기 차이
+    tilt: 0,                           // 기울기 없음 (0도)
+    delay: rnd() * 350,                // 거의 동시에 출발
+    born: Infinity,
+  });
+}
+let yaw = 0, pitch = 0, started = false, t0Cloud = 0;
+function showCloud() {
+  started = true; t0Cloud = performance.now();
+  items.forEach((it) => { it.born = t0Cloud + it.delay; });
+  setTimeout(() => document.documentElement.classList.add('scrollable'), ENTER * 0.7);   // 사진이 거의 다 나온 뒤 스크롤 허용
+}
+
+/* 가운데 사진 한 장: 처음부터 화면 정중앙에 놓음 (가운데 칸에 가장 가까운 사진을 정중앙 · 초점 깊이로 옮김) */
+const hero = items.reduce((best, it) => (!best || Math.hypot(it.x, it.y) < Math.hypot(best.x, best.y) ? it : best), null);
+Object.assign(hero, { x: 0, y: 0, z: 0.1, base: 1.25 });
+/* 가운데 사진보다 앞(카메라 쪽)에 3장: 처음부터 가운데 가까이(가운데 사진은 가리지 않게) 놓아 두고, 깊이를 다르게 해서
+   다가가면 한 장씩 시간차를 두고 자연스럽게 옆을 스쳐 지나간 뒤 가운데 사진을 통과함 (가운데 사진 다음으로 가까운 3장을 옮김) */
+const passers = items.filter((it) => it !== hero).sort((p1, p2) => Math.hypot(p1.x, p1.y) - Math.hypot(p2.x, p2.y)).slice(0, 3);
+[{ x: -0.2, y: -0.26, z: 1.6, base: 1.0 }, { x: 0.25, y: 0.2, z: 1.05, base: 1.0 }, { x: -0.27, y: 0.3, z: 0.55, base: 0.95 }]   // 앞일수록(z 큼) 먼저 지나감 → 3장이 시간차를 두고 하나씩
+  .forEach((pos, i) => Object.assign(passers[i], pos, { pass: i + 1 }));
+let heroCover = 0;                                      // 가운데 사진이 화면을 덮은 정도 (사진 폭 ÷ 화면 긴 변)
+
+/* 마우스 따라 움직임: 클릭·드래그 없이 커서 위치에 따라 사진 덩어리가 살짝 돌아감 (레퍼런스처럼)
+   커서가 화면 왼쪽 끝 ~ 오른쪽 끝 → -1 ~ 1, 부드럽게 따라감 */
+let mx = 0, my = 0;
+addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; });
+document.addEventListener('pointerleave', () => { mx = 0; my = 0; });
+
+/* ===== 4) 스크롤: 사진 속으로 다가감 → 한 장이 가운데로 → 어두운 배경 =====
+   p = 스크롤 진행도 0~1 (부드럽게 따라감)
+   제목 · 작은 글씨는 계속 보이다가, 가운데 사진을 통과해 배경이 어두워질 때 같이 흐려지며 사라짐
+   사진들은 제자리에 있고 카메라만 앞으로 감 — 카메라보다 앞(가까이)에 있는 사진부터 차례로 커지며 옆으로 지나침
+   가운데 사진은 정중앙에서 점점 커지다가 화면을 다 덮은 뒤 그대로 통과
+   통과하는 순간(사진이 화면보다 커질 때) 사진이 흐려지며 사라지고 뒤 배경이 어두운색으로 바뀜 */
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+const sstep = (a, b, v) => { const t = clamp01((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+const mix = (a, b, t) => a + (b - a) * t;
+const DARK = [5, 5, 5];                                 // Figma FILM 01~04 배경 (거의 검정)
+let pS = 0, bS = 0, cS = 0, dS = 0, eS = 0, yS = 0, zS = 0, ftS = 0;
+const bar = $('bar');
+
+const easeOut = (t) => 1 - Math.pow(1 - t, 4);         // 끝에서 아주 부드럽게 멈춤
+const ENTER = 2400;                                     // 다가오는 시간 ms
+const FAR = 2.6;                                        // 출발할 때 얼마나 멀리서 오는지 (깊이 단위)
+/* 2부(카메라 → FILM 01~04) 스크롤 길이: 아무 것도 변하지 않던 구간(플래시 전, 단계 사이, INSPECT 뒤)을 짧게 줄인 구간표.
+   [스크롤(화면), b] — 그 사이는 직선으로 이어짐. 단계 사이 쉬는 구간은 0.3화면만 남김 (전: 1~3화면 동안 화면이 그대로여서 스크롤이 막힌 것처럼 보였음) */
+const FILM_KEYS = [[0, 0], [0.6, 0.08], [8.28, 0.40], [8.58, 0.44], [11.7, 0.57], [12.0, 0.62], [14.88, 0.74], [15.18, 0.80], [17.1, 0.88], [17.4, 1]];
+function filmB(u) {
+  if (u <= 0) return 0;
+  for (let i = 1; i < FILM_KEYS.length; i++) { const [u1, b1] = FILM_KEYS[i], [u0, b0] = FILM_KEYS[i - 1]; if (u <= u1) return b0 + (b1 - b0) * (u - u0) / (u1 - u0); }
+  return 1;
+}
+const T_TEMP = 4.8 + 17.4 + 0.2;                        // 온도 섹션이 시작되는 스크롤 위치 (화면)
+const TEMP_LEN = 3.5;                                   // 온도 섹션 길이 (전: 8화면 — 눈금만 조금씩 움직여 스크롤이 막힌 것처럼 느껴졌음)
+let lastT = 0;
+/* 화면 갱신이 한 번이라도 멈추면 스크롤해도 화면이 그대로라 '스크롤이 안 된다'처럼 보임
+   → 다음 프레임 예약을 맨 먼저 하고, 각 부분을 따로 감싸서 한 곳의 오류가 다른 섹션을 멈추지 않게.
+   오류가 나면 화면 왼쪽 아래에 빨간 글씨로 표시 (원인 확인용, 오류가 없으면 아무것도 안 보임) */
+const ERRS = new Set();
+function reportErr(where, e) {
+  const msg = where + ': ' + (e && e.message ? e.message : e);
+  if (/WebGL/i.test(msg)) { if (typeof camFallbackStart === 'function') camFallbackStart('WebGL 오류'); return; }   // 3D 를 못 쓰는 기기 → 미리 그린 장면으로 (오류 표시 안 함)
+  if (ERRS.has(msg)) return; ERRS.add(msg); console.error('[film-intro]', where, e);
+  let box = document.getElementById('errbox');
+  if (!box) { box = document.createElement('pre'); box.id = 'errbox'; document.body.appendChild(box); }
+  box.textContent = [...ERRS].slice(-5).join('\n');
+}
+addEventListener('error', (e) => reportErr('page', e.error || e.message));
+addEventListener('unhandledrejection', (e) => reportErr('promise', e.reason));
+const safe = (where, fn) => { try { fn(); } catch (e) { reportErr(where, e); } };
+function frame(t) {
+  requestAnimationFrame(frame);
+  safe('frame', () => frameBody(t));
+  safe('hud', hud);
+}
+function frameBody(t) {
+  if (!Number.isFinite(t)) t = performance.now();
+  DTF = lastT ? Math.min(6, Math.max(0.25, (t - lastT) / 16.667)) : 1; lastT = t;
+  const VH = innerHeight;
+  const pRaw = clamp01(scrollY / (VH * 4.5));           // 1부: 사진 속으로 다가가기 (스크롤 0 ~ 4.5화면, 예전 3화면)
+  const bRaw = filmB((scrollY - VH * 4.8) / VH);           // 2부: 카메라 촬영 → FILM 01~04 (아무 변화 없던 구간을 줄여 스크롤이 막힌 느낌이 없게)
+  pS += (pRaw - pS) * kf(0.09);
+  bS += ((pS > 0.97 ? bRaw : 0) - bS) * kf(0.09);          // 1부(어두워지는 전환)가 다 끝난 뒤에만 2부 시작
+  const cRaw = clamp01((scrollY - VH * T_TEMP) / (VH * TEMP_LEN));   // 3부: FILM 이 위로 올라가고 온도 섹션
+  cS += (cRaw - cS) * kf(0.12);
+  const dRaw = clamp01((scrollY - VH * (T_TEMP + TEMP_LEN + 0.2)) / (VH * 1.6));   // 4부: 온도 섹션이 위로 올라가고 영상 섹션
+  dS += (dRaw - dS) * kf(0.09);
+  const eRaw = clamp01((scrollY - VH * 40.4) / (VH * 1.5));   // 5부: 영상 섹션을 Find your Film 이 덮으며 올라옴 (40.4 ~ 41.9화면, 영상 섹션은 38.8~40.4 동안 머묾)
+  eS += (eRaw - eS) * 0.09;
+  const yRaw = clamp01((scrollY - VH * 42.4) / (VH * 1.5));   // 6부: Find your Film 이 위로 올라가고 Which one's yours? (42.4 ~ 43.9화면)
+  yS += (yRaw - yS) * 0.09;
+  const zRaw = clamp01((scrollY - VH * 44.4) / (VH * 1.5));   // 7부: Which one's yours? 가 위로 올라가고 FAQ (44.4 ~ 45.9화면)
+  zS += (zRaw - zS) * 0.09;
+  const FH = innerWidth * 1080 / 1920;                          // 8부: 푸터 (FAQ 다음 46.2화면부터 푸터 높이만큼, 일반 스크롤처럼 FAQ 를 밀어 올림)
+  const ftRaw = clamp01((scrollY - VH * 46.2) / FH);
+  ftS += (ftRaw - ftS) * 0.12;
+  const p = pS;
+  if (!Number.isFinite(pS)) pS = pRaw; if (!Number.isFinite(bS)) bS = bRaw; if (!Number.isFinite(cS)) cS = cRaw; if (!Number.isFinite(dS)) dS = dRaw;   // 값이 깨지면 바로 복구
+  const snap = (v, to) => (Math.abs(v - to) < 1e-4 ? to : v);
+  pS = snap(pS, pRaw); bS = snap(bS, pS > 0.97 ? bRaw : 0); cS = snap(cS, cRaw); dS = snap(dS, dRaw);
+  safe('develop', () => develop(bS, t));
+  safe('temperature', () => temperature(cS));
+  safe('quote', () => quoteSection(dS, t));
+  safe('lower', lowerFlow);
+  safe('titles', blurTitles);
+
+  // 제목 · 작은 글씨
+  // 스크롤 동안 그대로 있다가, 가운데 사진을 통과하며 어두운 배경으로 바뀌는 순간 함께 흐려지며 사라짐
+  const ui = sstep(0.9, 2.0, heroCover);
+  bar.style.opacity = (1 - ui).toFixed(3);
+  bar.style.filter = ui > 0 ? `blur(${(ui * 8).toFixed(1)}px)` : '';
+  bar.style.transform = `translateY(${-ui * 24}px)`;
+  // 배경
+  const dk = sstep(1.1, 2.4, heroCover);              // 사진을 통과하는 만큼 어두워짐
+  bgLight = dk < 0.5;
+  const bg = `rgb(${mix(255, DARK[0], dk)},${mix(255, DARK[1], dk)},${mix(255, DARK[2], dk)})`;
+  document.documentElement.style.background = bg; document.body.style.background = bg;
+
+  const cloudDone = p > 0.995 && heroCover > 3;            // 사진 구름을 다 지나간 뒤에는 계산·그리기 안 함 (아래 섹션 스크롤이 무거워지지 않게)
+  cloud.style.visibility = cloudDone ? 'hidden' : '';
+  if (started && !cloudDone) {
+    yaw += (mx * 0.045 - yaw) * 0.03;                   // 좌우 최대 약 2.6° (전 5°) · 천천히 따라감
+    pitch += (my * 0.03 - pitch) * 0.03;                // 위아래 최대 약 1.7° (전 3.4°)
+    const idle = (t - t0Cloud) / 1000;
+    const yawNow = (yaw + Math.sin(idle * 0.18) * 0.05) * (1 - p);   // 다가갈수록 흔들림 멈춤
+    const W = innerWidth, H = innerHeight;
+    const SX = W * 0.25, SY = H * 0.29, SZ = Math.min(W, H) * 0.45, P = SZ * 4.2;   // 레퍼런스처럼 화면 가운데 덩어리로
+    const cy = Math.cos(yawNow), sy = Math.sin(yawNow), cp = Math.cos(pitch * (1 - p)), sp = Math.sin(pitch * (1 - p));
+    const size = Math.min(W, H) * 0.075;
+    const free = sstep(0, 0.12, p);                     // 스크롤 시작하면 화면 안 가두기 해제
+    /* 카메라 전진: 사진들은 제자리, 카메라만 앞으로 감.
+       끝 지점 = 가운데 사진이 화면 긴 변의 약 3.4배로 보일 만큼 가까이 (= 사진을 통과) */
+    const heroZ = 0.1 * SZ;
+    const endDist = (size * hero.base * P) / (Math.max(W, H) * 3.4);
+    const cam = sstep(0.02, 0.97, p) * (P - heroZ - endDist);
+    const after = sstep(1.6, 2.6, heroCover);           // 가운데 사진을 통과한 뒤 — 나머지 사진도 정리
+    for (const it of items) {
+      const a = easeOut(Math.max(0, Math.min(1, (t - it.born) / ENTER)));
+      const isHero = it === hero;
+      const zz = it.z - FAR * (1 - a);                  // 등장: 멀리서 → 제자리 (그 뒤로는 움직이지 않음)
+      let x = it.x * SX, y = it.y * SY, z = zz * SZ;
+      const x1 = x * cy - z * sy, z1 = x * sy + z * cy;   // 좌우 회전
+      const y1 = y * cp - z1 * sp, z2 = y * sp + z1 * cp; // 위아래 회전
+      const dist = P - z2 - cam;                        // 카메라와 사진 사이 거리
+      if (dist <= P * 0.01) {                           // 이미 카메라 뒤로 지나감
+        it.el.style.visibility = 'hidden'; it.el.style.opacity = 0;
+        if (isHero) heroCover = 99;
+        continue;
+      }
+      const k = P / dist;                               // 원근 배율 (가까울수록 큼)
+      const near = 1 - sstep(P * 0.02, P * 0.12, dist); // 카메라 바로 앞 — 크게 보인 뒤 지나가며 사라짐
+      let w = size * it.base * k;
+      const hgt = w * 1.15, M = 12;                      // 액자 높이 · 화면 가장자리 여백
+      let px = W / 2 + x1 * k - w / 2, py = H / 2 + y1 * k - hgt / 2;
+      const cpx = Math.max(M, Math.min(W - w - M, px)), cpy = Math.max(M, Math.min(H - hgt - M, py));
+      px = mix(cpx, px, free); py = mix(cpy, py, free);  // 처음엔 화면 안에 가두고, 스크롤하면 자연스럽게 풀어줌
+      /* 초점: 레퍼런스처럼 화면 가운데가 또렷하고 가장자리로 갈수록 흐림.
+         등장할 때는 전부 흐린 상태에서 가운데부터 초점이 맞아 들어옴 (초점 반경이 0 → 0.32 로 넓어짐) */
+      const dc = Math.hypot((px + w / 2 - W / 2) / (W * 0.5), (py + hgt / 2 - H / 2) / (H * 0.5));
+      const focusR = 0.32 * a;                          // 또렷한 범위 (등장하며 넓어짐)
+      const radial = sstep(focusR, focusR + 0.55, dc);  // 0 또렷 · 1 가장자리
+      const depth = Math.abs((P - dist) / SZ - 0.1 - cam / SZ);   // 초점 깊이(가운데 사진)에서 떨어진 정도
+      let blur = Math.min(16, radial * 11 + depth * 2.5 + (1 - a) * 6) + near * 14;
+      let op = Math.min(1, a * 1.6) * (1 - near);
+      if (it.pass) {                                      // 스쳐 가는 3장은 또렷하게 크게 보이다가 카메라 바로 앞에서 흐려지며 사라짐
+        const nearP = 1 - sstep(P * 0.015, P * 0.07, dist);
+        blur = Math.min(blur, 3) * (1 - sstep(1.5, 4, k)) + nearP * 18;
+        op = Math.min(1, a * 1.6) * (1 - nearP);
+      }
+      // 앞뒤 순서: 등장하며 다가오는 동안 순서가 뒤바뀌지 않게, 등장 이동량을 뺀 '제자리 깊이'로 정함. 가운데 사진(아이)은 항상 맨 앞
+      let zi = isHero ? 5000 : it.pass ? 6000 - it.pass : Math.round((z2 + FAR * (1 - a) * SZ * cy * cp) / SZ * 100 + 1000);   // 앞을 스쳐 가는 3장은 가운데 사진보다 위
+      if (isHero) {
+        py += w * 0.045 * free;                         // 액자 아래 여백을 빼고 사진 부분이 정중앙
+        heroCover = w / Math.max(W, H);
+        op = Math.min(1, a * 1.6) * (1 - sstep(1.7, 3.0, heroCover));   // 화면보다 커지면(통과) 사라짐
+        blur = Math.min(blur, 2) * (1 - free) + sstep(1.5, 3.0, heroCover) * 12;
+      } else {
+        op *= 1 - after;
+      }
+      it.el.style.setProperty('--w', w + 'px');
+      it.el.style.transform = `translate(${px}px, ${py}px)`;
+      it.el.style.filter = `blur(${blur.toFixed(1)}px)`;
+      it.el.style.opacity = op.toFixed(3);
+      it.el.style.visibility = op < 0.01 ? 'hidden' : 'visible';
+      it.el.style.zIndex = zi;
+    }
+  }
+}
+requestAnimationFrame(frame);
+/* 확인용 표시: Shift + D 를 누르면 왼쪽 위에 스크롤 위치 · 섹션 진행도가 뜸 (다시 누르면 꺼짐) */
+let hudOn = false, hudEl = null, lastWheelDY = 0, lastWheelAt = 0, hudX = 0, hudY = 0;
+addEventListener('keydown', (e) => { if (e.shiftKey && (e.key === 'D' || e.key === 'd')) { hudOn = !hudOn; if (hudEl) hudEl.style.display = hudOn ? '' : 'none'; } });
+addEventListener('wheel', (e) => { lastWheelDY = e.deltaY; lastWheelAt = performance.now(); }, { passive: true, capture: true });
+addEventListener('pointermove', (e) => { hudX = e.clientX; hudY = e.clientY; }, { passive: true });
+function hud() {
+  if (!hudOn) return;
+  if (!hudEl) { hudEl = document.createElement('pre'); hudEl.id = 'hud'; document.body.appendChild(hudEl); }
+  const at = document.elementFromPoint(hudX, hudY), de = document.documentElement;
+  hudEl.textContent = [
+    'scrollY ' + Math.round(scrollY) + ' / ' + (de.scrollHeight - innerHeight) + '  (' + (scrollY / innerHeight).toFixed(2) + ' 화면)',
+    'p ' + pS.toFixed(3) + '  b ' + bS.toFixed(3) + '  c ' + cS.toFixed(3) + '  d ' + dS.toFixed(3),
+    'html ' + de.className + '  overflow ' + (de.style.overflow || '-') + ' / ' + getComputedStyle(de).overflowY,
+    'wheel ' + lastWheelDY.toFixed(1) + '  ' + Math.round(performance.now() - lastWheelAt) + 'ms 전',
+    'temp ' + TE.root.style.visibility + ' ' + TE.root.style.transform + '  film ' + D.dev.style.visibility,
+    'cursor ' + (at ? at.tagName.toLowerCase() + (at.id ? '#' + at.id : '') + (at.className && typeof at.className === 'string' ? '.' + at.className.split(' ').join('.') : '') : '-'),
+    'view ' + innerWidth + '×' + innerHeight + ' dpr ' + devicePixelRatio,
+  ].join('\n');
+}
+
+/* ===================== 5) 2부: 어두워진 뒤 — 메인 페이지 카메라 연출 → FILM 01 ~ 04 (Figma) =====================
+   b = 2부 스크롤 진행도 0~1 (3D 구간 값은 아래 module 스크립트의 B)
+   0.00~0.06 카메라 등장 · 0.08 플래시 · 0.09~0.19 슬롯에서 사진 배출(현상액 번짐) · 0.19~0.30 카메라는 떠오르고 사진은 FILM 01 의 01번 자리로
+   0.27~0.38 FILM 01 Develop: 글이 흐림 → 초점, 나머지 사진 3장(02·03·04)이 차례로 흐림 → 초점
+   0.44~0.56 FILM 02 MARK (레퍼런스 lainagency Aurel Vance 'Frame'): 01·02 는 어둡게 가라앉고, 고른 03·04 에 모서리 재단 표시 + 손그림 동그라미가 그려짐
+   0.62~0.72 FILM 03 COMPARE: 01·02 사라지고 03·04 가 커지며 가운데로, '촬영 후 15분 · 30일'
+   0.80~0.88 FILM 04 INSPECT: 글만 바뀜 (라벨은 그대로) · 사진 위에서 돋보기 (커서가 올라간 사진만 확대) */
+const D = { dev: $('dev') };
+const ST = { // 단계별 글이 들어오는 구간 [시작, 끝] — 다음 단계가 시작되면 이전 글은 흐려지며 빠짐
+  in: [[0.27, 0.34], [0.44, 0.5], [0.62, 0.68], [0.8, 0.86]],
+};
+const BOX = { // Figma 사진 자리 (x, y, w, h)
+  p0: [635, 314, 237, 281], p1: [889, 314, 238, 281], p2: [889, 632, 237, 288], p3: [1140, 633, 236, 287],
+  c2: [611, 352, 318, 387], c3: [992, 353, 317, 386],
+};
+const BOX_M = { // 모바일 430×932: 2 × 2 로 쌓고, COMPARE 에서는 두 장이 나란히 커짐
+  p0: [57, 380, 150, 178], p1: [223, 380, 150, 178], p2: [57, 592, 150, 182], p3: [223, 592, 150, 182],
+  c2: [22, 400, 185, 226], c3: [223, 400, 185, 226],
+};
+const BX = () => (MOBILE ? BOX_M : BOX);
+const FS = { stage: $('stage'), txt: [...document.querySelectorAll('#stage .t')], nav: [...document.querySelectorAll('#nav div')],
+  pr: [0, 1, 2, 3].map((i) => $('pr' + i)), labs: [...document.querySelectorAll('.pr .lab')], nums: [...document.querySelectorAll('.num')],
+  crop: $('crop'), crop2: $('crop2'), mk: [$('mk0'), $('mk1')], lens: [...document.querySelectorAll('.lens')] };
+FS.mk.forEach((m) => { const L = m.getTotalLength(); m.style.strokeDasharray = L; m.style.strokeDashoffset = L; m.dataset.len = L; m.style.opacity = 0; });
+/* 재단 표시(모서리 꺾쇠)는 사진 자리에서 바로 만들고, 손그림 동그라미는 데스크톱 모양을 모바일 사진 자리에 맞춰 늘이고 줄임 */
+const cropTicks = (r, g, l) => { const [x, y, w, h] = r; return `M${x - g} ${y}h-${l}M${x} ${y - g}v-${l}M${x + w + g} ${y}h${l}M${x + w} ${y - g}v-${l}M${x - g} ${y + h}h-${l}M${x} ${y + h + g}v${l}M${x + w + g} ${y + h}h${l}M${x + w} ${y + h + g}v${l}`; };
+function updateMarks() {
+  const bx = BX(), svg = $('marks'), g = MOBILE ? 5 : 7, l = MOBILE ? 9 : 13;
+  svg.setAttribute('width', MOBILE ? 430 : 1920); svg.setAttribute('height', MOBILE ? 932 : 1080); svg.setAttribute('viewBox', MOBILE ? '0 0 430 932' : '0 0 1920 1080');
+  FS.crop2.setAttribute('d', cropTicks(bx.c2, g, l) + cropTicks(bx.c3, g, l));
+  FS.crop.setAttribute('d', cropTicks(bx.p2, g, l) + cropTicks(bx.p3, g, l));
+  FS.mk.forEach((m, i) => {
+    const d = BOX['p' + (i + 2)], t = bx['p' + (i + 2)];
+    if (MOBILE) m.setAttribute('transform', `translate(${t[0]} ${t[1]}) scale(${t[2] / d[2]} ${t[3] / d[3]}) translate(${-d[0]} ${-d[1]})`);
+    else m.removeAttribute('transform');
+  });
+}
+updateMarks();
+let stageS = 1, stageX = 0, stageY = 0;
+window.__filmSlot = () => { const r = BX().p0; return { x: stageX + r[0] * stageS, y: stageY + r[1] * stageS, w: r[2] * stageS, h: r[3] * stageS }; };   // 3D 사진이 내려앉을 01번 자리 (화면 px)
+const blurIn = (el, v, px = 14) => { el.style.opacity = v.toFixed(3); el.style.filter = v > 0.995 ? 'none' : `blur(${((1 - v) * px).toFixed(2)}px)`; };
+const placeBox = (el, r) => { el.style.left = r[0] + 'px'; el.style.top = r[1] + 'px'; el.style.width = r[2] + 'px'; el.style.height = r[3] + 'px'; };
+const lerpBox = (a, c, t) => a.map((v, i) => mix(v, c[i], t));
+let inspectOn = false;
+function stepVis(k, b) {   // k 단계 글의 보임 정도 (들어옴 × 다음 단계가 오면 빠짐)
+  const [a, c] = ST.in[k];
+  const inV = sstep(a, c, b), outV = k < 3 ? sstep(ST.in[k + 1][0] - 0.02, ST.in[k + 1][0] + 0.03, b) : 0;
+  return inV * (1 - outV);
+}
+/* ---- 3D 카메라를 못 쓸 때 (WebGL 이 꺼진 브라우저·앱 화면, 3D 불러오기 실패) ----
+   3D 장면을 진행도 0.005 간격으로 미리 그려 둔 이미지(cam-frames/)를 스크롤에 맞춰 이어 그림 (사이 값은 두 장을 섞음).
+   플래시 섬광 막(.flash-veil)은 3D 와 같은 식으로 시간에 맞춰 터짐. 데스크톱 1920×1080 · 모바일 430×932 무대 기준 */
+const CAMFB = { on: false, sets: {}, cv: null, ctx: null, last: '', flash: { fired: false, t: -1 },
+  meta: { d: { w: 1920, h: 1080, flash: [-0.1788, 0.2782] }, m: { w: 430, h: 932, flash: [-0.2595, 0.1048] } }, N: 71, STEP: 0.005 };
+function camFallbackStart(why) {
+  if (CAMFB.on || window.__cam3d) return;
+  CAMFB.on = true; console.warn('[film-intro] 3D 대신 미리 그린 카메라 장면 사용:', why);
+  const old = $('devCam'), cv = document.createElement('canvas');
+  cv.id = 'devCam2'; cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;opacity:0;display:block;pointer-events:none';
+  old.style.display = 'none'; old.after(cv); CAMFB.cv = cv; CAMFB.ctx = cv.getContext('2d');
+}
+function camSet(k) {   // 이미지는 cam-frames.js 한 파일에 담겨 있음 (필요할 때만 불러옴, 더블클릭으로 열어도 동작)
+  if (!window.__CAM_FRAMES) {
+    if (!CAMFB.loading) { CAMFB.loading = true; const sc = document.createElement('script'); sc.src = 'cam-frames.js'; document.head.appendChild(sc); }
+    return null;
+  }
+  if (!CAMFB.sets[k]) CAMFB.sets[k] = Array.from({ length: CAMFB.N }, (_, i) => { const im = new Image(); im.src = window.__CAM_FRAMES[`${k}-${String(i).padStart(2, '0')}`]; return im; });
+  return CAMFB.sets[k];
+}
+function camFallback(b, now, W, H) {
+  const k = MOBILE ? 'm' : 'd', set = camSet(k), M = CAMFB.meta[k], cv = CAMFB.cv, ctx = CAMFB.ctx;
+  if (!set) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2), cw = Math.round(W * dpr), ch = Math.round(H * dpr);
+  if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; CAMFB.last = ''; }
+  cv.style.opacity = sstep(0, 0.06, b).toFixed(3);
+  // 플래시 (3D 와 같은 시간 곡선)
+  const F = CAMFB.flash;
+  if (!F.fired && b > 0.08) { F.fired = true; F.t = b < 0.2 ? now : now - 30000; }
+  if (F.fired && b < 0.04) F.fired = false;
+  const ft = F.t < 0 ? 9 : (now - F.t) / 1000;
+  const env = ft < 0.04 ? ft / 0.04 : ft < 0.16 ? 1 : 0.72 * Math.exp(-(ft - 0.16) * 5.5) + 0.28 * Math.exp(-(ft - 0.16) * 1.5);
+  const fk = F.fired ? env : 0;
+  const fit = stageFit(W, H), sw = M.w * fit.s, sh = M.h * fit.s;
+  const veil = document.querySelector('.flash-veil'), veilIn = veil && veil.firstElementChild;
+  if (veil) {
+    if (fk > 0.002 && veilIn) veilIn.style.transform = `translate3d(${Math.round(fit.x + (M.flash[0] * 0.5 + 0.5) * sw)}px, ${Math.round(fit.y + (-M.flash[1] * 0.5 + 0.5) * sh)}px, 0)`;
+    veil.style.opacity = Math.min(1, 1.05 * Math.pow(fk, 0.9)).toFixed(3);
+  }
+  // 장면: 진행도에 맞는 두 장을 섞어 그림
+  const x = Math.max(0, Math.min(CAMFB.N - 1, b / CAMFB.STEP)), i0 = Math.floor(x), i1 = Math.min(CAMFB.N - 1, i0 + 1), f = x - i0;
+  const key = k + i0 + ':' + f.toFixed(3) + ':' + cw + 'x' + ch + ':' + (set[i0].complete && set[i1].complete);
+  if (key === CAMFB.last) return;
+  CAMFB.last = key;
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cw, ch);
+  if (b >= CAMFB.STEP * (CAMFB.N - 1)) return;   // 카메라·사진이 다 지나간 뒤는 빈 화면
+  const draw = (im, a) => { if (a > 0.001 && im.complete && im.naturalWidth) { ctx.globalAlpha = a; ctx.drawImage(im, fit.x * dpr, fit.y * dpr, sw * dpr, sh * dpr); } };
+  draw(set[i0], 1); draw(set[i1], f); ctx.globalAlpha = 1;   // 앞 장은 그대로, 다음 장만 위에 겹쳐 섞음 (둘 다 반투명으로 그리면 카메라가 깜빡여 보였음)
+}
+(() => {   // WebGL 이 아예 없으면 바로, 있으면 3D 가 9초 안에 준비되지 않을 때 전환
+  let gl = null;
+  try { const c = document.createElement('canvas'); gl = c.getContext('webgl2') || c.getContext('webgl'); } catch (_) {}
+  if (!gl) camFallbackStart('WebGL 없음');
+  else setTimeout(() => { if (!window.__cam3d) camFallbackStart('3D 준비 안 됨'); }, 9000);
+  addEventListener('cam3dfail', () => camFallbackStart('3D 불러오기 실패'));
+})();
+function develop(b, t) {
+  const W = innerWidth, H = innerHeight;
+  const covered = cS > 0.2;                                  // 온도 섹션이 화면을 다 덮으면 FILM 화면 · 3D 는 쉼 (스크롤이 가볍게)
+  D.dev.style.visibility = b <= 0 || covered ? 'hidden' : 'visible';
+  if (b <= 0 || covered) return;
+  // 무대를 화면에 맞춤 (가운데 정렬) — 데스크톱 1920×1080 · 모바일 430×932
+  const fit = stageFit(W, H); stageS = fit.s; stageX = fit.x; stageY = fit.y;
+  FS.stage.style.transform = fit.css;
+  if (CAMFB.on) camFallback(b, t, W, H);                    // 3D 를 못 쓰는 기기: 미리 그려 둔 장면으로 같은 연출
+  else if (window.__cam3d) window.__cam3d.update(b, t, W, H);   // 메인 페이지 3D 카메라 · 플래시 · 사진
+  // 글: 단계마다 흐림 → 초점 (빠질 때는 다시 흐려지며)
+  const vis = [0, 1, 2, 3].map((k) => stepVis(k, b));
+  // 타이틀(Develop · MARK · COMPARE · INSPECT)만 흐림 → 초점, 번호·설명글은 흐림 없이 제자리에서 부드럽게 서로 바뀜
+  FS.txt.forEach((el) => {
+    const v = vis[+el.dataset.step];
+    if (el.classList.contains('ttl')) { blurIn(el, v, 18); return; }
+    const k = v * v * (3 - 2 * v);
+    el.style.opacity = k.toFixed(3); el.style.filter = 'none';
+    el.style.transform = 'none';   // 번호 · 설명글 · 아래 '01 / 06 - …' 모두 자리 고정, 글자만 서서히 바뀜 (아래에서 올라오는 움직임 없음)
+  });
+  const navIn = sstep(0.27, 0.34, b);
+  FS.nav.forEach((el, k) => { const on = vis[k]; el.style.color = `rgb(${mix(110, 255, on)},${mix(110, 255, on)},${mix(110, 255, on)})`; });
+  blurIn($('nav'), navIn, 10);
+  // 사진: 01 = 3D 사진이 내려앉는 자리 (내려앉는 순간 그대로 바꿔 끼움), 02·03·04 는 차례로 흐림 → 초점
+  const land = sstep(0.296, 0.304, b);
+  const appear = [land, sstep(0.3, 0.36, b), sstep(0.32, 0.38, b), sstep(0.34, 0.4, b)];
+  const mark = sstep(0.44, 0.5, b), cmp = sstep(0.62, 0.72, b);
+  const dimTop = mark * (1 - cmp);
+  FS.pr.forEach((el, i) => {
+    const bx = BX();
+    let r = bx['p' + i], op = appear[i], blur = i ? (1 - appear[i]) * 14 : 0, rise = i ? (1 - appear[i]) * 24 : 0;
+    let dark = i < 2 ? 0.7 * dimTop : 0;                               // MARK: 고르지 않은 사진은 어둡게 가라앉음
+    if (i < 2) { op *= 1 - cmp; blur += cmp * 10; rise -= cmp * 30; }
+    else r = lerpBox(r, bx['c' + i], cmp);
+    placeBox(el, [r[0], r[1] + rise, r[2], r[3]]);
+    el.style.opacity = op.toFixed(3);
+    el.style.filter = [blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : '', dark > 0.005 ? `brightness(${(1 - dark).toFixed(3)})` : ''].join(' ').trim() || 'none';
+  });
+  FS.nums.forEach((el, i) => { el.style.opacity = (appear[i] * (1 - cmp) * (i < 2 ? 1 - 0.6 * dimTop : 1)).toFixed(3); });
+  // MARK: 테두리 + 손그림 동그라미가 그려짐 → COMPARE 로 넘어가면 사라짐
+  const draw = sstep(0.47, 0.56, b), markOut = sstep(0.6, 0.64, b);
+  FS.crop.style.opacity = 0;   // MARK 에서는 재단 표시 없음 (펜 선만) — 재단 표시는 INSPECT 에서만
+  FS.mk.forEach((m, i) => { const L = +m.dataset.len, d = sstep(0.47 + i * 0.03, 0.54 + i * 0.03, b); m.style.strokeDashoffset = (L * (1 - d)).toFixed(1); m.style.opacity = d > 0.002 ? (1 - markOut).toFixed(3) : 0; });   // 그리기 전엔 숨김 (선 끝 모양 때문에 점이 남지 않게)
+  // COMPARE: '촬영 후 15분 · 30일' + 모서리 표시 / INSPECT 에서는 라벨이 빠지고 돋보기
+  const insp = sstep(0.8, 0.86, b);
+  const lab = sstep(0.68, 0.74, b);   // COMPARE 에서 나타나 INSPECT 까지 계속 보임
+  FS.labs.forEach((el) => blurIn(el, lab, 8));
+  FS.crop2.style.opacity = sstep(0.84, 0.88, b).toFixed(3);   // INSPECT: 커진 두 사진에 재단 표시가 다시 나타남
+  inspectOn = insp > 0.5;
+  if (!inspectOn) FS.lens.forEach((l) => { l.style.opacity = 0; });
+  lensHint(insp > 0.98);   // 안내 돋보기 (아직 써 보지 않았을 때만)
+}
+/* ===================== 6) 3부: 온도 섹션 =====================
+   c = 3부 스크롤 진행도 0~1
+   0.00~0.16 FILM 01~04 화면이 위로 올라가고, 온도 섹션이 아래에서 올라옴
+   0.18~0.96 온도 10°C → 32°C: 눈금 띠가 오른쪽 → 왼쪽으로 감기며 가운데 표시가 온도를 가리킴,
+             가운데를 지난 눈금은 온도가 오를수록 점점 빨갛게, 사진은 10°C · 28°C · 32°C 사진으로 이어서 바뀜 */
+const TEMP = { min: 0, max: 44, from: 10, to: 32, step: 26.8, labels: [10, 28, 32] };   // 눈금 1칸 = 1°C (Figma 눈금 간격 26.8px)
+const TE = { root: $('temp'), stage: $('tstage'), band: $('rband'), photos: [$('t10'), $('t28'), $('t32')] };
+const ticks = [];
+for (let d = TEMP.min; d <= TEMP.max; d++) {
+  const i = document.createElement('i'); i.style.left = (d - TEMP.min) * TEMP.step + 'px';
+  if (d % 5 === 0 || TEMP.labels.includes(d)) i.className = 'lg';
+  TE.band.appendChild(i); ticks.push([d, i]);
+}
+TEMP.labels.forEach((d) => { const b = document.createElement('b'); b.textContent = d + '°C'; b.style.left = (d - TEMP.min) * TEMP.step + 'px'; TE.band.appendChild(b); });
+const BLUE = [51, 70, 255], RED = [255, 52, 40];
+const rgb = (a, c, t) => `rgb(${a.map((v, i) => Math.round(mix(v, c[i], t))).join(',')})`;
+let lastDeg = -1;
+let teY = 0;   // 온도 섹션의 세로 위치 (px): 온도 섹션이 들어오는 전환이 정함
+/* 고친 오류: 영상 섹션까지 내려갔다가 위로 올라오면 온도 섹션이 10°C 화면 그대로 남아 아래 섹션이 안 보였음.
+   영상 전환 값(d)이 0 에 끝없이 가까워지기만 하고 0 이 되지 않아, 영상 전환이 계속 온도 섹션을 '제자리(0px)'로 덮어썼기 때문.
+   → 값이 목표에 거의 닿으면 딱 맞추고, 온도 섹션 위치는 두 전환을 더해서 정함 */
+function temperature(c) {
+  const W = innerWidth, H = innerHeight;
+  TE.root.style.visibility = c <= 0 ? 'hidden' : 'visible';
+  if (c <= 0) { D.dev.style.transform = ''; teY = H; return; }
+  // 화면 전환: FILM 화면은 위로, 온도 섹션은 아래에서 위로
+  const sw = sstep(0, 0.16, c);
+  D.dev.style.transform = `translateY(${(-sw * H).toFixed(1)}px)`;
+  teY = (1 - sw) * H;                                     // 영상 섹션 전환이 있으면 quoteSection 에서 여기에 더함
+  TE.root.style.transform = `translateY(${teY.toFixed(1)}px)`;
+  TE.stage.style.transform = stageFit(W, H).css;
+  // 온도
+  const k = sstep(0.18, 0.96, c), deg = mix(TEMP.from, TEMP.to, k);
+  TE.band.style.transform = `translateX(${((MOBILE ? 215 : 360) - (deg - TEMP.min) * TEMP.step).toFixed(1)}px)`;   // 가운데(띠 상자 폭 720 의 절반)에 현재 온도
+  const heat = (deg - TEMP.from) / (TEMP.to - TEMP.from);                                        // 0 (10°C) ~ 1 (32°C)
+  if (Math.abs(deg - lastDeg) > 0.02) {
+    lastDeg = deg;
+    for (const [d, el] of ticks) {
+      const passed = d <= deg;                                                                    // 가운데 표시를 지나 감긴 눈금
+      el.style.background = passed ? rgb(BLUE, RED, Math.min(1, 0.25 + 0.75 * heat) * Math.min(1, 0.5 + 0.5 * (d - TEMP.from + 6) / (deg - TEMP.from + 6))) : rgb(BLUE, BLUE, 0);
+    }
+  }
+  // 사진: 10°C → 28°C → 32°C
+  const a = clamp01((deg - 10) / 18), b2 = clamp01((deg - 28) / 4);
+  TE.photos[1].style.opacity = a.toFixed(3);
+  TE.photos[2].style.opacity = b2.toFixed(3);
+}
+/* 온도 눈금: 클릭하면 그 온도로, 마우스로 끌면 따라 감김 (스크롤 위치도 같이 맞춰서 스크롤과 어긋나지 않게) */
+function cForDeg(deg) {
+  const k = clamp01((deg - TEMP.from) / (TEMP.to - TEMP.from));
+  let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; (m * m * (3 - 2 * m) < k ? lo = m : hi = m); }
+  return 0.18 + (lo + hi) / 2 * (0.96 - 0.18);
+}
+function curDeg() { return mix(TEMP.from, TEMP.to, sstep(0.18, 0.96, cS)); }
+function goDeg(deg, instant) {
+  deg = Math.max(TEMP.from, Math.min(TEMP.to, deg));
+  const c = cForDeg(deg);
+  scrollTo({ top: innerHeight * T_TEMP + c * innerHeight * TEMP_LEN, behavior: 'instant' });
+  if (instant) cS = c;                       // 끌 때는 바로 따라오게, 클릭은 부드럽게 감김
+}
+(() => {
+  const R = $('ruler'); let drag = null, lastRulerWheel = 0;
+  const scale = () => stageFit(innerWidth, innerHeight).s;
+  R.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const touch = e.pointerType === 'touch';
+    drag = { x: e.clientX, y: e.clientY, deg: curDeg(), moved: false, touch, id: e.pointerId };
+    if (!touch) { R.setPointerCapture(e.pointerId); e.preventDefault(); }   // 터치는 좌우로 끌기 시작할 때 잡음 (위아래면 그냥 스크롤)
+  });
+  const stop = () => { drag = null; R.classList.remove('drag'); };
+  R.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    if (!(e.buttons & 1)) { stop(); return; }              // 버튼을 놓은 걸 놓쳤으면 끌기 해제 (전: 끌기 상태가 남아 마우스만 지나가도 스크롤을 되돌려서 위로 못 올라감)
+    const dx = e.clientX - drag.x;
+    if (!drag.moved) {
+      if (Math.abs(dx) < (drag.touch ? 6 : 4)) return;
+      if (drag.touch) { if (Math.abs(e.clientY - drag.y) > Math.abs(dx)) { stop(); return; } try { R.setPointerCapture(drag.id); } catch (_) {} }
+    }
+    drag.moved = true; R.classList.add('drag');
+    goDeg(drag.deg - dx / (TEMP.step * scale()), true);   // 왼쪽으로 끌면 온도 올라감 (띠가 왼쪽으로 감김)
+  });
+  const end = (e) => {
+    if (!drag) return;
+    if (!drag.moved && performance.now() - lastRulerWheel > 400) {   // 클릭: 누른 자리의 온도로 (스크롤하는 중에 생긴 탭은 무시)
+      const r = R.getBoundingClientRect(), xd = (e.clientX - r.left) / scale();
+      const band = (MOBILE ? 215 : 360) - (curDeg() - TEMP.min) * TEMP.step;
+      let deg = (xd - band) / TEMP.step + TEMP.min;
+      const near = TEMP.labels.find((l) => Math.abs(l - deg) < 1.2);   // 라벨 근처면 라벨 온도에 딱 맞춤
+      goDeg(near ?? Math.round(deg), false);
+    }
+    drag = null; R.classList.remove('drag');
+  };
+  R.addEventListener('pointerup', end);
+  R.addEventListener('pointercancel', stop);
+  R.addEventListener('lostpointercapture', () => { if (drag && drag.moved) stop(); });
+  addEventListener('wheel', () => { lastRulerWheel = performance.now(); if (drag) stop(); }, { passive: true });   // 휠을 굴리면 끌기 해제 → 스크롤이 항상 이김
+  /* 온도 눈금 위에서 휠·터치패드를 굴리면 페이지가 전혀 안 움직이던 문제 (사장님 PC 에서 확인된 증상):
+     눈금 영역은 끌기용으로 마우스 이벤트를 받는 데다 안쪽 띠가 넘쳐서 브라우저가 스크롤을 이 영역에 붙잡아 두는 경우가 있음
+     → 눈금 위의 휠은 직접 페이지 스크롤로 넘겨 줌 (위·아래 모두, 어느 브라우저든 항상 움직임) */
+  R.addEventListener('wheel', (e) => {
+    if (EMBED) return;                                     // 앱 안에서는 앱이 휠을 받아 스크롤함 (두 번 움직이지 않게)
+    if (drag) stop();
+    const unit = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? innerHeight : 1;
+    window.scrollBy(0, e.deltaY * unit);
+    e.preventDefault();
+  }, { passive: false });
+})();
+/* ===================== 7) 4부: 마지막 섹션 — 온도 섹션이 위로 올라가고 'Embrace the beauty of the unexpected.' =====================
+   영상: YouTube g8xMXd5nnCM. 평소엔 정지 화면 + 커서를 따라다니는 재생 아이콘, 누르면 화면 전체 플레이어
+   (왼쪽 위 소리 켜기/끄기 · 오른쪽 위 닫기 · 왼쪽 아래 재생 시간과 눈금 진행바 — 눈금을 누르면 그 위치로) */
+const QS = { root: $('quote'), stage: $('qstage'), video: $('qvideo'), play: $('qplay') };
+function quoteSection(d, t) {
+  const W = innerWidth, H = innerHeight;
+  QS.root.style.visibility = d <= 0 ? 'hidden' : 'visible';
+  if (d <= 0) { if (TE.root.dataset.up) { TE.root.dataset.up = ''; } return; }
+  const sw = sstep(0, 1, d);
+  TE.root.style.transform = `translateY(${(teY - sw * H).toFixed(1)}px)`;   // 온도 섹션은 위로 (온도 섹션 자체 위치에 더함)
+  QS.root.style.transform = `translateY(${((1 - sw) * H).toFixed(1)}px)`;
+  QS.root.style.pointerEvents = sw > 0.98 ? 'auto' : 'none';
+  QS.stage.style.transform = stageFit(W, H).css;
+}
+
+/* 화면 전체 플레이어 (YouTube IFrame API) */
+const PL = { root: $('player'), mute: $('pmute'), close: $('pclose'), time: $('ptime'), t: document.querySelector('#ptime .t'), dot: document.querySelector('#ptime .dot'), ticks: document.querySelector('#ptime .ticks') };
+const NT = 60; for (let i = 0; i < NT; i++) PL.ticks.appendChild(document.createElement('i'));
+const SPK = (on) => `<svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"><path d="M5 13h5l7-6v20l-7-6H5z"/>${on ? '<path d="M22 13v8M26 11v12"/>' : '<path d="M22 14l7 7M29 14l-7 7"/>'}</svg>`;
+let yt = null, ytReady = false, ytFrame = null, tick = 0;
+const fmt = (sec) => { sec = Math.max(0, Math.floor(sec || 0)); return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); };
+const IS_FILE = location.protocol === 'file:';
+// 클릭하는 순간 iframe 을 만들어서 바로 소리 켜고 자동 재생 (클릭 = 사용자 동작이라 브라우저가 소리 재생을 허용)
+function makeFrame() {
+  const q = new URLSearchParams({ autoplay: 1, controls: 0, rel: 0, playsinline: 1, modestbranding: 1, iv_load_policy: 3, disablekb: 1, fs: 0, enablejsapi: 1 });
+  if (!IS_FILE) q.set('origin', location.origin);
+  ytFrame = document.createElement('iframe');
+  ytFrame.id = 'ytframe';
+  ytFrame.src = 'https://www.youtube.com/embed/g8xMXd5nnCM?' + q;
+  ytFrame.allow = 'autoplay; encrypted-media; picture-in-picture';
+  ytFrame.referrerPolicy = 'strict-origin-when-cross-origin';
+  ytFrame.title = 'Coco Capitán × Polaroid';
+  $('ytwrap').appendChild(ytFrame);
+  attachAPI();
+}
+function attachAPI() {                        // 소리·시간·눈금 조작용 (API 가 늦게 와도 재생은 이미 됨)
+  if (!ytFrame || yt || !(window.YT && YT.Player)) return;
+  yt = new YT.Player(ytFrame, { events: { onReady: () => { ytReady = true; if (PL.root.classList.contains('on')) { yt.unMute(); yt.playVideo(); } } } });
+}
+window.onYouTubeIframeAPIReady = attachAPI;
+(() => { const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(sc); })();
+function openPlayer() {
+  PL.root.classList.add('on'); PL.root.setAttribute('aria-hidden', 'false');
+  document.documentElement.style.overflow = 'hidden';       // 보는 동안 페이지 스크롤 멈춤
+  PL.mute.innerHTML = SPK(true);
+  if (!ytFrame) makeFrame();
+  else if (ytReady) { yt.seekTo(0, true); yt.unMute(); yt.playVideo(); }
+  $('pnote').hidden = !IS_FILE;
+  clearInterval(tick); tick = setInterval(updTime, 200);
+}
+function closePlayer() {
+  PL.root.classList.remove('on'); PL.root.setAttribute('aria-hidden', 'true');
+  document.documentElement.style.overflow = '';
+  clearInterval(tick);
+  if (ytReady) yt.pauseVideo();
+  else if (ytFrame) { ytFrame.remove(); ytFrame = null; yt = null; }   // API 없이 열렸던 경우엔 iframe 을 없애서 소리 정지
+}
+function updTime() {
+  if (!ytReady) return;
+  const cur = yt.getCurrentTime() || 0, dur = yt.getDuration() || 1, f = Math.min(1, cur / dur), x = f * PL.time.offsetWidth;
+  PL.t.textContent = fmt(cur); PL.t.style.left = Math.max(20, x) + 'px'; PL.dot.style.left = x + 'px';
+  [...PL.ticks.children].forEach((el, i) => el.classList.toggle('done', i / (NT - 1) <= f));
+  if (yt.getPlayerState && yt.getPlayerState() === 0) closePlayer();   // 끝나면 닫힘
+}
+QS.video.addEventListener('click', openPlayer);
+PL.close.addEventListener('click', closePlayer);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && PL.root.classList.contains('on')) closePlayer(); });
+PL.mute.addEventListener('click', () => { if (!ytReady) return; if (yt.isMuted()) { yt.unMute(); PL.mute.innerHTML = SPK(true); } else { yt.mute(); PL.mute.innerHTML = SPK(false); } });
+PL.time.addEventListener('click', (e) => { if (!ytReady) return; const r = PL.time.getBoundingClientRect(); yt.seekTo(clamp01((e.clientX - r.left) / r.width) * yt.getDuration(), true); });
+PL.mute.innerHTML = SPK(true);
+/* ===================== 8) 5부: Find your Film — 흰 배경, 카메라에 맞는 필름 목록 + 오른쪽 필터 패널 =====================
+   호환 (Polaroid 공식 지원 문서 기준): Now · Now+ · Flip · Mod → i-Type, 600 / I-2 → i-Type, 600, SX-70 / Go → Go 필름 전용
+   가격·판매순은 정렬용 예시 값 (실제 값으로 바꿔 쓰면 됨) */
+const FILMS = {
+  itype:   { name: 'I-Type Film', price: 21900, pop: 1 },
+  film600: { name: '600 Film',    price: 25900, pop: 3 },
+  sx70:    { name: 'SX-70 Film',  price: 27900, pop: 4 },
+  go:      { name: 'Go Film',     price: 23900, pop: 2 },
+};
+const COMPAT = { now: ['itype', 'film600'], nowplus: ['itype', 'film600'], flip: ['itype', 'film600'], mod: ['itype', 'film600'], i2: ['itype', 'film600', 'sx70'], go: ['go'] };
+const BASE_ORDER = ['itype', 'film600', 'sx70', 'go'];
+const FD = { root: $('find'), stage: $('fstage'), btn: $('fbtn'), num: $('fnum'), drawer: $('fdrawer'), din: $('fdin'), back: $('fback'), foot: $('fdfoot'), count: $('fcount'),
+             cards: [...document.querySelectorAll('.fcard')], cams: [...document.querySelectorAll('.fcam')], sorts: [...document.querySelectorAll('.fsort input')] };
+const fstate = { cams: new Set(), sort: [] };   // sort: 고른 순서대로 여러 개 (pop · high · low)
+const FD_RISE = [...document.querySelectorAll('#fstage .fsub, #fbtn'), ...document.querySelectorAll('.fcard')];
+function findSection(e) {
+  const W = innerWidth, H = innerHeight;
+  FD.root.style.visibility = e <= 0 ? 'hidden' : 'visible';
+  QS.video.style.pointerEvents = e > 0 ? 'none' : '';     // 덮이기 시작하면 영상은 클릭 안 되게
+  if (e <= 0) { QS.root.style.filter = ''; QS.root.style.opacity = ''; return; }
+  // thetinypod 처럼: 영상 섹션은 거의 제자리에 남고 (살짝 뒤로 물러나며 어두워짐) 흰 섹션이 그 위를 덮으며 올라옴
+  const sw = sstep(0, 0.8, e);
+  QS.root.style.transform = `translateY(${(-sw * H * 0.18).toFixed(1)}px) scale(${(1 - 0.05 * sw).toFixed(4)})`;
+  QS.root.style.filter = `brightness(${(1 - 0.55 * sw).toFixed(3)})`;
+  QS.root.style.opacity = sw > 0.999 ? '0' : '';         // 다 덮이면 아래 영상 섹션은 숨김 (섹션 사이 틈으로 비치는 선 방지)
+  FD.root.style.transform = `translateY(${((1 - sw) * H).toFixed(1)}px)`;
+  FD.root.style.boxShadow = sw < 1 ? `0 -30px 60px rgba(0,0,0,${(0.35 * (1 - sw)).toFixed(3)})` : 'none';
+  FD.root.style.pointerEvents = 'auto';                 // 덮는 순간부터 이 섹션이 클릭을 받음 (아래 영상으로 클릭이 새지 않게)
+  const s5 = Math.min(W / 1920, H / 1080);
+  FD.stage.style.transform = `translate(${(W - 1920 * s5) / 2}px, ${(H - 1080 * s5) / 2}px) scale(${s5})`;
+  // 덮이는 동안 안의 글씨·카드가 차례로 아래에서 올라옴
+  FD_RISE.forEach((el, i) => {
+    const j = Math.min(i, 3);                                // 글씨는 차례로, 상품 카드 4장은 한꺼번에
+    const k = sstep(0.25 + j * 0.05, 0.7 + j * 0.05, e);
+    el.style.translate = `0 ${((1 - k) * 140).toFixed(1)}px`;
+    el.style.opacity = el.classList.contains('off') ? '' : k.toFixed(3);
+  });
+}
+function layoutDrawer() {                       // 패널도 1920 기준 570px 폭을 화면 비율대로
+  if (MOBILE) {                                    // 모바일: 화면 전체 폭, 글씨는 원래 크기 그대로
+    FD.drawer.style.width = innerWidth + 'px';
+    FD.din.style.transform = 'none'; FD.din.style.width = innerWidth + 'px'; FD.din.style.height = innerHeight + 'px';
+    FD.foot.style.top = (innerHeight - 48 - 16) + 'px';
+    return;
+  }
+  const s5 = Math.min(innerWidth / 1920, innerHeight / 1080), h = innerHeight / s5;
+  FD.drawer.style.width = (570 * s5) + 'px';
+  FD.din.style.width = ''; FD.din.style.transform = `scale(${s5})`; FD.din.style.height = h + 'px';
+  FD.foot.style.top = (h - 48 - 16) + 'px';
+}
+function applyFilter() {
+  let list = BASE_ORDER.slice();
+  if (fstate.cams.size) { const ok = new Set([...fstate.cams].flatMap((c) => COMPAT[c])); list = list.filter((f) => ok.has(f)); }
+  // 정렬을 여러 개 고르면 함께 반영: 기준마다 순위(1등 = 1)를 매겨 더한 점수가 낮은 순 → 같으면 먼저 고른 기준의 순위로
+  if (fstate.sort.length) {
+    const rankBy = (cmp) => { const r = {}; [...list].sort(cmp).forEach((f, i) => (r[f] = i + 1)); return r; };
+    const RANK = { pop: rankBy((a, b) => FILMS[a].pop - FILMS[b].pop), high: rankBy((a, b) => FILMS[b].price - FILMS[a].price), low: rankBy((a, b) => FILMS[a].price - FILMS[b].price) };
+    const score = (f) => fstate.sort.reduce((sum, k) => sum + RANK[k][f], 0);
+    list.sort((a, b) => score(a) - score(b) || fstate.sort.reduce((d, k) => d || RANK[k][a] - RANK[k][b], 0));
+  }
+  FD.cards.forEach((el) => {
+    const i = list.indexOf(el.dataset.f);
+    el.classList.toggle('off', i < 0);
+    if (i >= 0) { el.style.left = (MOBILE ? (i % 2) * (183 + 16) : i * (266 + 36)) + 'px'; el.style.top = (MOBILE ? Math.floor(i / 2) * (222 + 16) : 0) + 'px'; }   // 모바일은 2 × 2
+  });
+  FD.num.textContent = fstate.cams.size + fstate.sort.length;
+  FD.count.textContent = fstate.cams.size ? `선택한 카메라와 호환되는 필름 ${list.length}종` : `전체 필름 ${list.length}종`;
+}
+function openDrawer() {
+  layoutDrawer(); FD.drawer.classList.add('on'); FD.back.classList.add('on'); FD.drawer.setAttribute('aria-hidden', 'false');
+  document.documentElement.style.overflow = 'hidden';
+}
+function closeDrawer() {
+  FD.drawer.classList.remove('on'); FD.back.classList.remove('on'); FD.drawer.setAttribute('aria-hidden', 'true');
+  document.documentElement.style.overflow = '';
+}
+FD.btn.addEventListener('click', openDrawer);
+$('fclose').addEventListener('click', closeDrawer);
+FD.back.addEventListener('click', closeDrawer);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && FD.drawer.classList.contains('on')) closeDrawer(); });
+addEventListener('resize', () => { if (FD.drawer.classList.contains('on')) layoutDrawer(); });
+// 아코디언 (+ 닫힘 / - 열림)
+document.querySelectorAll('.fsec > button').forEach((b) => b.addEventListener('click', () => {
+  const body = b.nextElementSibling, open = body.style.height && body.style.height !== '0px';
+  body.style.height = open ? '0px' : body.firstElementChild.offsetHeight + 'px';
+  b.querySelector('i').textContent = open ? '+' : '−';
+}));
+FD.sorts.forEach((inp) => inp.addEventListener('change', () => {   // 여러 개 같이 고를 수 있음 (다시 누르면 해제)
+  fstate.sort = fstate.sort.filter((k) => k !== inp.value);
+  if (inp.checked) fstate.sort.push(inp.value);
+  applyFilter();
+}));
+// 카메라: 여러 개 선택 가능 → 선택한 카메라 중 하나라도 쓸 수 있는 필름
+FD.cams.forEach((b) => b.addEventListener('click', () => {
+  const c = b.dataset.c; fstate.cams.has(c) ? fstate.cams.delete(c) : fstate.cams.add(c);
+  b.classList.toggle('on', fstate.cams.has(c)); applyFilter();
+}));
+$('freset').addEventListener('click', () => {
+  fstate.cams.clear(); fstate.sort = [];
+  FD.cams.forEach((b) => b.classList.remove('on')); FD.sorts.forEach((o) => (o.checked = false)); applyFilter();
+});
+applyFilter();
+/* ===================== 9) 6부: Which one's yours? — 필름 규격 비교 =====================
+   규격 (Polaroid 공식): i-Type · 600 · SX-70 = 프레임 88.5 × 107.5 mm, 사진 76.8 × 78.9 mm
+                         Go = 프레임 53.9 × 66.6 mm, 사진 46 × 47 mm (너비 × 높이)
+   인화 크기도 실제 mm 비율대로 그려서 Go 가 얼마나 작은지 한눈에 보이게 함.
+   필름을 고르거나 섹션에 다시 들어오면 치수선이 숫자에서 양끝으로 다시 늘어남 */
+const YF = {
+  itype:   { name: 'i-Type', shop: 'itype-film', fw: 88.5, fh: 107.5, pw: 76.8, ph: 78.9, cams: 'Now, Now+, Flip, Mod, I-2', frames: ['White', 'Black', 'Color'], img: 'itype',   bl: 5.85, bt: 5.9 },
+  film600: { name: '600',    shop: '600-film',   fw: 88.5, fh: 107.5, pw: 76.8, ph: 78.9, cams: 'Now, Now+, Flip, Mod, I-2', frames: ['White', 'Round', 'Color'], img: 'film600', bl: 5.85, bt: 5.9 },
+  sx70:    { name: 'SX-70',  shop: 'sx-70-film', fw: 88.5, fh: 107.5, pw: 76.8, ph: 78.9, cams: 'I-2',                       frames: ['White'],                   img: 'sx70',    bl: 5.85, bt: 5.9 },
+  go:      { name: 'Go',     shop: 'go-film',    fw: 53.9, fh: 66.6,  pw: 46,   ph: 47,   cams: 'Go',                        frames: ['White', 'Black', 'Gradient'], img: 'go',    bl: 3.95, bt: 3.95 },
+};
+const YS = { root: $('yours'), stage: $('ystage'), print: $('yprint'), img: $('yimg'), frs: [...document.querySelectorAll('#yprint .yfr')], round: document.querySelector('#yprint .yround'),
+             dims: { ph: $('dPh'), fh: $('dFh'), pw: $('dPw'), fw: $('dFw') }, size: $('ySize'), color: $('yColor'), frame: $('yFrame'), buy: $('ybuy') };
+const ystate = { film: 'itype', color: 'Color', frame: 'White', played: false };
+const PX_MM = 3.25;                        // 화면 1920 기준 1mm = 3.25px (실제 비율 그대로)
+function yoursSection(y) {
+  const W = innerWidth, H = innerHeight;
+  YS.root.style.visibility = y <= 0 ? 'hidden' : 'visible';
+  if (y < 0.4 && ystate.played) { ystate.played = false; setDims(false); }   // 위로 올라가면 되감아 두고
+  if (y <= 0) return;
+  const sw = sstep(0, 1, y);
+  FD.root.style.transform = `translateY(${(-sw * H).toFixed(1)}px)`;         // Find your Film 은 위로
+  YS.root.style.transform = `translateY(${Math.max(0, Math.floor((1 - sw) * H) - 1)}px)`;   // 1px 겹쳐서 섹션 사이 틈이 안 생기게
+  YS.root.style.pointerEvents = 'auto';                 // 덮는 순간부터 아래 섹션으로 클릭이 새지 않게
+  const s6 = Math.min(W / 1920, H / 1080);
+  YS.stage.style.transform = `translate(${(W - 1920 * s6) / 2}px, ${(H - 1080 * s6) / 2}px) scale(${s6})`;
+  if (sw > 0.9 && !ystate.played) { ystate.played = true; playDims(); }        // 다시 내려오면 다시 재생
+}
+function setDims(on) { Object.values(YS.dims).forEach((d) => d.classList.toggle('play', on)); }
+let dimT = 0;
+function playDims(delay = 0) { setDims(false); clearTimeout(dimT); dimT = setTimeout(() => { void YS.print.offsetWidth; setDims(true); }, delay + 30); }
+function placeDim(el, x, y, len, vertical, value) {
+  const lab = el.querySelector('.lab'); lab.textContent = value;
+  const gap = vertical ? 13 : (value.length * 4.4 + 10);                 // 숫자 들어갈 빈칸 (절반)
+  el.style.setProperty('--gap', gap + 'px'); el.style.setProperty('--half', (len / 2 - 4) + 'px');
+  if (vertical) { el.style.left = (x - 4) + 'px'; el.style.top = y + 'px'; el.style.height = len + 'px'; el.style.width = '9px'; }
+  else { el.style.left = x + 'px'; el.style.top = (y - 4) + 'px'; el.style.width = len + 'px'; el.style.height = '9px'; }
+}
+function renderYours(replay = true) {
+  const f = YF[ystate.film];
+  // 인화: 실제 규격 그대로 (이미지도 실제 테두리 비율에 맞춰 다시 만들어 둠 → i-Type·600·SX-70 은 크기·사진 위치가 완전히 같음)
+  const mm = MOBILE ? 2.55 : PX_MM;                 // 모바일 미리보기 상자에 맞춘 1mm 크기
+  const PW = f.fw * mm, PH = f.fh * mm;
+  const P = { l: f.bl / f.fw * 100, r: (f.bl + f.pw) / f.fw * 100, t: f.bt / f.fh * 100, b: (f.bt + f.ph) / f.fh * 100 };
+  const boxW = MOBILE ? 382 : 765, boxH = MOBILE ? 400 : 692, extraR = 110, extraB = 92;
+  const left = (boxW - (PW + extraR)) / 2 + 6, top = (boxH - (PH + extraB)) / 2 + 4;
+  Object.assign(YS.print.style, { left: left + 'px', top: top + 'px', width: PW + 'px', height: PH + 'px' });
+  const src = `yours/${f.img}.webp`;
+  if (!YS.img.src.endsWith(src)) { YS.img.src = src; YS.frs.forEach((fr) => (fr.querySelector('img').src = src)); }
+  YS.print.dataset.bw = ystate.color === 'B & W' ? '1' : '';
+  // 프레임 색: 사진 영역만 뚫린 덮개
+  const hole = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${P.l}% ${P.t}%, ${P.r}% ${P.t}%, ${P.r}% ${P.b}%, ${P.l}% ${P.b}%, ${P.l}% ${P.t}%, 0 0)`;
+  YS.frs.forEach((fr) => { fr.style.clipPath = hole; fr.classList.toggle('on', (fr.classList.contains('black') && ystate.frame === 'Black') || (fr.classList.contains('color') && ystate.frame === 'Color') || (fr.classList.contains('grad') && ystate.frame === 'Gradient')); });
+  Object.assign(YS.round.style, { left: (P.l - 0.8) + '%', top: (P.t - 0.7) + '%', width: (P.r - P.l + 1.6) + '%', height: (P.b - P.t + 1.4) + '%' });
+  YS.round.classList.toggle('on', ystate.frame === 'Round');
+  // 치수선 (사진 높이·프레임 높이는 오른쪽, 사진 너비·프레임 너비는 아래)
+  const x0 = left, y0 = top, x1 = left + PW, y1 = top + PH;
+  const py0 = y0 + PH * P.t / 100, py1 = y0 + PH * P.b / 100, px0 = x0 + PW * P.l / 100, px1 = x0 + PW * P.r / 100;
+  placeDim(YS.dims.ph, x1 + 34, py0, py1 - py0, true, String(f.ph));
+  placeDim(YS.dims.fh, x1 + 76, y0, PH, true, String(f.fh));
+  placeDim(YS.dims.pw, px0, y1 + 30, px1 - px0, false, String(f.pw));
+  placeDim(YS.dims.fw, x0, y1 + 68, PW, false, String(f.fw));
+  YS.buy.href = 'https://www.polaroid.com/en_us/film/' + f.shop;
+  if (replay && ystate.played) playDims(250);
+}
+function opt(kind, value, label, extra) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'yopt'; b.dataset.k = kind; b.dataset.v = value;
+  const icon = kind === 'frame' && value === 'Gradient' ? `<span class="gicon" aria-hidden="true"></span>` : `<img src="yours/frame-icon.webp" alt="">`;
+  b.innerHTML = icon + (extra ?? `<span>${label}</span>`);
+  return b;
+}
+// thetinypod 처럼: 흰 선택 배경이 고른 칸으로 미끄러져 가고, 고른 필름만 'Compatible with your …' 가 부드럽게 펼쳐짐
+function moveHL(group, instant) {
+  return;                                             // 필름 사이즈 · 필름 색 · 프레임 색 모두: 미끄러지는 흰 칸 없이, 고른 칸이 제자리에서 부드럽게 하얘짐 (CSS)
+  let hl = group.querySelector('.yhl');
+  if (!hl) { hl = document.createElement('i'); hl.className = 'yhl'; group.prepend(hl); instant = true; }
+  const on = group.querySelector('.yopt.on'); if (!on) return;
+  if (instant) hl.style.transition = 'none';
+  Object.assign(hl.style, { left: on.offsetLeft + 'px', top: on.offsetTop + 'px', width: on.offsetWidth + 'px', height: on.offsetHeight + 'px' });
+  if (instant) { void hl.offsetWidth; hl.style.transition = ''; }
+}
+function markOn(group, v) { group.querySelectorAll('.yopt').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); moveHL(group); }
+function buildFrames() {
+  YS.frame.innerHTML = '';
+  for (const fr of YF[ystate.film].frames) {
+    const b = opt('frame', fr, fr); b.classList.toggle('on', fr === ystate.frame);
+    b.onclick = () => { ystate.frame = fr; markOn(YS.frame, fr); renderYours(false); }; YS.frame.appendChild(b);
+  }
+  moveHL(YS.frame, true);
+}
+function buildYours() {
+  YS.size.innerHTML = ''; YS.color.innerHTML = '';
+  for (const [k, f] of Object.entries(YF)) {
+    const b = opt('film', k, f.name, `<span class="txt"><span class="tag">${f.name}</span><span class="cmp"><span><small>Compatible with your<br>${f.cams}</small></span></span></span>`);
+    b.classList.toggle('on', k === ystate.film);
+    b.onclick = () => {
+      if (ystate.film === k) { playDims(0); return; }
+      const sameFrames = YF[ystate.film].frames.join() === YF[k].frames.join();
+      ystate.film = k; if (!YF[k].frames.includes(ystate.frame)) ystate.frame = 'White';
+      markOn(YS.size, k); if (!sameFrames) buildFrames(); renderYours();
+    };
+    YS.size.appendChild(b);
+  }
+  for (const c of ['Color', 'B & W']) {
+    const b = opt('color', c, c); b.classList.toggle('on', c === ystate.color);
+    b.onclick = () => { ystate.color = c; markOn(YS.color, c); renderYours(false); }; YS.color.appendChild(b);
+  }
+  buildFrames(); moveHL(YS.size, true); moveHL(YS.color, true);
+}
+buildYours(); renderYours(false);
+/* ===================== 10) 7부: Any questions? We got you. — 기존 Film 페이지 FilmFaqSection 그대로
+   질문 하나만 열림 (+ 가 45° 돌아 ×), 답이 부드럽게 펼쳐지고, 마우스로 열면 그 문제 사진이 커서를 따라다님 (버튼 말고 다른 곳 클릭하면 사라짐)
+   제목·소개 줄은 처음 보일 때 한 줄씩 아래에서 올라옴 */
+const ZQ = [
+  { q: '사진에 얼룩이 생기거나 이미지가 왜곡돼요.', a: ['사진이 카메라에서 나온 뒤에도 필름 안에서는 현상이 계속돼요.', '이때 강한 빛에 노출되거나 사진을 흔들면 아래쪽 가장자리에 얼룩이나 왜곡이 생길 수 있어요.', '사진이 나오면 밝은 빛을 가리고, 흔들지 않은 채 현상될 때까지 기다려 주세요.'], img: 'faq/faq-film-barn.png' },
+  { q: '사진의 일부가 비어 있어요.', a: ['현상액이 사진 전체에 고르게 퍼지지 않았을 수 있어요. 필름의 사용 기한과 보관 상태를 확인하고 카메라 롤러를 닦아 주세요.'], img: 'faq/faq-film-distortion.png' },
+  { q: '사진에 세로 줄무늬가 보여요.', a: ['필름을 오래 두거나 잘못 보관하면 현상액 상태가 달라져 세로 줄무늬가 생길 수 있어요. 사용 기한과 보관 상태를 확인해 주세요.'], img: 'faq/faq-film-vertical-streak.png' },
+  { q: '필름 사진이 전체적으로 푸르고 색이 흐려요.', a: ['추운 곳에서는 현상이 느려져 사진에 푸른 기가 돌 수 있어요. 추운 날에는 카메라와 막 나온 사진을 겉옷 안쪽에 보관해 주세요.'], img: 'faq/faq-film-blue-cast.png' },
+];
+const ZS = { root: $('faq'), stage: $('zstage'), list: $('zqs'), photo: $('zphoto') };
+ZS.list.innerHTML = ZQ.map((it, i) => `<div class="zitem" data-open="false"><button class="zq" type="button" aria-expanded="false" aria-controls="zans${i}">${it.q}<span class="zicon" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="M1 7h12M7 1v12"/></svg></span></button>`
+  + `<div class="zpanel" id="zans${i}" aria-hidden="true"><div><div class="zimg" data-q="${i}" aria-hidden="true"><img src="${it.img}" alt=""></div><p class="zans">${it.a.map((l) => `<span>${l}</span>`).join('')}</p></div></div>`
+  + `<div class="zdiv" aria-hidden="true"><img class="cl" src="faq/faq-divider.svg" alt=""><img class="op" src="faq/faq-open-divider.svg" alt=""></div></div>`).join('');
+const zItems = [...ZS.list.querySelectorAll('.zitem')];
+let zOpen = -1, zPhotoOn = false;
+function zMove(e) { ZS.photo.style.left = e.clientX + 'px'; ZS.photo.style.top = e.clientY + 'px'; }
+function zHidePhoto() { zPhotoOn = false; ZS.photo.classList.remove('on'); }
+zItems.forEach((item, i) => item.querySelector('.zq').addEventListener('click', (e) => {
+  const opening = zOpen !== i; zOpen = opening ? i : -1;
+  zItems.forEach((it, j) => { const o = j === zOpen; it.dataset.open = o; it.querySelector('.zq').setAttribute('aria-expanded', o); it.querySelector('.zpanel').setAttribute('aria-hidden', !o); });
+  if (opening && e.detail > 0 && !MOBILE) {             // 모바일은 답변 안의 사진으로 보여 줌                       // 마우스로 열었을 때만 (키보드로 열면 사진 없음)
+    ZS.photo.dataset.q = i; ZS.photo.querySelector('img').src = ZQ[i].img; zMove(e);
+    zPhotoOn = true; ZS.photo.classList.add('on'); e.stopPropagation();
+  } else zHidePhoto();
+}));
+addEventListener('pointermove', (e) => { if (zPhotoOn) zMove(e); }, { passive: true });
+addEventListener('click', (e) => { if (zPhotoOn && !e.target.closest('button, a, input, select, textarea, label, summary, [contenteditable="true"]')) zHidePhoto(); });
+function faqSection(z) {
+  const W = innerWidth, H = innerHeight;
+  ZS.root.style.visibility = z <= 0 ? 'hidden' : 'visible';
+  if (z <= 0) { if (zPhotoOn) zHidePhoto(); return; }
+  const sw = sstep(0, 1, z);
+  YS.root.style.transform = `translateY(${(-sw * H).toFixed(1)}px)`;               // Which one's yours? 는 위로
+  ZS.root.style.transform = `translateY(${Math.max(0, Math.floor((1 - sw) * H) - 1)}px)`;
+  ZS.root.style.pointerEvents = 'auto';
+  const s7 = Math.min(W / 1920, H / 1080);
+  ZS.stage.style.transform = `translate(${(W - 1920 * s7) / 2}px, ${(H - 1080 * s7) / 2}px) scale(${s7})`;
+  if (sw > 0.84 && !ZS.root.dataset.revealed) ZS.root.dataset.revealed = 'true';   // 기존처럼 처음 보일 때 한 번
+}
+/* ===================== 5~8부: 아래쪽은 일반 페이지처럼 스크롤을 그대로 따라 움직임 =====================
+   (전: 섹션마다 화면에 고정된 채 머물렀다 넘어가서 스크롤해도 화면이 안 움직이는 구간이 있었음)
+   Find your Film 이 영상 섹션을 덮으며 올라온 뒤로는 Find → Which one's yours? → FAQ → 푸터가 한 장의 긴 페이지처럼 이어져
+   스크롤한 만큼 바로 위아래로 움직인다 (부드럽게 따라오는 지연 없이) */
+const SEAM = 0;                                 // (섹션 경계 틈은 CSS 에서 각 섹션 아래를 6px 늘려 다음 섹션 밑으로 겹치게 해서 막음)
+let lowSY = null, lastTrackH = 0, zH = 1080, ftH = 800;
+const LOW_START = T_TEMP + TEMP_LEN + 3.4;                // 영상 섹션이 다 올라온 뒤 1.6화면 머문 다음부터
+const LOW_SLOW = 1.8;                          // Find your Film ~ 푸터: 섹션마다 스크롤 거리를 1.8배로 (멈추지 않고 천천히 넘어감)                         // 영상 섹션이 다 올라온 뒤 1.6화면 머문 다음부터 (화면 단위)
+function lowerFlow() {
+  // 안전장치: 영상 플레이어·필터 패널이 닫혀 있는데 페이지 스크롤이 잠겨 있으면 풀어 줌 (어디서도 스크롤이 막히지 않게)
+  const de = document.documentElement;
+  if (de.style.overflow === 'hidden' && !PL.root.classList.contains('on') && !FD.drawer.classList.contains('on')) de.style.overflow = '';
+  const W = innerWidth, H = innerHeight;
+  // 섹션 높이: 데스크톱은 한 화면씩, 모바일은 무대(폭에 맞춤) 높이만큼
+  const sL = MOBILE ? Math.min(W / 430, 1.5) : Math.min(W / 1920, H / 1080);
+  const fitL = MOBILE ? `translate(${(W - 430 * sL) / 2}px, 0px) scale(${sL})` : `translate(${(W - 1920 * sL) / 2}px, ${(H - 1080 * sL) / 2}px) scale(${sL})`;
+  const hF = MOBILE ? Math.max(H, 840 * sL) : H, hY = MOBILE ? Math.max(H, 1374 * sL) : H, hZ = MOBILE ? Math.max(H, zH * sL) : H;
+  const FH = EMBED ? 0 : MOBILE ? ftH : W * 1080 / 1920;   // 앱 안에서는 앱 공통 푸터가 이어서 나옴
+  if (MOBILE) { FD.root.style.height = hF + 6 + 'px'; YS.root.style.height = hY + 6 + 'px'; ZS.root.style.height = hZ + 6 + 'px'; }
+  else if (FD.root.style.height) { FD.root.style.height = YS.root.style.height = ZS.root.style.height = ''; }
+  // 페이지 전체 길이: 푸터 아래 끝이 화면 아래에 닿을 때까지
+  const trackH = Math.round(H * LOW_START + (hF + hY + hZ + FH) * LOW_SLOW + H);
+  if (Math.abs(trackH - lastTrackH) > 1) { lastTrackH = trackH; $('track').style.height = trackH + 'px'; }
+  // 휠 한 칸씩 뚝뚝 끊기지 않게 스크롤 위치를 부드럽게 따라감 (영상 섹션을 Find your Film 이 덮으며 올라오는 구간부터 끝까지)
+  lowSY = lowSY == null || Math.abs(scrollY - lowSY) > H * 3 ? scrollY : lowSY + (scrollY - lowSY) * kf(0.12);
+  if (Math.abs(scrollY - lowSY) < 0.3) lowSY = scrollY;
+  const off = (lowSY - H * LOW_START) / LOW_SLOW;  // 아래쪽 흐름이 시작된 뒤 움직인 거리 (px) — 스크롤 LOW_SLOW px 에 1px 씩 천천히
+  const fit = fitL;
+  const place = (root, top, h = H) => {
+    const show = top < H && top + h > 0;
+    root.style.visibility = show ? 'visible' : 'hidden';
+    root.style.pointerEvents = show ? 'auto' : 'none';
+    root.style.transform = `translateY(${show ? Math.round(top) : H * 2}px)`;   // 안 보일 때는 화면 밖으로 (푸터 서명이 숨은 채로 미리 써지지 않게)
+    return show;
+  };
+  // 1) 영상 섹션은 제자리에 그대로 두고(내용 그대로 보임), Find your Film 이 스크롤만큼 아래에서 올라와 그 위를 덮음
+  const e = clamp01(off / H);
+  QS.video.style.pointerEvents = off > 0 ? 'none' : '';
+  QS.root.style.filter = '';
+  QS.root.style.opacity = off >= H ? '0' : '';
+  if (off >= H) QS.root.style.visibility = 'hidden';       // 다 덮인 뒤에만 숨김 (섹션 사이 틈 방지)
+  document.body.style.background = off >= H ? '#fff' : '';
+  const findTop = off <= 0 ? H : H - off;
+  headerLight = findTop <= 64 || (bgLight && cS <= 0);   // 흰 섹션이 헤더 자리까지 올라왔거나, 인트로의 흰 바탕일 때
+  if (place(FD.root, findTop, hF)) {
+    FD.stage.style.transform = MOBILE ? `translate(${(W - 430 * sL) / 2}px, ${Math.max(0, (hF - 840 * sL) / 2)}px) scale(${sL})` : fit;   // 모바일: 화면이 더 길면 내용을 세로 가운데 (위·아래 여백 같게)
+    FD.root.style.boxShadow = off < H ? '0 -20px 50px rgba(0,0,0,.25)' : 'none';   // 덮는 가장자리에 옅은 그림자
+    // 안의 타이틀·설명·버튼·카드는 따로 움직이지 않고 섹션과 함께 고정된 위치 그대로 올라옴
+  }
+  // 2) Which one's yours? — 화면에 70% 들어오면 치수선 재생, 아래로 벗어나면 되감기
+  const yTop = findTop + hF;
+  if (place(YS.root, yTop - SEAM, hY)) YS.stage.style.transform = fit;
+  if (yTop < H * (MOBILE ? 0.5 : 0.3) && yTop > -H * 0.7 && !ystate.played) { ystate.played = true; playDims(); }
+  if ((yTop > H * 0.8 || yTop < -H) && ystate.played) { ystate.played = false; setDims(false); }
+  // 3) FAQ — 처음 보일 때 제목·소개 줄이 올라옴 (한 번)
+  const zTop = yTop + hY;
+  if (place(ZS.root, zTop - SEAM, hZ)) ZS.stage.style.transform = fit;
+  else if (zPhotoOn) zHidePhoto();
+  if (zTop < H * 0.45 && !ZS.root.dataset.revealed) ZS.root.dataset.revealed = 'true';
+  // 질문을 연 채로 위(Which one's yours?)나 아래(푸터)로 많이 벗어나면 열린 답을 부드럽게 닫음 (높이가 줄어드는 기존 전환 그대로)
+  if (zOpen >= 0 && (zTop > H * 0.55 || zTop + hZ < H * 0.55)) {
+    zOpen = -1;
+    zItems.forEach((it) => { it.dataset.open = false; it.querySelector('.zq').setAttribute('aria-expanded', false); it.querySelector('.zpanel').setAttribute('aria-hidden', true); });
+    if (zPhotoOn) zHidePhoto();
+  }
+  // 4) 푸터
+  const FT = $('sfoot');
+  place(FT, zTop + hZ - SEAM, FH + SEAM);
+}
+/* ===================== 타이틀 블러 → 포커스 (스크롤에 맞춰, 단어마다 조금씩 늦게) =====================
+   레퍼런스 분석: 단어를 하나씩 감싸고 animation-timeline: view() · range: entry 0% → cover 32% · 단어 n 번째는 entry n×2.5% 부터
+   keyframes ffFocus { from { blur(9px); opacity .28; scale(1.04) } to { 또렷 } } — 이 페이지는 섹션이 화면에 고정돼 움직여서
+   CSS view() 대신 같은 계산을 스크립트로 (타이틀의 실제 화면 위치 기준) */
+const FF_TITLES = ['#tstage h2', '#qstage .q-title', '#fstage h2', '#ystage h2', '#zstage .ztitle'].map((sel) => document.querySelector(sel)).filter(Boolean).map((el) => {
+  const words = [];
+  const walk = (node) => {
+    [...node.childNodes].forEach((n) => {
+      if (n.nodeType === 3) {
+        const frag = document.createDocumentFragment();
+        n.textContent.split(/(\s+)/).forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+          const w = document.createElement('span'); w.className = 'ffw'; w.textContent = part; frag.appendChild(w); words.push(w);
+        });
+        n.replaceWith(frag);
+      } else if (n.nodeType === 1 && n.tagName !== 'BR') walk(n);
+    });
+  };
+  walk(el);
+  return { el, words, last: '', root: el.closest('#temp, #quote, #find, #yours, #faq') };
+});
+function blurTitles() {
+  const H = innerHeight;
+  for (const T of FF_TITLES) {
+    if (T.root && T.root.style.visibility === 'hidden') continue;
+    const r = T.el.getBoundingClientRect();
+    if (r.bottom < -H || r.top > H * 2) continue;
+    const h = r.height, d = H - r.top, end = 0.32 * (H + h);   // d: 타이틀 윗변이 화면 아래로 들어온 뒤 지나온 거리
+    const key = Math.round(d);
+    if (key === T.last) continue; T.last = key;
+    T.words.forEach((w, i) => {
+      const st = Math.min(i * 0.025, 1) * h;                    // entry n×2.5%
+      const k = clamp01((d - st) / Math.max(1, end - st));
+      w.style.filter = k >= 1 ? 'none' : `blur(${(9 * (1 - k)).toFixed(2)}px)`;
+      w.style.opacity = (0.28 + 0.72 * k).toFixed(3);
+      w.style.transform = k >= 1 ? 'none' : `scale(${(1.04 - 0.04 * k).toFixed(4)})`;
+    });
+  }
+}
+/* FAQ 내용 높이 · 모바일 푸터 높이: 크기가 바뀔 때만 다시 잼 (질문을 열고 닫아도 아래 섹션이 자연스럽게 밀림) */
+if (window.ResizeObserver) {
+  new ResizeObserver(() => { zH = ZS.stage.offsetHeight || 1080; }).observe(ZS.stage);
+  new ResizeObserver(() => { ftH = $('sfoot').offsetHeight || 800; }).observe($('sfoot'));
+}
+/* 화면 크기가 바뀌면(데스크톱 ↔ 모바일 포함) 위치를 다시 계산 */
+addEventListener('resize', () => {
+  setMode(); updateMarks(); applyFilter(); renderYours(false);
+  if (FD.drawer.classList.contains('on')) layoutDrawer();
+  lowSY = null; lastDeg = -1;
+});
+/* INSPECT 돋보기: 03·04 중 커서가 올라간 사진에서만, 그 자리를 2.6배로 확대한 원이 따라감 (사진마다 따로)
+   처음 INSPECT 에 들어오면 두 사진의 아이 부분에 돋보기가 미리 떠 있어 '확대해 볼 수 있다'는 걸 알려 줌 (Google Arts & Culture 처럼).
+   사용자가 사진 위에 마우스를 올려 돋보기를 한 번 쓰면, 미리 떠 있던 안내 돋보기는 다시 나오지 않음 */
+const ZOOM = 2.6;
+const HINT = { u: 0.52, v: 0.535 };   // 아이 부분 (사진 안 상대 위치)
+let lensUsed = false;
+function showLens(i, u, v) {
+  const el = FS.pr[2 + i], l = FS.lens[i], w = el.offsetWidth, h = el.offsetHeight, src = el.querySelector('img').src;
+  l.style.left = u * w + 'px'; l.style.top = v * h + 'px'; l.style.opacity = 1;
+  l.style.backgroundImage = `url("${src}")`; l.style.backgroundSize = `${w * ZOOM}px ${h * ZOOM}px`;
+  const half = l.offsetWidth / 2 || 75;
+  l.style.backgroundPosition = `${half - u * w * ZOOM}px ${half - v * h * ZOOM}px`;
+}
+function lensHint(on) {   // develop() 에서 매 프레임: INSPECT 이고 아직 안 써 봤으면 아이 부분에 안내 돋보기
+  if (lensUsed) return;
+  if (on) { showLens(0, HINT.u, HINT.v); showLens(1, HINT.u, HINT.v); FS.lens.forEach((l) => l.classList.add('hint')); }
+  else FS.lens.forEach((l) => { l.style.opacity = 0; l.classList.remove('hint'); });
+}
+/* 돋보기는 커서·손가락을 바로 따라붙지 않고 부드럽게 따라감 (마우스·터치 모두).
+   터치는 스크롤 중에도 손가락 위치를 계속 받는 touch 이벤트로 따라감 (페이지 스크롤은 막지 않음) */
+const LZ = { hit: -1, u: 0, v: 0, cu: 0, cv: 0, ch: -1, raf: 0 };
+function lensAim(x, y) {
+  if (!inspectOn) return;
+  const rs = [FS.pr[2], FS.pr[3]].map((el) => el.getBoundingClientRect());
+  const hit = rs.findIndex((r) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+  if (hit < 0) { if (lensUsed) { LZ.hit = -1; FS.lens.forEach((l) => { l.style.opacity = 0; }); } return; }
+  if (!lensUsed) { lensUsed = true; FS.lens.forEach((l) => l.classList.remove('hint')); }   // 한 번 쓰면 안내 돋보기는 끝
+  LZ.u = (x - rs[hit].left) / rs[hit].width; LZ.v = (y - rs[hit].top) / rs[hit].height;   // 사진 안 상대 위치
+  if (hit !== LZ.ch) { LZ.ch = hit; LZ.cu = LZ.u; LZ.cv = LZ.v; }   // 다른 사진으로 옮기면 그 자리에서 시작
+  LZ.hit = hit;
+  FS.lens.forEach((l, i) => { if (i !== hit) l.style.opacity = 0; });   // 커서가 올라간 사진에만 돋보기
+  if (!LZ.raf) LZ.raf = requestAnimationFrame(lensTick);
+}
+let lensLast = 0;
+function lensTick(t) {
+  LZ.raf = 0;
+  if (LZ.hit < 0 || !inspectOn) return;
+  const dt = lensLast ? Math.min(4, (t - lensLast) / 16.667) : 1; lensLast = t;
+  const k = 1 - Math.pow(1 - (MOBILE ? 0.2 : 0.24), dt);
+  LZ.cu += (LZ.u - LZ.cu) * k; LZ.cv += (LZ.v - LZ.cv) * k;
+  showLens(LZ.hit, LZ.cu, LZ.cv);
+  if (Math.abs(LZ.u - LZ.cu) + Math.abs(LZ.v - LZ.cv) > 0.0005) LZ.raf = requestAnimationFrame(lensTick); else lensLast = 0;
+}
+addEventListener('pointermove', (e) => { if (e.pointerType !== 'touch') lensAim(e.clientX, e.clientY); });
+const lensTouch = (e) => { const t = e.touches[0]; if (t) lensAim(t.clientX, t.clientY); };
+addEventListener('touchstart', lensTouch, { passive: true });
+addEventListener('touchmove', lensTouch, { passive: true });
+</script>
+
+<script src="footer/signature.js"></script>
+<script>
+/* ===================== 11) 푸터 — 공통 SiteFooter (src/shared/components/SiteFooter) 그대로
+   로고·소개·저작권, 큰 워드마크, 링크 3열, 에드윈 랜드 서명 (보이면 철자 순서대로 펜으로 쓰듯 한 번, 완전히 벗어났다 오면 다시) */
+(() => {
+  const { SIGNATURE_SIZE, SIGNATURE_STROKE_WIDTH, SIGNATURE_STROKES, SIGNATURE_SWASH, SIGNATURE_INK } = window.__SIG;
+  const FT = document.getElementById('sfoot'), TRACK = document.getElementById('track');
+  // 링크 3열 (주소가 정해진 Quick Links 만 이동, 나머지는 기존처럼 글자만)
+  const COLUMNS = [
+    { title: 'QUICK LINKS', x: 1382.5, items: [['Brand', '/'], ['History', '/history'], ['Cameras', '/cameras'], ['Film', '/film'], ['Compare', '/compare']] },
+    { title: 'SOCIALS', x: 1529, items: [['Instagram'], ['Linkedin'], ['YouTube']] },
+    { title: 'LEGAL', x: 1675, items: [['Terms of Service'], ['Privacy Policy'], ['Imprint']] },
+  ];
+  document.getElementById('fcols').innerHTML = COLUMNS.map((c) => `<div class="column" style="--x:${c.x}"><p class="heading">${c.title}</p><ul>${c.items.map(([l, to]) => `<li class="item">${to ? `<a href="${to}" class="link">${l}</a>` : `<span>${l}</span>`}</li>`).join('')}</ul></div>`).join('');
+  // 서명 SVG
+  const svg = document.getElementById('fsig'), NS = 'http://www.w3.org/2000/svg';
+  svg.setAttribute('viewBox', `0 0 ${SIGNATURE_SIZE.w} ${SIGNATURE_SIZE.h}`);
+  svg.innerHTML = `<defs>
+    <mask id="sigm" maskUnits="userSpaceOnUse" x="0" y="0" width="${SIGNATURE_SIZE.w}" height="${SIGNATURE_SIZE.h}">${SIGNATURE_STROKES.map((s) => `<path data-stroke="" d="${s.d}" class="maskStroke" stroke-width="${SIGNATURE_STROKE_WIDTH}"/>`).join('')}</mask>
+    <mask id="sigsw" maskUnits="userSpaceOnUse" x="0" y="300" width="${SIGNATURE_SIZE.w}" height="400"><path data-swash="" d="${SIGNATURE_SWASH.line}" class="maskStroke" stroke-width="${SIGNATURE_STROKE_WIDTH}"/></mask>
+    <filter id="sigglow" x="-200%" y="-200%" width="500%" height="500%"><feGaussianBlur stdDeviation="14" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  </defs>
+  <path d="${SIGNATURE_INK}" fill="#fdfdfd" fill-rule="evenodd" mask="url(#sigm)"/>
+  <path data-full="" d="${SIGNATURE_INK}" fill="#fdfdfd" fill-rule="evenodd"/>
+  <path d="${SIGNATURE_SWASH.shape}" fill="#fdfdfd" mask="url(#sigsw)"/>
+  <circle data-nib="" class="nib" r="11" filter="url(#sigglow)"/>`;
+
+  /* 서명 쓰기 — useSignatureWrite 그대로 */
+  const WRITE_MS = 1300, RETRACE_SPEED = 5, SPEED_CURVE = 1, LIFT_MS = 45, WORD_GAP_MS = 150, SWASH_GAP_MS = 70, SWASH_MS = 320, SWASH_EASE = 'cubic-bezier(.33, 1, .68, 1)';
+  const paths = [...svg.querySelectorAll('[data-stroke]')], full = svg.querySelector('[data-full]'), swash = svg.querySelector('[data-swash]'), nib = svg.querySelector('[data-nib]');
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const eff = (s) => (s.fast ? s.len / RETRACE_SPEED : s.len);
+  const total = SIGNATURE_STROKES.reduce((sum, s) => sum + eff(s), 0);
+  const wordLen = SIGNATURE_STROKES.reduce((m, s) => ((m[s.word] = (m[s.word] || 0) + eff(s)), m), []);
+  const lens = paths.map((p) => p.getTotalLength());
+  const swashLen = swash ? swash.getTotalLength() : 0;
+  // 펜 끝이 둥글어서(round cap) 길이 0 인 점이 획 시작점에 미리 찍히던 문제: 숨길 때는 펜 끝 반지름보다 더 뒤로 밀어 둠
+  const CAP = SIGNATURE_STROKE_WIDTH;                 // 숨김 여유 (펜 끝 지름만큼)
+  const dash = (p, L) => { p.style.strokeDasharray = `${L} ${L + CAP * 2}`; };
+  paths.forEach((p, i) => dash(p, lens[i])); if (swash) dash(swash, swashLen);
+  const hideStrokes = () => { paths.forEach((p, i) => (p.style.strokeDashoffset = String(lens[i] + CAP))); if (swash) swash.style.strokeDashoffset = String(swashLen + CAP); };
+  let anims = [], raf = 0, running = false;
+  const clear = () => { cancelAnimationFrame(raf); anims.forEach((a) => a.cancel()); anims = []; if (nib) nib.style.opacity = '0'; };
+  const showComplete = () => { clear(); paths.forEach((p) => (p.style.strokeDashoffset = '0')); if (swash) swash.style.strokeDashoffset = '0'; full.style.opacity = '1'; svg.style.opacity = '1'; };
+  const write = () => {
+    clear(); svg.style.opacity = '1'; full.style.opacity = '0';
+    const plan = []; let t = 0, wordStart = 0, wordDone = 0;
+    SIGNATURE_STROKES.forEach((s, i) => {
+      if (i === 0 || SIGNATURE_STROKES[i - 1].word !== s.word) { if (i > 0) t += WORD_GAP_MS; wordStart = t; wordDone = 0; }
+      else if (s.lift) t += LIFT_MS;
+      const W = (WRITE_MS * wordLen[s.word]) / total;
+      const a = wordStart + W * Math.pow(wordDone / wordLen[s.word], SPEED_CURVE);
+      wordDone += eff(s);
+      const b = wordStart + W * Math.pow(wordDone / wordLen[s.word], SPEED_CURVE);
+      const start = Math.max(t, a), dur = Math.max(12, b - start);
+      anims.push(paths[i].animate([{ strokeDashoffset: lens[i] + CAP }, { strokeDashoffset: lens[i], offset: 0.001 }, { strokeDashoffset: 0 }], { duration: dur, delay: start, easing: 'linear', fill: 'both' }));
+      plan.push([paths[i], start, dur, lens[i], false]); t = start + dur;
+    });
+    anims.push(full.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, delay: t, fill: 'both' }));
+    if (swash) {
+      t += SWASH_GAP_MS;
+      anims.push(swash.animate([{ strokeDashoffset: swashLen + CAP }, { strokeDashoffset: swashLen, offset: 0.001 }, { strokeDashoffset: 0 }], { duration: SWASH_MS, delay: t, easing: SWASH_EASE, fill: 'both' }));
+      plan.push([swash, t, SWASH_MS, swashLen, true]); t += SWASH_MS;
+    }
+    if (nib) {
+      const t0 = performance.now(), end = t;
+      const step = () => {
+        const el = performance.now() - t0;
+        const seg = plan.find(([, st, d]) => el >= st && el < st + d);
+        if (seg) { const [p, st, d, L, eased] = seg; const k = (el - st) / d; const pt = p.getPointAtLength((eased ? 1 - Math.pow(1 - k, 3) : k) * L); nib.setAttribute('cx', pt.x.toFixed(1)); nib.setAttribute('cy', pt.y.toFixed(1)); nib.style.opacity = '1'; }
+        else nib.style.opacity = '0';
+        if (el < end && running) raf = requestAnimationFrame(step); else nib.style.opacity = '0';
+      };
+      raf = requestAnimationFrame(step);
+    }
+  };
+  if (reduce) showComplete();
+  else {
+    hideStrokes(); full.style.opacity = '0';
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting && entry.intersectionRatio >= 0.6 && !running) { running = true; write(); }
+      else if (!entry.isIntersecting && running) { running = false; clear(); hideStrokes(); full.style.opacity = '0'; }
+    }, { threshold: [0, 0.6] });
+    io.observe(svg);
+  }
+
+  /* 스크롤: FAQ 다음에 일반 페이지처럼 푸터가 아래에서 올라오고 FAQ 는 그만큼 위로 밀림 */
+  // 페이지 전체 길이는 lowerFlow() 가 섹션 실제 높이로 매 프레임 맞춤 (모바일은 섹션이 한 화면보다 길 수 있음)
+  window.footerSection = (f) => {
+    const H = innerHeight, FH = innerWidth * 1080 / 1920;
+    FT.style.visibility = f <= 0 ? 'hidden' : 'visible';
+    if (f <= 0) return;
+    const y = f * FH;
+    ZS.root.style.transform = `translateY(${(-y).toFixed(1)}px)`;
+    FT.style.transform = `translateY(${(H - y).toFixed(1)}px)`;
+  };
+})();
+</script>
+<script src="camera-model.js"></script>
+<script src="camera-assets.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+/* =====================================================================
+   메인 페이지 카메라 연출을 그대로 옮김 — src/features/landing-camera/engine/polaroidScene.js
+   · 모델: public/assets/landing-camera/polaroid-now.glb (같은 파일)
+   · 재질 손질(무광 ABS 그레인 · 렌즈 유리) · 조명 · 톤매핑: 메인과 같은 값
+   · setupFlash / starburstTex / photoTex / frameBump / setupPrint(현상액 셰이더 uWet·uDev) / bendPhoto / updatePrint: 메인 코드 그대로
+   바뀐 점은 진행도(sc → 이 페이지 2부 진행도 b)와, 사진이 마지막에 위로 말려 올라가지 않고 가운데 Point 01 자리에 머무는 것뿐
+   ===================================================================== */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const A = window.__CAM_ASSETS;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const range = (v, a, b) => clamp((v - a) / (b - a));
+const ss = (a, b, v) => { const t = range(v, a, b); return t * t * (3 - 2 * t); };
+const loadImg = (src) => new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = src; });
+
+/* ---- 렌더러 · 조명 (메인과 같은 값) ---- */
+const threeCanvas = document.getElementById('devCam');
+const renderer = new THREE.WebGLRenderer({ canvas: threeCanvas, alpha: true, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.86;
+renderer.setClearColor(0x000000, 0);
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.22;
+const key = new THREE.DirectionalLight(0xffe6cf, 5.0); key.position.set(-2.6, 3.2, 0.6);
+const rim = new THREE.DirectionalLight(0xffd2a8, 1.8); rim.position.set(-2.8, 1.2, -2.2);
+const rim2 = new THREE.DirectionalLight(0xffd8b4, 1.2); rim2.position.set(2.6, 1.0, -2.4);
+const fill = new THREE.DirectionalLight(0xd8dcff, 0.22); fill.position.set(2.6, 0.4, 1.8);
+const hemi = new THREE.HemisphereLight(0xf2ece4, 0x141210, 0.16);
+scene.add(key, rim, rim2, fill, hemi);
+// 어두운 배경 위라서 메인의 밝은 구간 보정(보조광·하늘빛 올림)을 조금 반영 — 흰 카메라가 어둠에 묻히지 않게
+fill.intensity = 0.22 + 0.5 * 0.6; hemi.intensity = 0.16 + 0.45 * 0.6; scene.environmentIntensity = 0.22 + 0.26 * 0.6;
+
+const pivot = new THREE.Group(); scene.add(pivot);
+const camera = new THREE.PerspectiveCamera(24, 1, 0.01, 100);
+let model = null;
+
+/* ---- 바디 질감: 절차적 그레인 노멀맵 (메인 grainPixels 그대로) ---- */
+function grainPixels(N) {
+  const hgt = new Float32Array(N * N), img = new Uint8ClampedArray(N * N * 4);
+  for (let i = 0; i < N * N; i++) hgt[i] = Math.random();
+  for (let k = 0; k < 2; k++) {
+    const t = hgt.slice();
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      let a = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) a += t[((y + dy + N) % N) * N + ((x + dx + N) % N)]; hgt[y * N + x] = a / 9;
+    }
+  }
+  const h = (xx, yy) => hgt[((yy + N) % N) * N + ((xx + N) % N)];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const nx = (h(x - 1, y) - h(x + 1, y)) * 6, ny = (h(x, y - 1) - h(x, y + 1)) * 6, l = Math.hypot(nx, ny, 1), i = (y * N + x) * 4;
+    img[i] = (nx / l * 0.5 + 0.5) * 255; img[i + 1] = (ny / l * 0.5 + 0.5) * 255; img[i + 2] = (1 / l * 0.5 + 0.5) * 255; img[i + 3] = 255;
+  }
+  return img;
+}
+let _grain = null;
+function grainTex() {
+  if (_grain) return _grain;
+  const N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  cv.getContext('2d').putImageData(new ImageData(grainPixels(N), N, N), 0, 0);
+  _grain = new THREE.CanvasTexture(cv); _grain.wrapS = _grain.wrapT = THREE.RepeatWrapping;
+  return _grain;
+}
+function boxUV(g) {
+  g.computeBoundingBox(); const pos = g.attributes.position, nor = g.attributes.normal, uv = new Float32Array(pos.count * 2), S = 40 / Math.max(...g.boundingBox.getSize(new THREE.Vector3()).toArray());
+  for (let i = 0; i < pos.count; i++) { const ax = Math.abs(nor.getX(i)), ay = Math.abs(nor.getY(i)), az = Math.abs(nor.getZ(i));
+    const [a, b] = ax > ay && ax > az ? [pos.getY(i), pos.getZ(i)] : ay > az ? [pos.getX(i), pos.getZ(i)] : [pos.getX(i), pos.getY(i)];
+    uv[i * 2] = a * S; uv[i * 2 + 1] = b * S; }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
+
+/* ---- 정면 플래시: 프레넬 렌즈 텍스처 (메인 setupFlash 그대로) ---- */
+let FLASH_CANVASES = null;
+function flashTextures() {
+  const T = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; return t; };
+  return { map: T(FLASH_CANVASES.map, true), normalMap: T(FLASH_CANVASES.normalMap, false), mr: T(FLASH_CANVASES.mr, false) };
+}
+const tmpV1 = new THREE.Vector3();
+const flash = { pos: new THREE.Vector3(), r: 0.012, cover: null, sprite: null, t: -1, fired: false };
+const print = { group: null, photo: null, k: 0 };
+const PH = { W: 0.0805, L: 0.0979 };
+function setupFlash() {
+  let cover = null; model.traverse((o) => { if (o.isMesh && /Fresnel_Cover/i.test(o.name + (o.material && o.material.name))) cover = o; });
+  if (!cover) return;
+  model.updateMatrixWorld(true);
+  const toModel = new THREE.Matrix4().copy(model.matrixWorld).invert().multiply(cover.matrixWorld);
+  const g = cover.geometry, pos = g.attributes.position, v = new THREE.Vector3(), pts = [];
+  const bb = new THREE.Box3();
+  for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(toModel); pts.push(v.x, v.y); bb.expandByPoint(v); }
+  const c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), rad = Math.max(sz.x, sz.y) / 2;
+  flash.pos.set(c.x, c.y, bb.max.z + 0.002); flash.r = rad; flash.cover = cover;
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) { uv[i * 2] = (pts[i * 2] - c.x) / rad * 0.5 + 0.5; uv[i * 2 + 1] = (pts[i * 2 + 1] - c.y) / rad * 0.5 + 0.5; }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const tx = flashTextures();
+  cover.material = new THREE.MeshPhysicalMaterial({
+    map: tx.map, normalMap: tx.normalMap, normalScale: new THREE.Vector2(1, 1),
+    metalnessMap: tx.mr, roughnessMap: tx.mr, metalness: 1, roughness: 1,
+    clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 1.6,
+  });
+  model.traverse((o) => { if (o.isMesh && /Flash_Cup|Flash_Reflector|Reflective_?Foil|SilverBacking/i.test(o.name)) o.visible = false; });
+}
+
+/* ---- 플래시 → 필름 슬롯에서 사진 (메인 setupPrint 그대로) ---- */
+function starburstTex() {
+  const N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d');
+  const core = g.createRadialGradient(N / 2, N / 2, 0, N / 2, N / 2, N / 2);
+  core.addColorStop(0, 'rgba(255,255,252,1)'); core.addColorStop(0.08, 'rgba(255,252,244,.95)'); core.addColorStop(0.25, 'rgba(255,244,226,.45)');
+  core.addColorStop(0.55, 'rgba(255,236,210,.12)'); core.addColorStop(1, 'rgba(255,230,200,0)');
+  g.fillStyle = core; g.fillRect(0, 0, N, N);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const FRAME = { w: 741, h: 899, wx: 34, wy: 52, ww: 672, wh: 658 };
+function photoTex(img, frame) {
+  const W = 880, Hh = 1070, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const g = cv.getContext('2d');
+  const kx = W / FRAME.w, ky = Hh / FRAME.h;
+  const x = FRAME.wx * kx - 2, y = FRAME.wy * ky - 2, SW = FRAME.ww * kx + 4, SH = FRAME.wh * ky + 4;
+  g.fillStyle = '#e9e8e5'; g.fillRect(0, 0, W, Hh);
+  if (img) {
+    const r = SW / SH, sh = img.height, sw = Math.min(img.width, sh * r), sx = Math.min(img.width - sw, Math.max(0, img.width * 0.5 - sw / 2));
+    g.drawImage(img, sx, 0, sw, sh, x, y, SW, SH);
+  } else { g.fillStyle = '#2a2018'; g.fillRect(x, y, SW, SH); }
+  const v = g.createRadialGradient(x + SW / 2, y + SH / 2, SW * 0.3, x + SW / 2, y + SH / 2, SW * 0.75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(40,25,10,.28)');
+  g.fillStyle = v; g.fillRect(x, y, SW, SH);
+  if (frame) g.drawImage(frame, 0, 0, W, Hh);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function printTex(img) {   // FILM 01 의 01번 사진(흰 테두리 포함)을 사진 면 전체에 — 다 현상되면 01번 자리 사진과 똑같아 보임
+  const W = 880, Hh = 1070, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh;
+  cv.getContext('2d').drawImage(img, 0, 0, W, Hh);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+function frameBump(frame) {
+  const W = 880, Hh = 1070, cv = document.createElement('canvas'); cv.width = W; cv.height = Hh; const g = cv.getContext('2d');
+  g.drawImage(frame, 0, 0, W, Hh);
+  const id = g.getImageData(0, 0, W, Hh), d = id.data, lum = new Float32Array(W * Hh);
+  for (let i = 0, j = 0; j < lum.length; i += 4, j++) lum[j] = d[i + 3] > 200 ? (d[i] + d[i + 1] + d[i + 2]) / 3 : -1;
+  let sum = 0, n = 0; for (const L of lum) if (L >= 0) { sum += L; n++; }
+  const mean = n ? sum / n : 128;
+  for (let i = 0, j = 0; j < lum.length; i += 4, j++) { const v = lum[j] < 0 ? 128 : Math.max(0, Math.min(255, 128 + (lum[j] - mean) * 6)); d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; }
+  g.putImageData(id, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t;
+}
+function setupPrint(pImg, fImg) {
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: starburstTex(), transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  sp.position.copy(flash.pos); sp.scale.setScalar(flash.r * 9); sp.renderOrder = 20; model.add(sp); flash.sprite = sp;
+  if (flash.cover) { flash.cover.material.emissive = new THREE.Color(0xfff1d6); flash.cover.material.emissiveIntensity = 0; }
+  const grp = new THREE.Group(); grp.position.set(0, 0.016, 0.0735); model.add(grp);
+  const SEG = 48, geo = new THREE.PlaneGeometry(PH.W, PH.L, 16, SEG); geo.rotateX(-Math.PI / 2);
+  const face = new THREE.MeshStandardMaterial({ roughness: 0.72, map: printTex(pImg), side: THREE.FrontSide, envMapIntensity: 0.12 });
+  // 현상: 아래 테두리(현상액 주머니) 쪽에서 현상액이 사진 칸 위로 번져 올라가고(uWet), 상이 얼룩지며 서서히 올라옴(uDev)
+  print.uWet = { value: 0 }; print.uDev = { value: 0 };
+  face.onBeforeCompile = (sh) => {
+    sh.uniforms.uWet = print.uWet; sh.uniforms.uDev = print.uDev;
+    sh.fragmentShader = `uniform float uWet, uDev;
+float dvH(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float dvN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(dvH(i), dvH(i + vec2(1.0, 0.0)), f.x), mix(dvH(i + vec2(0.0, 1.0)), dvH(i + vec2(1.0, 1.0)), f.x), f.y); }
+` + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+#ifdef USE_MAP
+  if (uDev < 0.999 || uWet < 0.999) {
+    vec2 dq = vMapUv;
+    float inI = smoothstep(0.0459, 0.0509, dq.x) * smoothstep(0.9528, 0.9478, dq.x) * smoothstep(0.2102, 0.2152, dq.y) * smoothstep(0.9422, 0.9372, dq.y);
+    float n1 = dvN(dq * 5.0), n2 = dvN(dq * 13.0 + 7.3), dn = n1 * 0.65 + n2 * 0.35;
+    float dF = mix(0.10, 1.12, uWet);
+    float dy = dq.y + (dn - 0.5) * 0.17 + 0.045 * sin(dq.x * 9.0 + n1 * 4.0);
+    float aw = max(0.018, fwidth(dy) * 1.5);
+    float wet = 1.0 - smoothstep(dF - aw, dF + aw, dy);
+    float bd = (dy - dF) / max(0.028, aw * 1.6), band = exp(-bd * bd) * smoothstep(0.0, 0.04, uWet) * smoothstep(1.0, 0.96, uWet);
+    vec3 dry = vec3(0.020, 0.019, 0.022);
+    vec3 wetC = mix(vec3(0.060, 0.135, 0.185), vec3(0.105, 0.195, 0.235), n2);
+    vec3 dbase = mix(dry, wetC, wet) + vec3(0.22, 0.30, 0.33) * band;
+    float dd = clamp(uDev * 1.4 - dn * 0.4, 0.0, 1.0);
+    vec3 dimg = diffuseColor.rgb; float dl = dot(dimg, vec3(0.3, 0.6, 0.1));
+    vec3 early = mix(wetC, vec3(dl) * vec3(1.0, 0.9, 0.72) * 0.85 + vec3(0.03, 0.05, 0.06), 0.78);
+    vec3 dc = mix(dbase, early, smoothstep(0.0, 0.5, dd)); dc = mix(dc, dimg, smoothstep(0.35, 1.0, dd));
+    diffuseColor.rgb = mix(dimg, dc, inI);
+  }
+#endif`);
+  };
+  const back = new THREE.MeshStandardMaterial({ color: 0x2b2622, roughness: 0.8, side: THREE.BackSide });
+  const ph = new THREE.Mesh(geo, face), pb = new THREE.Mesh(geo, back);
+  const holder = new THREE.Group(); holder.add(ph, pb); holder.visible = false; holder.matrixAutoUpdate = false; scene.add(holder);
+  ph.frustumCulled = pb.frustumCulled = false;
+  print.group = grp; print.photo = holder; print.geo = geo; print.base = geo.attributes.position.array.slice(); print.SEG = SEG;
+}
+const slotM = new THREE.Matrix4(), ctrM = new THREE.Matrix4(), tmpM = new THREE.Matrix4(), tmpM2 = new THREE.Matrix4(), tmpV3 = new THREE.Vector3();
+const pa = new THREE.Vector3(), pb3 = new THREE.Vector3(), sa = new THREE.Vector3(), sb = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
+function bendPhoto(k, droop = 0, out = 1) {
+  const pos = print.geo.attributes.position, base = print.base, N = print.SEG, L = PH.L;
+  const cut = 1 - out;
+  const kc = Math.min(1, k / 0.55), curl = 0.07 * kc * kc * (3 - 2 * kc);
+  let y = 0, z = -L / 2; const ys = [0], zs = [z];
+  for (let i = 1; i <= N; i++) {
+    const t0 = (i - 0.5) / N, f = out > 0.02 ? Math.max(0, (t0 - cut) / out) : 0;
+    const th = curl * Math.pow(1 - t0, 2) - droop * Math.pow(f, 1.6);
+    y += Math.sin(th) * L / N; z += Math.cos(th) * L / N; ys.push(y); zs.push(z);
+  }
+  for (let i = 0; i < pos.count; i++) {
+    const xb = base[i * 3], zb = base[i * 3 + 2], idx = Math.round((zb + L / 2) / L * N);
+    pos.setXYZ(i, xb, ys[idx], zs[idx]);
+  }
+  pos.needsUpdate = true; print.geo.computeVertexNormals();
+}
+const veil = document.querySelector('.flash-veil'), veilIn = veil && veil.firstElementChild;
+
+/* ---- 진행도 b(0~1)에 따른 한 프레임 — 메인 updatePrint 의 흐름 그대로 (sc 대신 b) ---- */
+const B = { FIRE: 0.08, OUT0: 0.09, OUT1: 0.19, WET0: 0.11, WET1: 0.22, CK0: 0.19, CK1: 0.3, DEV0: 0.19, DEV1: 0.3 };   // 사진은 01번 자리에 닿을 때 현상 완료 (= FILM 01 의 01번 사진)
+let lastW = 0, lastH = 0;
+let idle3d = false;
+function update(b, now, W, H) {
+  if (!model || !print.group) return null;
+  if (W !== lastW || H !== lastH) { renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); lastW = W; lastH = H; }
+  // 카메라 등장 (정면을 향해 돌며 떠오름) — 메인 히어로처럼 오른쪽 옆면이 살짝 보이는 각도
+  const inC = ss(0, 0.06, b);
+  const frac = Math.min(0.28, 0.28 * (W / H) / 1.2);             // 카메라 몸체 높이 = 화면 높이의 약 28% (예전 42%)
+  const dist = 1 / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * frac);
+  camera.position.set(0, -0.18, dist); camera.lookAt(0, -0.18, 0); camera.updateMatrixWorld();   // 카메라를 화면 가운데보다 살짝 위에
+  threeCanvas.style.opacity = inC.toFixed(3);
+  // 플래시: b 가 지점을 넘는 순간 한 번 터짐, 다시 위로 올라가면 장전
+  if (!flash.fired && b > B.FIRE) { if (b < 0.2) { flash.fired = true; flash.t = now; } else { flash.fired = true; flash.t = now - 30000; } }
+  if (flash.fired && b < B.FIRE - 0.04) flash.fired = false;
+  const ft = flash.t < 0 ? 9 : (now - flash.t) / 1000;
+  const env = ft < 0.04 ? ft / 0.04 : ft < 0.16 ? 1 : 0.72 * Math.exp(-(ft - 0.16) * 5.5) + 0.28 * Math.exp(-(ft - 0.16) * 1.5);
+  const fk = flash.fired ? env : 0;
+  flash.sprite.material.opacity = Math.min(1, fk * 1.2);
+  flash.sprite.scale.setScalar(flash.r * (18 + 90 * fk));
+  if (flash.cover) flash.cover.material.emissiveIntensity = 14 * fk;
+  // 셔터 누를 때 카메라가 아주 살짝 들썩
+  const kick = fk > 0 && ft < 0.5 ? Math.sin(Math.min(1, ft / 0.5) * Math.PI) * 0.012 : 0;
+  // 사진 경로는 카메라가 떠오르기 전 위치 기준으로 계산 (메인과 같음)
+  pivot.position.set(0, 0, 0);
+  pivot.rotation.set(0.1 + kick + (1 - inC) * 0.08, -0.42 + (1 - inC) * 0.5 + Math.sin(now / 1700) * 0.01 * (1 - range(b, 0.15, 0.2)), 0);
+  pivot.updateMatrixWorld(true);
+  if (fk > 0.002) {
+    const v = flash.sprite.getWorldPosition(tmpV1).project(camera);
+    if (veilIn) veilIn.style.transform = `translate3d(${Math.round((v.x * 0.5 + 0.5) * W)}px, ${Math.round((-v.y * 0.5 + 0.5) * H)}px, 0)`;
+  }
+  if (veil) veil.style.opacity = Math.min(1, 1.05 * Math.pow(fk, 0.9)).toFixed(3);
+  // 현상액 번짐(uWet) → 상이 올라옴(uDev: 다이얼이 도는 동안, 15min → 30 Days 에 맞춰 점점 진해짐)
+  const wv = range(b, B.WET0, B.WET1); print.uWet.value = wv * wv * (3 - 2 * wv); print.uDev.value = range(b, B.DEV0, B.DEV1);
+  // 사진 배출: 스크롤 위치에 직접 묶음 (메인과 같은 식)
+  print.k = range(b, B.OUT0, B.OUT1);
+  const tq = print.k, tq2 = 0.35 * (1 - Math.exp(-Math.max(0, (b - B.OUT1) / 0.08) / 0.35));
+  const tr = 1.06 * (tq * tq * (2 - tq) + tq2);
+  const e2 = Math.min(1, tr / 0.86);
+  print.photo.visible = print.k > 0.001 && b < 0.304;   // 01번 자리에 닿으면 같은 사진(DOM)으로 바꿔 끼움
+  const slide = Math.min(1, Math.max(0, (tr - 0.86) / 0.2));
+  const sx2 = (tr - 0.86) / 0.2, tilt = sx2 <= 0 ? 0 : sx2 <= 1 ? sx2 * sx2 : 2 * sx2 - 1;
+  print.group.rotation.x = 0.07 * e2 * e2 + 0.16 * tilt;
+  print.group.updateMatrixWorld(true);
+  slotM.copy(print.group.matrixWorld).multiply(tmpM.makeTranslation(0, 0, -PH.L / 2 + PH.L * tr));
+  // 다 빠진 뒤 떨어지며 화면 가운데(Point 01 사진 자리: 사진 높이 = 화면 높이의 31%, 중심 50.7%)로, 카메라를 정면으로 봄
+  const ckr = range(b, B.CK0, B.CK1), ck = ckr * ckr * ckr * (ckr * (ckr * 6 - 15) + 10);
+  let M = slotM;
+  if (ck > 0) {
+    const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+    const worldL = PH.L * model.matrixWorld.getMaxScaleOnAxis();
+    const slot = window.__filmSlot ? window.__filmSlot() : { x: W / 2 - 100, y: H / 2 - 120, w: 200, h: 240 };   // FILM 01 의 01번 사진 칸 (화면 px)
+    const pd = worldL / (2 * tanH * (slot.h / H));                      // 사진 길이가 칸 높이와 같아지는 거리
+    const cx = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), cy = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1), cz = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 2);
+    const visH = 2 * tanH * pd, visW = visH * camera.aspect;
+    const nx = (slot.x + slot.w / 2) / W - 0.5, ny = 0.5 - (slot.y + slot.h / 2) / H;   // 칸 가운데의 화면 위치
+    const c = new THREE.Vector3().copy(camera.position).addScaledVector(cz, -pd).addScaledVector(cx, nx * visW).addScaledVector(cy, ny * visH);
+    const sc3 = model.matrixWorld.getMaxScaleOnAxis();
+    const kx = (slot.w / slot.h) / (PH.W / PH.L);                     // 01번 칸(237×281)은 3D 사진(88×107 비율)보다 살짝 넓음 → 폭도 칸에 맞춰 같은 크기로
+    ctrM.makeBasis(cx, cz, cy.clone().negate()).scale(tmpV3.set(sc3 * kx, sc3, sc3)).setPosition(c);
+    slotM.decompose(pa, qa, sa); ctrM.decompose(pb3, qb, sb);
+    const arc = Math.sin(Math.PI * ck) * visH * 0.03;
+    pa.lerp(pb3, ck).addScaledVector(cy, -arc); qa.slerp(qb, ck); sa.lerp(sb, ck);
+    M = tmpM2.compose(pa, qa, sa);
+  }
+  print.photo.matrix.copy(M); print.photo.matrixWorldNeedsUpdate = true;
+  bendPhoto(0, (0.22 * Math.sin(Math.PI * 0.5 * Math.min(1, e2 * 1.15)) + 0.08 * slide) * (1 - ck), Math.min(1, 0.86 * e2 + 0.2 * slide));
+  // 카메라 본체: 사진이 떠나면 기우뚱 떠오르며 화면 위로 사라짐 (메인과 같은 움직임)
+  const dkr = Math.max(0, (b - B.OUT1) / 0.1), dk = Math.min(1, dkr);
+  const de = dk * dk * (3 - 2 * dk);
+  const rise = dkr < 1 ? dkr * dkr * (2 - dkr) : dkr;
+  const bob = Math.sin(now * 0.0014) * 0.012 + Math.sin(now * 0.0009 + 1.7) * 0.008;
+  pivot.position.y = 2.05 * rise * (MOBILE ? 1.8 : 1) + bob * dk;   // 모바일(세로 화면)은 위쪽 글과 겹치지 않게 더 빨리 화면 위로 빠짐
+  pivot.position.x = 0.24 * de + Math.sin(now * 0.0011) * 0.006 * dk;
+  pivot.position.z = -0.28 * de;
+  pivot.rotation.z += 0.11 * de; pivot.rotation.x -= 0.15 * de; pivot.rotation.y += 0.18 * de;
+  pivot.visible = dkr < 1.6;
+  const need = pivot.visible || print.photo.visible || fk > 0.001;   // 카메라 · 날아가는 사진 · 플래시 중 하나라도 보일 때만 그림
+  if (!need) { if (!idle3d) { renderer.render(scene, camera); idle3d = true; } return true; }
+  idle3d = false;
+  renderer.render(scene, camera);
+  return true;
+}
+
+/* ---- 모델 불러오기 · 재질 손질 (메인과 같음) ---- */
+const bytes = Uint8Array.from(atob(window.__CAM_GLB), (c) => c.charCodeAt(0)).buffer;
+window.__CAM_GLB = null;
+const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/'));
+Promise.all([
+  loader.parseAsync(bytes, ''),
+  Promise.all([A.flashMap, A.flashNormal, A.flashMr].map(loadImg)),
+  loadImg(A.print), loadImg(A.frame),
+]).then(([gltf, [map, normalMap, mr], pImg, fImg]) => {
+  FLASH_CANVASES = { map, normalMap, mr };
+  model = gltf.scene;
+  const box = new THREE.Box3().setFromObject(model);
+  const size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  const s = 1 / size.y;
+  model.scale.setScalar(s); model.position.copy(c).multiplyScalar(-s);
+  pivot.add(model);
+  model.traverse((o) => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    m.dithering = true;
+    if (/ABS|Ivory/i.test(m.name) && !o.geometry.attributes.uv) boxUV(o.geometry);
+    if (/ABS|Ivory/i.test(m.name) && !m.userData.tuned) {
+      m.userData.tuned = true;
+      m.roughness = 0.62; m.color.multiply(new THREE.Color(0.94, 0.935, 0.92));
+      m.normalMap = grainTex(); m.normalScale.set(0.1, 0.1);
+      if ('sheen' in m) { m.sheen = 0.25; m.sheenRoughness = 0.8; m.sheenColor = new THREE.Color(0xf6f2ec); }
+      m.needsUpdate = true;
+    }
+  });
+  model.traverse((o) => {
+    if (!o.isMesh || !o.material || !o.material.isMeshPhysicalMaterial) return;
+    const m = o.material, n = m.name;
+    if (m.userData.glass) return;
+    if (/Lens_Photo_MulticoatedGlass|Lens_Photo_InternalBlueGlass|Optics_Viewfinder_InnerOptic/.test(n)) {
+      m.userData.glass = true;
+      m.roughness = 0.02; m.metalness = 0; m.clearcoat = 1; m.clearcoatRoughness = 0.02;
+      m.envMap = scene.environment; m.envMapIntensity = /Viewfinder/.test(n) ? 0.22 : 0.32;
+      m.specularIntensity = 1; m.ior = 1.52;
+      m.color.setRGB(0.012, 0.016, 0.02); if (/InternalBlue/.test(n)) m.color.setRGB(0.01, 0.02, 0.035);
+      m.transmission = 0; m.needsUpdate = true;
+    }
+  });
+  setupFlash();
+  setupPrint(pImg, fImg);
+  model.traverse((o) => { if (/Tray_Text_iType/i.test(o.name)) o.visible = false; });
+  window.__cam3d = { update };
+}).catch((e) => { console.error('3D 카메라를 불러오지 못했습니다', e); dispatchEvent(new Event('cam3dfail')); });
+</script>
+</body>
+</html>

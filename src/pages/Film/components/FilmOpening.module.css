@@ -1,79 +1,149 @@
-.opening {
-  --unit: calc(100vw / 1920);
-  --vertical-unit: max(var(--unit), calc(100svh / 1850));
-  position: relative;
-  overflow: clip;
+:global(html):has(.opening[data-intro-locked]) {
+  overflow: hidden;
 }
 
-.titleStage {
-  position: sticky;
-  inset-block-start: 0;
-  height: 100svh;
-  display: grid;
-  place-items: center;
-  z-index: 6;
+.opening {
+  --unit: calc(100vw / 1920);
+  position: relative;
+  overflow: clip;
+  --opening-dark: 0;
+  --opening-ink: #151515;
+  background: #fff;
+}
+
+.opening::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #1b1b1b;
+  opacity: var(--opening-dark);
   pointer-events: none;
 }
 
-.title {
-  position: relative;
-  text-align: center;
-  color: #151515;
-  font-size: var(--fs-display);
-  font-weight: var(--fw-display);
-  line-height: 1;
-  letter-spacing: var(--ls-title);
-  text-decoration: none;
-  pointer-events: auto;
+.stage {
+  --position: 0;
+  --menu-reveal: 0;
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+  z-index: 6;
+  touch-action: pan-y pinch-zoom;
 }
 
-.title::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -0.1em;
-  height: max(1px, calc(2 * var(--unit)));
-  background: currentColor;
-  transform: scaleX(0);
-  transform-origin: right;
-  transition: transform 700ms cubic-bezier(0.23, 1, 0.32, 1);
+.stage[data-links-visible='true'] {
+  cursor: grab;
 }
 
-.title:focus-visible::after {
-  transform: scaleX(1);
-  transform-origin: left;
+.stage[data-dragging='true'] {
+  cursor: grabbing;
+  user-select: none;
 }
 
 .field {
   position: relative;
-  height: calc(3150 * var(--vertical-unit));
+  height: 205svh;
   margin-top: -100svh;
+  opacity: var(--photo-reveal, 0);
   pointer-events: none;
 }
 
 .photo {
   position: absolute;
-  left: calc(var(--x) * var(--unit));
-  top: calc((var(--y) - 40) * var(--vertical-unit));
-  width: max(44px, calc(var(--width) * var(--unit)));
+  inset: 0 auto auto 0;
+  width: max(28px, calc(min(100vw, 195svh) * var(--width)));
 }
 
-.photo:is([data-depth='0.8'], [data-depth='1']) {
+.photo[data-depth='0.97'], .photo[data-depth='0.96'], .photo[data-depth='0.92'] {
   z-index: 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo { inset: 50svh auto auto 50%; }
 }
 
 .photo img {
   display: block;
   width: 100%;
   height: auto;
-  filter: drop-shadow(0 calc(14 * var(--unit)) calc(24 * var(--unit)) rgb(60 40 10 / 0.14));
+  translate: calc(var(--pan-x, 0px) * var(--pan-depth, 0.7)) calc(var(--pan-y, 0px) * var(--pan-depth, 0.7));
+  filter: saturate(.86) contrast(.93);
+  opacity: calc(.66 + .28 * var(--photo-depth));
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .photo {
-    opacity: 0;
+.title {
+  position: absolute;
+  top: 50%;
+  left: calc(50% - var(--position) * 27.4%);
+  margin: 0;
+  translate: calc((var(--position) - 1) * 50%) -50%;
+  color: var(--opening-ink);
+  font-size: clamp(28px, calc(5vw - var(--position) * 2.1354vw), max(120px, 6.25vw));
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.links {
+  position: absolute;
+  top: 50%;
+  left: 63.18%;
+  display: grid;
+  grid-template-columns: 9.89vw auto;
+  translate: 0 -50%;
+  font-size: max(12px, 0.729vw);
+  line-height: 1.3;
+  color: var(--opening-ink);
+  visibility: hidden;
+}
+
+.stage[data-links-visible='true'] .links {
+  visibility: visible;
+}
+
+.stage[data-exiting='true'] .links { visibility: hidden; }
+
+.title, .links { opacity: var(--intro-copy-opacity, 1); }
+
+.links :is(a, span) {
+  display: block;
+  width: fit-content;
+  color: inherit;
+  text-decoration: none;
+}
+
+.links a {
+  overflow: hidden;
+}
+
+.menuLine {
+  --line-reveal: clamp(0, calc((var(--menu-reveal) - var(--menu-index) * .12) / .64), 1);
+  transform: translateY(calc((1 - var(--line-reveal)) * 105%));
+  opacity: var(--line-reveal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menuLine { transform: none; opacity: 1; }
+}
+
+.links a:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 760px) {
+  .title {
+    left: 50%;
+    translate: -50% -50%;
+    font-size: clamp(24px, calc(7vw - var(--position) * 0.7vw), 49px);
   }
 
-  .photoInner {
-    translate: calc(var(--pointer-x, 0px) * var(--depth)) calc(var(--pointer-y, 0px) * var(--depth));
+  .links {
+    top: calc(50% + 2.4rem);
+    left: 50%;
+    translate: -50% 0;
+    gap: 1.5rem;
+    grid-template-columns: max-content max-content;
   }
 }
