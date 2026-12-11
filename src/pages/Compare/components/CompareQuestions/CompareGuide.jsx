@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './CompareGuide.module.css';
 
@@ -11,6 +11,8 @@ import styles from './CompareGuide.module.css';
  * - 막은 카드 자리만 뚫려 보이지만, 안내가 떠 있는 동안에는 화면 어디를 눌러도(카드 위도) 안내만 닫힌다.
  *   카드의 선택지는 안내가 닫힌 뒤에 누를 수 있다. Esc 로도 닫힌다.
  * - 뚫린 자리·문구·화살표는 매 프레임 카드 자리를 따라간다 (화면 크기가 바뀌어도).
+ * - 막의 크기는 window.innerWidth 가 아니라 막 자신의 크기를 재서 쓴다. 스크롤 막대가 자리를 차지하는 브라우저에서
+ *   둘이 달라 오른쪽 끝에 막이 덮이지 않은 흰 줄이 보였다. 막은 100vw 로 스크롤 막대 자리까지 덮는다 (CSS 참고).
  */
 const CARD_W = 610; // 질문 카드 폭(CompareQuestions.module.css 의 --card-w) — 카드 실제 폭 / 610 = 카드 배율(c)
 const CLOSE_IN = 750; // 스포트라이트가 화면 가장자리에서 질문 카드로 좁혀지는 시간 (ms, 임시값)
@@ -26,7 +28,9 @@ function Chevron({ className }) {
 }
 
 export default function CompareGuide({ cardSelector, onClose }) {
+  const guideRef = useRef(null);
   const [rect, setRect] = useState(null);
+  const [size, setSize] = useState(() => ({ w: window.innerWidth, h: window.innerHeight }));
   const [progress, setProgress] = useState(() => (reduceMotion() ? 1 : 0)); // 0: 화면 전체가 밝음 → 1: 카드 자리만 밝음
 
   // 매 프레임: 좁혀지는 진행도를 올리고, 카드 자리를 다시 재서 뚫린 자리와 문구가 카드를 따라가게 한다.
@@ -38,12 +42,14 @@ export default function CompareGuide({ cardSelector, onClose }) {
       if (!start) start = now;
       setProgress((value) => (value >= 1 ? 1 : Math.min(1, (now - start) / CLOSE_IN)));
       const card = document.querySelector(cardSelector);
-      if (card) {
+      const self = guideRef.current?.getBoundingClientRect();
+      if (card && self) {
         const box = card.getBoundingClientRect();
-        const key = `${box.left}|${box.top}|${box.width}|${box.height}|${window.innerWidth}|${window.innerHeight}`;
+        const key = `${box.left}|${box.top}|${box.width}|${box.height}|${self.width}|${self.height}`;
         if (key !== last) {
           last = key;
-          setRect({ left: box.left, top: box.top, width: box.width, height: box.height });
+          setRect({ left: box.left - self.left, top: box.top - self.top, width: box.width, height: box.height });
+          setSize({ w: self.width, h: self.height });
         }
       }
       frame = requestAnimationFrame(tick);
@@ -60,8 +66,8 @@ export default function CompareGuide({ cardSelector, onClose }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
-  const W = window.innerWidth;
-  const H = window.innerHeight;
+  const W = size.w;
+  const H = size.h;
   const { left, top, width, height } = rect ?? { left: 0, top: 0, width: CARD_W, height: 0 };
   // 뚫린 자리: 화면 전체 크기에서 시작해 카드 자리로 좁혀진다
   const e = easeOut(progress);
@@ -74,7 +80,7 @@ export default function CompareGuide({ cardSelector, onClose }) {
   const done = progress >= 1;
 
   return createPortal(
-    <div className={styles.guide} style={{ '--c': `${width / CARD_W}px` }} onClick={onClose}>
+    <div ref={guideRef} className={styles.guide} style={{ '--c': `${width / CARD_W}px` }} onClick={onClose}>
       {rect ? <div className={styles.dim} style={{ clipPath: hole }} aria-hidden="true" /> : null}
       {rect && done ? (
         <div className={styles.lead} style={{ left: left + width / 2, bottom: H - top }} role="note">

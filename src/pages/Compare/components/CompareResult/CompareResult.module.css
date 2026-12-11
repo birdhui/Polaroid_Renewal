@@ -151,14 +151,18 @@
 }
 
 .info {
-  --info-gap: calc(26 * var(--u)); /* 매치 · 이름 · 컬러칩 · 설명 묶음 사이 */
-  --spec-gap: calc(18 * var(--u)); /* 호환 필름 · 무게 · 추천 이유 줄 사이 */
+  /*
+   * 줄 사이 간격 — 글씨 크기처럼 최소값(px)을 둔다.
+   * 좁은 화면에서는 --u 가 작아져 간격만 줄어드는데, 글씨 크기에는 최소값이 있어 글씨와 컬러칩이 다닥다닥 붙어 보였다.
+   */
+  --info-gap: max(calc(26 * var(--u)), 17px); /* 매치 · 이름 · 컬러칩 · 설명 묶음 사이 */
+  --spec-gap: max(calc(18 * var(--u)), 13px); /* 호환 필름 · 무게 · 추천 이유 줄 사이 */
 
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--info-gap);
-  padding-top: calc(28 * var(--u));
+  padding-top: max(calc(28 * var(--u)), 18px);
 }
 
 .match {
@@ -182,7 +186,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: calc(10 * var(--u));
+  gap: max(calc(10 * var(--u)), 8px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -231,7 +235,7 @@
 .spec {
   display: flex;
   justify-content: center;
-  gap: calc(16 * var(--u));
+  gap: max(calc(16 * var(--u)), 12px);
 }
 
 .spec dt {
