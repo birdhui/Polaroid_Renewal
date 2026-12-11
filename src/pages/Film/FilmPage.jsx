@@ -1,19 +1,6 @@
 import { useEffect, useRef } from 'react';
-import FilmOpening from './components/FilmOpening.jsx';
-import FilmCollection from './components/FilmCollection.jsx';
-import FilmCoco from './components/FilmCoco.jsx';
-import FilmTemperature from './components/FilmTemperature.jsx';
-import FilmReferenceOpening from './components/FilmReferenceOpening.jsx';
-import FilmFaqSection from './components/FilmFaqSection.jsx';
+import FilmIntroFrame from './components/FilmIntroFrame.jsx';
 import styles from './FilmPage.module.css';
-
-function RevealLine({ children, lang, delay = 0 }) {
-  return (
-    <span className={styles.revealLine} lang={lang}>
-      <span style={{ '--reveal-delay': delay + 'ms' }}>{children}</span>
-    </span>
-  );
-}
 
 export default function FilmPage() {
   const pageRef = useRef(null);
@@ -105,14 +92,8 @@ export default function FilmPage() {
 
   return (
     <div className={styles.page} ref={pageRef}>
-      <FilmOpening />
-      <FilmReferenceOpening />
-      <FilmTemperature />
-      <div>
-        <FilmCoco />
-        <FilmCollection />
-      </div>
-      <div className={styles.faq}><FilmFaqSection revealLine={RevealLine} /></div>
+      {/* 인트로부터 FAQ 까지 한 흐름: public/assets/film/intro/index.html (이전 섹션 컴포넌트들은 components/ 에 그대로 둠) */}
+      <FilmIntroFrame />
     </div>
   );
 }
