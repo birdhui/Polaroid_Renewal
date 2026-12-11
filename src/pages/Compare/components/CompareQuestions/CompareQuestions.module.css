@@ -413,6 +413,41 @@
   cursor: default;
 }
 
+/*
+ * 답을 고르면 바로 넘어가지 않고 ">" 가 천천히 깜빡이며 다음으로 가라고 알려 준다.
+ * 마우스를 올리면 깜빡임을 멈추고 진하게 보인다. (속도·옅어지는 정도는 임시값)
+ */
+.arrow[data-ready='true'] {
+  animation: arrow-ready 1.2s ease-in-out infinite;
+}
+
+@keyframes arrow-ready {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (hover: hover) {
+  .arrow[data-ready='true']:hover {
+    animation: none;
+  }
+}
+
+.arrow[data-ready='true']:focus-visible {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow[data-ready='true'] {
+    animation: none;
+  }
+}
+
 /* ---- 슬라이더 (참고 영상) ---- */
 .ruler {
   /*
