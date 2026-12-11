@@ -1,10 +1,16 @@
 import { useRef } from 'react';
 import styles from './CompareQuestions.module.css';
 
+/*
+ * 이전 / 다음 버튼 화살표 (참고 영상) — 평소에는 원 안의 꺾쇠(> · <),
+ * 마우스를 올리면 가로선이 그려지며 화살표(→ · ←)로 바뀐다.
+ */
 function Chevron({ direction }) {
+  const left = direction === 'left';
   return (
-    <svg className={styles.chevron} viewBox="0 0 12 22" focusable="false" aria-hidden="true">
-      <path d={direction === 'left' ? 'M10 1.5 1.5 11 10 20.5' : 'M2 1.5 10.5 11 2 20.5'} />
+    <svg className={styles.chevron} viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+      <path className={styles.chevronHead} d={left ? 'M13.5 7 8.5 12l5 5' : 'M10.5 7l5 5-5 5'} />
+      <path className={styles.chevronLine} d={left ? 'M8.5 12h9' : 'M15.5 12h-9'} pathLength="1" />
     </svg>
   );
 }
@@ -32,7 +38,7 @@ function AnswerIcon({ name }) {
  * 키보드 ← → 로 고를 때는 넘어가지 않고, ">" 나 Enter·Space 로 확정한다.
  * 키보드는 버튼 묶음(radiogroup) 안에서 ← → 로 고른다.
  */
-export default function ChoiceCard({ variant, title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, rise = false, picked = true }) {
+export default function ChoiceCard({ variant, title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, picked = true }) {
   const buttons = useRef([]);
   const last = options.length - 1;
 
@@ -53,8 +59,9 @@ export default function ChoiceCard({ variant, title, options, index, onIndexChan
   };
 
   return (
-    <div className={`${styles.card} ${rise ? styles.cardRise : ''}`} data-kind="choice" data-locked={locked}>
+    <div className={styles.card} data-kind="choice" data-locked={locked}>
       <button type="button" className={styles.arrow} data-side="left" onClick={onBack} disabled={!canGoBack || locked} aria-label="이전 질문">
+        <span className={styles.arrowCircle} aria-hidden="true" />
         <Chevron direction="left" />
       </button>
       <h2 className={styles.title} key={title}>
@@ -68,6 +75,7 @@ export default function ChoiceCard({ variant, title, options, index, onIndexChan
         disabled={locked || !picked}
         aria-label={isLast ? '선택 완료하고 결과 보기' : '선택하고 다음 질문'}
       >
+        <span className={styles.arrowCircle} aria-hidden="true" />
         <Chevron direction="right" />
       </button>
 
