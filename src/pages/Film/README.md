@@ -12,6 +12,7 @@
   - iframe 위 휠·키보드는 앱 스크롤로 넘기고, 터치로 안쪽이 스크롤되면 앱도 따라감
   - 안쪽이 스크롤을 잠근 동안(인트로 재생 · 영상 전체 화면 · 필터 창)은 앱도 멈춤
   - 헤더 글자색: 안쪽 `__filmHeaderLight()` → 헤더 `data-history-theme`
+  - 영상 전체 화면 · 필터 창이 열리면(`__filmOverlay()`) 공통 헤더 · 스크롤바를 가림
 - iframe 안에서는 페이지 자체 푸터를 숨김(`html.embed`). 공통 `SiteHeader`·`SiteFooter` 는 RootLayout 이 그림
 - 3D(three.js 0.160)는 CDN 에서 불러옴. WebGL 을 못 쓰는 기기는 `cam-frames.js` 의 미리 그린 장면으로 같은 연출
 - 이전 섹션 컴포넌트(FilmOpening 등)는 `components/` 에 그대로 남아 있음 (지금 화면에서는 안 씀)

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef } from 'react';
  * - iframe 위의 휠·키보드는 바깥 스크롤로 넘김, 터치로 안쪽이 스크롤되면 바깥도 따라감
  * - 안쪽이 스크롤을 잠근 동안(영상 전체 화면·필터 창)에는 바깥도 움직이지 않음
  * - 헤더 글자색: 안쪽이 알려 주는 밝은/어두운 바탕(__filmHeaderLight)을 data-history-theme 로 전달 (SiteHeader 약속)
+ * - 안쪽에서 영상 전체 화면·필터 창이 열리면(__filmOverlay) 공통 헤더와 스크롤바를 가려 그 화면이 맨 위를 덮게 함
  */
 export function useFilmIntroFrame(rootRef, frameRef) {
   const disconnectRef = useRef(null);
@@ -25,6 +26,15 @@ export function useFilmIntroFrame(rootRef, frameRef) {
     let resizeRaf = 0;
     let toneRaf = 0;
     let lastTone = '';
+    let overlay = false;
+    const scrollbar = () => document.querySelector('body > * [data-tone][aria-hidden="true"], body > [data-tone][aria-hidden="true"]');
+    const setOverlay = (on) => {
+      if (on === overlay) return;
+      overlay = on;
+      const v = on ? 'hidden' : '';
+      if (header) header.style.visibility = v;
+      const bar = scrollbar(); if (bar) bar.style.visibility = v;
+    };
 
     const offset = () => root.getBoundingClientRect().top + window.scrollY;
     const frameY = () => Math.min(maxScroll, Math.max(0, window.scrollY - offset()));
@@ -39,7 +49,7 @@ export function useFilmIntroFrame(rootRef, frameRef) {
       const tone = !overFooter && win.__filmHeaderLight?.() ? 'light' : 'dark';
       if (tone !== lastTone || header.dataset.historyTheme !== tone) { lastTone = tone; header.dataset.historyTheme = tone; }
     };
-    const toneLoop = () => { updateTone(); toneRaf = requestAnimationFrame(toneLoop); };   // 안쪽 바탕은 스크롤 뒤에도 부드럽게 바뀌므로 매 프레임 확인
+    const toneLoop = () => { updateTone(); setOverlay(!!win.__filmOverlay?.()); toneRaf = requestAnimationFrame(toneLoop); };   // 안쪽 바탕은 스크롤 뒤에도 부드럽게 바뀌므로 매 프레임 확인
 
     const syncFromPage = () => {
       const y = frameY();
@@ -56,12 +66,22 @@ export function useFilmIntroFrame(rootRef, frameRef) {
       syncFromPage();
     };
     const scheduleMeasure = () => { if (!resizeRaf) resizeRaf = requestAnimationFrame(measure); };
+    // 휠: 따로 만든 애니메이션 없이 브라우저 자체 부드러운 스크롤(behavior: 'smooth')로 넘김.
+    // 마우스 휠 한 칸(큰 값)은 목표 위치를 쌓아 가며 smooth, 터치패드(작은 값이 잘게 들어옴)는 그대로 바로 움직임
+    let wheelTarget = null, wheelAt = 0;
     const wheel = (event) => {
       if (event.ctrlKey) return;                 // 브라우저 확대 제스처는 그대로
       event.preventDefault();
       if (menuOpen() || innerLocked()) return;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
-      window.scrollBy(0, event.deltaY * unit);
+      const dy = event.deltaY * unit;
+      const notch = event.deltaMode !== 0 || Math.abs(dy) >= 50;
+      if (!notch) { wheelTarget = null; window.scrollBy(0, dy); return; }
+      const now = performance.now();
+      const limit = document.documentElement.scrollHeight - window.innerHeight;
+      const base = wheelTarget != null && now - wheelAt < 400 ? wheelTarget : window.scrollY;
+      wheelTarget = Math.max(0, Math.min(limit, base + dy)); wheelAt = now;
+      window.scrollTo({ top: wheelTarget, behavior: 'smooth' });
     };
     const keydown = (event) => {
       if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
@@ -98,6 +118,7 @@ export function useFilmIntroFrame(rootRef, frameRef) {
       mo?.disconnect();
       cancelAnimationFrame(resizeRaf);
       cancelAnimationFrame(toneRaf);
+      setOverlay(false);
       if (header) delete header.dataset.historyTheme;
     };
   }, [rootRef, frameRef]);
