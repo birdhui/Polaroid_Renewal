@@ -220,6 +220,33 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
     el.style.setProperty('--size', state.size.toFixed(1));
     el.style.setProperty('--op', state.op.toFixed(3));
     el.style.zIndex = String(state.z);
+    // 움직이는 동안 넣었던 px 값을 지우고 다시 CSS 계산(화면 크기를 따라감)으로 돌려놓는다
+    el.style.removeProperty('translate');
+    el.style.removeProperty('scale');
+  };
+
+  // 움직이는 동안(약 0.9초)에는 프레임마다 위치·크기를 px 로 바로 넣는다.
+  // CSS 변수(--cx 등)로 넣으면 브라우저가 매 프레임 카메라마다 화면 크기 단위(cqw)가 섞인 계산식을 다시 풀어서 버벅인다.
+  // 화면 배율(--kx --ky --k)은 움직이기 시작할 때 한 번만 잰다 (scaleProbe). 다 움직이면 paint() 로 CSS 변수 방식으로 돌아간다.
+  const scaleProbe = useRef(null);
+  const measureScale = () => {
+    const probe = scaleProbe.current;
+    const kx = probe ? probe.offsetWidth / 1000 : 1;
+    const ky = probe ? probe.offsetHeight / 1000 : 1;
+    return { kx, ky, k: Math.min(kx, ky) };
+  };
+  const paintMoving = (id, state, scale, mouse) => {
+    const el = cameraRefs.current[id];
+    if (!el) return;
+    const depth = Number(el.style.getPropertyValue('--depth')) || 1;
+    const x = state.cx * scale.kx - 110 * scale.k + mouse.x * depth;
+    const y = state.cy * scale.ky - 110 * scale.k + mouse.y * depth;
+    el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+    el.style.scale = (state.size / 220).toFixed(4);
+    const op = state.op.toFixed(3);
+    if (el.style.getPropertyValue('--op') !== op) el.style.setProperty('--op', op);
+    const z = String(state.z);
+    if (el.style.zIndex !== z) el.style.zIndex = z;
   };
 
   useEffect(() => {
@@ -241,8 +268,23 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
     const t0 = performance.now();
     const clusters = FINDER_CAMERAS.map((camera, order) => clusterPoint(order));
     started.current = true;
+    const stage = stageRef.current;
+    const scale = measureScale();
+    // 움직이는 동안에는 흐림·그림자를 잠깐 끈다 (CSS: .stage[data-moving]) — 멈춘 뒤 다시 서서히 들어온다
+    if (stage) stage.dataset.moving = 'true';
+    const finish = () => {
+      FINDER_CAMERAS.forEach((camera) => {
+        current.current[camera.id] = targets[camera.id];
+        paint(camera.id, targets[camera.id]);
+      });
+      if (stage) delete stage.dataset.moving;
+    };
     const tick = (now) => {
       let running = false;
+      const mouse = {
+        x: parseFloat(stage?.style.getPropertyValue('--mx')) || 0,
+        y: parseFloat(stage?.style.getPropertyValue('--my')) || 0,
+      };
       FINDER_CAMERAS.forEach((camera, order) => {
         const wait = ((order * 0.6180339887) % 1) * STAGGER;
         const time = now - t0;
@@ -251,12 +293,18 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         const state =
           time <= 0 ? from[camera.id] : own >= GATHER_DURATION + SPREAD_DURATION ? targets[camera.id] : move(from[camera.id], targets[camera.id], clusters[order], own);
         current.current[camera.id] = state;
-        paint(camera.id, state);
+        paintMoving(camera.id, state, scale, mouse);
       });
       if (running) frame.current = requestAnimationFrame(tick);
+      else finish();
     };
     frame.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame.current);
+    return () => {
+      cancelAnimationFrame(frame.current);
+      // 중간에 다른 답으로 바뀌면 지금 자리(px)를 CSS 변수로 옮겨 두고 새 모션이 거기서 이어 간다
+      FINDER_CAMERAS.forEach((camera) => paint(camera.id, current.current[camera.id]));
+      if (stage) delete stage.dataset.moving;
+    };
     // trio 가 바뀔 때만 다시 돈다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trioKey]);
@@ -332,6 +380,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
     <section className={styles.questions} aria-label="카메라 찾기 질문" data-compare-questions="">
       <div className={styles.scene} aria-hidden="true">
         <div ref={stageRef} className={styles.stage} data-focus={Boolean(focusCamera)} data-opening={flight?.kind === 'open' || Boolean(detailId)} data-picks={pickIds.length > 0}>
+          <span ref={scaleProbe} className={styles.scaleProbe} />
           {FINDER_CAMERAS.map((camera, index) => (
             <img
               key={camera.id}
