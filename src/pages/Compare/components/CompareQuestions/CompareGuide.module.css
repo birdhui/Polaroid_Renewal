@@ -5,6 +5,8 @@
 .guide {
   position: fixed;
   inset: 0;
+  /* 스크롤 막대가 자리를 차지하는 브라우저에서도 오른쪽 끝까지 덮는다 (막대 자리만큼 흰 줄이 남지 않게) */
+  width: 100vw;
   z-index: var(--z-overlay, 1000);
   /* 화면 전체(카드 위 포함)를 덮어, 어디를 눌러도 안내만 닫히고 아래로는 전달되지 않는다 */
   cursor: pointer;

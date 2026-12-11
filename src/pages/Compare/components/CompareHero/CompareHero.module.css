@@ -166,7 +166,7 @@
 .copy {
   /* 시안: 영문 제목 윗면이 화면 위에서 454 (1080 기준) — 그 위의 'Find & Compare' 줄 만큼 위로 올려 제목 자리는 그대로 */
   position: absolute;
-  top: calc(454 * var(--ky) - 18px - max(calc(43 * var(--u)), 24px));
+  top: calc(454 * var(--ky) - 18px - max(calc(43 * var(--u)), 30px));
   left: 0;
   right: 0;
   display: flex;
@@ -210,7 +210,7 @@
 
 /* 제목 위 작은 영문 — Outfit Regular 18 */
 .eyebrow {
-  margin: 0 0 max(calc(43 * var(--u)), 24px);
+  margin: 0 0 max(calc(43 * var(--u)), 30px); /* 글씨 크기는 고정인데 간격만 줄어 붙어 보이지 않게 최소값 */
   font-family: var(--compare-font-en);
   font-size: 18px;
   font-weight: 400;
@@ -240,7 +240,7 @@
 
 /* 제목 아래 한글 안내 — 16 · Pretendard Light, Cameras 페이지 안내 문구와 같은 짜임 */
 .sub {
-  margin: calc(17 * var(--u)) 0 0;
+  margin: max(calc(17 * var(--u)), 14px) 0 0; /* 좁은 화면에서 제목과 붙지 않게 최소값 */
   font-family: var(--compare-font-ko);
   font-size: 16px;
   font-weight: 300;
@@ -309,7 +309,7 @@
   }
 
   .cta {
-    margin-top: 40px;
+    margin-top: 48px;
     width: 137px;
     height: 41px;
     font-size: 14px;
