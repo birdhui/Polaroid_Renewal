@@ -1,7 +1,7 @@
 /*
  * 추천 결과 — 3열 카드 (참고: Vitra Office Chair Finder 결과 화면)
  * 숫자는 1920 기준 px 이고 --u 를 곱해 화면에 맞게 줄어든다. (--u 는 ComparePage.module.css 참고)
- * 상자 비율(453 x 546)·간격·글씨 크기는 참고 화면을 재서 옮긴 값이다.
+ * 간격·글씨 크기는 참고 화면을 재서 옮긴 값이고, 상자 비율은 참고 화면(453:546)보다 세로를 줄였다.
  */
 .result {
   --box-bg: #f4f4f4; /* 참고 화면의 밝은 회색 상자 */
@@ -98,7 +98,7 @@
   display: grid;
   place-items: center;
   width: 100%;
-  aspect-ratio: 453 / 546;
+  aspect-ratio: 453 / 490; /* 정사각형보다 세로가 조금 긴 정도 (참고 화면은 453:546 이었지만 세로가 길어 보여 줄였다) */
   margin: 0;
   padding: 0;
   border: 0;
