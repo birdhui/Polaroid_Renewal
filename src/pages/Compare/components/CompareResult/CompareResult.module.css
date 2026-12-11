@@ -5,6 +5,7 @@
  */
 .result {
   --box-bg: #f4f4f4; /* 참고 화면의 밝은 회색 상자 */
+  --box-w: calc(372 * var(--u)); /* 회색 상자 한 칸의 폭 (1920 기준 px) — 높이는 아래 비율(453:546)을 따라간다 */
   --match: #e2483d; /* 매치 % — 카메라 상세 창과 같은 빨간색 */
 
   display: flex;
@@ -20,8 +21,10 @@
 
 .inner {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* 카드 폭은 본문 폭을 3등분하지 않고 상자 크기(아래 --box-w)로 정해, 넓은 화면에서 상자와 카메라가 너무 커지지 않게 한다 */
+  grid-template-columns: repeat(3, minmax(0, var(--box-w)));
   gap: calc(64 * var(--u));
+  justify-content: center;
   width: 100%;
   max-width: none;
   margin: 0 auto;
@@ -131,7 +134,7 @@
 
 .image {
   display: block;
-  width: 58%;
+  width: 54%;
   max-width: none;
   height: auto;
   aspect-ratio: 1;
@@ -269,7 +272,7 @@
   .inner {
     grid-template-columns: minmax(0, 1fr);
     gap: 64px;
-    max-width: 460px;
+    max-width: 400px;
     padding: 40px 20px 72px;
   }
 
