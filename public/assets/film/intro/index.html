@@ -114,10 +114,10 @@
   /* 온도 눈금 (이전 Film 페이지 FilmTemperature 디자인): 1px 눈금 · 9칸마다 긴 눈금 · 가운데에 온 눈금만 길고 진하게 ·
      눈금 색은 위치에 따라 흰색 → 하늘 → 초록 → 노랑 → 빨강 그라데이션 · 양 끝은 흐리게 · 라벨 10℃ 28℃ 32℃ (현재 온도만 흰색 굵게) */
   #ruler { -webkit-mask-image: linear-gradient(to right, transparent, #000 15% 85%, transparent); mask-image: linear-gradient(to right, transparent, #000 15% 85%, transparent); }
-  #rband { position: absolute; left: 0; top: 0; height: 100%; will-change: transform; }
-  #rband i { position: absolute; top: 0; height: 72px; width: 1px; margin-left: -0.5px; }
+  #rband { position: absolute; left: 0; top: 0; height: 100%; }
+  #rband i { position: absolute; top: 0; height: 72px; width: calc(1px / var(--rs, 1)); }   /* 화면에서 정확히 1px (무대 축소 비율만큼 보정) */
   #rband i::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 22px; background: var(--tc); opacity: .85;
-                    transition: height 160ms ease-out, opacity 160ms ease-out; }
+}
   #rband i.lg::after { height: 38px; }
   #rband i.on::after { height: 72px; opacity: 1; }
   #rband b { position: absolute; top: 86px; transform: translateX(-50%); font: 400 14px/21px 'Outfit', sans-serif; color: rgb(255 255 255 / .62); white-space: nowrap; }
@@ -1112,6 +1112,20 @@ const tickColor = (x) => {                                // 그라데이션(0~6
   return 'rgb(220,73,76)';
 };
 const ticks = [], tlabels = [];
+/* 눈금이 화면 픽셀 사이에 걸치면 1px 선이 흐린 두 줄로 보임 → 매 프레임 각 눈금을 화면 픽셀 경계에 맞춤 */
+let snapKey = '';
+function snapTicks() {
+  const R = $('ruler'), s = stageFit(innerWidth, innerHeight).s, dpr = devicePixelRatio || 1;
+  const left = R.getBoundingClientRect().left, m = /translateX\((-?[\d.]+)px\)/.exec(TE.band.style.transform), tx = m ? +m[1] : 0;
+  const key = [left.toFixed(2), tx, s.toFixed(4), dpr].join();
+  if (key === snapKey) return; snapKey = key;
+  R.style.setProperty('--rs', s.toFixed(4));
+  for (const [t, el] of ticks) {
+    const u = t / 9 * labelGap(), x = left + (tx + u) * s;            // 이 눈금의 화면 위치
+    const snapped = Math.round(x * dpr) / dpr;
+    el.style.transform = `translateX(${((snapped - x) / s).toFixed(3)}px)`;
+  }
+}
 function buildRuler() {
   TE.band.textContent = ''; ticks.length = 0; tlabels.length = 0;
   for (let t = -18; t <= 45; t++) {                        // 이전 디자인과 같은 64개
@@ -1145,7 +1159,8 @@ function temperature(c) {
   if (rulerMode !== MOBILE) { rulerMode = MOBILE; buildRuler(); lastNear = lastLab = null; }   // 모바일 ↔ 데스크톱: 눈금 간격 다시
   TE.band.style.transform = `translateX(${(rulerW() / 2 - P * labelGap()).toFixed(1)}px)`;      // 가운데에 현재 온도
   const near = Math.round(9 * P), lab = Math.round(P);
-  if (near !== lastNear) { lastNear = near; for (const [t, el] of ticks) el.classList.toggle('on', t === near); }
+  if (near !== lastNear) { lastNear = near; for (const [t, el] of ticks) el.classList.toggle('on', t === near); }   // 긴 선은 항상 하나 (전: 바뀔 때 길이 전환이 겹쳐 두 줄로 보였음)
+  snapTicks();
   if (lab !== lastLab) { lastLab = lab; tlabels.forEach((b, i) => b.classList.toggle('on', i === lab)); }
   // 사진: 10°C → 28°C → 32°C
   const a = clamp01((deg - 10) / 18), b2 = clamp01((deg - 28) / 4);
