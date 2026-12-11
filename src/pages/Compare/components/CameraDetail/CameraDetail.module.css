@@ -153,6 +153,129 @@
   height: min(46dvh, 57%);
 }
 
+/* ---- 360° 보기 ---- */
+.spinSlide {
+  position: relative;
+}
+
+/* 좌우로 끌 수 있다는 걸 커서로 알려 준다.
+ * 360° 사진은 모든 각도가 한 틀에 들어가게 여백이 넉넉해서, 정면 사진과 같은 크기로 보이게 --spin-scale 배 키운다 (모델별 값은 compareProductGallery.js) */
+.spin {
+  scale: var(--spin-scale, 1);
+  translate: 0 -5%; /* 아래 색상 줄과 여유가 생기게 조금 위로 */
+  cursor: grab;
+  touch-action: pan-y;
+  outline: none;
+}
+
+.spin:active {
+  cursor: grabbing;
+}
+
+/* 사진 위 '⟲ 360°' 표시 — 사진 영역 위쪽 가운데, 사이트 버튼과 같은 검은 원 아이콘 */
+.spinBadge {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-family: var(--compare-font-en, var(--font-sans));
+  font-size: 16px;
+  font-weight: 500;
+  color: #151515;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.spinBadge svg {
+  /* 질문 카드 이전·다음 버튼과 같은 검은 원 + 흰 아이콘 */
+  width: 30px;
+  height: 30px;
+  padding: 6px;
+  color: #fff;
+  background: #151515;
+  border-radius: 50%;
+}
+
+.spinBadge path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 색상 고르기 — 사진 아래쪽에 네모 색상칩 한 줄 (시안) */
+.spinColors {
+  position: absolute;
+  bottom: 12%;
+  left: 50%;
+  display: flex;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  translate: -50% 0;
+}
+
+.spinColor {
+  position: relative;
+  display: block;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.spinColorChip {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border: 1px solid rgb(0 0 0 / 0.08); /* 밝은 색(화이트)도 바탕과 구분되게 */
+}
+
+/* 고른 칩: 둘레 네 모서리 표시 (#151515) */
+.spinColor[aria-pressed='true']::before {
+  position: absolute;
+  inset: -7px;
+  content: '';
+  --c: #151515;
+  --l: 9px;
+  --w: 2px;
+  background:
+    linear-gradient(var(--c) 0 0) top left / var(--l) var(--w),
+    linear-gradient(var(--c) 0 0) top left / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) top right / var(--l) var(--w),
+    linear-gradient(var(--c) 0 0) top right / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) bottom left / var(--l) var(--w),
+    linear-gradient(var(--c) 0 0) bottom left / var(--w) var(--l),
+    linear-gradient(var(--c) 0 0) bottom right / var(--l) var(--w),
+    linear-gradient(var(--c) 0 0) bottom right / var(--w) var(--l);
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+
+.spinColor:focus-visible {
+  outline: 1px solid #151515;
+  outline-offset: 9px;
+}
+
+/* 고른 색 이름 (한글) — 칩 아래 */
+.spinColorName {
+  position: absolute;
+  top: calc(100% + 16px);
+  left: 50%;
+  font-family: var(--compare-font-ko, var(--font-sans));
+  font-size: 14px;
+  white-space: nowrap;
+  color: #151515;
+  translate: -50% 0;
+  pointer-events: none;
+  animation: info-in 240ms ease both;
+}
+
 .lifestyle .photo {
   width: 100%;
   height: 100%;
@@ -419,22 +542,6 @@ button.rowHead {
   color: #111;
 }
 
-.swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.swatch {
-  width: 18px;
-  height: 18px;
-  border: 1px solid rgb(0 0 0 / 0.15);
-  border-radius: 50%;
-}
-
 /* 좁은 화면: 사진 위, 정보 아래로 쌓고 창 전체가 스크롤된다 */
 @media (max-width: 900px) {
   .overlay {
@@ -442,13 +549,20 @@ button.rowHead {
     overflow-y: auto;
   }
 
+  /* 좁은 화면: 사진은 위에서 옆으로 넘겨 보고(한 장씩 딱 맞춰 멈춤), 바로 아래에 정보가 온다 */
   .gallery {
-    height: auto;
-    overflow: visible;
+    display: flex;
+    height: 56dvh;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
   }
 
   .slide {
-    height: 70dvh;
+    flex: 0 0 100%;
+    height: 100%;
+    scroll-snap-align: start;
   }
 
   .scrollHint {
