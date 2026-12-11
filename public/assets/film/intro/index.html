@@ -135,11 +135,9 @@
   /* 재생 아이콘: 영상 가운데 고정, 네 모퉁이 모양 */
   #qplay { position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; pointer-events: auto; cursor: pointer; }
   #qplay svg { display: block; width: 100%; height: 100%; }
-  /* 호버: 흰 배경이 가운데에서 부드럽게 퍼지며 채워짐 */
-  #qplay .bg { fill: #fff; transform-box: fill-box; transform-origin: center; transform: scale(0); opacity: 0;
-               transition: transform .55s cubic-bezier(.22,.75,.25,1), opacity .35s ease; }
-  #qplay .tri { transition: fill .4s ease .08s; }
-  #qplay:hover .bg { transform: scale(1); opacity: 1; }
+  /* 호버: 모션 없이 바로 흰 바탕(#fff) + 아이콘 #151515 */
+  #qplay .bg { fill: #fff; opacity: 0; }
+  #qplay:hover .bg { opacity: 1; }
   #qplay:hover .tri { fill: #151515; }
   #qstage .q-mark { position: absolute; left: 0; right: 0; margin: 0; font: 600 30px/30px 'Outfit', serif; font-style: italic; }
   #qstage .q-text { position: absolute; left: 0; right: 0; top: 813px; margin: 0; font: 300 18px/24px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; }
@@ -156,6 +154,7 @@
   #pmute { left: 28px; top: 28px; width: 40px; height: 40px; }
   #pclose { right: 22px; top: 22px; width: 40px; height: 40px; }
   #pclose span { position: absolute; inset: 4px; border: 1.5px solid #fff; border-radius: 9px; display: grid; place-items: center; font: 300 16px/1 'Outfit', sans-serif; }
+  #pclose:hover span { background: #fff; color: #151515; }   /* 호버: 모션 없이 흰 바탕 + 아이콘 #151515 */
   #ptime { position: absolute; left: 40px; bottom: 50px; width: 520px; height: 46px; cursor: pointer; }
   #ptime .t { position: absolute; top: 0; transform: translateX(-50%); font: 500 14px/16px 'Outfit', sans-serif; white-space: nowrap; }
   #ptime .dot { position: absolute; top: 22px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: #fff; }
@@ -187,11 +186,11 @@
   /* 필터 패널 글씨·간격: 8pt 그리드 (32 · 16 · 간격 8의 배수) */
   #fdin h3 { position: absolute; left: 64px; top: 48px; margin: 0; font: 600 32px/40px 'Outfit', sans-serif; letter-spacing: -0.01em; }
   #facc { position: absolute; left: 64px; right: 40px; top: 152px; }
-  .fsec > button { display: block; background: none; border: 0; padding: 8px 0; color: #111; cursor: pointer; font: 500 16px/24px 'Outfit', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
+  .fsec > button { display: block; background: none; border: 0; padding: 8px 0; color: #111; cursor: pointer; font: 400 14px/22px 'Outfit', sans-serif; letter-spacing: .04em; text-transform: uppercase; }
   .fsec > button i { display: inline-block; width: 16px; font-style: normal; }
   .fbody { overflow: hidden; height: 0; transition: height .5s cubic-bezier(.2,.7,.2,1); }
   .fsort { padding: 16px 0 32px; display: grid; row-gap: 16px; }
-  .fsort label { display: flex; align-items: center; gap: 16px; font: 400 16px/24px 'Pretendard Variable', Pretendard, sans-serif; cursor: pointer; user-select: none; }
+  .fsort label { display: flex; align-items: center; gap: 16px; font: 400 14px/22px 'Pretendard Variable', Pretendard, sans-serif; cursor: pointer; user-select: none; }
   .fsort input { appearance: none; width: 16px; height: 16px; margin: 0; border: 1px solid #9a9a9a; border-radius: 1px; display: grid; place-items: center; cursor: pointer; }
   .fsort input:checked { background: #111; border-color: #111; }
   .fsort input:checked::after { content: ''; width: 8px; height: 4px; border: solid #fff; border-width: 0 0 1.5px 1.5px; transform: translateY(-1px) rotate(-45deg); }
@@ -208,7 +207,7 @@
     background-repeat: no-repeat; }
   .fcam img { max-width: 84px; max-height: 80px; transition: transform .4s cubic-bezier(.2,.7,.2,1); }
   .fcam:hover img { transform: scale(1.06); }
-  .fcam b { font: 400 16px/24px 'Outfit', sans-serif; letter-spacing: .02em; }
+  .fcam b { font: 400 12px/18px 'Outfit', sans-serif; letter-spacing: .02em; }
   .fcam:hover span.im, .fcam:focus-visible span.im, .fcam.on span.im { background: #ebebeb; }   /* 호버 = 선택: 회색 박스 + 네 모서리 꺾쇠 */
   .fcam:hover span.im::before, .fcam:focus-visible span.im::before, .fcam.on span.im::before { opacity: 1; }
   .fcam.on b { font-weight: 600; }
@@ -460,10 +459,8 @@
   html.m .fcam img { max-width: 62px; max-height: 56px; }
   html.m .fcams { row-gap: 24px; }
   /* 모바일 필터 글씨 조금씩 작게 */
-  html.m .fsec > button { font-size: 14px; line-height: 22px; }
-  html.m .fsort label { font-size: 14px; line-height: 22px; gap: 12px; }
+  html.m .fsort label { gap: 12px; }
   html.m .fsort { row-gap: 14px; }
-  html.m .fcam b { font-size: 13px; line-height: 20px; }
   html.m .fcam { gap: 12px; }
   html.m #fdfoot button { height: 44px; font-size: 14px; }
   /* 푸터: 기존 SiteFooter 의 좁은 화면(760px 이하) 배치 그대로 */
@@ -642,6 +639,12 @@ const EMBED = window.parent !== window;
 if (EMBED) document.documentElement.classList.add('embed');
 let headerLight = true, bgLight = true;                                  // 맨 위(헤더 자리)가 밝은 바탕인지 — 앱 헤더 글자색을 정할 때 씀
 window.__filmHeaderLight = () => headerLight;
+let overlayUntil = 0;                                     // 영상 전체 화면 · 필터 창이 열려 있거나 닫히는 중인 동안 앱 헤더·스크롤바를 가림
+window.__filmOverlay = () => {
+  const open = !!(document.querySelector('#player.on') || document.querySelector('#fdrawer.on'));
+  if (open) overlayUntil = performance.now() + 700;
+  return open || performance.now() < overlayUntil;
+};
 let MOBILE = false;
 function setMode() { MOBILE = innerWidth < 768 || innerWidth / innerHeight < 0.8; document.documentElement.classList.toggle('m', MOBILE); }
 setMode();
@@ -1349,13 +1352,17 @@ function applyFilter() {
 }
 function openDrawer() {
   layoutDrawer(); FD.drawer.classList.add('on'); FD.back.classList.add('on'); FD.drawer.setAttribute('aria-hidden', 'false');
-  document.documentElement.style.overflow = 'hidden';
+  document.documentElement.style.overflow = 'hidden';   // 창이 열려 있는 동안 페이지 스크롤 막음
 }
 function closeDrawer() {
   FD.drawer.classList.remove('on'); FD.back.classList.remove('on'); FD.drawer.setAttribute('aria-hidden', 'true');
   document.documentElement.style.overflow = '';
 }
 FD.btn.addEventListener('click', openDrawer);
+/* 휴대폰: 화면을 쓸어 넘기는 스크롤은 overflow 잠금만으로는 안 막힘 → 필터 창·영상 전체 화면이 열려 있는 동안 터치 스크롤을 직접 막음 */
+addEventListener('touchmove', (e) => {
+  if (FD.drawer.classList.contains('on') || PL.root.classList.contains('on')) e.preventDefault();
+}, { passive: false });
 $('fclose').addEventListener('click', closeDrawer);
 FD.back.addEventListener('click', closeDrawer);
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && FD.drawer.classList.contains('on')) closeDrawer(); });
@@ -1554,8 +1561,9 @@ function lowerFlow() {
   const trackH = Math.round(H * LOW_START + (hF + hY + hZ + FH) * LOW_SLOW + H);
   if (Math.abs(trackH - lastTrackH) > 1) { lastTrackH = trackH; $('track').style.height = trackH + 'px'; }
   // 휠 한 칸씩 뚝뚝 끊기지 않게 스크롤 위치를 부드럽게 따라감 (영상 섹션을 Find your Film 이 덮으며 올라오는 구간부터 끝까지)
-  lowSY = lowSY == null || Math.abs(scrollY - lowSY) > H * 3 ? scrollY : lowSY + (scrollY - lowSY) * kf(0.12);
-  if (Math.abs(scrollY - lowSY) < 0.3) lowSY = scrollY;
+  // 스크롤 위치를 그대로 씀 (따라가는 지연 모션 없음) — 지연이 있으면 FAQ → 푸터로 넘어갈 때 섹션이 실제 스크롤과 어긋나 흔들려 보였음.
+  // 부드러움은 브라우저 자체 스크롤(휠 부드럽게 스크롤)이 맡음
+  lowSY = scrollY;
   const off = (lowSY - H * LOW_START) / LOW_SLOW;  // 아래쪽 흐름이 시작된 뒤 움직인 거리 (px) — 스크롤 LOW_SLOW px 에 1px 씩 천천히
   const fit = fitL;
   const place = (root, top, h = H) => {
@@ -1573,6 +1581,8 @@ function lowerFlow() {
   if (off >= H) QS.root.style.visibility = 'hidden';       // 다 덮인 뒤에만 숨김 (섹션 사이 틈 방지)
   document.body.style.background = off >= H ? '#fff' : '';
   const findTop = off <= 0 ? H : H - off;
+  // 필터 창이 열린 채 다른 섹션으로 넘어가면(화면 가운데가 Find your Film 을 벗어나면) 저절로 닫힘
+  if (FD.drawer.classList.contains('on') && (findTop > H * 0.5 || findTop + hF < H * 0.5)) closeDrawer();
   headerLight = findTop <= 64 || (bgLight && cS <= 0);   // 흰 섹션이 헤더 자리까지 올라왔거나, 인트로의 흰 바탕일 때
   if (place(FD.root, findTop, hF)) {
     FD.stage.style.transform = MOBILE ? `translate(${(W - 430 * sL) / 2}px, ${Math.max(0, (hF - 840 * sL) / 2)}px) scale(${sL})` : fit;   // 모바일: 화면이 더 길면 내용을 세로 가운데 (위·아래 여백 같게)
