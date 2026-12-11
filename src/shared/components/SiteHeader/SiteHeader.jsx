@@ -272,7 +272,7 @@ export default function SiteHeader() {
     <header ref={headerRef} className={styles.header} data-tone="light" data-open={open ? 'true' : undefined}>
       {/* 메뉴 글꼴 Outfit Light (History GNB 와 같음). React 19 가 <head> 로 올리고 한 번만 불러온다 */}
       <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300&display=swap" precedence="default" />
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400&display=swap" precedence="default" />
       {/* 로고는 CSS mask 로 그려 글자색(흰색/검정)을 따라간다. 작은 SVG 는 Vite 가 data URL 로 넣는데,
           그 안에 따옴표·공백이 있어 url() 을 반드시 따옴표로 감싸야 한다 (안 감싸면 mask 가 깨져 흰 사각형만 보임) */}
       <Link
