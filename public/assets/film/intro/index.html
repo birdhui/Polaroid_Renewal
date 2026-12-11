@@ -665,7 +665,7 @@ let DTF = 1;
 const kf = (r) => 1 - Math.pow(1 - r, DTF);
 /* ===== 설정 ===== */
 const TITLE = 'Polaroid Instant Film';
-const PHOTOS = Array.from({ length: 20 }, (_, i) => `drift/drift-${String(i + 1).padStart(2, '0')}.webp`);   // History 페이지와 같은 인화지 사진 20장 (흰 테두리 포함 · 배경 투명)
+const PHOTOS = Array.from({ length: 18 }, (_, i) => `drift/film-${String(i + 1).padStart(2, '0')}.webp`);   // 메인 페이지 갤러리와 같은 인화지 사진 18장 (흰 테두리 포함 · 배경 투명)
 const MIN_LOAD = 800;        // 글자 채우기 시간 ms (예전 1600 → 2배 빠르게)
 
 /* ===== 레이아웃: 원본 비율 (1280 기준 측정값) =====
