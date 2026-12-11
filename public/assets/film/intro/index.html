@@ -450,8 +450,11 @@
   html.m .zq { font-size: 15px; letter-spacing: -0.3px; }
   html.m .zans { margin-top: 14px; font-size: 15px; letter-spacing: -0.4px; }
   /* 모바일 FAQ: 답변 사진을 질문 아래 왼쪽에 띄우고, 사진 위쪽 오른편부터 답변 글이 시작돼 사진을 감싸며 흐름 */
-  .zimg { display: none; }
-  html.m .zpanel > div { display: flow-root; }
+  /* 답변: 사진은 왼쪽에 고정, 글은 그 오른쪽 (데스크톱) */
+  .zpanel > div > .zwrap { display: grid; grid-template-columns: 136px 1fr; column-gap: 32px; align-items: start; margin-top: 20px; }
+  .zimg { display: block; position: relative; width: 136px; aspect-ratio: 882 / 1073; overflow: hidden; }
+  .zwrap .zans { margin-top: 0; }
+  html.m .zpanel > div, html.m .zpanel > div > .zwrap { display: flow-root; margin-top: 0; }
   html.m .zans span { display: inline; }   /* 모바일: 문장마다 줄을 바꾸지 않고 이어서 씀 */
   html.m .zans span + span::before { content: ' '; }
   html.m .zimg { display: block; position: relative; float: left; width: 112px; aspect-ratio: 882 / 1073; overflow: hidden; margin: 14px 14px 6px 0; }
@@ -1498,7 +1501,7 @@ const ZQ = [
 ];
 const ZS = { root: $('faq'), stage: $('zstage'), list: $('zqs'), photo: $('zphoto') };
 ZS.list.innerHTML = ZQ.map((it, i) => `<div class="zitem" data-open="false"><button class="zq" type="button" aria-expanded="false" aria-controls="zans${i}">${it.q}<span class="zicon" aria-hidden="true"><svg viewBox="0 0 14 14"><path d="M1 7h12M7 1v12"/></svg></span></button>`
-  + `<div class="zpanel" id="zans${i}" aria-hidden="true"><div><div class="zimg" data-q="${i}" aria-hidden="true"><img src="${it.img}" alt=""></div><p class="zans">${it.a.map((l) => `<span>${l}</span>`).join('')}</p></div></div>`
+  + `<div class="zpanel" id="zans${i}" aria-hidden="true"><div><div class="zwrap"><div class="zimg" data-q="${i}" aria-hidden="true"><img src="${it.img}" alt=""></div><p class="zans">${it.a.map((l) => `<span>${l}</span>`).join('')}</p></div></div></div>`
   + `<div class="zdiv" aria-hidden="true"><img class="cl" src="faq/faq-divider.svg" alt=""><img class="op" src="faq/faq-open-divider.svg" alt=""></div></div>`).join('');
 const zItems = [...ZS.list.querySelectorAll('.zitem')];
 let zOpen = -1, zPhotoOn = false;
@@ -1507,10 +1510,7 @@ function zHidePhoto() { zPhotoOn = false; ZS.photo.classList.remove('on'); }
 zItems.forEach((item, i) => item.querySelector('.zq').addEventListener('click', (e) => {
   const opening = zOpen !== i; zOpen = opening ? i : -1;
   zItems.forEach((it, j) => { const o = j === zOpen; it.dataset.open = o; it.querySelector('.zq').setAttribute('aria-expanded', o); it.querySelector('.zpanel').setAttribute('aria-hidden', !o); });
-  if (opening && e.detail > 0 && !MOBILE) {             // 모바일은 답변 안의 사진으로 보여 줌                       // 마우스로 열었을 때만 (키보드로 열면 사진 없음)
-    ZS.photo.dataset.q = i; ZS.photo.querySelector('img').src = ZQ[i].img; zMove(e);
-    zPhotoOn = true; ZS.photo.classList.add('on'); e.stopPropagation();
-  } else zHidePhoto();
+  zHidePhoto();                                          // 사진은 이제 답변 안 왼쪽에 고정으로 보여 줌 (커서를 따라다니던 사진은 쓰지 않음)
 }));
 addEventListener('pointermove', (e) => { if (zPhotoOn) zMove(e); }, { passive: true });
 addEventListener('click', (e) => { if (zPhotoOn && !e.target.closest('button, a, input, select, textarea, label, summary, [contenteditable="true"]')) zHidePhoto(); });
