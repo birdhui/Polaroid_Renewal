@@ -1172,6 +1172,7 @@ export function mountPolaroidScene(signal) {
   // 밝기 단계가 모자라 매끈한 면에 줄무늬(계단)가 생기던 문제 → 화면에 쓰기 직전 아주 미세한 노이즈를 섞어 계단을 지움 (블러 경로 · 아래 재질 모두)
   const outMat = new THREE.ShaderMaterial({ uniforms: { tMap: { value: null } }, vertexShader: BL_VS, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, dithering: true,
     fragmentShader: `uniform sampler2D tMap; varying vec2 vUv;
+      #include <common>
       #include <dithering_pars_fragment>
       void main() { vec4 c = texture2D(tMap, vUv); vec3 rgb = c.a > 0.0001 ? c.rgb / c.a : vec3(0.0);
         gl_FragColor = vec4(rgb, c.a);
