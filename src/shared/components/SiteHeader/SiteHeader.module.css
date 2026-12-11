@@ -190,7 +190,7 @@
   display: block;
   padding: 6px 0;
   color: inherit;
-  font: var(--fw-title) var(--fs-h1) / var(--lh-title) 'Outfit', var(--font-sans); /* 섹션 제목 토큰 */
+  font: 400 var(--fs-h1) / var(--lh-title) 'Outfit', var(--font-sans); /* 크기는 섹션 제목 토큰, 굵기는 400 */
   letter-spacing: var(--ls-title);
   text-decoration: none;
 }
