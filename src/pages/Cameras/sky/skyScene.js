@@ -45,7 +45,7 @@ const mapU = (r) => (r < SPIN_A ? r : r < SPIN_A + (SPIN_B - SPIN_A) * SPIN_SLOW
  * 카메라 소개(C)부터 footer 전까지 흰 배경 위에서 이어짐 → 아래쪽 구름 바다 · 잔디 언덕 장면은 쓰지 않음 (코드는 남겨 둠)
  */
 const WHITE_BG = true;
-const WHITE_IN = [335, 425]; // 하늘에서 내려가 구름을 지나 흰 배경으로 바뀌는 구간 (카메라가 B → C 로 돌기 시작 ~ C 문구가 나오기 직전)
+const WHITE_IN = [340, 430]; // 흰 배경이 C 문구와 함께 아래 → 위로 올라오는 구간 (카메라가 B → C 로 돌기 시작 ~ C 장면)
 /** 스크롤 구간이 끝나는 시점 — 흰 배경: 카드 구간(E)이 끝나면 바로 끝나 푸터로 이어짐
  *  (구름 바다 · 잔디 언덕을 쓸 때는 잔디 언덕이 다 올라오는 1425) */
 const SCENE_END = WHITE_BG ? 1060 : 1425;
@@ -250,11 +250,11 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   const ROLL0 = -Math.PI * 0.9; // 처음 렌즈 접사 때 카메라가 굴러(roll) 있는 각도
   const LENS_FILL = 0.62; // 처음 렌즈 유리 반지름 = 화면 대각선 × 이 값 (화면을 다 덮음)
   /*
-   * 하늘 (hero · "Take a moment…" 장면 배경): Blender 로 렌더한 360° 하늘 파노라마 한 장(위: 높은 구름이 떠 있는 하늘, 아래: 발밑 구름 바다)을
+   * 하늘 (hero · "Take a moment…" 장면 배경): Blender 로 렌더한 360° 하늘 파노라마(흰 뭉게구름이 떠 있는 파란 하늘)를
    * 화면 크기 캔버스에 잘라 그린다.
    *  · 옆으로 천천히 흘려 구름이 움직이는 하늘 (360° 라 끝과 처음이 이어져 끊김 없음)
-   *  · B → C: 시선이 하늘 위에서 아래로 내려가며 발밑 구름 바다가 밑에서 차오르고, 그 속으로 들어가(확대) 하얗게 덮였다가 흰 배경으로
-   *  · 렌즈 속 hero 는 따로 그리지 않고, 3D 렌즈 유리 자리를 투명하게 뚫어 이 하늘이 그대로 비쳐 보이게 함 (캔버스 한 장 · 텍스처 업로드 없음)
+   *  · 렌즈 속 hero 는 따로 그리지 않고, 3D 렌즈 유리 자리를 투명하게 뚫어 이 하늘이 비쳐 보이게 함 (캔버스 한 장 · 텍스처 업로드 없음)
+   *    렌즈 원 안은 어두운 렌즈 유리에 비친 것처럼 어둡게(남색) 칠하고 유리 반사광을 얹음 (레퍼런스 thetinypod 처럼 처음은 어둡게)
    * 캔버스는 화면 크기(최대 1.25배 밀도)로만 그리고, 가만히 있을 땐 30fps 로만 다시 그려 가볍게.
    */
   const skyCv = bg.skyA;
@@ -267,15 +267,18 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   };
   pano.src = heroUrl;
   const PANO_TOP = 57; // 파노라마 맨 위 위도 (°)
-  const PANO_DEG = 97; // 파노라마 세로 범위 (57° ~ -40°)
+  const PANO_DEG = 52; // 파노라마 세로 범위 (57° ~ 5°)
   const VIEW_DEG = 45; // 화면 세로에 보이는 범위 (°)
   const SKY_SPEED = 0.006; // 구름이 흐르는 속도 (파노라마 px / ms)
   let skyKey = '';
   let skyDrawnAt = -1;
-  const drawSky = (time, look, zoom) => {
+  const LOOK = 34.5; // 화면 가운데 위도 (57° ~ 12° 가 보임)
+  const drawSky = (time, lens) => {
     if (!pano.complete || !pano.naturalWidth) return;
     const t = reduce ? 0 : time;
-    const key = `${look.toFixed(3)}|${zoom.toFixed(4)}|${skyCv.width}`;
+    const look = LOOK;
+    const zoom = 1;
+    const key = lens ? `${lens.x.toFixed(1)}|${lens.y.toFixed(1)}|${lens.r.toFixed(1)}|${lens.k.toFixed(3)}|${skyCv.width}` : `-|${skyCv.width}`;
     if (key === skyKey && skyDrawnAt >= 0 && t - skyDrawnAt < 33) return; // 스크롤이 멈춰 있으면 30fps 로만
     skyKey = key;
     skyDrawnAt = t;
@@ -293,6 +296,32 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     const w1 = Math.min(ww, pw - x0);
     skyCtx.drawImage(pano, x0, y0, w1, wh, 0, 0, (w1 / ww) * W, H);
     if (w1 < ww) skyCtx.drawImage(pano, 0, y0, ww - w1, wh, (w1 / ww) * W, 0, ((ww - w1) / ww) * W, H);
+    // 렌즈 원 안: 어두운 렌즈 유리에 비친 하늘 (남색으로 어둡게 + 위쪽 유리 반사광 + 가장자리 비네팅)
+    if (lens && lens.k > 0.001) {
+      const q = W / vw; // 캔버스 px / CSS px
+      const x = lens.x * q;
+      const y = lens.y * q;
+      const r = lens.r * q;
+      skyCtx.save();
+      skyCtx.beginPath();
+      skyCtx.arc(x, y, r, 0, Math.PI * 2);
+      skyCtx.clip();
+      skyCtx.globalAlpha = lens.k;
+      skyCtx.fillStyle = 'rgba(6, 10, 32, 0.68)';
+      skyCtx.fillRect(0, 0, W, H);
+      const vg = skyCtx.createRadialGradient(x, y, r * 0.35, x, y, r);
+      vg.addColorStop(0, 'rgba(4, 6, 20, 0)');
+      vg.addColorStop(1, 'rgba(4, 6, 20, 0.55)');
+      skyCtx.fillStyle = vg;
+      skyCtx.fillRect(0, 0, W, H);
+      const sh = skyCtx.createLinearGradient(x - r, y - r, x + r * 0.2, y + r * 0.3);
+      sh.addColorStop(0, 'rgba(190, 205, 255, 0.16)');
+      sh.addColorStop(0.45, 'rgba(190, 205, 255, 0.04)');
+      sh.addColorStop(0.46, 'rgba(190, 205, 255, 0)');
+      skyCtx.fillStyle = sh;
+      skyCtx.fillRect(0, 0, W, H);
+      skyCtx.restore();
+    }
   };
   const sizeSky = () => {
     const k = Math.min(1.25, window.devicePixelRatio || 1);
@@ -502,17 +531,15 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     setOp(hillFade, hillOn ? 1 : 0);
     hillFade.style.transform = `translateY(${hillShift.toFixed(1)}px)`;
     bg.hill.style.transform = `translateY(${hillShift.toFixed(1)}px)`;
-    // 하늘 → 구름 통과 → 흰 배경: 시선이 하늘에서 아래로 내려가며 발밑 구름 바다가 밑에서 차오르고(look),
-    //   그 속으로 들어가며(zoom) 화면이 하얗게 덮였다가(fog) 걷히면 흰 배경 위의 카메라가 보임
-    const [W0, W1] = WHITE_IN;
-    const look = 34.5 - 56 * eio(seg(u, W0, W0 + 65)); // 화면 가운데 위도: 하늘(34.5°) → 구름 바다(-21.5°)
-    const zoom = 1 + 2.6 * Math.pow(seg(u, W0 + 50, W1), 2); // 구름 속으로
-    const wash = WHITE_BG ? eio(seg(u, W0 + 57, W0 + 75)) * (1 - eio(seg(u, W0 + 77, W1 + 7))) : 0;
-    setOp(fog, wash);
-    const skyOn = !WHITE_BG || u < W0 + 76;
+    // 흰 배경: 카메라가 B → C 로 돌기 시작하면 흰 배경이 C 문구("Now, Now+ …")와 함께 아래에서 위로 올라와 하늘을 덮음 (레퍼런스 thetinypod)
+    setOp(fog, 0);
+    const wIn = WHITE_BG ? eio(seg(u, WHITE_IN[0], WHITE_IN[1])) : 0;
+    setOp(white, wIn > 0 ? 1 : 0);
+    if (wIn > 0) white.style.transform = `translateY(${((1 - wIn) * 100).toFixed(2)}%)`;
+    const skyOn = !WHITE_BG || wIn < 1;
     setOp(bg.skyA, skyOn ? 1 : 0);
-    if (skyOn) drawSky(time, look, zoom);
-    setOp(white, WHITE_BG && u >= W0 + 76 ? 1 : 0);
+    const skyDraw = skyOn; // 하늘은 렌즈 위치를 계산한 뒤(아래 카메라 부분) 그림
+    let lensTint = null;
 
     /* C → E 스크롤: 한 화면 높이만큼 C 내용은 위로 올라가고, E 내용은 아래에서 올라옴 */
     const pS = seg(u, 540, 700);
@@ -526,8 +553,9 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     const slideB = (1 - eo3(seg(u, ARRIVE - 35, ARRIVE + 5))) * 24;
     tx.bl.style.transform = `translate(calc(-50% + ${slideB}px), -50%)`;
     tx.br.style.transform = `translate(calc(-50% - ${slideB}px), -50%)`;
-    setOp(tx.c, scr >= 1 ? 0 : eio(seg(u, 420, 470)));
-    tx.c.style.transform = `translateY(${(1 - eo3(seg(u, 420, 475))) * 24 - scr * vh}px)`;
+    // C 문구: 흰 배경 위에 붙어 같이 올라옴
+    setOp(tx.c, scr >= 1 || wIn <= 0 ? 0 : 1);
+    tx.c.style.transform = `translateY(${(1 - wIn) * vh - scr * vh}px)`;
     const oE = scr <= 0 || scr2 >= 1 ? 0 : 1;
     // 카드: 세로 스크롤을 그대로 가로로 — 왼쪽 문구와 카드 줄이 함께 왼쪽으로 흘러가며(문구는 화면 밖으로) 6개가 차례로 지나감
     //   끝에서는 마지막 카드 오른쪽 끝이 왼쪽 문구 시작선과 대칭 자리(가운데 + 793)에 멈춤
@@ -659,16 +687,21 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
         lensDisc.getWorldPosition(lensW);
         const wd = Math.max(-lensW.z, 1e-5);
         lensW.project(cam);
-        const R = ((lensR * vh) / (2 * wd * TAN)) * 1.12; // 렌즈 유리 + 바깥 검은 테 가장자리
+        const rGlass = (lensR * vh) / (2 * wd * TAN); // 렌즈 유리 반지름 (px)
+        const R = rGlass * 1.12; // 렌즈 유리 + 바깥 검은 테 가장자리
         const lx = (lensW.x * 0.5 + 0.5) * vw;
         const ly = (0.5 - lensW.y * 0.5) * vh; // 위쪽 기준
         const dx = Math.max(0, -lx, lx - vw);
         const dy = Math.max(0, ly - 72); // GNB 띠: 위에서 72px
         heroTop = Math.hypot(dx, dy) < R;
+        // 하늘 캔버스의 렌즈 원 (어두운 렌즈 유리에 비친 하늘) — 실제 유리가 드러나는 만큼 옅어짐
+        lensTint = lensOp > 0.002 ? { x: lx, y: ly, r: rGlass * 1.002, k: lensOp } : null;
       } else heroTop = false;
     } else {
-      heroTop = true; // 3D 준비 전: 하늘(배경 캔버스)만 보임
+      heroTop = true; // 3D 준비 전: 하늘(배경 캔버스)만 — 렌즈 속처럼 화면 전체를 어둡게
+      lensTint = { x: vw / 2, y: vh / 2, r: Math.hypot(vw, vh), k: 1 };
     }
+    if (skyDraw) drawSky(time, lensTint);
     // GNB: 렌즈 속 밤하늘(hero) 위에서는 흰 글자, 렌즈를 빠져나와 밝은 배경이 보이면 검은 글자
     const dark = heroTop;
     if (gnb && dark !== gnbDark) {
