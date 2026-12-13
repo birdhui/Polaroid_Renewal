@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initSkyScene, TOTAL } from './sky/skyScene.js';
 import { createAurora } from './sky/auroraBg.js';
+import heroNight from '@/assets/cameras/sky/hero-night-pano.webp'; // hero (렌즈 속): Blender 로 렌더한 어두운 밤 구름 하늘 360° 파노라마 (렌즈에 비친 하늘, 5040×700)
 import heroImg from '@/assets/cameras/sky/hero-sky-pano.webp'; // hero (렌즈 속 하늘): Blender 로 렌더한 360° 하늘 파노라마 — 구름만, 옆으로 천천히 흘려 움직이는 하늘로 씀 (6480×810)
 import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
 import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
@@ -81,6 +82,7 @@ export default function CamerasPage() {
       filmUrl: filmGlb,
       photoUrls: FILM_PHOTOS,
       heroUrl: heroImg,
+      nightUrl: heroNight,
       hillUrl: bgHill,
     });
     return () => scene.destroy();

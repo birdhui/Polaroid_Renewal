@@ -95,7 +95,7 @@ const FILMS = [
   // (지금은 떠 있는 필름 없음 — 필요하면 { sec: 'C' | 'E' | 'G', x, y, w, rz, ry, rx, p, sp, px, py } 를 추가)
 ];
 
-export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hillUrl, hillCameraUrl }) {
+export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nightUrl, hillUrl, hillCameraUrl }) {
   const $ = (s) => root.querySelector(s);
   const track = $('.track');
   const stage = $('.stage');
@@ -254,7 +254,8 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
    * 화면 크기 캔버스에 잘라 그린다.
    *  · 옆으로 천천히 흘려 구름이 움직이는 하늘 (360° 라 끝과 처음이 이어져 끊김 없음)
    *  · 렌즈 속 hero 는 따로 그리지 않고, 3D 렌즈 유리 자리를 투명하게 뚫어 이 하늘이 비쳐 보이게 함 (캔버스 한 장 · 텍스처 업로드 없음)
-   *    렌즈 원 안은 어두운 렌즈 유리에 비친 것처럼 어둡게(남색) 칠하고 유리 반사광을 얹음 (레퍼런스 thetinypod 처럼 처음은 어둡게)
+   *    렌즈 원 안에는 어두운 렌즈 유리에 비친 밤하늘(Blender 로 렌더한 어두운 구름 하늘 파노라마)을 그리고 유리 반사광을 얹음
+   *    (레퍼런스 thetinypod 처럼 처음은 어둡고 실제 같은 구름)
    * 캔버스는 화면 크기(최대 1.25배 밀도)로만 그리고, 가만히 있을 땐 30fps 로만 다시 그려 가볍게.
    */
   const skyCv = bg.skyA;
@@ -266,6 +267,15 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     kick();
   };
   pano.src = heroUrl;
+  const night = new Image(); // 렌즈 속 밤하늘 (57°~8° 와 비슷한 58°~8°)
+  night.decoding = 'async';
+  night.onload = () => {
+    skyKey = '';
+    kick();
+  };
+  night.src = nightUrl;
+  const NIGHT_TOP = 58;
+  const NIGHT_DEG = 50;
   const PANO_TOP = 57; // 파노라마 맨 위 위도 (°)
   const PANO_DEG = 52; // 파노라마 세로 범위 (57° ~ 5°)
   const VIEW_DEG = 45; // 화면 세로에 보이는 범위 (°)
@@ -307,11 +317,25 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       skyCtx.arc(x, y, r, 0, Math.PI * 2);
       skyCtx.clip();
       skyCtx.globalAlpha = lens.k;
-      skyCtx.fillStyle = 'rgba(6, 10, 32, 0.68)';
-      skyCtx.fillRect(0, 0, W, H);
+      if (night.complete && night.naturalWidth) {
+        // 밤하늘: 낮 하늘과 같은 자리 · 같은 속도로 흐름
+        const nw = night.naturalWidth;
+        const nppd = night.naturalHeight / NIGHT_DEG;
+        const nh = VIEW_DEG * nppd;
+        const nww = (nh * W) / H;
+        const ny0 = clamp((NIGHT_TOP - look) * nppd - nh / 2, 0, night.naturalHeight - nh);
+        let nx0 = ((x0 / pw) * nw) % nw;
+        if (nx0 < 0) nx0 += nw;
+        const n1 = Math.min(nww, nw - nx0);
+        skyCtx.drawImage(night, nx0, ny0, n1, nh, 0, 0, (n1 / nww) * W, H);
+        if (n1 < nww) skyCtx.drawImage(night, 0, ny0, nww - n1, nh, (n1 / nww) * W, 0, ((nww - n1) / nww) * W, H);
+      } else {
+        skyCtx.fillStyle = 'rgba(6, 10, 32, 0.8)';
+        skyCtx.fillRect(0, 0, W, H);
+      }
       const vg = skyCtx.createRadialGradient(x, y, r * 0.35, x, y, r);
       vg.addColorStop(0, 'rgba(4, 6, 20, 0)');
-      vg.addColorStop(1, 'rgba(4, 6, 20, 0.55)');
+      vg.addColorStop(1, 'rgba(4, 6, 20, 0.45)');
       skyCtx.fillStyle = vg;
       skyCtx.fillRect(0, 0, W, H);
       const sh = skyCtx.createLinearGradient(x - r, y - r, x + r * 0.2, y + r * 0.3);
