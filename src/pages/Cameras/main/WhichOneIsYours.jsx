@@ -14,26 +14,50 @@ import styles from './WhichOneIsYours.module.css';
 const ORDER = ['now', 'nowPlus', 'flip', 'mod', 'i2', 'go'];
 const SHORT = { now: 'Now', nowPlus: 'Now+', flip: 'Flip', mod: 'Mod', i2: 'I-2', go: 'Go' };
 
-// 기본 사진에서 카메라가 차지하는 영역 (가로 · 세로 비율, 사진 투명 영역 기준으로 잰 값) — 치수선을 카메라 끝에 맞추려고
-const BOX = {
-  now: [0.082, 0.019, 0.918, 0.981],
-  nowPlus: [0.092, 0.059, 0.887, 0.95],
-  flip: [0.03, 0.067, 0.969, 0.948],
-  mod: [0.073, 0.009, 0.926, 0.991],
-  i2: [0.022, 0.019, 0.978, 0.981],
-  go: [0.062, 0.098, 0.922, 0.923],
-};
+// 카메라 정면 사진: Polaroid 공식 360° 보기 사진(Compare 상세의 360° 60장)의 첫 장 = 정면, 960×960
+const FRONT = Object.fromEntries(
+  Object.entries(import.meta.glob('../../../assets/cameras/yours/front-*.webp', { eager: true, import: 'default' })).map(([k, v]) => [
+    k.slice(k.lastIndexOf('/front-') + 7, -5),
+    v,
+  ]),
+);
+const front = (name) => FRONT[name];
 
-// 색 이름 (화면 표시용)
-const COLOR_NAME = {
-  white: 'White', black: 'Black', teal: 'Teal', pink: 'Pink', coral: 'Coral', 'light-blue': 'Light Blue', purple: 'Purple',
-  yellow: 'Yellow', 'arctic-blue': 'Arctic Blue', graphite: 'Graphite',
+// 모델별 색 [이름(360° 사진 폴더), 표시 이름, 칩 색(Compare 데이터의 색)]
+const CAMS = {
+  now: {
+    def: 'pebble-white',
+    colors: [
+      ['pebble-white', 'Pebble White', '#e9e7e0'], ['black', 'Black', '#494a4c'], ['teal', 'Teal', '#00aea3'], ['pink', 'Pink', '#f2b5ba'],
+      ['coral', 'Coral', '#f59c7a'], ['arctic-blue', 'Arctic Blue', '#acdbe3'], ['purple', 'Purple', '#a48aba'], ['yellow', 'Yellow', '#ecde60'],
+    ],
+  },
+  nowPlus: { def: 'white', colors: [['white', 'White', '#ffffff'], ['black', 'Black', '#000000'], ['coral', 'Coral', '#f67952'], ['arctic-blue', 'Arctic Blue', '#82cada']] },
+  flip: { def: 'white', colors: [['white', 'White', '#ffffff'], ['black', 'Black', '#3a3a3a']] },
+  mod: { def: 'graphite', colors: [['graphite', 'Graphite', '#555555']] },
+  i2: { def: 'black', colors: [['black', 'Black', '#1c1c1c']] },
+  go: {
+    def: 'white',
+    colors: [['white', 'White', '#f0f0f0'], ['black', 'Black', '#3e3e3e'], ['teal', 'Teal', '#4ebcb0'], ['light-blue', 'Light Blue', '#87a5b7'], ['purple', 'Purple', '#ba91d4']],
+  },
+};
+const FILE = { now: 'now', nowPlus: 'now-plus', flip: 'flip', mod: 'mod', i2: 'i2', go: 'go' };
+const imgOf = (model, color) => front(`${FILE[model]}-${color}`);
+
+// 정면 사진에서 카메라가 차지하는 영역 (사진 폭 · 높이 비율, 투명 영역 기준으로 잰 값) — 치수선을 카메라 끝에 맞추려고
+const BOX = {
+  now: [0.177, 0.116, 0.824, 0.86],
+  nowPlus: [0.175, 0.115, 0.824, 0.86],
+  flip: [0.182, 0.222, 0.817, 0.823],
+  mod: [0.171, 0.111, 0.827, 0.868],
+  i2: [0.169, 0.161, 0.831, 0.826],
+  go: [0.159, 0.145, 0.835, 0.793],
 };
 
 // 미리보기 상자 (Figma 필름 페이지와 같은 765 × 692) 안에서의 배치 — 단위는 상자 폭 765 기준 px
 const PW = 765;
 const PH = 692;
-const MM = 2.35; // 1mm 당 px (가장 큰 Flip 163.5mm ≈ 384px)
+const MM = 2.6; // 1mm 당 px (가장 큰 Flip 163.5mm ≈ 425px)
 
 const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
@@ -41,8 +65,9 @@ export default function WhichOneIsYours() {
   const [model, setModel] = useState('now');
   const p = COMPARE_PRODUCTS[model];
   const [colorByModel, setColorByModel] = useState({});
-  const colorId = colorByModel[model] ?? p.defaultColor ?? p.colors[0].id;
-  const color = p.colors.find((c) => c.id === colorId) ?? p.colors[0];
+  const cam = CAMS[model];
+  const colorId = colorByModel[model] ?? cam.def;
+  const [cId, cName] = cam.colors.find((c) => c[0] === colorId) ?? cam.colors[0];
 
   // 카메라 크기: 실제 가로 · 높이(mm)를 같은 배율로 → 모델끼리 크기가 비교됨
   const [wMm, hMm] = p.specs.sizeMm;
@@ -73,10 +98,10 @@ export default function WhichOneIsYours() {
             <span>{p.price ?? '가격 미정'}</span>
           </div>
           <img
-            key={`${model}-${color.id}`}
+            key={`${model}-${cId}`}
             className={styles.cam}
-            src={color.image}
-            alt={`${p.name} ${COLOR_NAME[color.id] ?? color.id}`}
+            src={imgOf(model, cId)}
+            alt={`${p.name} ${cName}`}
             style={{ left: u(imgL), top: u(imgT), width: u(img), height: u(img) }}
           />
           {/* 가로 치수 (카메라 아래) */}
@@ -113,7 +138,7 @@ export default function WhichOneIsYours() {
                     className={`${styles.opt} ${on ? styles.on : ''}`}
                     onClick={() => setModel(id)}
                   >
-                    <img src={m.image} alt="" />
+                    <img src={imgOf(id, CAMS[id].def)} alt="" />
                     <span className={styles.txt}>
                       <span className={styles.tag}>{SHORT[id]}</span>
                       <span className={styles.cmp}>
@@ -134,23 +159,24 @@ export default function WhichOneIsYours() {
               <img src={rainbow} alt="" />
               Choose Color
             </h3>
-            <div className={`${styles.opts} ${styles.colors}`} role="radiogroup" aria-label="색">
-              {p.colors.map((c) => {
-                const on = c.id === color.id;
+            <div className={styles.chips} role="radiogroup" aria-label="색">
+              {cam.colors.map(([id, name, hex]) => {
+                const on = id === cId;
                 return (
                   <button
-                    key={c.id}
+                    key={id}
                     type="button"
                     role="radio"
                     aria-checked={on}
-                    className={`${styles.opt} ${on ? styles.on : ''}`}
-                    onClick={() => pick(c.id)}
-                  >
-                    <i className={styles.chip} style={{ background: c.hex }} />
-                    {COLOR_NAME[c.id] ?? c.id}
-                  </button>
+                    aria-label={name}
+                    title={name}
+                    className={`${styles.chip} ${on ? styles.on : ''}`}
+                    style={{ '--c': hex }}
+                    onClick={() => pick(id)}
+                  />
                 );
               })}
+              <span className={styles.cname}>{cName}</span>
             </div>
           </div>
 
