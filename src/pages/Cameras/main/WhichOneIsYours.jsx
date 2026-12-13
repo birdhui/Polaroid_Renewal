@@ -77,9 +77,9 @@ const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 export default function WhichOneIsYours() {
   const [model, setModel] = useState('now');
   const p = COMPARE_PRODUCTS[model];
-  const [colorByModel, setColorByModel] = useState({});
+  const [pickedColor, setPickedColor] = useState(null); // 고른 색 — 모델을 바꾸면 그 모델의 기본 색으로 초기화
   const cam = CAMS[model];
-  const colorId = colorByModel[model] ?? cam.def;
+  const colorId = pickedColor ?? cam.def;
   const [cId, cName] = cam.colors.find((c) => c[0] === colorId) ?? cam.colors[0];
 
   const [wMm, hMm] = p.specs.sizeMm;
@@ -95,7 +95,11 @@ export default function WhichOneIsYours() {
   const imgT = camT - img * by0;
   const u = (v) => `${((v / PW) * 100).toFixed(3)}cqw`; // 상자 폭 기준 단위
 
-  const pick = (id) => setColorByModel((m) => ({ ...m, [model]: id }));
+  const pick = (id) => setPickedColor(id);
+  const chooseModel = (id) => {
+    setModel(id);
+    setPickedColor(null); // 다른 모델로 바꾸면 고른 색을 기억하지 않음
+  };
 
   // 정면 사진 21장을 미리 받아 디코드해 둠 → 색 · 모델을 바꿀 때 빈 화면(깜빡임) 없이 바로 바뀜
   useEffect(() => {
@@ -159,7 +163,7 @@ export default function WhichOneIsYours() {
                     role="radio"
                     aria-checked={on}
                     className={`${styles.opt} ${on ? styles.on : ''}`}
-                    onClick={() => setModel(id)}
+                    onClick={() => chooseModel(id)}
                   >
                     <img src={imgOf(id, CAMS[id].def)} alt="" />
                     <span className={styles.txt}>
