@@ -839,13 +839,9 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
   const E_A = 720;
   const E_B = 1040;
   const easeH = (t) => t * 0.6 + t * t * (3 - 2 * t) * 0.4; // 위 카드 이동과 같은 식
-  const onDot = (e) => {
-    const i = dots.indexOf(e.currentTarget);
-    if (i < 0) return;
-    // 그 카드가 점 표시 위에 오는 이동 거리 → h → tH (단조 증가 → 이분법)
-    if (cardGeoDirty) measureCards();
-    const shiftMax = Math.max(1, cardC0[5] - dotsX);
-    const target = clamp((cardC0[i] - dotsX) / shiftMax, 0, 1);
+  // 카드 줄 이동 비율(0~1) → 그 자리가 되는 실제 스크롤 위치 (h → tH 는 단조 증가 → 이분법)
+  const scrollForShift = (frac) => {
+    const target = clamp(frac, 0, 1);
     let lo = 0;
     let hi = 1;
     for (let k = 0; k < 30; k++) {
@@ -855,10 +851,80 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
     }
     const sceneU = E_A + ((lo + hi) / 2) * (E_B - E_A);
     const scrollU = sceneU + SPIN_EXTRA; // 장면 타임라인 → 실제 스크롤 위치 (렌즈 회전 구간만큼 뒤)
+    return { sceneU, top: trackTop + (scrollU / 100) * vh };
+  };
+  const goCard = (i, smooth = true) => {
+    if (cardGeoDirty) measureCards();
+    const shiftMax = Math.max(1, cardC0[5] - dotsX);
+    const { sceneU, top } = scrollForShift((cardC0[i] - dotsX) / shiftMax);
     dotLock = { i, u: sceneU, until: performance.now() + 2500 };
-    window.scrollTo({ top: trackTop + (scrollU / 100) * vh, behavior: reduce ? 'auto' : 'smooth' });
+    window.scrollTo({ top, behavior: reduce || !smooth ? 'auto' : 'smooth' });
     kick();
   };
+  const onDot = (e) => {
+    const i = dots.indexOf(e.currentTarget);
+    if (i >= 0) goCard(i);
+  };
+
+  /*
+   * 카드 줄 드래그 (반응형 · 터치/마우스): 옆으로 끌면 카드 줄이 손가락을 따라 움직이고(= 그만큼 페이지 스크롤),
+   * 놓으면 가장 가까운 카드로 부드럽게 맞춤. 세로로 끌면 원래대로 페이지 스크롤 (CSS touch-action: pan-y).
+   */
+  let drag = null;
+  let dragMoved = false;
+  const curShift = () => {
+    const shiftMax = Math.max(1, cardC0[5] - dotsX);
+    const sceneU = ((window.scrollY - trackTop) / vh) * 100 - SPIN_EXTRA;
+    return easeH(seg(sceneU, E_A, E_B)) * shiftMax;
+  };
+  const onDragStart = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (cardGeoDirty) measureCards();
+    drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, s0: curShift(), on: false };
+    dragMoved = false;
+  };
+  const onDragMove = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0;
+    const dy = e.clientY - drag.y0;
+    if (!drag.on) {
+      if (Math.abs(dx) < 6 || Math.abs(dx) < Math.abs(dy)) return; // 세로 움직임은 페이지 스크롤에 맡김
+      drag.on = true;
+      dragMoved = true;
+      dotLock = null;
+      cardsWrap.setPointerCapture?.(e.pointerId);
+      cardsWrap.classList.add('dragging');
+    }
+    const shiftMax = Math.max(1, cardC0[5] - dotsX);
+    window.scrollTo({ top: scrollForShift((drag.s0 - dx) / shiftMax).top, behavior: 'auto' });
+    kick();
+  };
+  const onDragEnd = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const was = drag.on;
+    drag = null;
+    cardsWrap.classList.remove('dragging');
+    if (!was) return;
+    // 가장 가까운 카드로 맞춤
+    const sh = curShift();
+    let best = 0;
+    for (let i = 1; i < 6; i++) if (Math.abs(cardC0[i] - dotsX - sh) < Math.abs(cardC0[best] - dotsX - sh)) best = i;
+    goCard(best);
+  };
+  // 끌고 난 뒤 손을 뗄 때 카드 링크가 눌리지 않게
+  const onCardClick = (e) => {
+    if (dragMoved) {
+      e.preventDefault();
+      e.stopPropagation();
+      dragMoved = false;
+    }
+  };
+  cardsWrap.addEventListener('pointerdown', onDragStart);
+  window.addEventListener('pointermove', onDragMove, { passive: true });
+  window.addEventListener('pointerup', onDragEnd);
+  window.addEventListener('pointercancel', onDragEnd);
+  cardsWrap.addEventListener('click', onCardClick, true);
+  cardsWrap.addEventListener('dragstart', (e) => e.preventDefault()); // 이미지 · 링크 기본 끌기 막음
   // 이동 중에 사용자가 직접 스크롤하면 고정을 풀어 지금 위치의 모델을 보여줌
   const unlockDot = () => {
     dotLock = null;
@@ -898,6 +964,9 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
       bg.skyB.removeEventListener('load', onResize);
       if (gnb) delete gnb.dataset.historyTheme;
       dots.forEach((d) => d.removeEventListener('click', onDot));
+      window.removeEventListener('pointermove', onDragMove);
+      window.removeEventListener('pointerup', onDragEnd);
+      window.removeEventListener('pointercancel', onDragEnd);
       ['wheel', 'touchstart', 'keydown'].forEach((t) => window.removeEventListener(t, unlockDot));
       window.removeEventListener('pointermove', onPointer);
       document.removeEventListener('mouseleave', onLeave);
