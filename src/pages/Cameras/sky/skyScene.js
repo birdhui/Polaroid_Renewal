@@ -154,7 +154,8 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
       cardC0[i] = wrapLeft + c.offsetLeft + c.offsetWidth / 2;
     });
     const r = dotsEl.getBoundingClientRect();
-    dotsX = r.left + r.width / 2;
+    // 카드가 멈추는 기준 x: 가로 화면은 점 표시 위, 세로 화면(반응형)은 처음 Now 카드 자리 — 카드가 차례로 그 자리에 와서 온전히 보임
+    dotsX = portrait ? cardC0[0] : r.left + r.width / 2;
     cardGeoDirty = false;
   };
   let dotLock = null; // { i: 누른 점, u: 도착할 장면 위치, until: 안전 시간 }
