@@ -324,6 +324,56 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     fragmentShader: 'uniform float uOpacity; void main(){ gl_FragColor = vec4(0.0, 0.0, 0.0, uOpacity); }',
   });
 
+  /*
+   * 정면 플래시: 랜딩(메인) 카메라와 같은 방법 — Blender 의 프레넬 렌즈(동심원 홈) + 알루미늄 반사판 셰이더는 glTF 로 옮겨지지 않아
+   * 평면처럼(비어 보이게) 나오므로, 랜딩에서 구워 둔 텍스처(public/assets/landing-camera/flash-*.webp)를 커버에 입힌다.
+   */
+  const flashTex = ['map', 'normal', 'mr'].map((k, i) => {
+    const t = new THREE.TextureLoader().load(`/assets/landing-camera/flash-${k}.webp`, () => kick());
+    t.colorSpace = i === 0 ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.anisotropy = 8;
+    return t;
+  });
+  const setupFlash = (model) => {
+    let cover = null;
+    model.traverse((o) => {
+      if (o.isMesh && /Fresnel_Cover/i.test(o.name + (o.material && o.material.name))) cover = o;
+    });
+    if (!cover) return;
+    model.updateMatrixWorld(true);
+    const toModel = new THREE.Matrix4().copy(model.matrixWorld).invert().multiply(cover.matrixWorld);
+    const g = cover.geometry.clone(); // 양자화된 좌표 → 아래 uv 계산용으로 따로
+    const pos = g.attributes.position;
+    const v = new THREE.Vector3();
+    const pts = [];
+    const bb = new THREE.Box3();
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(toModel);
+      pts.push(v.x, v.y);
+      bb.expandByPoint(v);
+    }
+    const c = bb.getCenter(new THREE.Vector3());
+    const sz = bb.getSize(new THREE.Vector3());
+    const rad = Math.max(sz.x, sz.y) / 2;
+    const uv = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      uv[i * 2] = ((pts[i * 2] - c.x) / rad) * 0.5 + 0.5;
+      uv[i * 2 + 1] = ((pts[i * 2 + 1] - c.y) / rad) * 0.5 + 0.5;
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (!g.attributes.normal) g.computeVertexNormals();
+    cover.geometry = g;
+    cover.material = new THREE.MeshPhysicalMaterial({
+      map: flashTex[0], normalMap: flashTex[1], normalScale: new THREE.Vector2(1, 1),
+      metalnessMap: flashTex[2], roughnessMap: flashTex[2], metalness: 1, roughness: 1,
+      clearcoat: 0.6, clearcoatRoughness: 0.12, envMapIntensity: 1.6,
+    });
+    // 커버 뒤 부품은 텍스처에 구워 넣었으므로 숨김 (겹쳐 깜빡이지 않게)
+    model.traverse((o) => {
+      if (o.isMesh && /Flash_Cup|Flash_Reflector|Reflective_?Foil|SilverBacking/i.test(o.name)) o.visible = false;
+    });
+  };
+
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   loader.load(
     cameraUrl,
@@ -340,14 +390,13 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
           });
         } else if (name === 'Lens_Photo_InternalBlueGlass') {
           o.material = new THREE.MeshStandardMaterial({ color: 0x08303a, roughness: 0.12, metalness: 0.4 });
-        } else if (name.startsWith('Front_Flash_Fresnel')) {
-          o.material = new THREE.MeshPhysicalMaterial({ color: 0xf4f6f8, roughness: 0.25, transparent: true, opacity: 0.55, clearcoat: 1 });
         } else if (m && 'transmission' in m && m.transmission > 0) {
           m.transmission = 0; // 투명 캔버스 위라 굴절 패스 대신 반투명으로
           m.transparent = true;
           m.opacity = 0.5;
         }
       });
+      setupFlash(model);
       const box = new THREE.Box3().setFromObject(model);
       box.getCenter(bodyC);
       const glass = model.getObjectByName('Front_Lens_Glass');
@@ -810,6 +859,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       });
       photos.forEach((t) => t?.dispose());
       lensMat.dispose();
+      flashTex.forEach((t) => t.dispose());
       pmrem.dispose();
       renderer.dispose();
     },
