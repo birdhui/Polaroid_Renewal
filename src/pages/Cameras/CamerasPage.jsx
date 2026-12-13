@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initSkyScene, TOTAL } from './sky/skyScene.js';
 import { createAurora } from './sky/auroraBg.js';
-import heroImg from '@/assets/cameras/sky/bg-night.webp'; // hero (렌즈 속 장면): 어두운 구름 하늘 (Figma camera-main_)
+import heroImg from '@/assets/cameras/sky/hero-sky-pano.webp'; // hero (렌즈 속 하늘): Blender 로 렌더한 360° 하늘 파노라마 — 구름만, 옆으로 천천히 흘려 움직이는 하늘로 씀 (6480×810)
 import bgHero from '@/assets/cameras/sky/bg-sky-pink.webp'; // 첫 화면(hero · B 장면) 분홍 구름이 옅게 지나가는 파란 하늘 (사용자 제공 1920×1080)
 import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
 import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
@@ -144,11 +144,15 @@ export default function CamerasPage() {
           <div className="camShadow" aria-hidden="true" />
           {/* 3D 카메라 · 필름 */}
           <canvas className="gl" aria-hidden="true" />
+          {/* 구름 통과 (하늘 → 흰 배경으로 넘어갈 때 카메라 앞을 지나가는 구름) */}
+          <canvas className="cloudPass" aria-hidden="true" />
           {/* 마지막 장면: 잔디 아래쪽 → 푸터 색 그라데이션 */}
           <div className="hillFade" aria-hidden="true" />
 
-          {/* hero 이미지 (3D 준비 전 자리 표시 — 준비되면 3D 렌즈 유리 위의 이미지로 바뀜) */}
-          <div className="lens" style={{ backgroundImage: `url(${heroImg})` }} aria-hidden="true" />
+          {/* hero 하늘 (구름이 흐르는 캔버스 — 3D 준비 전엔 화면 전체 자리 표시, 준비되면 3D 렌즈 유리 위 이미지로 쓰임) */}
+          <div className="lens" aria-hidden="true">
+            <canvas className="heroSky" width={1440} height={810} />
+          </div>
           {/* 구름 통과 */}
           <div className="fog" aria-hidden="true" />
 

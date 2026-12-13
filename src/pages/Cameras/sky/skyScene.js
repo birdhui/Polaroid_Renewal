@@ -45,7 +45,7 @@ const mapU = (r) => (r < SPIN_A ? r : r < SPIN_A + (SPIN_B - SPIN_A) * SPIN_SLOW
  * 카메라 소개(C)부터 footer 전까지 흰 배경 위에서 이어짐 → 아래쪽 구름 바다 · 잔디 언덕 장면은 쓰지 않음 (코드는 남겨 둠)
  */
 const WHITE_BG = true;
-const WHITE_IN = [340, 425]; // 흰 배경이 아래 → 위로 덮는 구간 (카메라가 B → C 로 돌기 시작 ~ C 문구가 나오기 직전)
+const WHITE_IN = [335, 425]; // 구름을 지나 흰 배경으로 바뀌는 구간 (카메라가 B → C 로 돌기 시작 ~ C 문구가 나오기 직전)
 /** 스크롤 구간이 끝나는 시점 — 흰 배경: 카드 구간(E)이 끝나면 바로 끝나 푸터로 이어짐
  *  (구름 바다 · 잔디 언덕을 쓸 때는 잔디 언덕이 다 올라오는 1425) */
 const SCENE_END = WHITE_BG ? 1060 : 1425;
@@ -248,12 +248,117 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
   const boxP = new THREE.Vector3();
   const ROLL0 = -Math.PI * 0.9; // 처음 렌즈 접사 때 카메라가 굴러(roll) 있는 각도
   const LENS_FILL = 0.62; // 처음 렌즈 유리 반지름 = 화면 대각선 × 이 값 (화면을 다 덮음)
-  const heroTex = new THREE.TextureLoader().load(heroUrl, (t) => {
-    heroAspect = t.image.width / t.image.height;
+  /*
+   * 렌즈 속 hero 하늘: Blender 로 렌더한 360° 하늘 파노라마(구름만)를 옆으로 천천히 흘려 그려 구름이 움직이는 하늘로 보이게 함.
+   * 파노라마는 한 바퀴(360°)라 끝과 처음이 그대로 이어짐 → 끊김 없이 계속 흐름.
+   * 같은 캔버스를 3D 렌즈 유리 위 이미지(heroTex)와, 3D 준비 전 화면 전체 자리 표시(.lens)에 함께 씀.
+   */
+  const heroCv = root.querySelector('canvas.heroSky');
+  const heroCtx = heroCv.getContext('2d');
+  const heroPano = new Image();
+  heroPano.decoding = 'async';
+  heroPano.onload = () => {
+    heroDrawn = -1;
     kick();
-  });
+  };
+  heroPano.src = heroUrl;
+  const HERO_SPEED = 0.012; // 구름이 흐르는 속도 (캔버스 px / ms)
+  let heroDrawn = -1; // 마지막으로 그린 시각
+  const drawHero = (time) => {
+    if (!heroPano.complete || !heroPano.naturalWidth) return false;
+    const t = reduce ? 0 : time;
+    if (heroDrawn >= 0 && t - heroDrawn < 30) return false; // 30fps 면 충분 (천천히 흐름)
+    heroDrawn = t;
+    const H = heroCv.height;
+    const pw = (heroPano.naturalWidth * H) / heroPano.naturalHeight; // 캔버스 높이에 맞춘 파노라마 폭
+    const off = (pw * 0.4 + t * HERO_SPEED) % pw; // 해가 비치는 쪽(밝은 부분)이 문구 뒤에 오지 않게 파란 하늘 쪽에서 시작
+    heroCtx.drawImage(heroPano, -off, 0, pw, H);
+    if (pw - off < heroCv.width) heroCtx.drawImage(heroPano, pw - off, 0, pw, H);
+    return true;
+  };
+  const heroTex = new THREE.CanvasTexture(heroCv);
   heroTex.colorSpace = THREE.SRGBColorSpace;
-  let heroAspect = 16 / 9;
+  const heroAspect = heroCv.width / heroCv.height;
+
+  /*
+   * 구름 통과 (B → C): 카메라가 돌기 시작하면 화면 가운데에서 구름 덩이들이 커지며 바깥으로 지나가고(앞으로 날아 구름 속으로 들어가는 느낌),
+   * 가운데쯤 화면이 구름으로 하얗게 덮였다가, 구름이 걷히면 흰 배경 위에 카메라가 보인다. (3D 카메라 위에 겹치는 2D 캔버스)
+   */
+  const passCv = root.querySelector('canvas.cloudPass');
+  const passCtx = passCv.getContext('2d');
+  // 구름 덩이 그림: 부드러운 흰 원을 여러 개 겹쳐 뭉게구름 모양을 만들고 살짝 흐리게 (한 번만 그림)
+  const makePuff = (seed) => {
+    let r = seed;
+    const rnd = () => ((r = (r * 16807) % 2147483647) / 2147483647);
+    const S = 384;
+    const c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d');
+    g.filter = 'blur(10px)'; // 가장자리를 부드럽게 (크게 키워도 동그라미 테두리가 안 보이게)
+    for (let i = 0; i < 90; i++) {
+      const a = rnd() * Math.PI * 2;
+      const d = Math.pow(rnd(), 0.8) * S * 0.24;
+      const x = S / 2 + Math.cos(a) * d * 1.25;
+      const y = S / 2 + Math.sin(a) * d * 0.8;
+      const rad = S * (0.06 + rnd() * 0.12);
+      const shade = 236 + Math.round(rnd() * 19); // 아주 옅은 회백색 ~ 흰색
+      const gr = g.createRadialGradient(x, y - rad * 0.2, 0, x, y, rad);
+      gr.addColorStop(0, 'rgba(255,255,255,0.42)');
+      gr.addColorStop(0.55, `rgba(${shade},${shade},${Math.min(255, shade + 6)},0.22)`);
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(x, y, rad, 0, Math.PI * 2);
+      g.fill();
+    }
+    return c;
+  };
+  const puffImgs = [11, 29, 57, 83].map(makePuff);
+  const PUFFS = Array.from({ length: 34 }, (_, i) => {
+    const a = i * 2.39996 + 0.4; // 황금각으로 고르게 흩어짐
+    return { a, r: 0.08 + ((i * 0.618) % 1) * 0.62, s: 0.6 + ((i * 0.37) % 1) * 0.7, d: ((i * 0.7548) % 1) * 0.32, img: puffImgs[i % 4] };
+  });
+  let passShown = false;
+  const drawCloudPass = (p) => {
+    const on = p > 0 && p < 1;
+    if (!on) {
+      if (passShown) {
+        passShown = false;
+        passCtx.clearRect(0, 0, passCv.width, passCv.height);
+        passCv.style.opacity = '0';
+      }
+      return;
+    }
+    passShown = true;
+    passCv.style.opacity = '1';
+    const W = Math.round(vw);
+    const H = Math.round(vh);
+    if (passCv.width !== W || passCv.height !== H) {
+      passCv.width = W;
+      passCv.height = H;
+    }
+    passCtx.clearRect(0, 0, W, H);
+    const big = Math.max(W, H);
+    for (const q of PUFFS) {
+      const z = clamp((p - q.d) / 0.62, 0, 1); // 이 덩이가 다가온 정도 (0 멀리 → 1 지나감)
+      if (z <= 0 || z >= 1) continue;
+      const k = z * z; // 가까워질수록 빨리 커짐
+      const size = big * q.s * (0.25 + k * 2.6);
+      const dist = big * q.r * (0.15 + k * 1.1);
+      const x = W / 2 + Math.cos(q.a) * dist;
+      const y = H / 2 + Math.sin(q.a) * dist * 0.7;
+      passCtx.globalAlpha = Math.min(1, Math.sin(Math.PI * z) * 1.3);
+      passCtx.drawImage(q.img, x - size / 2, y - size / 2, size, size);
+    }
+    // 구름 한가운데: 화면이 하얗게 덮였다가 걷힘
+    const wash = eio(seg(p, 0.3, 0.5)) * (1 - eio(seg(p, 0.55, 0.85)));
+    if (wash > 0) {
+      passCtx.globalAlpha = wash;
+      passCtx.fillStyle = '#fbfbfd';
+      passCtx.fillRect(0, 0, W, H);
+    }
+    passCtx.globalAlpha = 1;
+  };
   /*
    * 렌즈 속 hero 이미지: 렌즈의 화면 위치 · 크기만 따라가고, 이미지 자체는 회전하거나 비스듬히 휘지 않는다.
    * (렌즈 원판 모양으로 잘리되, 이미지는 화면 기준으로 반듯하게 — 처음엔 hero 배경과 똑같이 보임)
@@ -410,9 +515,11 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
     bg.hill.style.transform = `translateY(${hillShift.toFixed(1)}px)`;
     setOp(fog, 0);
     // 흰 배경: 아래에서 위로 또렷한 경계선으로 밀려 올라와 하늘을 덮음 (레퍼런스처럼 흐리게 번지지 않음)
-    const wIn = WHITE_BG ? eio(seg(u, WHITE_IN[0], WHITE_IN[1])) : 0;
-    setOp(white, wIn > 0 ? 1 : 0);
-    if (wIn > 0) white.style.transform = `translateY(${((1 - wIn) * 100).toFixed(2)}%)`;
+    // 흰 배경: 구름 속을 지나는 동안(화면이 구름으로 하얗게 덮인 순간) 하늘 대신 흰 배경으로 바뀌고, 구름이 걷히면 흰 배경 위의 카메라가 드러남
+    const pass = WHITE_BG ? seg(u, WHITE_IN[0], WHITE_IN[1]) : 0;
+    setOp(white, pass >= 0.5 ? 1 : 0);
+    white.style.transform = 'none';
+    drawCloudPass(pass);
 
     /* C → E 스크롤: 한 화면 높이만큼 C 내용은 위로 올라가고, E 내용은 아래에서 올라옴 */
     const pS = seg(u, 540, 700);
@@ -551,6 +658,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
         lensOp = 1 - eio(clamp((LENS_HERO[0] - cover) / (LENS_HERO[0] - LENS_HERO[1]), 0, 1));
       }
       lensDisc.visible = lensOp > 0.002;
+      if (lensDisc.visible && drawHero(time)) heroTex.needsUpdate = true;
       if (lensDisc.visible) {
         camGroup.updateMatrixWorld(true);
         lensDisc.getWorldPosition(lensW);
@@ -589,6 +697,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       setOp(lens, 0); // 3D 준비 전 자리 표시용 hero(화면 전체)는 숨김
     } else {
       setOp(lens, 1);
+      drawHero(time); // 3D 준비 전: 화면 전체 자리 표시에서도 구름이 흐름
       heroTop = true;
     }
     // GNB: 렌즈 속 밤하늘(hero) 위에서는 흰 글자, 렌즈를 빠져나와 밝은 배경이 보이면 검은 글자
@@ -681,7 +790,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, hil
       renderer.autoClear = true;
     } else renderer.render(scene, cam);
     // 움직임이 남아 있거나(스크롤 따라잡기) 떠 있는 장면이면 계속, 아니면 잠시 쉼
-    const floating = (mu > 200 && mu < 780) || (!WHITE_BG && mu > 1160) || (hillOn && hill.settling()); // 잔디 언덕은 바람에 계속 흔들림
+    const floating = mu < 190 || (mu > 200 && mu < 780) || (!WHITE_BG && mu > 1160) || (hillOn && hill.settling()); // 잔디 언덕은 바람에 계속 흔들림
     if (Math.abs(tu - cu) > 0.01) lastActive = time;
     if (inView && (time - lastActive < 400 || (floating && !reduce))) raf = requestAnimationFrame(frame);
     else running = false;
