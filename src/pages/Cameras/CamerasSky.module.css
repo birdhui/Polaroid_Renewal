@@ -118,10 +118,10 @@
   .root :global(.t-e h2) { top: calc(50% - 860 * var(--s)); font-size: max(20px, calc(56 * var(--s))); }
   .root :global(.t-e .sub) { top: calc(50% - 620 * var(--s)); font-size: max(13px, calc(30 * var(--s))); }
   .root :global(.t-e .more) { top: calc(50% - 480 * var(--s)); }
-  .root :global(.cards) { left: calc(50% - 440 * var(--s)); top: calc(50% - 360 * var(--s)); height: calc(554 * var(--cs) + 52px);
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 calc(36 * var(--s))); mask-image: linear-gradient(90deg, transparent 0, #000 calc(36 * var(--s))); }
-  .root :global(.rail) { padding-left: calc(40 * var(--s)); }
-  .root :global(.dots) { left: calc(40 * var(--s)); top: calc(554 * var(--cs) + 24px); }
+  /* 카드 줄은 화면 끝까지 깔고(하얀 그라데이션 없이) 화면 왼쪽 끝에서 깔끔하게 잘려 나감 · 첫 카드와 점 표시는 위 문구 시작선에 맞춤 */
+  .root :global(.cards) { left: 0; right: 0; top: calc(50% - 360 * var(--s)); height: calc(554 * var(--cs) + 52px); }
+  .root :global(.rail) { padding-left: calc(50% - 400 * var(--s)); }
+  .root :global(.dots) { left: calc(50% - 400 * var(--s)); top: calc(554 * var(--cs) + 24px); }
   .root :global(.t-g) { top: 50%; font-size: max(20px, calc(58 * var(--s))); }
 }
 

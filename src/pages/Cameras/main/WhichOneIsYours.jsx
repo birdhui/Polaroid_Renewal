@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
 import rainbow from '@/assets/cameras/yours/rainbow.webp';
@@ -97,6 +97,17 @@ export default function WhichOneIsYours() {
 
   const pick = (id) => setColorByModel((m) => ({ ...m, [model]: id }));
 
+  // 정면 사진 21장을 미리 받아 디코드해 둠 → 색 · 모델을 바꿀 때 빈 화면(깜빡임) 없이 바로 바뀜
+  useEffect(() => {
+    const keep = Object.values(FRONT).map((src) => {
+      const im = new Image();
+      im.src = src;
+      im.decode?.().catch(() => {});
+      return im;
+    });
+    return () => keep.splice(0);
+  }, []);
+
   return (
     <section className={styles.root} aria-labelledby="cameras-yours-title">
       <h2 id="cameras-yours-title" className={styles.title}>
@@ -110,7 +121,7 @@ export default function WhichOneIsYours() {
             <span>{p.price ?? '가격 미정'}</span>
           </div>
           <img
-            key={`${model}-${cId}`}
+            key={model}
             className={styles.cam}
             src={imgOf(model, cId)}
             alt={`${p.name} ${cName}`}

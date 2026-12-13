@@ -45,7 +45,7 @@
   position: absolute;
   object-fit: contain;
   filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.1));
-  animation: camIn 0.4s ease both; /* 가운데 제자리에서 바뀜 (움직이지 않고 옅게 나타남만) */
+  animation: camIn 0.18s ease both; /* 모델을 바꿀 때만 짧게 옅게 나타남 — 색은 사진만 바로 바뀜 */
 }
 @keyframes camIn { from { opacity: 0; } }
 
