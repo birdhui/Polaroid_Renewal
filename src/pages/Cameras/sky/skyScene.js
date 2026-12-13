@@ -254,7 +254,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
    * 화면 크기 캔버스에 잘라 그린다.
    *  · 옆으로 천천히 흘려 구름이 움직이는 하늘 (360° 라 끝과 처음이 이어져 끊김 없음)
    *  · 렌즈 속 hero 는 따로 그리지 않고, 3D 렌즈 유리 자리를 투명하게 뚫어 이 하늘이 비쳐 보이게 함 (캔버스 한 장 · 텍스처 업로드 없음)
-   *    렌즈 원 안에는 어두운 렌즈 유리에 비친 밤하늘(Blender 로 렌더한 어두운 구름 하늘 파노라마)을 그리고 유리 반사광을 얹음
+   *    렌즈 원 안에는 어두운 렌즈 유리에 비친 밤하늘(Blender 로 렌더한 어두운 구름 하늘 파노라마)을 깨끗하게 그림 (대각선 반사광 없음)
    *    (레퍼런스 thetinypod 처럼 처음은 어둡고 실제 같은 구름)
    * 캔버스는 화면 크기(최대 1.25배 밀도)로만 그리고, 가만히 있을 땐 30fps 로만 다시 그려 가볍게.
    */
@@ -306,7 +306,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
     const w1 = Math.min(ww, pw - x0);
     skyCtx.drawImage(pano, x0, y0, w1, wh, 0, 0, (w1 / ww) * W, H);
     if (w1 < ww) skyCtx.drawImage(pano, 0, y0, ww - w1, wh, (w1 / ww) * W, 0, ((ww - w1) / ww) * W, H);
-    // 렌즈 원 안: 어두운 렌즈 유리에 비친 하늘 (남색으로 어둡게 + 위쪽 유리 반사광 + 가장자리 비네팅)
+    // 렌즈 원 안: 어두운 렌즈 유리에 비친 밤하늘 + 가장자리만 살짝 어둡게
     if (lens && lens.k > 0.001) {
       const q = W / vw; // 캔버스 px / CSS px
       const x = lens.x * q;
@@ -337,12 +337,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
       vg.addColorStop(0, 'rgba(4, 6, 20, 0)');
       vg.addColorStop(1, 'rgba(4, 6, 20, 0.45)');
       skyCtx.fillStyle = vg;
-      skyCtx.fillRect(0, 0, W, H);
-      const sh = skyCtx.createLinearGradient(x - r, y - r, x + r * 0.2, y + r * 0.3);
-      sh.addColorStop(0, 'rgba(190, 205, 255, 0.16)');
-      sh.addColorStop(0.45, 'rgba(190, 205, 255, 0.04)');
-      sh.addColorStop(0.46, 'rgba(190, 205, 255, 0)');
-      skyCtx.fillStyle = sh;
       skyCtx.fillRect(0, 0, W, H);
       skyCtx.restore();
     }
