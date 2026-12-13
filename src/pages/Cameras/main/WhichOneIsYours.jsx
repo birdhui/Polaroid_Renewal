@@ -57,7 +57,11 @@ const BOX = {
 // 미리보기 상자 (Figma 필름 페이지와 같은 765 × 692) 안에서의 배치 — 단위는 상자 폭 765 기준 px
 const PW = 765;
 const PH = 692;
-const MM = 2.6; // 1mm 당 px (가장 큰 Flip 163.5mm ≈ 425px)
+// 카메라 크기: 실제 크기 순서는 지키되 차이는 줄여서 (모델을 바꿀 때 너무 커졌다 작아졌다 하지 않게)
+//   보이는 폭 = 310 × (실제 가로 / 150mm)^0.35 → Go(105mm) ≈ 274px, Now(150mm) 310px, Flip(163.5mm) ≈ 320px
+const BASE_W = 310;
+const BASE_MM = 150;
+const SPREAD = 0.35;
 
 const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
@@ -69,10 +73,9 @@ export default function WhichOneIsYours() {
   const colorId = colorByModel[model] ?? cam.def;
   const [cId, cName] = cam.colors.find((c) => c[0] === colorId) ?? cam.colors[0];
 
-  // 카메라 크기: 실제 가로 · 높이(mm)를 같은 배율로 → 모델끼리 크기가 비교됨
   const [wMm, hMm] = p.specs.sizeMm;
   const [bx0, by0, bx1, by1] = BOX[model];
-  const camW = wMm * MM; // 카메라가 보일 폭 (px)
+  const camW = BASE_W * Math.pow(wMm / BASE_MM, SPREAD); // 카메라가 보일 폭 (px, 미리보기 폭 765 기준)
   const img = camW / (bx1 - bx0); // 사진(정사각형) 한 변
   const camH = img * (by1 - by0);
   const cx = PW / 2 - 30; // 치수선 자리만큼 살짝 왼쪽
