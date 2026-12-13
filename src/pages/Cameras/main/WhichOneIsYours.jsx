@@ -58,8 +58,8 @@ const BOX = {
 const PW = 765;
 const PH = 692;
 // 카메라 크기: 실제 크기 순서는 지키되 차이는 줄여서 (모델을 바꿀 때 너무 커졌다 작아졌다 하지 않게)
-//   보이는 폭 = 310 × (실제 가로 / 150mm)^0.35 → Go(105mm) ≈ 274px, Now(150mm) 310px, Flip(163.5mm) ≈ 320px
-const BASE_W = 310;
+//   보이는 폭 = 250 × (실제 가로 / 150mm)^0.35 → Go(105mm) ≈ 221px, Now(150mm) 250px, Flip(163.5mm) ≈ 258px
+const BASE_W = 250;
 const BASE_MM = 150;
 const SPREAD = 0.35;
 
@@ -78,8 +78,8 @@ export default function WhichOneIsYours() {
   const camW = BASE_W * Math.pow(wMm / BASE_MM, SPREAD); // 카메라가 보일 폭 (px, 미리보기 폭 765 기준)
   const img = camW / (bx1 - bx0); // 사진(정사각형) 한 변
   const camH = img * (by1 - by0);
-  const cx = PW / 2 - 30; // 치수선 자리만큼 살짝 왼쪽
-  const cy = PH / 2 - 20;
+  const cx = PW / 2; // 카메라 가운데 = 상자 가운데 (모델이 바뀌어도 가운데 고정)
+  const cy = PH / 2;
   const camL = cx - camW / 2;
   const camT = cy - camH / 2;
   const imgL = camL - img * bx0;
