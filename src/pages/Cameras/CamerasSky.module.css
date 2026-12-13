@@ -85,6 +85,10 @@
 /* E — 카드 6개 (408×554 — 카드 아래 끝은 Figma 위치 그대로, 위 · 오른쪽으로 넓힘, x 761 부터) · 아래 점 표시
  *  화면 폭 전체에 깔아 두고, 스크롤하면 왼쪽 문구와 카드 줄이 함께 왼쪽으로 흘러감 (amie.so 처럼) */
 .root :global(.cards) { left: 0; right: 0; top: calc(50% - 307 * var(--s)); height: calc(602 * var(--s) + 26px); overflow: hidden; }
+/* 카드 줄 드래그: 옆으로는 끌어서 넘기고 세로는 페이지 스크롤 */
+.root :global(.cards) { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.root :global(.cards.dragging) { cursor: grabbing; }
+.root :global(.cards img) { -webkit-user-drag: none; }
 .root :global(.rail) { display: flex; gap: calc(50 * var(--cs)); padding-left: calc(50% - 199 * var(--s)); list-style: none; will-change: transform; }
 .root :global(.card a) { position: relative; display: block; width: calc(408 * var(--cs)); height: calc(554 * var(--cs)); background: #f2f3f5; color: var(--ink); transition: background-color .45s ease, color .45s ease; } /* 흰 배경 위에서 보이는 옅은 회색 */
 .root :global(.card.on a) { background: rgb(21 21 21 / .8); color: #fff; }
