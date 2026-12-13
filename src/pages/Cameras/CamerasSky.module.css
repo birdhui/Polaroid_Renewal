@@ -29,7 +29,6 @@
 .root :global(.bg.hill) { opacity: 0; }
 /* 흰 배경 (아래 → 위로 덮음, 경계는 또렷하게) · 카메라 밑 그림자 — 위치 · 크기는 JS */
 .root :global(.white) { position: absolute; inset: 0; background: #fff; opacity: 0; visibility: hidden; pointer-events: none; }
-.root :global(.cloudPass) { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 .root :global(.camShadow) { position: absolute; left: 0; top: 0; width: 300px; aspect-ratio: 5 / 1; opacity: 0; visibility: hidden; pointer-events: none; will-change: transform, opacity;
   background: radial-gradient(closest-side, rgb(21 21 21 / .2), rgb(21 21 21 / .08) 55%, transparent); filter: blur(6px); } /* 하늘 부분이 투명한 잔디 언덕 — 같은 하늘 위로 아래에서 올라옴 */
 .root :global(.gl) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
@@ -42,8 +41,7 @@
 .root :global(.sun .rays) { position: absolute; inset: 0; border-radius: 50%;
   background: repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0) 0deg, rgb(255 255 255 / .07) 2.2deg, rgb(255 255 255 / 0) 5deg, rgb(255 255 255 / 0) 8deg, rgb(255 255 255 / .04) 9.6deg, rgb(255 255 255 / 0) 11.5deg, rgb(255 255 255 / 0) 14deg);
   -webkit-mask-image: radial-gradient(circle, rgb(0 0 0 / .9) 0, rgb(0 0 0 / .45) 7%, rgb(0 0 0 / .12) 16%, transparent 30%); mask-image: radial-gradient(circle, rgb(0 0 0 / .9) 0, rgb(0 0 0 / .45) 7%, rgb(0 0 0 / .12) 16%, transparent 30%); }
-.root :global(.lens) { position: absolute; inset: 0; background: #7fa9dc; /* hero 이미지가 오기 전에도 같은 하늘색 (검은 화면 없음) */ pointer-events: none; will-change: clip-path, opacity; }
-.root :global(.heroSky) { display: block; width: 100%; height: 100%; object-fit: cover; }
+.root :global(.lens) { display: none; position: absolute; inset: 0; pointer-events: none; will-change: clip-path, opacity; }
 .root :global(.fog) { position: absolute; inset: 0; opacity: 0; visibility: hidden; pointer-events: none;
   background: radial-gradient(120% 95% at 50% 62%, #fff 0%, #f3f2f7 45%, #e6e7f1 100%); }
 
