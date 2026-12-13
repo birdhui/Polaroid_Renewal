@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initSkyScene, TOTAL } from './sky/skyScene.js';
 import { createAurora } from './sky/auroraBg.js';
+import heroImg from '@/assets/cameras/sky/bg-night.webp'; // hero (렌즈 속 장면): 어두운 구름 하늘 (Figma camera-main_)
 import bgHero from '@/assets/cameras/sky/bg-sky-pink.webp'; // 첫 화면(hero · B 장면) 분홍 구름이 옅게 지나가는 파란 하늘 (사용자 제공 1920×1080)
 import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
 import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
@@ -80,6 +81,7 @@ export default function CamerasPage() {
       cameraUrl: cameraGlb,
       filmUrl: filmGlb,
       photoUrls: FILM_PHOTOS,
+      heroUrl: heroImg,
       hillUrl: bgHill,
     });
     return () => scene.destroy();
@@ -145,11 +147,15 @@ export default function CamerasPage() {
           {/* 마지막 장면: 잔디 아래쪽 → 푸터 색 그라데이션 */}
           <div className="hillFade" aria-hidden="true" />
 
+          {/* hero 이미지 (3D 준비 전 자리 표시 — 준비되면 3D 렌즈 유리 위의 이미지로 바뀜) */}
+          <div className="lens" style={{ backgroundImage: `url(${heroImg})` }} aria-hidden="true" />
           {/* 구름 통과 */}
           <div className="fog" aria-hidden="true" />
 
-          {/* 페이지 제목 (화면에는 보이지 않음 — 첫 화면은 B 장면) */}
+          {/* A */}
+          {/* 페이지 제목 (화면에는 보이지 않음) */}
           <h1 className="sr-only">Polaroid Instant Cameras</h1>
+          <p className="t-a">Say hello to your Polaroid.</p>
           {/* B */}
           <p className="t-bl">Take a moment...</p>
           <p className="t-br">Make it yours</p>
