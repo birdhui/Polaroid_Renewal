@@ -63,7 +63,7 @@ const BOX = {
   go: [0.159, 0.145, 0.835, 0.793],
 };
 
-// 미리보기 상자 (Figma 필름 페이지와 같은 765 × 692) 안에서의 배치 — 단위는 상자 폭 765 기준 px
+// 미리보기 상자 안에서의 배치 — 단위는 상자 폭 765 기준 px (가로는 상자 폭에 비례, 세로는 상자 가운데 기준)
 const PW = 765;
 const PH = 692;
 // 카메라 크기: 실제 크기 순서는 지키되 차이는 줄여서 (모델을 바꿀 때 너무 커졌다 작아졌다 하지 않게)
@@ -94,6 +94,8 @@ export default function WhichOneIsYours() {
   const imgL = camL - img * bx0;
   const imgT = camT - img * by0;
   const u = (v) => `${((v / PW) * 100).toFixed(3)}cqw`; // 상자 폭 기준 단위
+  // 세로 위치는 상자 높이의 가운데에서부터 — 상자 높이가 오른쪽 선택 영역에 맞춰 바뀌어도 카메라가 늘 위아래 가운데
+  const v = (y) => `calc(50% + ${u(y - cy)})`;
 
   const pick = (id) => setPickedColor(id);
   const chooseModel = (id) => {
@@ -129,16 +131,16 @@ export default function WhichOneIsYours() {
             className={styles.cam}
             src={imgOf(model, cId)}
             alt={`${p.name} ${cName}`}
-            style={{ left: u(imgL), top: u(imgT), width: u(img), height: u(img) }}
+            style={{ left: u(imgL), top: v(imgT), width: u(img), height: u(img) }}
           />
           {/* 가로 치수 (카메라 아래) */}
-          <div key={`w-${model}`} className={`${styles.dim} ${styles.h}`} style={{ left: u(camL), top: u(camT + camH + 34), width: u(camW) }}>
+          <div key={`w-${model}`} className={`${styles.dim} ${styles.h}`} style={{ left: u(camL), top: v(camT + camH + 34), width: u(camW) }}>
             <i className={styles.a} />
             <i className={styles.b} />
             <span>{fmt(wMm)} mm</span>
           </div>
           {/* 높이 치수 (카메라 오른쪽) */}
-          <div key={`h-${model}`} className={`${styles.dim} ${styles.v}`} style={{ left: u(camL + camW + 44), top: u(camT), height: u(camH) }}>
+          <div key={`h-${model}`} className={`${styles.dim} ${styles.v}`} style={{ left: u(camL + camW + 44), top: v(camT), height: u(camH) }}>
             <i className={styles.a} />
             <i className={styles.b} />
             <span>{fmt(hMm)} mm</span>
