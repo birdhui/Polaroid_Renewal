@@ -13,6 +13,15 @@ import styles from './WhichOneIsYours.module.css';
 // 모델 순서 (Cameras 메인 카드와 같음)
 const ORDER = ['now', 'nowPlus', 'flip', 'mod', 'i2', 'go'];
 const SHORT = { now: 'Now', nowPlus: 'Now+', flip: 'Flip', mod: 'Mod', i2: 'I-2', go: 'Go' };
+// 고른 모델에 보이는 한 줄 설명 (핵심만)
+const POINT = {
+  now: '기본에 충실한 자동 카메라',
+  nowPlus: '앱으로 촬영 설정까지',
+  flip: '자동 초점 · 노출 경고',
+  mod: '4가지 창작 모드',
+  i2: '수동 조절 전문가용',
+  go: '가장 작고 가벼운 카메라',
+};
 
 // 카메라 정면 사진: Polaroid 공식 360° 보기 사진(Compare 상세의 360° 60장)의 첫 장 = 정면, 960×960
 const FRONT = Object.fromEntries(
@@ -146,7 +155,7 @@ export default function WhichOneIsYours() {
                       <span className={styles.tag}>{SHORT[id]}</span>
                       <span className={styles.cmp}>
                         <span>
-                          <small>{m.summary}</small>
+                          <small>{POINT[id]}</small>
                           <small className={styles.film}>필름 {m.film}</small>
                         </span>
                       </span>
