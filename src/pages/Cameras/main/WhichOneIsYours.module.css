@@ -55,7 +55,7 @@
 .dim span {
   position: absolute;
   padding: 0 0.8cqw;
-  background: #fff;
+  background: transparent;
   white-space: nowrap;
   font: 500 max(11px, 1.83cqw) / 1 'Outfit', sans-serif;
   animation: fadeIn 0.4s ease 0.2s both;
@@ -64,7 +64,7 @@
 .h i {
   top: 4px;
   height: 1px;
-  width: 50%;
+  width: calc(50% - max(34px, 5.2cqw)); /* 가운데 숫자 자리는 비움 (숫자 뒤 배경 없음) */
   background: linear-gradient(to right, var(--ink) 50%, transparent 0) 0 0 / 4px 1px;
   animation: growX 0.8s cubic-bezier(0.22, 0.75, 0.25, 1) both;
 }
@@ -78,7 +78,7 @@
 .v i {
   left: 4px;
   width: 1px;
-  height: 50%;
+  height: calc(50% - max(12px, 1.9cqw)); /* 가운데 숫자 자리는 비움 */
   background: linear-gradient(to bottom, var(--ink) 50%, transparent 0) 0 0 / 1px 4px;
   animation: growY 0.8s cubic-bezier(0.22, 0.75, 0.25, 1) both;
 }
@@ -106,12 +106,13 @@
 .grp h3 img { width: 24px; height: 24px; object-fit: contain; }
 .sq { width: 24px; height: 24px; border: 1px solid var(--ink); box-sizing: border-box; }
 .opts { display: grid; gap: 6px; padding: 6px; background: #f4f4f4; }
-.models { grid-template-columns: 1fr 1fr; }
+.models { grid-template-columns: 1fr 1fr; grid-auto-rows: 104px; } /* 모든 칸 높이 같게 — 골라도 높이가 바뀌지 않음 */
 .opt {
   display: flex;
   align-items: center;
   gap: 12px;
   min-height: 92px;
+  overflow: hidden;
   padding: 10px 12px;
   border: 1px solid transparent;
   background: transparent;
@@ -181,7 +182,8 @@
 }
 @media (max-width: 480px) {
   .root { padding-inline: 16px; }
-  .models .opt { gap: 8px; padding: 8px; min-height: 80px; }
+  .models { grid-auto-rows: 96px; }
+  .models .opt { gap: 8px; padding: 8px; min-height: 0; }
   .models .opt > img { width: 64px; height: 64px; margin: -10px -8px; }
   .buy { height: 54px; }
 }

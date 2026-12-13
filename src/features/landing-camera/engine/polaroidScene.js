@@ -81,7 +81,8 @@ function getGrainCanvas() {
   if (grainCanvas) return grainCanvas;
   const N = 512;
   const inWorker = () => new Promise((res, rej) => {
-    const src = `${grainPixels.toString()}\nonmessage=(e)=>{const N=e.data,p=grainPixels(N);postMessage({N,p},[p.buffer]);};`;
+    // 배포 빌드에선 함수 이름이 줄여지므로(예: function a(N)) 이름을 직접 붙여 넘김 — 안 그러면 워커에서 'grainPixels is not defined'
+    const src = `const grainPixels = ${grainPixels.toString()};\nonmessage=(e)=>{const N=e.data,p=grainPixels(N);postMessage({N,p},[p.buffer]);};`;
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url);
     w.onmessage = (e) => { URL.revokeObjectURL(url); w.terminate(); res(e.data.p); };
     w.onerror = (e) => { URL.revokeObjectURL(url); w.terminate(); rej(e); };
