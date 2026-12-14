@@ -2,7 +2,11 @@
 .root {
   --ink: #151515;
   position: relative;
-  padding: clamp(72px, 5.8vw, 110px) 24px clamp(144px, 11vw, 216px); /* 아래 여백 1.5배 (전: clamp(96px, 7.5vw, 144px)) */
+  padding: clamp(72px, 5.8vw, 110px) 24px clamp(144px, 12vw, 360px); /* 아래 여백 (큰 화면일수록 더 넉넉히, 2560 에서 약 307px) */
+  min-height: 100vh; /* 섹션이 최소 한 화면 높이 — 2560×1440 같은 큰 화면에서 푸터가 너무 빨리 붙지 않게 */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   background: #fff;
   color: var(--ink);
   font-family: 'Outfit', 'Pretendard Variable', Pretendard, system-ui, sans-serif;
@@ -17,6 +21,7 @@
   display: grid;
   grid-template-columns: minmax(0, 640fr) minmax(0, 517fr); /* 전: 765fr · 최대 폭 1306px */
   gap: 24px;
+  width: 100%; /* 섹션이 세로 flex 라 폭이 줄지 않게 */
   max-width: 1181px;
   margin: 0 auto;
 }
