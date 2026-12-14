@@ -446,13 +446,13 @@
   left: 0;
   top: 0;
   width: 100%;
-  height: calc(250 * var(--s));
+  height: calc(200 * var(--s)); /* 사진 카드 250 → 200 (위 영상과의 간격은 그대로) */
   overflow: hidden;
 }
 .galleryTrack {
   display: flex;
   width: max-content;
-  gap: calc(24 * var(--s));
+  gap: calc(20 * var(--s));
   animation: galleryTicker 40s linear infinite;
 }
 .galleryTrackStatic {
@@ -461,10 +461,10 @@
 .galleryTickerImg {
   flex: none;
   display: block;
-  width: calc(250 * var(--s));
-  height: calc(250 * var(--s));
+  width: calc(200 * var(--s));
+  height: calc(200 * var(--s));
   object-fit: cover;
-  border-radius: calc(20 * var(--s));
+  border-radius: calc(16 * var(--s));
 }
 @keyframes galleryTicker {
   from {
