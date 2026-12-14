@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import CameraDetail, { containRect, detailFrontRect } from '@/pages/Compare/components/CameraDetail/CameraDetail.jsx';
 import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
 import {
@@ -10,6 +10,7 @@ import {
   getTrio,
 } from '@/pages/Compare/data/compareFinderCameras.js';
 import ChoiceCard from './ChoiceCard.jsx';
+import CompareGuide from './CompareGuide.jsx';
 import RulerCard from './RulerCard.jsx';
 import styles from './CompareQuestions.module.css';
 
@@ -32,7 +33,6 @@ const GATHER_SCALE = 0.5; // 가운데로 모였을 때의 크기 비율
 const SPREAD_FROM_SCALE = 0.45; // 가운데에서 퍼지기 시작할 때의 크기 비율
 const CLUSTER_RADIUS = [50, 170]; // 모이는 지점이 가운데에서 흩어지는 거리(시안 px) — 한 점이 아니라 뭉치로 모인다
 const SETTLE_DELAY = 160; // 눈금을 움직이다 멈춘 뒤 카메라가 반응하기까지 (드래그 중 계속 움직이는 것을 막는다)
-const COUNTER_HOLD = 650; // 질문 번호(2 / 5 등)를 보여 주는 시간(ms) — 1100 에서 줄임 (임시값)
 const CENTER = { x: 960, y: 500 }; // 카메라가 모이는 중심 (1920 x 1080 화면의 가운데 위쪽)
 const OPEN_FLIGHT = 520; // 누른 카메라가 상세 창 정면 사진 자리로 커지며 옮겨 가는 시간(ms) — 참고 영상에서 잰 값
 const OPEN_EASE = 'cubic-bezier(0.22, 1, 0.36, 1)'; // 오른쪽 흰 칸이 열리는 것과 같은 곡선 (CameraDetail.module.css 의 panel-in)
@@ -106,28 +106,22 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
     return () => clearTimeout(timer);
   }, [step.id, index]);
 
-  // 질문이 열리면 질문 번호를 잠깐 보여 준다. 번호를 보여 준 질문의 id 를 기억해 두고, 다른 질문이 열리면 다시 보여 준다.
-  // 카메라는 번호가 보이는 동안에도 이 질문의 첫 선택지에 어울리는 배치로 한 번만 움직인다. (번호 때문에 다시 모였다 퍼지지 않는다)
-  // 맨 처음 질문은 번호 없이 바로 질문부터 보여 주고, 눈금 카드가 아래에서 올라온다.
-  const firstStepId = useRef(step.id);
-  const [counted, setCounted] = useState(step.id);
-  const rise = useRef(true); // 첫 질문의 카드가 올라오는 모션 — 다음 질문으로 간 뒤에는 쓰지 않는다
-  useEffect(() => {
-    if (stepIndex > 0) rise.current = false;
-  }, [stepIndex]);
-  const counting = counted !== step.id;
-  useEffect(() => {
-    const timer = setTimeout(() => setCounted(step.id), COUNTER_HOLD);
-    return () => clearTimeout(timer);
-  }, [step.id]);
+  // 질문 카드는 처음부터 제자리에 놓여 있다 (올라오는 모션 없음).
+  // 몇 번째 질문인지는 카드 아래 점(Figma 4910:2563)으로 보여 준다 — 질문 사이에 번호 카드를 따로 띄우지 않는다.
+
+  // 첫 질문 안내 (Figma 4861:2494): 찾아보기로 처음 들어와 아직 아무것도 답하지 않았을 때만 보여 준다.
+  // 어두운 곳을 누르거나, 첫 질문에서 선택지를 고르면(답하면) 내려간다.
+  const [guideOpen, setGuideOpen] = useState(() => stepIndex === 0 && !answers[step.id]);
+  const showGuide = guideOpen && stepIndex === 0 && !answers[step.id] && touchedStep !== step.id;
+  const closeGuide = useCallback(() => setGuideOpen(false), []);
 
   const option = step.options[Math.min(settled.stepId === step.id ? settled.index : index, step.options.length - 1)];
   // 카메라는 첫 질문에 답하기 전까지는 격자로 그대로 멈춰 있고(trio 가 null), 첫 질문에 답한 뒤부터 어울리는 3대를 추천하는 모양으로 바뀐다.
   // 3대는 최종 결과와 같은 점수 계산으로 고른다: 앞에서 답한 질문들 + 지금 질문에서 눈금이 가리키는 선택지.
-  // - 첫 질문: 아직 답하지 않았으면 눈금을 움직여도 카메라는 가만히 있다. (되돌아와서 이미 답한 상태면 지금 가리키는 선택지를 따라간다)
+  // - 첫 질문: 아직 아무것도 고르지 않았으면 카메라는 가만히 있다. 고르면(">" 를 누르기 전이라도) 고른 선택지를 따라 바뀐다.
   // - 둘째 질문부터: 처음엔 앞에서 답한 선택들로 고른 3대를 보여 주고, 눈금을 움직이면 가리키는 선택지까지 넣어 다시 고른다.
   const partial = useMemo(() => {
-    if (stepIndex === 0 && !answers[step.id]) return null;
+    if (stepIndex === 0 && !answers[step.id] && touchedStep !== step.id) return null;
     const picked = {};
     steps.slice(0, stepIndex).forEach((earlier) => {
       if (answers[earlier.id]) picked[earlier.id] = answers[earlier.id];
@@ -226,6 +220,33 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
     el.style.setProperty('--size', state.size.toFixed(1));
     el.style.setProperty('--op', state.op.toFixed(3));
     el.style.zIndex = String(state.z);
+    // 움직이는 동안 넣었던 px 값을 지우고 다시 CSS 계산(화면 크기를 따라감)으로 돌려놓는다
+    el.style.removeProperty('translate');
+    el.style.removeProperty('scale');
+  };
+
+  // 움직이는 동안(약 0.9초)에는 프레임마다 위치·크기를 px 로 바로 넣는다.
+  // CSS 변수(--cx 등)로 넣으면 브라우저가 매 프레임 카메라마다 화면 크기 단위(cqw)가 섞인 계산식을 다시 풀어서 버벅인다.
+  // 화면 배율(--kx --ky --k)은 움직이기 시작할 때 한 번만 잰다 (scaleProbe). 다 움직이면 paint() 로 CSS 변수 방식으로 돌아간다.
+  const scaleProbe = useRef(null);
+  const measureScale = () => {
+    const probe = scaleProbe.current;
+    const kx = probe ? probe.offsetWidth / 1000 : 1;
+    const ky = probe ? probe.offsetHeight / 1000 : 1;
+    return { kx, ky, k: Math.min(kx, ky) };
+  };
+  const paintMoving = (id, state, scale, mouse) => {
+    const el = cameraRefs.current[id];
+    if (!el) return;
+    const depth = Number(el.style.getPropertyValue('--depth')) || 1;
+    const x = state.cx * scale.kx - 110 * scale.k + mouse.x * depth;
+    const y = state.cy * scale.ky - 110 * scale.k + mouse.y * depth;
+    el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
+    el.style.scale = (state.size / 220).toFixed(4);
+    const op = state.op.toFixed(3);
+    if (el.style.getPropertyValue('--op') !== op) el.style.setProperty('--op', op);
+    const z = String(state.z);
+    if (el.style.zIndex !== z) el.style.zIndex = z;
   };
 
   useEffect(() => {
@@ -247,8 +268,23 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
     const t0 = performance.now();
     const clusters = FINDER_CAMERAS.map((camera, order) => clusterPoint(order));
     started.current = true;
+    const stage = stageRef.current;
+    const scale = measureScale();
+    // 움직이는 동안에는 흐림·그림자를 잠깐 끈다 (CSS: .stage[data-moving]) — 멈춘 뒤 다시 서서히 들어온다
+    if (stage) stage.dataset.moving = 'true';
+    const finish = () => {
+      FINDER_CAMERAS.forEach((camera) => {
+        current.current[camera.id] = targets[camera.id];
+        paint(camera.id, targets[camera.id]);
+      });
+      if (stage) delete stage.dataset.moving;
+    };
     const tick = (now) => {
       let running = false;
+      const mouse = {
+        x: parseFloat(stage?.style.getPropertyValue('--mx')) || 0,
+        y: parseFloat(stage?.style.getPropertyValue('--my')) || 0,
+      };
       FINDER_CAMERAS.forEach((camera, order) => {
         const wait = ((order * 0.6180339887) % 1) * STAGGER;
         const time = now - t0;
@@ -257,12 +293,18 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         const state =
           time <= 0 ? from[camera.id] : own >= GATHER_DURATION + SPREAD_DURATION ? targets[camera.id] : move(from[camera.id], targets[camera.id], clusters[order], own);
         current.current[camera.id] = state;
-        paint(camera.id, state);
+        paintMoving(camera.id, state, scale, mouse);
       });
       if (running) frame.current = requestAnimationFrame(tick);
+      else finish();
     };
     frame.current = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame.current);
+    return () => {
+      cancelAnimationFrame(frame.current);
+      // 중간에 다른 답으로 바뀌면 지금 자리(px)를 CSS 변수로 옮겨 두고 새 모션이 거기서 이어 간다
+      FINDER_CAMERAS.forEach((camera) => paint(camera.id, current.current[camera.id]));
+      if (stage) delete stage.dataset.moving;
+    };
     // trio 가 바뀔 때만 다시 돈다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trioKey]);
@@ -335,9 +377,10 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
   }, [grid]);
 
   return (
-    <section className={styles.questions} aria-label="카메라 찾기 질문">
+    <section className={styles.questions} aria-label="카메라 찾기 질문" data-compare-questions="">
       <div className={styles.scene} aria-hidden="true">
         <div ref={stageRef} className={styles.stage} data-focus={Boolean(focusCamera)} data-opening={flight?.kind === 'open' || Boolean(detailId)} data-picks={pickIds.length > 0}>
+          <span ref={scaleProbe} className={styles.scaleProbe} />
           {FINDER_CAMERAS.map((camera, index) => (
             <img
               key={camera.id}
@@ -376,6 +419,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
           ))}
         </ul>
       ) : null}
+      {showGuide ? <CompareGuide cardSelector="[data-compare-questions] [data-kind]" onClose={closeGuide} /> : null}
       {detailId ? (
         <CameraDetail
           productId={detailId}
@@ -396,17 +440,6 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
           style={{ left: flight.from.left, top: flight.from.top, width: flight.from.width, height: flight.from.height }}
         />
       ) : null}
-      {counting ? (
-        <div className={`${styles.card} ${styles.counterCard}`} key={`count-${step.id}`} role="status" aria-label={`질문 ${stepIndex + 1} / ${steps.length}`}>
-          <div className={styles.counterGroup} aria-hidden="true">
-            <span className={styles.counterNow}>{stepIndex + 1}</span>
-            <span className={styles.counterSlashBox}>
-              <span className={styles.counterSlash} />
-            </span>
-            <span className={styles.counterTotal}>{steps.length}</span>
-          </div>
-        </div>
-      ) : (
       <QuestionCard
         key={step.id}
         variant={step.ui}
@@ -416,14 +449,21 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         onIndexChange={setIndex}
         // 버튼 질문은 답하기 전에는 아무것도 눌려 있지 않게 보여 준다 (이미 답했거나 이번에 고른 경우에만 표시)
         picked={Boolean(answers[step.id]) || touchedStep === step.id}
+        // 이번 질문에서 골랐으면 ">" 가 깜빡이며 넘어가라고 알려 준다 (고르기만 해서는 넘어가지 않는다)
+        ready={touchedStep === step.id}
         canGoBack={stepIndex > 0}
         locked={locked}
         onBack={onBack}
         onConfirm={(picked) => onChoose(step.id, step.options[Number.isInteger(picked) ? picked : index].id)}
         isLast={stepIndex === steps.length - 1}
-        rise={rise.current && step.id === firstStepId.current}
       />
-      )}
+      {/* 질문 진행 점 (Figma 4910:2563): 회색 점 위로 검은 점이 지금 질문 자리로 미끄러져 옮겨 간다 */}
+      <div className={styles.dots} role="status" aria-label={`질문 ${stepIndex + 1} / ${steps.length}`} style={{ '--step': stepIndex }}>
+        {steps.map((item) => (
+          <span key={item.id} className={styles.dot} aria-hidden="true" />
+        ))}
+        <span className={styles.dotActive} aria-hidden="true" />
+      </div>
     </section>
   );
 }

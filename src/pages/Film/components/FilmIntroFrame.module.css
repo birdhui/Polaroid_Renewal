@@ -1,0 +1,15 @@
+/* 페이지 본체(iframe)는 화면 크기로 두고 그 안에서 브라우저 기본 스크롤로 움직임.
+   안쪽이 끝까지 내려가면 스크롤이 그대로 바깥으로 이어져 공통 푸터가 나옴 */
+.root {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  background: #fff;
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
