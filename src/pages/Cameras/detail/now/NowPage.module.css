@@ -1,174 +1,580 @@
+/* Cameras › Now 상세 (Figma "now" 5099:1423). 레이아웃 단위는 서브페이지 공통 토큰(--page-x · --page-max · --fs-*)을 쓴다. */
 
-.page{background:#262626;color:#fff;font-family:'Pretendard Variable',Pretendard,-apple-system,'Segoe UI',sans-serif;overflow-x:clip}
-.box{--s:min(calc(100vw / 1920),calc(100vh / 1080));position:relative;width:calc(1920 * var(--s));height:calc(1080 * var(--s));margin:0 auto;flex:none}
-.in{--in:1}
-.eyebrow{margin:0;font:500 calc(20 * var(--s))/calc(18 * var(--s)) 'Outfit',sans-serif;color:#ff9b04;text-align:center;white-space:nowrap}
-.srOnly{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-
-/* 1 히어로 */
-.scene{position:relative;background:#262626}
-.heroLayer{position:absolute;inset:0;will-change:transform,opacity;pointer-events:none}
-.heroImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;will-change:opacity}
-
-/* 2 기능 */
-.featuresStage{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#262626;cursor:grab;user-select:none;touch-action:pan-y}
-.featuresStage[data-drag]{cursor:grabbing}
-.featureImg{position:absolute;max-width:none;will-change:opacity;pointer-events:none;-webkit-user-drag:none}
-.featureFull{max-width:none;position:absolute;left:50%;top:50%;width:100vw;height:56.25vw;transform:translate(-50%,-50%);object-fit:cover;opacity:0;pointer-events:none;will-change:opacity}
-.hole{--open:0;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(448 * var(--s) + (110vw - 448 * var(--s)) * var(--open));height:calc(448 * var(--s) + (110vh - 448 * var(--s)) * var(--open));border-radius:calc(6 * var(--s));box-shadow:0 0 0 100vmax #262626;pointer-events:none}
-.holeBase{--open:0;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(448 * var(--s) + (110vw - 448 * var(--s)) * var(--open));height:calc(448 * var(--s) + (110vh - 448 * var(--s)) * var(--open));background:#1d1d1d;opacity:calc(1 - var(--open));border-radius:calc(6 * var(--s))}
-.featureText{position:absolute;inset:0;pointer-events:none;will-change:transform,opacity}
-.modelTag{position:absolute;left:calc(957.5 * var(--s));top:calc(283 * var(--s));margin:0;transform:translate(-50%,-50%);text-align:center;font:100 calc(25 * var(--s))/calc(30 * var(--s)) 'Outfit',sans-serif;color:#fff;white-space:nowrap;opacity:0;pointer-events:none}
-.featureNum{position:absolute;top:calc(var(--cy) * var(--s));right:calc((1920 - var(--r)) * var(--s));margin:0;transform:translateY(-50%);text-align:right;font:200 calc(130 * var(--s))/1 'Outfit',sans-serif;color:#fff;white-space:nowrap}
-.featureTitle{position:absolute;top:calc(var(--t) * var(--s));right:calc((1920 - var(--r)) * var(--s));margin:0;text-align:right;font:600 calc(52 * var(--s))/calc(var(--lh, 80) * .8 * var(--s)) 'Outfit',sans-serif;letter-spacing:calc(-2 * var(--s));color:#fff;white-space:nowrap} /* 섹션 제목 52 (전 65, 줄 간격도 같은 비율로) */
-.featureTitle span{display:block}
-.featureDesc{position:absolute;left:calc(var(--l) * var(--s));top:calc(var(--cy) * var(--s));width:calc(var(--w) * var(--s));margin:0;transform:translateY(-50%);font:300 calc(20 * var(--s))/calc(30 * var(--s)) 'Pretendard Variable',Pretendard,sans-serif;letter-spacing:calc(-2 * var(--s));color:#fff;white-space:nowrap}
-.featureDesc span{display:block}
-.dial{position:absolute;left:0;right:0;top:calc(855 * var(--s));height:92px;cursor:grab;touch-action:pan-y;-webkit-mask-image:linear-gradient(90deg,transparent calc(50% - 470px),#000 calc(50% - 330px),#000 calc(50% + 330px),transparent calc(50% + 470px));mask-image:linear-gradient(90deg,transparent calc(50% - 470px),#000 calc(50% - 330px),#000 calc(50% + 330px),transparent calc(50% + 470px))}
-.finalLabel{position:absolute;left:0;right:0;top:calc(928 * var(--s));height:calc(35 * var(--s));margin:0;text-align:center;font:400 calc(20 * var(--s))/calc(35 * var(--s)) 'Pretendard Variable',Pretendard,sans-serif;color:rgba(255,255,255,.7);opacity:0;pointer-events:none}
-.dial canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-
-/* 3 필터 */
-.filterWrap{position:relative;z-index:3;margin-top:-100vh}
-.filter{position:sticky;top:0;height:100vh;min-height:calc(1080 * min(100vw / 1920,100vh / 1080));background:#262626;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.filterLeftBg{position:absolute;left:calc((1920 * var(--s) - 100vw) / 2);top:0;width:calc(960 * var(--s) + (100vw - 1920 * var(--s)) / 2);height:calc(1080 * var(--s));overflow:hidden;opacity:.15}
-.filterLeftBg img{width:100%;height:100%;object-fit:cover;transition:opacity .5s}
-.filterRightBg{position:absolute;left:calc(960 * var(--s));top:0;width:calc(960 * var(--s) + (100vw - 1920 * var(--s)) / 2);height:calc(1080 * var(--s));overflow:hidden}
-.filterRightBg img{width:100%;height:100%;object-fit:cover;object-position:left top;display:block}
-.filterLeft{position:absolute;left:calc((1920 * var(--s) - 100vw) / 2);top:0;width:calc(960 * var(--s) + (100vw - 1920 * var(--s)) / 2);height:calc(1080 * var(--s))}
-.filterPara{position:absolute;left:calc(50% - 469 * var(--s));top:calc(435 * var(--s));width:calc(938 * var(--s));margin:0;text-align:center;font:100 calc(26 * var(--s))/calc(33.8 * var(--s)) 'Outfit',sans-serif;letter-spacing:calc(-0.4 * var(--s));color:#fff;opacity:.5}
-.filterPrint{position:absolute;left:calc(50% - 261 * var(--s));top:calc(202 * var(--s));width:calc(522 * var(--s));height:calc(635.364 * var(--s));margin:0;background:#f3f1ec;opacity:0;transform:translateY(calc(40 * var(--s)));transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
-.filterPhoto{position:absolute;left:calc(30.32 * var(--s));top:calc(35.59 * var(--s));width:calc(462.68 * var(--s));height:calc(462.68 * var(--s));object-fit:cover;opacity:0;transition:opacity .45s}
-.filterPhotoOn{opacity:1}
-.filterCardLabel{position:absolute;left:calc(50% - 68 * var(--s));top:calc(759 * var(--s));width:calc(135 * var(--s));height:calc(23 * var(--s));margin:0;text-align:center;font:400 calc(17 * var(--s))/calc(17 * var(--s)) 'Outfit',sans-serif;letter-spacing:calc(1.4 * var(--s));color:#1c1c1c;opacity:0;transition:opacity .9s .15s}
-.filter.in .filterPrint{opacity:1;transform:none}
-.filter.in .filterCardLabel{opacity:1}
-.filterRightWrap{position:absolute;left:calc(960 * var(--s));top:0;width:50vw;height:calc(1080 * var(--s))}
-.filterRight{position:absolute;left:calc(50% - 323.5 * var(--s));top:calc(234 * var(--s));width:calc(647 * var(--s));display:flex;flex-direction:column;align-items:center;gap:calc(115 * var(--s))}
-.filterRight>.eyebrow{margin-bottom:calc(-96 * var(--s))}
-.filterHeading{margin:0;text-align:center;font:600 calc(52 * var(--s))/1.25 'Outfit','Pretendard Variable',sans-serif;letter-spacing:calc(-2 * var(--s));color:#fff;white-space:nowrap}
-.discs{position:relative;display:flex;align-items:center;gap:calc(30 * var(--s));width:calc(647 * var(--s));height:calc(138 * var(--s))}
-.disc{flex:none;width:calc(97 * var(--s));height:calc(96 * var(--s));border:calc(4.571 * var(--s)) solid #181818;border-radius:calc(23 * var(--s));padding:0;cursor:pointer;transition:width .4s cubic-bezier(.2,.7,.2,1),height .4s cubic-bezier(.2,.7,.2,1),border-radius .4s}
-.discOn{width:calc(139 * var(--s));height:calc(138 * var(--s));border-radius:calc(30.35 * var(--s))}
-.discLabel{position:absolute;margin:0;transform:translateX(-50%);transition:left .4s cubic-bezier(.2,.7,.2,1);top:calc(174 * var(--s));font:500 calc(18 * var(--s))/calc(12 * var(--s)) 'Outfit',sans-serif;letter-spacing:calc(1 * var(--s));color:#eceef0;white-space:nowrap}
-
-/* 4 필름 */
-.film{position:relative;height:100vh;background:#262626;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.filmIntro{position:absolute;left:calc(340.5 * var(--s));top:calc(142 * var(--s));display:flex;flex-direction:column;align-items:flex-start;opacity:0;transform:translateY(calc(40 * var(--s)));transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
-.filmIntro .eyebrow{text-align:left}
-.filmHeading{margin:calc(9 * var(--s)) 0 0;font:600 calc(52 * var(--s))/1.2 'Outfit',sans-serif;letter-spacing:calc(-2 * var(--s));color:#fff;white-space:nowrap} /* 섹션 제목 52 (전 80) */
-.filmText{margin:calc(44 * var(--s)) 0 0;font:300 calc(22 * var(--s))/1.5 'Pretendard Variable',Pretendard,sans-serif;letter-spacing:calc(-0.8 * var(--s));color:#fff;white-space:nowrap}
-.filmText b{font-weight:600}
-.outlineBtn{display:flex;align-items:center;justify-content:center;width:calc(160 * var(--s));height:calc(48 * var(--s));margin-top:calc(52 * var(--s));border:1px solid #fff;color:#fff;text-decoration:none;font:500 calc(14 * var(--s))/normal 'Pretendard Variable',Pretendard,sans-serif;transition:background .3s,color .3s}
-.outlineBtn:hover{background:#fff;color:#262626}
-.filmShowcase{position:absolute;left:calc(1113 * var(--s));top:calc(142 * var(--s));width:calc(483 * var(--s));display:flex;flex-direction:column;gap:calc(27 * var(--s));opacity:0;transform:translateY(calc(40 * var(--s)));transition:opacity .9s .15s cubic-bezier(.16,1,.3,1),transform .9s .15s cubic-bezier(.16,1,.3,1)}
-.film.in .filmIntro,.film.in .filmShowcase{opacity:1;transform:none}
-.tabBar{height:calc(70.11 * var(--s));display:flex;align-items:center}
-.tab{display:flex;align-items:center;justify-content:center;width:calc(107 * var(--s));height:100%;padding:calc(10 * var(--s)) calc(15 * var(--s)) calc(4 * var(--s));box-sizing:border-box;border-bottom:2px solid #f0a137;font:600 calc(25 * var(--s))/1 'Outfit',sans-serif;color:#fff;white-space:nowrap}
-.filmPanel{position:relative;width:calc(483 * var(--s));height:calc(621 * var(--s));background:rgba(255,255,255,.06)}
-.filmPanelTitle{position:absolute;left:0;right:0;top:calc(36 * var(--s));margin:0;text-align:center;font:400 calc(18 * var(--s))/normal 'Pretendard Variable',Pretendard,sans-serif;color:#fff}
-.filmPackWrap{position:absolute;left:calc(77.22 * var(--s));top:calc(125.52 * var(--s));width:calc(330.63 * var(--s));height:calc(279.68 * var(--s))}
-.filmPack{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .45s}
-.filmPackOn{opacity:1}
-.thumbs{position:absolute;left:calc(165 * var(--s));top:calc(477 * var(--s));display:flex;gap:calc(7 * var(--s))}
-.thumb{width:calc(81.63 * var(--s));height:calc(81.63 * var(--s));padding:0;border:0;background:rgba(255,255,255,.06);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .3s}
-.thumbOn{background:#fff}
-.thumb img{width:calc(57.23 * var(--s));height:calc(48.41 * var(--s));object-fit:contain}
-
-/* 5 구매 */
-.purchase{position:relative;height:calc(100vh * 2.4);background:#fffaf2}
-.purchaseStage{position:sticky;top:0;height:100vh;overflow:hidden;background:#fffaf2;display:flex;align-items:center;justify-content:center}
-.purchaseHead{position:absolute;left:calc(875 * var(--s));top:calc(104 * var(--s));width:calc(170 * var(--s));height:calc(71 * var(--s))}
-.purchaseNow{position:absolute;left:0;right:0;top:calc(8 * var(--s));margin:0;text-align:center;font:600 calc(64 * var(--s))/calc(50 * var(--s)) 'Outfit',sans-serif;letter-spacing:calc(-3.2 * var(--s));color:#19140c}
-.bracket{position:absolute;width:calc(18 * var(--s));height:calc(18 * var(--s));border:0 solid #19140c}
-.bTL{left:0;top:0;border-top-width:1px;border-left-width:1px}
-.bTR{right:0;top:0;border-top-width:1px;border-right-width:1px}
-.bBL{left:0;bottom:0;border-bottom-width:1px;border-left-width:1px}
-.bBR{right:0;bottom:0;border-bottom-width:1px;border-right-width:1px}
-.purchaseSub{position:absolute;left:0;right:0;top:calc(201 * var(--s));margin:0;text-align:center;font:300 calc(20 * var(--s))/calc(50 * var(--s)) 'Pretendard Variable',Pretendard,sans-serif;letter-spacing:calc(-1.5 * var(--s));color:#19140c}
-.strip{--strip-end:calc(1920 * var(--s));position:absolute;left:0;top:calc(292 * var(--s));display:flex;gap:calc(99 * var(--s));height:calc(573 * var(--s));will-change:transform}
-.strip img{flex:none;height:calc(573 * var(--s));object-fit:cover}
-.darkBtn{position:absolute;left:calc(890 * var(--s));top:calc(919 * var(--s));width:calc(137 * var(--s));height:calc(41 * var(--s));display:flex;align-items:center;justify-content:center;background:#19140c;color:#fff;text-decoration:none;font:500 calc(14 * var(--s))/normal 'Pretendard Variable',Pretendard,sans-serif;letter-spacing:calc(-1 * var(--s));transition:opacity .3s}
-.darkBtn:hover{opacity:.8}
-
-/* 6 다른 카메라 */
-.discover{position:relative;height:100vh;background:#262626;display:flex;align-items:center;justify-content:center;overflow:hidden}
-.discoverIntro{position:absolute;left:calc(515.5 * var(--s));top:calc(238 * var(--s));width:calc(889 * var(--s));display:flex;flex-direction:column;align-items:center;opacity:0;transform:translateY(calc(40 * var(--s)));transition:opacity .9s cubic-bezier(.16,1,.3,1),transform .9s cubic-bezier(.16,1,.3,1)}
-.discoverHeading{margin:calc(9 * var(--s)) 0 0;font:600 calc(52 * var(--s))/1.2 'Outfit',sans-serif;letter-spacing:calc(-2 * var(--s));color:#fff;white-space:nowrap} /* 섹션 제목 52 (전 80) */
-.discoverText{margin:calc(44 * var(--s)) 0 0;text-align:center;font:300 calc(22 * var(--s))/1.5 'Pretendard Variable',Pretendard,sans-serif;letter-spacing:calc(-0.8 * var(--s));color:#fff}
-.cameraRow{position:absolute;left:calc(270 * var(--s));top:calc(653 * var(--s));width:calc(1380 * var(--s));display:flex;align-items:flex-end;gap:calc(134 * var(--s));opacity:0;transform:translateY(calc(40 * var(--s)));transition:opacity .9s .15s cubic-bezier(.16,1,.3,1),transform .9s .15s cubic-bezier(.16,1,.3,1)}
-.discover.in .discoverIntro,.discover.in .cameraRow{opacity:1;transform:none}
-.cameraItem{position:relative;display:flex;flex-direction:column;align-items:center;color:#fff;text-decoration:none}
-.cameraItem:nth-child(1){width:calc(228 * var(--s))}
-.cameraItem:nth-child(2){width:calc(157 * var(--s))}
-.cameraItem:nth-child(3){width:calc(135 * var(--s))}
-.cameraItem:nth-child(4){width:calc(171 * var(--s))}
-.cameraItem:nth-child(5){width:calc(153 * var(--s))}
-.cameraItem img{opacity:.5;object-fit:contain;transition:opacity .35s}
-.cameraName{font:200 calc(24 * var(--s))/normal 'Outfit',sans-serif;text-align:center;transition:font-weight .35s}
-.cameraOn img{opacity:1}
-.cameraOn .cameraName{font-weight:500}
-.activeFrame{position:absolute;left:50%;top:calc(-26 * var(--s));width:calc(228 * var(--s));height:calc(212 * var(--s));transform:translateX(-50%);opacity:0;transition:opacity .35s;pointer-events:none}
-.cameraOn .activeFrame{opacity:1}
-.activeFrame i{position:absolute;width:calc(30 * var(--s));height:calc(30 * var(--s));border:0 solid #fff}
-.activeFrame .bTL{left:0;top:0;border-top-width:1px;border-left-width:1px}
-.activeFrame .bTR{right:0;top:0;border-top-width:1px;border-right-width:1px}
-.activeFrame .bBL{left:0;bottom:0;border-bottom-width:1px;border-left-width:1px}
-.activeFrame .bBR{right:0;bottom:0;border-bottom-width:1px;border-right-width:1px}
-
-/* ───────── 세로 화면(휴대폰·태블릿 세로) ─────────
-   1920×1080 장면을 통째로 줄이면 글자가 4~16px 로 깨져서, 세로 화면에서는 장면마다 위→아래로 다시 놓는다.
-   글자는 공통 토큰(섹션 제목 --fs-h1 · 소제목 --fs-h2 · 본문 --fs-body · 캡션 --fs-caption), 그림·창 크기는 화면 폭 기준 */
-@media (max-aspect-ratio: 4/5) {
-  /* 기능 01~04: 창(448)을 화면 폭의 64%로 키우고, 번호+제목은 창 위, 설명은 창 아래, 눈금자는 그 아래 */
-  .featuresStage .box{--s:min(calc(100vw * .64 / 448),calc(100vh * .36 / 448))}
-  .featureFull{width:100vw;height:100vh}
-  .featureNum{display:none}
-  .featureTitle{top:auto;right:0;left:0;bottom:calc((1080 - 316) * var(--s) + 20px);text-align:center;font-size:var(--fs-h2);line-height:1.25;letter-spacing:var(--ls-sub);white-space:normal}
-  .featureTitle::before{content:attr(data-num);display:block;margin-bottom:6px;font:200 44px/1 'Outfit',sans-serif;letter-spacing:0}
-  .featureDesc{left:50%;top:calc(764 * var(--s) + 20px);width:min(86vw,520px);transform:translateX(-50%);text-align:center;font-size:var(--fs-body);line-height:1.55;letter-spacing:-.04em;white-space:normal}
-  .modelTag{top:calc(316 * var(--s) - 150px);font-size:16px;line-height:1}
-  .dial{top:calc(764 * var(--s) + 112px)}
-  .finalLabel{top:calc(764 * var(--s) + 132px);height:auto;font-size:var(--fs-body);line-height:1.4}
-
-  /* 필터: 위 제목 · 가운데 인화 사진 · 아래 색 원판 (뒤 배경은 지금 사진을 화면 가득 옅게) */
-  .filter{--pw:min(58vw,34vh * 522 / 635.364);--ps:calc(var(--pw) / 522)}
-  .filter .box{--s:min(calc(100vw * .92 / 647),1px);width:100vw;height:100vh}
-  .filterRightBg,.filterPara{display:none}
-  .filterLeftBg,.filterLeft,.filterRightWrap{left:0;top:0;width:100%;height:100%}
-  .filterPrint{left:calc(50% - var(--pw) / 2);top:calc(50% - var(--pw) * 635.364 / 522 / 2 + 2vh);width:var(--pw);height:calc(var(--pw) * 635.364 / 522)}
-  .filterPhoto{left:calc(30.32 * var(--ps));top:calc(35.59 * var(--ps));width:calc(462.68 * var(--ps));height:calc(462.68 * var(--ps))}
-  .filterCardLabel{left:calc(50% - 68 * var(--ps));top:calc(50% - var(--pw) * 635.364 / 522 / 2 + 2vh + 557 * var(--ps));width:calc(135 * var(--ps));height:calc(23 * var(--ps));font-size:calc(17 * var(--ps));line-height:calc(17 * var(--ps));letter-spacing:calc(1.4 * var(--ps))}
-  .filterRight{left:0;right:0;top:84px;bottom:48px;width:auto;gap:10px}
-  .filterRight>.eyebrow{margin-bottom:0}
-  .eyebrow{font-size:var(--fs-caption);line-height:1.4}
-  .filterHeading{font-size:var(--fs-h2);line-height:1.3;letter-spacing:var(--ls-sub)}
-  .discs{margin-top:auto}
-
-  /* 구매: 무대를 화면 폭으로, 사진 띠는 화면 오른쪽 끝까지 이동 */
-  .purchase .box{--s:min(calc(100vw / 760),calc(100vh / 1500));width:100vw}
-  .purchase .strip{--strip-end:100vw}
-  .purchaseHead{left:calc(50% - 85 * var(--s))}
-  .purchaseSub{font-size:var(--fs-body);line-height:1.4;letter-spacing:-.04em}
-  .darkBtn{left:50%;transform:translateX(-50%);width:auto;height:40px;padding:0 24px;font-size:var(--fs-caption);letter-spacing:-.02em}
-
-  /* 필름: 소개 → 필름 패널을 위아래로 */
-  .film{display:block;height:auto;padding:112px 0 96px}
-  .film .box{--s:calc((100vw - 2 * var(--page-pad)) / 483);width:auto;height:auto;margin:0 var(--page-pad);display:flex;flex-direction:column;gap:48px}
-  .filmIntro,.filmShowcase{position:static;width:auto}
-  .filmHeading,.discoverHeading{font-size:var(--fs-h1);line-height:1.2;letter-spacing:var(--ls-title);white-space:normal}
-  .filmText,.discoverText{font-size:var(--fs-body);line-height:1.55;letter-spacing:-.04em;white-space:normal}
-  .filmText br{display:none}
-  .outlineBtn{width:auto;height:40px;padding:0 24px;font-size:var(--fs-caption)}
-  .filmPanel{width:100%}
-
-  /* 다른 카메라: 소개 아래에 카메라를 줄 바꿈으로 */
-  .discover{display:block;height:auto;padding:112px 0 96px}
-  .discover .box{--s:calc(100vw / 760);width:auto;height:auto;margin:0 var(--page-pad);display:flex;flex-direction:column;align-items:center;gap:48px}
-  .discoverIntro,.cameraRow{position:static;width:auto}
-  .discoverText br{display:none}
-  .cameraRow{flex-wrap:wrap;justify-content:center;gap:32px 16px}
+.page {
+  --now-accent: #f09000;
+  --now-muted: #cacfcb;
+  --now-surface: #f9f9f9;
+  --now-ink: #151515;
+  background: #fff;
+  color: #111;
+  font-family: var(--font-body);
+  overflow-x: clip;
 }
 
-/* 7 푸터 */
-@media (prefers-reduced-motion:reduce){.filterPrint,.filterCardLabel,.filmIntro,.filmShowcase,.discoverIntro,.cameraRow{transition:none;opacity:1;transform:none}}
+/* 화면에 들어오면 한 번 떠오른다 */
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1) var(--reveal-delay, 0ms);
+}
+.revealIn {
+  opacity: 1;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* now-sec03 카드 리빌(tinyPod "tiny, but mighty." 레퍼런스 그대로) — 정해진 시간의 전환이 아니라 스크롤 위치(--p, JS 가 매 프레임
+   계산)에 직접 묶여 있다. 카드가 화면 맨 아래에서 맨 위로 올라오는 동안 흐려진·작아진 상태(0.3·0.7)에서 또렷한 제자리로
+   선형 보간된다. slot 은 자르지 않고(overflow 없음) 카드 자체만 윗변 기준(transform-origin: center top)으로 scale 되므로
+   별도의 보정용 이동(translateY)이 필요 없다 — 대신 scale 로 줄어든 만큼 모서리 둥글기도 함께 얇아 보이는 걸 막기 위해
+   .moreCard·.moreCardPhoto 의 border-radius 를 --sc 로 나눠 보정한다(아래 참고). */
+.cardReveal {
+  /* --sectionP(섹션 전체 진행도)를 --stagger 만큼 늦춰 0→1 로 다시 늘인 것 — stagger 값과 무관하게 --sectionP 가 1 이면
+     --lp 도 항상 1 이 되어, 섹션이 다 들어오는 순간 모든 카드가 같이 끝난다. */
+  --lp: clamp(0, calc((var(--sectionP, 1) - var(--stagger, 0)) / (1 - var(--stagger, 0))), 1);
+  --sc: calc(0.7 + 0.3 * var(--lp));
+  opacity: calc(0.3 + 0.7 * var(--lp));
+  /* transform-origin 을 center top 으로 둬서 카드가 줄어들/커질 때 윗변 기준으로 맞춰진다 — 기본값(중앙)이면
+     카드마다 높이가 달라 축소되는 동안 윗변이 서로 어긋나 보인다. */
+  transform-origin: center top;
+  transform: scale(var(--sc));
+  will-change: transform, opacity;
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+  background: var(--color-border);
+  color: var(--color-text-muted);
+  font: 500 var(--fs-caption) / 1.4 var(--font-body);
+  text-align: center;
+  padding: var(--space-3);
+  box-sizing: border-box;
+}
+
+.sectionTitle {
+  margin: 0 0 var(--space-7);
+  font: 600 var(--fs-h1) / 1.15 var(--font-title);
+  letter-spacing: var(--ls-title);
+  color: #000;
+}
+
+/* ───────── 1 Hero ─────────
+   Figma "now-hero"(5109:790) 좌표를 1920×1080 기준 그대로 쓴다(다른 now-sec 장면과 같은 --s 방식).
+   제목·소제목·뒤로가기는 Figma 에서 top 이 글의 세로 가운데 지점이라(-translate-y-1/2) transform:translateY(-50%) 로 맞춘다. */
+.hero {
+  position: relative;
+  background: #fff;
+}
+.heroStage {
+  --s: calc(min(1920px, 100vw) / 1920);
+  position: relative;
+  width: calc(1920 * var(--s));
+  height: calc(1080 * var(--s));
+  margin: 0 auto;
+}
+.back {
+  position: absolute;
+  transform: translateY(-50%);
+  border: 0;
+  background: none;
+  padding: 0;
+  font: 400 calc(40 * var(--s)) / 1 var(--font-body);
+  color: #000;
+  cursor: pointer;
+}
+.heroTitleAnchor,
+.heroSubtitleAnchor {
+  position: absolute;
+  transform: translateY(-50%);
+}
+.heroTitle {
+  margin: 0;
+  white-space: nowrap;
+  font: 500 calc(36 * var(--s)) / 1 var(--font-body);
+  letter-spacing: calc(-2 * var(--s));
+  color: var(--now-muted);
+}
+.heroSubtitle p {
+  margin: 0;
+  white-space: nowrap;
+  font: 400 calc(36 * var(--s)) / 1.2 var(--font-body);
+  letter-spacing: calc(-2 * var(--s));
+}
+.heroSubtitle .strong {
+  font-weight: 600;
+  color: #000;
+}
+.heroSubtitle .muted {
+  font-weight: 500;
+  color: var(--now-muted);
+}
+.heroPhoto {
+  position: absolute;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.heroPhoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ───────── One click(now-sec01, 5109:784) / Inside the instant(now-sec02, 5109:778) ─────────
+   .filmStage 는 두 화면 모두 1920×1080 기준 좌표를 그대로 쓴다(now-hero 와 같은 방식). 동작 줄이기(reduced motion)
+   에서는 화면 폭에만 맞춰 줄고(--s), 스크롤 전환 중에는 고정된 뷰포트(100vh) 안에 통째로 들어가야 해서 세로도 함께
+   맞춘다(min(가로 비율, 세로 비율)) — 다른 고정 장면(.moreStage 등)과 다른 점. */
+.filmReducedSection {
+  background: #fff;
+}
+.filmStage {
+  --s: calc(min(1920px, 100vw) / 1920);
+  /* now-sec01↔02 전환 — 구간 폭이 0.02(progress 0.49~0.51)일 때는 너무 좁아서 보통 속도로 스크롤하면 거의
+     안 보이고 지나가 버린다는 피드백으로, fade 가 눈에 보이도록 0.1 로 다시 넓혔다.
+     전체 스크롤 길이(아래 .filmStory height, 700vh)는 두 화면이 함께 쓴다.
+     시작점을 0.15(progress 0.15~0.25)로 앞당긴 적이 있는데, 그러면 sec01 이 머무는 구간(0~0.15, 900vh의 15%
+     = 135vh)보다 sec02 가 머무는 구간(0.25~1, 85% = 675vh)이 훨씬 길어져 "sec01 은 스크롤이 짧고 sec02 는
+     너무 길다"는 피드백을 받았다 — 두 구간 길이의 중간값(135·675 의 평균 405vh, 900vh의 45%)으로 맞추면 정확히
+     0.45가 되어, 시작점을 다시 0.45(progress 0.45~0.55, 중심 0.5)로 되돌렸다. 이제 sec01·sec02 가 머무는
+     구간이 각각 405vh로 동일하다.
+     FILM_ACTIVE_THRESHOLD(JS, 영상 재생 전환 기준)도 이 구간의 중간값(0.5)과 맞춰 둔다.
+     --tp-linear(스크롤 진행도에 1:1 비례)를 그대로 opacity 에 쓰면 처음부터 끝까지 같은 속도로만 번져서
+     "부드럽게 착!" 하고 바뀌는 느낌이 없었다 — smoothstep(3t²-2t³)으로 다시 완만하게 시작·끝나고 중간에서
+     빠르게 바뀌도록 보간해, 양 끝은 부드럽고 중심은 스냅되듯 바뀐다. */
+  --tp-linear: clamp(0, calc((var(--progress, 0) - 0.45) / 0.1), 1);
+  --tp: calc(var(--tp-linear) * var(--tp-linear) * (3 - 2 * var(--tp-linear)));
+  /* 전환 구간을 반으로 나눠, 앞쪽 절반(--tp 0→0.5)에선 나가는 화면만 사라지고 뒤쪽 절반(0.5→1)에선 들어오는
+     화면만 나타나게 한다 — 전에는 두 opacity 가 같은 --tp 를 그대로 써서 중간에 두 사진이 동시에 반쯤 겹쳐
+     보여 "겹쳐 보인다"는 피드백을 받았다. 이제는 겹치는 구간 없이 한 화면이 완전히 빠진 뒤 다음 화면이 나타난다. */
+  --tp-out: clamp(0, calc(var(--tp) * 2), 1);
+  --tp-in: clamp(0, calc(var(--tp) * 2 - 1), 1);
+  position: relative;
+  width: calc(1920 * var(--s));
+  height: calc(1080 * var(--s));
+  margin: 0 auto;
+}
+.storyTitle {
+  position: absolute;
+  z-index: 2;
+  margin: 0;
+  white-space: nowrap;
+  font: 700 calc(40 * var(--s)) / 1.25 var(--font-title); /* 50 → 40: 글자 크기 축소 */
+  letter-spacing: -0.04em; /* 자간 축소 — Figma(-1.92px / 48px)와 같은 -0.04em */
+  color: #000;
+}
+.storyTitle span {
+  display: block;
+}
+.storyPhoto {
+  position: absolute;
+  z-index: 1;
+  border-radius: calc(4 * var(--s));
+  overflow: hidden;
+  background: #fff;
+}
+.storyPhoto img,
+.filmStoryMediaEl {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* "One click." → "Inside the instant." 영상처럼 넘어가는 전환(지금은 사진 크로스페이드, 추후 영상으로 교체 예정).
+   두 화면(sec01·sec02) 모두가 이 하나의 스크롤 길이를 공유한다 — 900vh → 600vh → 700vh 로 조정했다가, 두
+   화면 다 900vh 로 다시 늘려달라는 피드백으로 900vh 로 되돌렸다. 크로스페이드가 끝난 뒤 "Inside the instant."
+   가 잠시 멈춰 있다가, 그 멈춰 있는 동안 now-sec03("There's more to Now.")가 아래에서 올라와 이 화면을 덮는다
+   (아래 .moreSection 참고) — 버퍼가 부족하면 크로스페이드가 끝나기도 전에 다음 화면이 덮어버려 두 모션이
+   겹쳐 보인다. */
+.filmStory {
+  position: relative;
+  height: 700vh; /* 900vh → 700vh: 스크롤이 너무 길다는 피드백으로 줄였다(전환 구간은 비율이라 그대로 비례해 줄어든다) */
+}
+.filmStoryStage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.filmLayer {
+  position: absolute;
+}
+/* 레퍼런스(thetinypod.com "With a scroll…" → "Powered by…") 참고 — 단순 opacity 크로스페이드보다,
+   나가는 사진이 살짝 커지며(zoom) 흐려지고 들어오는 사진은 살짝 작은 상태에서 커지며 또렷해지면 입체감이 생겨
+   훨씬 부드럽게 느껴진다. */
+.filmPhase0 {
+  opacity: calc(1 - var(--tp-out));
+  transform: scale(calc(1 + 0.08 * var(--tp-out)));
+}
+.filmPhase1 {
+  opacity: var(--tp-in);
+  transform: scale(calc(1.04 - 0.04 * var(--tp-in)));
+}
+/* 제목 위치는 고정하고(이동·스케일 없음), 흐려지며(blur) 사라지고/나타나는 효과만 남긴다 — 나갈 땐 선명한 상태에서
+   점점 흐려지며 fade out, 들어올 땐 흐린 상태에서 점점 선명해지며 fade in. 사진과 같은 --tp-out/--tp-in 을 써서
+   제목도 사진과 같은 타이밍에 완전히 빠진 뒤 다음 제목이 나타난다(겹치지 않음).
+   transition 을 안 쓰는 이유: --tp 가 스크롤 위치에 직접 묶여 있어서, 시간 기반 transition이 있으면 스크롤에
+   뒤처져 따라오거나(빠르게 스크롤할 때) 스크롤을 멈췄는데도 계속 움직이는(느리게 스크롤할 때) 어긋남이 생긴다
+   — 1:1 스크롤 스크러빙이 되도록 transition 없이 값을 그대로 반영한다. */
+.filmTitleExit {
+  opacity: calc(1 - var(--tp-out));
+  filter: blur(calc(6px * var(--tp-out)));
+}
+.filmTitleEnter {
+  opacity: var(--tp-in);
+  filter: blur(calc(6px * (1 - var(--tp-in))));
+}
+@media (prefers-reduced-motion: reduce) {
+  .filmPhase0,
+  .filmPhase1 {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .filmTitleExit,
+  .filmTitleEnter {
+    transform: none;
+    opacity: 1;
+    filter: none;
+    transition: none;
+  }
+}
+
+/* ───────── 5 There's more to Now ─────────
+   레퍼런스(tinyPod "tiny, but mighty.")처럼 이 섹션이 올라와 이전 화면(now-sec02, FilmStory 의 고정된 마지막 장면)을
+   덮는다: FilmStory 가 고정(sticky)된 채로 남는 100vh 만큼 미리 끌어올려(margin-top: -100vh) 더 높은 z-index 로
+   올려 두면, 그 구간을 스크롤하는 동안 이 섹션이 아래에서 올라오며 고정된 화면을 그대로 덮는다.
+   .moreStage 안쪽은 Figma "now-sec03"(5109:750) 좌표를 1920×1080 기준 그대로 쓴다 — 다른 Cameras 장면과 같은
+   --s(화면 폭 ÷ 1920) 스케일 방식. 그래서 자리·크기 자체는 화면 폭에 비례해 줄어들 뿐, Figma 값과 항상 같은 비율이다. */
+.moreSection {
+  position: relative;
+  z-index: 2;
+  margin-top: -100vh;
+  background: var(--now-surface);
+  scroll-margin-top: 96px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .moreSection {
+    margin-top: 0;
+  }
+}
+.moreStage {
+  --s: calc(min(1920px, 100vw) / 1920);
+  position: relative;
+  width: calc(1920 * var(--s));
+  height: calc(1080 * var(--s));
+  margin: 0 auto;
+}
+.moreTitle {
+  position: absolute;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  font: 600 calc(39.6 * var(--s)) / 1.25 var(--font-title);
+  letter-spacing: 0;
+  color: #000;
+}
+/* 카드 자리(Figma 좌표, 움직이지 않음)와 실제 떠오르는 카드(scale·opacity 로 움직임)를 분리한다. */
+.moreCardSlot {
+  position: absolute;
+}
+.moreCard {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  /* scale(.cardReveal 의 --sc)로 카드가 줄어드는 동안 border-radius 도 함께 scale 돼서(transform 의 특성) 20px 보다
+     얇아 보인다 — scale 로 나눠서 축소돼도 화면에 보이는 둥글기가 항상 20*var(--s) 로 일정하게 유지되도록 보정한다. */
+  border-radius: calc(20 * var(--s) / var(--sc, 1));
+  background: #fff;
+}
+.moreCardPhoto {
+  position: absolute;
+  overflow: hidden;
+}
+.moreCardPhotoFlush {
+  border-radius: 0;
+}
+/* .moreCard 와 같은 이유로 축소돼도 8*var(--s) 로 보이도록 보정 — flush 카드는 radius 0 이라 보정이 필요 없어 제외한다. */
+.moreCardPhoto:not(.moreCardPhotoFlush) {
+  border-radius: calc(8 * var(--s) / var(--sc, 1));
+}
+.moreCardLogo {
+  position: absolute;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.moreCardPhoto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* object-fit 은 카드별로 다르게(꽉 채움 cover · 안 잘리게 contain) FeatureVideo 의 인라인 style 로 지정한다 */
+.moreCardPhoto video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.moreCardTitle {
+  position: absolute;
+  margin: 0;
+  white-space: nowrap;
+  font: 500 calc(22 * var(--s)) / 1.25 var(--font-title);
+  color: #000;
+}
+.moreCardDesc {
+  position: absolute;
+  margin: 0;
+  font: 300 calc(13.2 * var(--s)) / 1.1667 var(--font-body);
+  letter-spacing: -0.02em;
+  color: #000;
+}
+/* 마무리 태그라인: 작은 회전된 사진 + 짧은 글이 한 카드 안에 나란히 있다(카드 제목 구조 없음) */
+.taglineLines {
+  position: absolute;
+  margin: 0;
+  font: 700 calc(17.6 * var(--s)) / 1.25 var(--font-body);
+  color: #000;
+}
+.taglineLines span {
+  display: block;
+}
+.taglineCaption {
+  position: absolute;
+  margin: 0;
+  font: 400 calc(13.2 * var(--s)) / 1.1667 var(--font-body);
+  color: #000;
+}
+.taglinePhoto {
+  position: absolute;
+  object-fit: contain;
+}
+.faqLabel {
+  position: absolute;
+  margin: 0;
+  font: 400 calc(13.2 * var(--s)) / 1 var(--font-title);
+  color: rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+.faqLink {
+  position: absolute;
+  margin: 0;
+  font: 500 calc(13.2 * var(--s)) / 1 var(--font-title);
+  color: var(--now-accent);
+  white-space: nowrap;
+}
+
+/* ───────── 6 Videos & Reviews ─────────
+   .videosStage 안쪽은 Figma "now-sec04"(5109:745) 좌표를 1920×1080 기준 그대로 쓴다(now-sec03 의 .moreStage 와 같은 방식).
+   갤러리 7장은 실제로는 다음 프레임(now-sec05)에 속해서 좌표를 그대로 옮기지 않고, 기존처럼 폭에 맞춰 늘어나는 7열 그리드로 둔다. */
+.videosSection {
+  /* now-sec04 는 Figma 에서 now-sec05 와 바로 이어 붙어 있다(4320~5400, 5400~6480) — 사이 여백 없음 */
+  background: var(--now-surface);
+}
+.videosStage {
+  --s: calc(min(1920px, 100vw) / 1920);
+  position: relative;
+  width: calc(1920 * var(--s));
+  height: calc(1080 * var(--s));
+  margin: 0 auto;
+}
+.videosTitle {
+  position: absolute;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  font: 600 calc(36 * var(--s)) / 1.25 var(--font-title);
+  letter-spacing: var(--ls-title);
+  color: #000;
+}
+.videoMain,
+.videoSub {
+  position: absolute;
+  border-radius: calc(20 * var(--s));
+  overflow: hidden;
+  background: #000;
+  pointer-events: none;
+}
+.videoFill {
+  position: absolute;
+  inset: 0;
+  background-color: #000;
+  background-size: cover;
+  background-position: center;
+}
+.videoFillItem {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* ───────── 7 Which one's yours (now-sec05) ─────────
+   .compareStage 는 Figma "now-sec05"(5109:721) 좌표를 1920×1080 기준 그대로 쓴다(now-sec03·04 와 같은 방식):
+   갤러리 7장 + 제목 + Now·Now+·Flip 카드. */
+.compareStageSection {
+  /* now-sec05 는 Figma 에서 now-sec04 바로 아래에 이어 붙어 있다 — 위 여백 없음 */
+  background: var(--now-surface);
+}
+.compareStage {
+  --s: calc(min(1920px, 100vw) / 1920);
+  position: relative;
+  width: calc(1920 * var(--s));
+  height: calc(1080 * var(--s));
+  margin: 0 auto;
+}
+/* 끝없이 왼쪽으로 흘러가는 갤러리 띠(tinyPod "scrollable-ticker" 그대로) — 사진 목록을 두 벌 이어 붙이고
+   정확히 그 절반 폭(한 벌 분량)만큼 -50% 로 옮겨서 이어지는 지점이 안 보이게 반복한다. */
+.galleryTicker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: calc(250 * var(--s));
+  overflow: hidden;
+}
+.galleryTrack {
+  display: flex;
+  width: max-content;
+  gap: calc(24 * var(--s));
+  animation: galleryTicker 40s linear infinite;
+}
+.galleryTrackStatic {
+  animation-play-state: paused;
+}
+.galleryTickerImg {
+  flex: none;
+  display: block;
+  width: calc(250 * var(--s));
+  height: calc(250 * var(--s));
+  object-fit: cover;
+  border-radius: calc(20 * var(--s));
+}
+@keyframes galleryTicker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .galleryTrack {
+    animation-play-state: paused;
+  }
+}
+.compareTitleExact {
+  position: absolute;
+  margin: 0;
+  white-space: nowrap;
+  font: 600 calc(36 * var(--s)) / 1.25 var(--font-title);
+  letter-spacing: var(--ls-title);
+  color: #000;
+}
+/* 처음엔 모두 Now+ 처럼 흰 배경 + 화살표, 마우스 올리면 Now 처럼 151515 어두운 배경 + 흰 글자로 바뀐다 */
+.compareCardExact {
+  position: absolute;
+  border-radius: calc(4 * var(--s));
+  background: rgba(255, 255, 255, 0.8);
+  color: #151515;
+  text-decoration: none;
+  transition: background 0.3s, color 0.3s;
+}
+.compareCardExact:hover {
+  background: rgba(21, 21, 21, 0.5);
+  color: #fff;
+}
+.compareArrowExact {
+  position: absolute;
+  margin: 0;
+  font: 300 calc(22 * var(--s)) / 1 var(--font-body);
+  color: inherit;
+}
+.comparePhotoExact {
+  position: absolute;
+  object-fit: contain;
+  /* 카드에 마우스를 올리면 카메라가 부드럽게 살짝 커진다(제자리에서 가운데 기준으로) */
+  transform-origin: center;
+  transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+}
+.compareCardExact:hover .comparePhotoExact {
+  transform: scale(1.06);
+}
+@media (prefers-reduced-motion: reduce) {
+  .comparePhotoExact {
+    transition: none;
+  }
+  .compareCardExact:hover .comparePhotoExact {
+    transform: none;
+  }
+}
+.compareNameExact {
+  position: absolute;
+  margin: 0;
+  white-space: nowrap;
+  font: 500 calc(24 * var(--s)) / 1.2 var(--font-title);
+}
+.compareTaglineExact {
+  position: absolute;
+  margin: 0;
+  white-space: nowrap;
+  font: 400 calc(16 * var(--s)) / 1.4 var(--font-body);
+  letter-spacing: -0.02em;
+}
+
+/* ───────── now-sec06(Mod·I-2·Go + 하단 CTA, 5109:703) ─────────
+   .compareStage 와 같은 카드(.compareCardExact 재사용)를 쓰지만, 이 프레임은 내용이 위쪽 604px 정도에서 끝나
+   (CTA 가 top 585) 그 아래로 Figma 캔버스처럼 1080 전부를 비워두면 Footer 전에 불필요하게 큰 빈 공간이 생긴다.
+   그래서 높이는 실제 내용 길이(620)에 맞춘다 — 가로 비율(--s)과 좌표는 그대로다.
+   위쪽 패딩은 없다 — Figma 에서 now-sec05(y=5400,h=1080)와 now-sec06(y=6480)이 그 사이 빈틈 없이 바로 붙어
+   있어서(5400+1080=6480), 둘 사이 간격은 now-sec05 자체의 아래쪽 여백(약 37px)이 전부다. */
+.compareStageSection2 {
+  background: var(--now-surface);
+  padding: 0 0 clamp(64px, 8vw, 120px);
+}
+.compareStage2 {
+  --s: calc(min(1920px, 100vw) / 1920);
+  position: relative;
+  width: calc(1920 * var(--s));
+  height: calc(620 * var(--s));
+  margin: 0 auto;
+}
+.compareCtaText {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font: 400 calc(16 * var(--s)) / 1.5 var(--font-body);
+  letter-spacing: calc(-0.32 * var(--s));
+  color: var(--now-ink);
+}
+.compareCtaLink {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  text-align: center;
+  font: 500 calc(16 * var(--s)) / 1 var(--font-title);
+  color: var(--now-ink);
+  text-decoration: none;
+}
+.compareCtaLink:hover {
+  text-decoration: underline;
+}
