@@ -91,6 +91,8 @@
   #nav div span { color: inherit; }
   #nav div span:first-child { text-align: left; }
   #nav div span:last-child { text-align: right; }
+  #nav div span { cursor: pointer; transition: color .2s; }   /* 목차를 누르면 해당 장면으로 이동 */
+  #nav div:hover > span, #nav div:focus-visible > span { color: #fff; }
   .pr { position: absolute; opacity: 0; will-change: transform, opacity, filter; }
   .pr img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .pr .lab { position: absolute; left: 0; right: 0; top: 89.7%; transform: translateY(-50%); text-align: center;   /* 사진 아래 흰 여백(79.4%~100%)의 정가운데 */ color: #151515; font: 500 16px/24px 'Pretendard Variable', Pretendard, sans-serif; opacity: 0; }
@@ -835,6 +837,18 @@ const FAR = 2.6;                                        // 출발할 때 얼마�
 const FILM_KEYS = [[0, 0], [0.8, 0.08], [3.2, 0.30], [4.6, 0.40], [4.9, 0.44], [6.5, 0.57], [6.8, 0.62], [8.3, 0.74], [8.6, 0.80], [9.8, 0.88], [10.0, 1]];
 const FILM_LEN = 10.0;
 const FILM_START = 4.5;                                 // 인트로가 끝나자마자 바로 카메라 장면 (전: 0.3화면 빈 구간)
+function filmU(b) {   // filmB 의 역함수: 진행도 b → 스크롤 위치(화면 단위)
+  for (let i = 1; i < FILM_KEYS.length; i++) { const [u1, b1] = FILM_KEYS[i], [u0, b0] = FILM_KEYS[i - 1]; if (b <= b1) return u0 + (u1 - u0) * (b - b0) / (b1 - b0); }
+  return FILM_LEN;
+}
+/* 목차(01 DEVELOP · 02 MARK · 03 COMPARE · 04 INSPECT)를 누르면 그 장면의 글 · 사진이 다 나온 자리로 부드럽게 이동 */
+const NAV_B = [0.37, 0.54, 0.75, 0.92];
+function goStep(k) { window.scrollTo({ top: Math.round(innerHeight * (FILM_START + filmU(NAV_B[k]))), behavior: 'smooth' }); }
+document.querySelectorAll('#nav div').forEach((el, k) => {
+  el.setAttribute('role', 'button'); el.tabIndex = 0;
+  el.addEventListener('click', () => goStep(k));
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goStep(k); } });
+});
 function filmB(u) {
   if (u <= 0) return 0;
   for (let i = 1; i < FILM_KEYS.length; i++) { const [u1, b1] = FILM_KEYS[i], [u0, b0] = FILM_KEYS[i - 1]; if (u <= u1) return b0 + (b1 - b0) * (u - u0) / (u1 - u0); }
@@ -1036,6 +1050,7 @@ function develop(b, t) {
   const navIn = sstep(0.27, 0.34, b);
   FS.nav.forEach((el, k) => { const on = vis[k]; el.style.color = `rgb(${mix(110, 255, on)},${mix(110, 255, on)},${mix(110, 255, on)})`; });
   blurIn($('nav'), navIn, 10);
+  $('nav').style.pointerEvents = navIn > 0.5 ? 'auto' : 'none';   // 목차가 보일 때만 누를 수 있게 (#dev 는 기본적으로 클릭을 통과시킴)
   // 사진: 01 = 3D 사진이 내려앉는 자리 (내려앉는 순간 그대로 바꿔 끼움), 02·03·04 는 차례로 흐림 → 초점
   const land = sstep(0.296, 0.304, b);
   const appear = [land, sstep(0.3, 0.36, b), sstep(0.32, 0.38, b), sstep(0.34, 0.4, b)];
