@@ -259,6 +259,12 @@
   [data-skip-intro] #three { opacity: 0; transform: translate3d(0, 3%, 0) scale(1.04); filter: blur(12px) contrast(1.06) saturate(.86);
     transition: opacity .9s cubic-bezier(.3,.06,.18,1), transform 1.3s cubic-bezier(.16,.84,.24,1), filter 1s cubic-bezier(.3,.06,.18,1); }
   [data-skip-intro][data-model="ready"] #three { opacity: 1; transform: none; filter: contrast(1.06) saturate(.86); }
+  /* 시작 로딩 화면이 떠 있는 동안: 3D 카메라는 등장 움직임(아래에서 떠오르며 4% 크게 → 제자리) 없이 창 너머 포스터의 카메라와 같은 자리·크기에서 서서히 바뀜. 흐림은 로딩 화면이 정함(__ldBlur)
+     전: 3D 가 로딩 도중에 준비되면 이 등장 움직임이 창 너머에서 그대로 재생돼, 포스터의 카메라 위로 더 큰 카메라가 겹쳐 나타났다 줄어듦 → 로딩이 끝나기 전에 카메라가 앞으로 튀어나오는 것처럼 보였음
+     (잔디 장면의 카메라 겹(.dk-grass-top)이 늦게 그려질수록 잘 보여서 한 번씩만 그랬음) */
+  [data-skip-intro][data-loader] #three { transform: none; filter: contrast(1.06) saturate(.86); transition: opacity .6s ease; }
+  /* 로딩 중(hold: 진행률이 100% 가 되고 초점을 당기기 전까지)에는 3D 카메라를 띄우지 않음 — 창 너머엔 포스터만. 초점을 당기기 시작할 때(go) 포스터의 카메라 자리에서 서서히 넘겨받음 */
+  [data-skip-intro][data-loader="hold"] #three { opacity: 0; }
   [data-skip-intro] #gl, [data-skip-intro] .hud, [data-skip-intro] .boot { display: none; }
   /* 시작 로딩 화면(뷰파인더 프레임 + HUD): 히어로 위에 겹쳐 두고, 끝나면 프레임을 통과해 히어로로 들어감. 영상은 쓰지 않음 */
   [data-skip-intro][data-loader] #gl { display: block; z-index: 60; }
@@ -686,6 +692,10 @@
   html[data-grass] .desk > picture.dk-poster { display: block; }
   html[data-grass-live] .desk > picture.dk-poster img { opacity: 0; }
   html[data-loader] .desk > picture.dk-poster img { filter: blur(16px); }   /* (전: scale 1.04 — 실제 장면으로 바뀔 때 4% 줄어 보였음) */
+  /* 로딩 화면이 초점을 당기기 시작하면(잔디 장면을 그때부터 그림) 잔디 장면이 포스터 위로 0.6초 동안 서서히 나타남 — 그동안 포스터는 그대로 두어 밝기가 꺼지지 않게 (전: 한 번에 바뀜) */
+  html[data-loader] .desk > canvas.dk-grass { opacity: 0; transition: opacity .6s ease; }
+  html[data-loader][data-grass-live] .desk > canvas.dk-grass { opacity: 1; }
+  html[data-loader][data-grass-live] .desk > picture.dk-poster img, html[data-loader][data-grass-live] .desk > img.dk-poster-bg { opacity: 1; }
   /* 가로 화면: 실제 3D 구도는 16:9 를 기준으로 화면 안에 '다 들어오게' 맞춤(16:10 은 폭 기준, 더 넓은 화면은 높이 기준) → 포스터도 contain 으로 똑같이 맞춰야
      실제 장면으로 바뀔 때 카메라 크기가 딱 줄어들지 않음 (전: cover → 16:10 노트북에서 포스터 속 카메라가 약 11% 크게 보였다가 줄어듦).
      남는 위아래(또는 양옆) 여백은 같은 그림을 크게 흐려 깔아 채움 */

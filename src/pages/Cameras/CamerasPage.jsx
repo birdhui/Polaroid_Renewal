@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initSkyScene, TOTAL } from './sky/skyScene.js';
-import { createAurora } from './sky/auroraBg.js';
-import bgHero from '@/assets/cameras/sky/bg-sky-pink.webp'; // 첫 화면(hero · B 장면) 분홍 구름이 옅게 지나가는 파란 하늘 (사용자 제공 1920×1080)
+import WhichOneIsYours from './main/WhichOneIsYours.jsx';
+import heroNight from '@/assets/cameras/sky/hero-night-pano.webp'; // hero (렌즈 속): Blender 로 렌더한 어두운 밤 구름 하늘 360° 파노라마 (렌즈에 비친 하늘, 5040×700)
+import heroImg from '@/assets/cameras/sky/hero-sky-pano.webp'; // hero 낮 하늘: takram three-clouds(MIT) 로 렌더한 360° 하늘 파노라마 — 하늘에 떠 있는 흰 구름(올려다본 모습), 옆으로 천천히 흘려 움직임 (7200×1040)
 import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
 import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
 import bgHill from '@/assets/cameras/sky/bg-hill.webp'; // 마지막 장면 잔디 잎 색을 고르는 그림 (하늘 + 잔디 언덕, 카메라는 지움)
@@ -22,19 +23,6 @@ import camMod from '@/assets/cameras/main/m-mod.webp';
 import camI2 from '@/assets/cameras/main/m-i2.webp';
 import camGo from '@/assets/cameras/main/m-go.webp';
 import styles from './CamerasSky.module.css';
-
-/* footer 위 문구: 단어마다 흐릿하게 → 선명하게 차례로 나타남 (i = 나타나는 순서) */
-function Words({ text, from = 0 }) {
-  const ws = text.split(' ');
-  return ws.map((w, k) => (
-    <span key={k}>
-      <span className="w" style={{ '--i': from + k }}>
-        {w}
-      </span>
-      {k < ws.length - 1 ? ' ' : ''}
-    </span>
-  ));
-}
 
 /* 카메라 소개 문구의 모델 이름 (모두 흰색) */
 const C_NAMES = ['Now', 'Now+', 'Flip', 'Mod', 'I-2', 'Go'];
@@ -72,46 +60,19 @@ function ViewfinderIcon() {
 
 export default function CamerasPage() {
   const rootRef = useRef(null);
-  const auroraRef = useRef(null);
-  const outroRef = useRef(null);
 
   useLayoutEffect(() => {
     const scene = initSkyScene(rootRef.current, {
       cameraUrl: cameraGlb,
       filmUrl: filmGlb,
       photoUrls: FILM_PHOTOS,
+      heroUrl: heroImg,
+      nightUrl: heroNight,
       hillUrl: bgHill,
     });
     return () => scene.destroy();
   }, []);
 
-  // footer 위 섹션 배경: 랜딩("From Moment to Memory")과 같은 오로라 — 화면에 보일 때만 그림
-  useEffect(() => {
-    const canvas = auroraRef.current;
-    if (!canvas) return undefined;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const aurora = createAurora(canvas, { reduce });
-    const io = new IntersectionObserver(([e]) => aurora.setActive(e.isIntersecting));
-    io.observe(canvas);
-    // 문구: 섹션이 40% 보이면 단어가 차례로 나타남 · 다시 위로 올라가 섹션이 화면 아래로 빠지면 처음 상태로 (다음에 내려올 때 다시 재생)
-    const outro = outroRef.current;
-    const io2 = new IntersectionObserver(
-      ([e]) => {
-        if (e.isIntersecting) outro.classList.add('in');
-        else if (e.boundingClientRect.top > 0) outro.classList.remove('in');
-      },
-      { threshold: 0.4 },
-    );
-    io2.observe(outro);
-    const onPointer = (e) => aurora.pointer((e.clientX / window.innerWidth) * 2 - 1, -((e.clientY / window.innerHeight) * 2 - 1));
-    window.addEventListener('pointermove', onPointer, { passive: true });
-    return () => {
-      io.disconnect();
-      io2.disconnect();
-      window.removeEventListener('pointermove', onPointer);
-      aurora.destroy();
-    };
-  }, []);
 
   return (
     <div ref={rootRef} className={styles.root}>
@@ -121,7 +82,7 @@ export default function CamerasPage() {
       <section className="track" style={{ height: `calc(${TOTAL}vh + 100vh)` }} aria-label="Polaroid 카메라 소개">
         <div className="stage">
           {/* 배경 (Figma 이미지) */}
-          <img className="bg skyA" src={bgHero} alt="" />
+          <canvas className="bg skyA" aria-hidden="true" /> {/* hero · B 장면 하늘 (Blender 하늘 파노라마를 그리는 캔버스) */}
           <img className="bg skyB" src={bgDay} alt="" />
           {/* 해 쪽 구름이 밝아지는 빛 */}
           <div className="glow" aria-hidden="true" />
@@ -145,11 +106,15 @@ export default function CamerasPage() {
           {/* 마지막 장면: 잔디 아래쪽 → 푸터 색 그라데이션 */}
           <div className="hillFade" aria-hidden="true" />
 
-          {/* 구름 통과 */}
+          {/* (렌즈 속 hero 는 3D 렌즈 유리 자리를 뚫어 뒤의 하늘 캔버스가 보이게 함 — 따로 그리지 않음) */}
+          <div className="lens" aria-hidden="true" />
+          {/* 구름 속을 지날 때 화면을 하얗게 덮는 안개 */}
           <div className="fog" aria-hidden="true" />
 
-          {/* 페이지 제목 (화면에는 보이지 않음 — 첫 화면은 B 장면) */}
+          {/* A */}
+          {/* 페이지 제목 (화면에는 보이지 않음) */}
           <h1 className="sr-only">Polaroid Instant Cameras</h1>
+          <p className="t-a">Say hello to your Polaroid.</p>
           {/* B */}
           <p className="t-bl">Take a moment...</p>
           <p className="t-br">Make it yours</p>
@@ -219,26 +184,8 @@ export default function CamerasPage() {
         </div>
       </section>
 
-      {/* footer 위 마무리 문구 (Figma "camera-" 의 footer 위 섹션) — 배경은 랜딩과 같은 오로라 */}
-      <section ref={outroRef} className="outro" aria-labelledby="cameras-outro-title">
-        <canvas ref={auroraRef} className="outroBg" aria-hidden="true" />
-        <div className="outroText">
-          <h2 id="cameras-outro-title">
-            <Words text="Every Moment, Your Way" />
-          </h2>
-          <p>
-            <Words text="서로 다른 기능과 개성으로 완성되는 다양한 촬영 경험." from={5} />
-            <br />
-            <Words text="당신의 시선에 어울리는" from={12} />{' '}
-            <span className="w" style={{ '--i': 15 }}>
-              <em>폴라로이드</em>를
-            </span>{' '}
-            <span className="w" style={{ '--i': 16 }}>
-              만나보세요.
-            </span>
-          </p>
-        </div>
-      </section>
+      {/* footer 위: Which one's yours? — 필름 페이지와 같은 틀로 모델 · 색을 골라 보는 섹션 */}
+      <WhichOneIsYours />
     </div>
   );
 }
