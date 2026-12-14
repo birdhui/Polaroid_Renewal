@@ -79,13 +79,14 @@
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; font-family: 'Outfit', 'Pretendard Variable', Pretendard, sans-serif; }
   /* 왼쪽 글(번호 · 타이틀 · 설명)은 01~04 모두 x 98px — Figma 194px 보다 왼쪽으로 옮겨 사진과 간격을 넓힘 */
   #stage .t { position: absolute; margin: 0; white-space: nowrap; opacity: 0; will-change: opacity, filter, transform; }
-  #stage .cnt { font: 400 13px/18px 'Outfit', sans-serif; letter-spacing: .04em; }
+  #stage .cnt { font: 400 14px/18px 'Outfit', sans-serif; letter-spacing: .04em; }   /* 캡션 14 (전: 13) */
   #stage .ttl { font: 500 72px/80px 'Outfit', sans-serif; letter-spacing: -0.01em; }   /* 타이틀 56px → 72px */
-  #stage .body { white-space: normal; word-break: keep-all; font: 300 18px/24px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; color: #fff; }   /* 설명글 18px · 굵기 300 (1920 기준, 화면에 맞춰 같이 줄어듦) */
-  #stage .body b { font-weight: 700; font-size: 20px; line-height: 28px; }   /* 첫 문장 20px */
+  #stage .body { white-space: normal; word-break: keep-all; font: 400 16px/26px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; color: rgb(255 255 255 / .72); }   /* 본문 16 · 보조 색 (전: 18 · 300 · 흰색) */   /* 설명글 18px · 굵기 300 (1920 기준, 화면에 맞춰 같이 줄어듦) */
+  #stage .body b { display: block; margin-bottom: 12px; font-weight: 600; font-size: 24px; line-height: 32px; letter-spacing: -0.02em; color: #fff; }   /* 소제목 24 · 600 — 본문(16)과 위계가 보이게 (전: 20 · 700, 본문과 바로 붙음) */
+  #stage .body b + br { display: none; }   /* 소제목이 블록이 되어 줄바꿈은 필요 없음 — 남겨 두면 빈 줄이 하나 더 생김 */   /* 첫 문장 20px */
   /* 목차: 숫자 칸 · 이름 칸을 나눈 표(그리드) — 숫자는 왼쪽 세로줄에 맞춰 정렬, 이름은 오른쪽 끝 정렬 */
   #nav { position: absolute; left: 1688px; top: 150px; width: 120px; display: grid; grid-template-columns: auto 1fr; column-gap: 24px; row-gap: 6px;
-         font: 400 13px/18px 'Outfit', sans-serif; font-variant-numeric: tabular-nums; }
+         font: 400 14px/18px 'Outfit', sans-serif; font-variant-numeric: tabular-nums; }
   #nav div { display: contents; color: #6e6e6e; }
   #nav div span { color: inherit; }
   #nav div span:first-child { text-align: left; }
@@ -104,9 +105,9 @@
   #temp { position: fixed; inset: 0; z-index: 5; pointer-events: none; color: #fff; visibility: hidden; background: #050505; }
   #tstage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
   /* 배치: 왼쪽 글(FILM 01~04 와 같은 자리 · 같은 크기) + 오른쪽 사진 · 온도계 (Figma POINT 프레임) */
-  #tstage .tcnt { position: absolute; left: 98px; top: 152px; margin: 0; font: 400 13px/18px 'Outfit', sans-serif; letter-spacing: .04em; }
-  #tstage h2 { position: absolute; left: 98px; top: 210px; margin: 0; white-space: nowrap; font: 700 46px/60px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.02em; }
-  #tstage p.tbody { position: absolute; left: 98px; top: 290px; margin: 0; white-space: nowrap; font: 300 18px/24px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; }
+  #tstage .tcnt { position: absolute; left: 98px; top: 152px; margin: 0; font: 400 14px/18px 'Outfit', sans-serif; letter-spacing: .04em; }
+  #tstage h2 { position: absolute; left: 98px; top: 210px; margin: 0; white-space: nowrap; font: 600 40px/52px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.02em; }   /* 섹션 제목 40 · 600 (전: 46 · 700) */
+  #tstage p.tbody { position: absolute; left: 98px; top: 290px; margin: 0; white-space: nowrap; font: 400 16px/26px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; opacity: .72; }   /* 본문 16 · 보조 색 (전: 18 · 300) */
   #stage .foot { font: 500 14px/20px 'Outfit', sans-serif; letter-spacing: .02em; color: #fff; }   /* 온도 섹션 '05 / 06 - POINT' 와 같은 자리·글씨 */
   #tstage .tfoot { position: absolute; left: 98px; top: 903px; margin: 0; font: 500 14px/20px 'Outfit', sans-serif; letter-spacing: .02em; }
   #tphoto { position: absolute; left: 1078px; top: 250px; width: 293px; height: 370px; }   /* 프레임 크기 · 얼굴 위치 세 장 모두 같음 (사진 부분만 바뀜) */
@@ -133,8 +134,8 @@
   /* ===== 마지막 섹션: Embrace the beauty of the unexpected. with COCO CAPITÁN (영상) ===== */
   #quote { position: fixed; inset: 0; z-index: 6; color: #fff; visibility: hidden; background: #050505; pointer-events: none; }
   #qstage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; text-align: center; }
-  #qstage .q-title { position: absolute; left: 0; right: 0; top: 146px; margin: 0; font: 600 34px/40px 'Outfit', sans-serif; letter-spacing: -0.02em; }
-  #qstage .q-with { position: absolute; left: 0; right: 0; top: 230px; margin: 0; font: 300 19px/24px 'Outfit', sans-serif; }
+  #qstage .q-title { position: absolute; left: 0; right: 0; top: 146px; margin: 0; font: 600 36px/44px 'Outfit', sans-serif; letter-spacing: -0.02em; }   /* 문장형 제목 36 (전: 34) */
+  #qstage .q-with { position: absolute; left: 0; right: 0; top: 230px; margin: 0; font: 400 20px/26px 'Outfit', sans-serif; }   /* 작은 제목 20 (전: 19 · 300) */
   #qstage .q-name { position: absolute; left: 50%; top: 274px; width: 292px; height: auto; transform: translateX(-50%); z-index: 2; pointer-events: none; }
   #qvideo { position: absolute; left: 606px; top: 293px; width: 709px; height: 438px; overflow: hidden; cursor: pointer; pointer-events: auto; background: #111; }
   #qvideo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -146,8 +147,8 @@
   #qvideo:hover #qplay .bg { opacity: 1; }   /* 영상 사진 어디에 올려도 재생 아이콘이 호버 상태로 */
   #qvideo:hover #qplay .tri { fill: #151515; }
   #qstage .q-mark { position: absolute; left: 0; right: 0; margin: 0; font: 600 30px/30px 'Outfit', serif; font-style: italic; }
-  #qstage .q-text { position: absolute; left: 0; right: 0; top: 813px; margin: 0; font: 300 18px/24px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; }
-  #qstage .q-by { position: absolute; left: 0; right: 0; top: 924px; margin: 0; font: 400 13px/18px 'Outfit', sans-serif; }
+  #qstage .q-text { position: absolute; left: 0; right: 0; top: 813px; margin: 0; font: 400 16px/26px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; }   /* 본문 16 (전: 18 · 300) */
+  #qstage .q-by { position: absolute; left: 0; right: 0; top: 924px; margin: 0; font: 400 14px/18px 'Outfit', sans-serif; }   /* 캡션 14 (전: 13) */
   #qstage .q-by b { font-weight: 500; }
   /* 재생: 화면 전체를 덮는 플레이어 (왼쪽 위 소리 · 오른쪽 위 닫기 · 왼쪽 아래 시간 + 눈금 진행바) */
   #player { position: fixed; inset: 0; z-index: 9000; background: #000; opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; color: #fff; }
@@ -393,7 +394,7 @@
   html.m #stage .cnt { left: 24px; top: 92px; font-size: 12px; }
   html.m #stage .ttl { left: 24px; top: 118px; font-size: 38px; line-height: 46px; }
   html.m #stage .body { left: 24px; top: 178px; width: 382px; font-size: 14px; line-height: 21px; }
-  html.m #stage .body b { font-size: 16px; line-height: 23px; }
+  html.m #stage .body b { margin-bottom: 8px; font-size: 18px; line-height: 25px; }
   html.m #stage .foot { left: 24px; top: 872px; font-size: 13px; }
   html.m #nav { display: none; }
   html.m .num { font-size: 12px; }
