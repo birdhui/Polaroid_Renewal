@@ -31,6 +31,15 @@ const FRONT = Object.fromEntries(
   ]),
 );
 const front = (name) => FRONT[name];
+// 갤러리(측면 · 뒷면): 같은 공식 360° 사진의 15번(측면) · 30번(뒷면) · 45번(반대 측면) 장 — 모델 · 색마다
+const GAL = Object.fromEntries(
+  Object.entries(import.meta.glob('../../../assets/cameras/yours/gal-*.webp', { eager: true, import: 'default' })).map(([k, v]) => [
+    k.slice(k.lastIndexOf('/gal-') + 5, -5),
+    v,
+  ]),
+);
+const GAL_FRAMES = ['15', '30', '45'];
+const GAL_LABEL = ['정면', '측면', '뒷면', '반대 측면'];
 
 // 모델별 색 [이름(360° 사진 폴더), 표시 이름, 칩 색(Compare 데이터의 색)]
 const CAMS = {
@@ -52,6 +61,7 @@ const CAMS = {
 };
 const FILE = { now: 'now', nowPlus: 'now-plus', flip: 'flip', mod: 'mod', i2: 'i2', go: 'go' };
 const imgOf = (model, color) => front(`${FILE[model]}-${color}`);
+const galOf = (model, color) => [imgOf(model, color), ...GAL_FRAMES.map((n) => GAL[`${FILE[model]}-${color}-${n}`])];
 
 // 정면 사진에서 카메라가 차지하는 영역 (사진 폭 · 높이 비율, 투명 영역 기준으로 잰 값) — 치수선을 카메라 끝에 맞추려고
 const BOX = {
@@ -109,15 +119,21 @@ export default function WhichOneIsYours() {
   // 세로 위치는 상자 높이의 가운데에서부터 — 상자 높이가 오른쪽 선택 영역에 맞춰 바뀌어도 카메라가 늘 위아래 가운데
   const v = (y) => `calc(50% + ${u(y - cy)})`;
 
+  // 갤러리: 오른쪽 가운데 작은 아이콘에 마우스를 올리면(휴대폰은 누르면) 측면 · 뒷면 사진을 좌우 화살표로 넘겨 봄.
+  //   상자에서 마우스가 벗어나면 다시 기본(정면 + 치수) 화면으로
+  const [gal, setGal] = useState(-1); // -1 = 기본 화면, 0~3 = 갤러리 사진 번호
+  const shots = galOf(model, cId);
+  const step = (d) => setGal((g) => (Math.max(g, 0) + d + shots.length) % shots.length);
   const pick = (id) => setPickedColor(id);
   const chooseModel = (id) => {
     setModel(id);
     setPickedColor(null); // 다른 모델로 바꾸면 고른 색을 기억하지 않음
+    setGal(-1);
   };
 
   // 정면 사진 21장을 미리 받아 디코드해 둠 → 색 · 모델을 바꿀 때 빈 화면(깜빡임) 없이 바로 바뀜
   useEffect(() => {
-    const keep = Object.values(FRONT).map((src) => {
+    const keep = [...Object.values(FRONT), ...Object.values(GAL)].map((src) => {
       const im = new Image();
       im.src = src;
       im.decode?.().catch(() => {});
@@ -133,7 +149,7 @@ export default function WhichOneIsYours() {
       </h2>
       <div className={styles.body}>
         {/* 왼쪽: 카메라 사진 + 치수선 */}
-        <div className={styles.preview}>
+        <div className={`${styles.preview} ${gal >= 0 ? styles.galOn : ''}`} onMouseLeave={() => setGal(-1)}>
           <div className={styles.meta}>
             <strong>{p.name}</strong>
             <span>{PRICE[model] ?? '가격 미정'}</span>
@@ -145,6 +161,34 @@ export default function WhichOneIsYours() {
             alt={`${p.name} ${cName}`}
             style={{ left: u(imgL), top: v(imgT), width: u(img), height: u(img) }}
           />
+          {gal >= 0 && (
+            <img key={`g-${model}-${cId}-${gal}`} className={styles.galImg} src={shots[gal]} alt={`${p.name} ${cName} ${GAL_LABEL[gal]}`} />
+          )}
+          {gal >= 0 && (
+            <>
+              <button type="button" className={`${styles.arrow} ${styles.prev}`} onClick={() => step(-1)} aria-label="이전 사진">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+              </button>
+              <button type="button" className={`${styles.arrow} ${styles.next}`} onClick={() => step(1)} aria-label="다음 사진">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+              </button>
+            </>
+          )}
+          {gal < 0 && (
+            <button
+              type="button"
+              className={styles.galBtn}
+              onMouseEnter={() => setGal(1)}
+              onClick={() => setGal(1)}
+              aria-label="측면 · 뒷면 사진 보기"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="7" y="4" width="13" height="13" rx="2" />
+                <path d="M4 8v10a2 2 0 0 0 2 2h10" />
+                <path d="M9.5 14l3-3.5 2.2 2.4 1.3-1.4 2 2.5" />
+              </svg>
+            </button>
+          )}
           {/* 가로 치수 (카메라 아래) */}
           <div key={`w-${model}`} className={`${styles.dim} ${styles.h}`} style={{ left: u(camL), top: v(camT + camH + 34), width: u(camW) }}>
             <i className={styles.a} />
