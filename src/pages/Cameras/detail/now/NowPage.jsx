@@ -207,8 +207,8 @@ const MOV_03 = { srcs: [mov03], poster: mov03Poster };
    갤러리 7장(가로로 계속 흘러가는 띠, GalleryTicker 참고) + 제목 + Now·Now+·Flip 카드가 이 프레임에 속한다
    (Mod·I-2·Go 와 하단 CTA 는 now-sec06). */
 const GALLERY = [galleryThumb1, galleryThumb2, galleryThumb3, galleryThumb4, galleryThumb5, galleryThumb6, galleryThumb7];
-// 리뷰 사진 줄(높이 200) 아래로 Videos & Reviews 제목과 같은 111 + 여유 9 = 120 — 전: top 518 (사진 줄과 318 떨어져 너무 넓었음)
-const SEC05_TITLE_BOX = { left: 812, top: 320, w: 295 };
+// 리뷰 사진 줄(높이 200) 아래 섹션 간격 200 — 전: top 518 (사진 줄과 318, 너무 넓음) → 320 (120, 너무 좁음)
+const SEC05_TITLE_BOX = { left: 812, top: 400, w: 295 };
 
 const COMPARE_ROW_1 = [
   {
@@ -216,7 +216,7 @@ const COMPARE_ROW_1 = [
     name: 'Now',
     tagline: '처음 시작하는 폴라로이드라면,',
     photo: compareNow,
-    box: { left: 375, top: 410, w: 358, h: 435 },
+    box: { left: 375, top: 490, w: 358, h: 435 },
     photoBox: { left: 79, top: 69, w: 208, h: 208 },
     nameBox: { left: 33, top: 343, w: 150 },
     taglineBox: { left: 33, top: 390, w: 250 },
@@ -228,7 +228,7 @@ const COMPARE_ROW_1 = [
     to: ROUTES.camerasNowPlus,
     tagline: '더 다양한 촬영을 즐기고 싶다면,',
     photo: compareNowPlus,
-    box: { left: 781, top: 410, w: 358, h: 435 },
+    box: { left: 781, top: 490, w: 358, h: 435 },
     photoBox: { left: 72, top: 69, w: 208, h: 208 },
     nameBox: { left: 29, top: 343, w: 150 },
     taglineBox: { left: 29, top: 390, w: 250 },
@@ -240,7 +240,7 @@ const COMPARE_ROW_1 = [
     to: ROUTES.camerasFlip,
     tagline: '어떤 순간이든 쉽고 선명하게 담고 싶다면',
     photo: compareFlip,
-    box: { left: 1187, top: 410, w: 358, h: 435 },
+    box: { left: 1187, top: 490, w: 358, h: 435 },
     photoBox: { left: 86, top: 69, w: 208, h: 208 },
     nameBox: { left: 28, top: 343, w: 150 },
     taglineBox: { left: 28, top: 390, w: 250 },
