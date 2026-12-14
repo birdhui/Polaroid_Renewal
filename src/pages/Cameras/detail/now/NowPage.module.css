@@ -431,12 +431,15 @@
 .compareStageSection {
   /* now-sec05 는 Figma 에서 now-sec04 바로 아래에 이어 붙어 있다 — 위 여백 없음 */
   background: var(--now-surface);
+  /* 모바일에서 위 구간('한 장의 사진이' 영상)이 이 구간까지 내려와 보이는 것을 덮는다 */
+  position: relative;
+  z-index: 1;
 }
 .compareStage {
   --s: calc(min(1920px, 100vw) / 1920);
   position: relative;
   width: calc(1920 * var(--s));
-  height: calc(1080 * var(--s));
+  height: calc(882 * var(--s)); /* 카드 윗줄 끝(845) + 아랫줄과의 간격 37 — 전: 1080 (제목·카드를 198 위로 올린 만큼 줄임) */
   margin: 0 auto;
 }
 /* 끝없이 왼쪽으로 흘러가는 갤러리 띠(tinyPod "scrollable-ticker" 그대로) — 사진 목록을 두 벌 이어 붙이고
