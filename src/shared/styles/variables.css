@@ -47,8 +47,8 @@
   --ink-muted: #6b6b6b;
   --ink-faint: rgb(21 21 21 / 0.32);
   --surface: #f4f4f4;                                   /* 카드 바탕 */
-  --surface-hover: #dcdcdc;                             /* 카드 호버 · 선택 바탕 — 바탕(#f4f4f4)보다 한 단계 진한 밝은 회색 (전: 검정 80%) */
-  --on-surface-hover: var(--ink);                       /* 카드 호버 · 선택 글자 — 검정 그대로 */
+  --surface-hover: rgb(21 21 21 / 0.6);                 /* 카드 호버 · 선택 바탕 — 검정 60% */
+  --on-surface-hover: #fff;                             /* 카드 호버 · 선택 글자 — 흰색 */
   --hover-scale: 1.05;                                  /* 카드 사진 호버 확대 */
   --hover-dur: 0.4s;
   --link-hover-opacity: 0.6;
