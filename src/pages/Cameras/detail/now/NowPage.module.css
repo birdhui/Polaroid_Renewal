@@ -500,7 +500,7 @@
   transition: background var(--hover-dur), color var(--hover-dur);
 }
 .compareCardExact:hover {
-  background: var(--surface-hover); /* 전: 검정 50% */
+  background: var(--surface-hover); /* 밝은 회색 (전: 검정 50%) */
   color: var(--on-surface-hover);
 }
 .compareArrowExact {

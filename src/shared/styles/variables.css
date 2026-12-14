@@ -44,8 +44,10 @@
   --ink-muted: #6b6b6b;
   --ink-faint: rgb(21 21 21 / 0.32);
   --surface: #f4f4f4;                                   /* 카드 바탕 */
-  --surface-hover: rgb(21 21 21 / 0.8);                 /* 카드 호버 · 선택 바탕 */
-  --on-surface-hover: #fff;                             /* 카드 호버 · 선택 글자 */
+  --surface-hover: #e6e6e6;                             /* 카드 호버 바탕 — 바탕(#f4f4f4)보다 한 단계 진한 밝은 회색 (전: 검정 80%) */
+  --on-surface-hover: var(--ink);                       /* 카드 호버 글자 — 검정 그대로 */
+  --surface-active: rgb(21 21 21 / 0.8);                /* 선택된 카드 (Cameras 캐러셀의 지금 카드) */
+  --on-surface-active: #fff;
   --hover-scale: 1.05;                                  /* 카드 사진 호버 확대 */
   --hover-dur: 0.4s;
   --link-hover-opacity: 0.6;
