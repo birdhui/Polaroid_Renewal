@@ -277,13 +277,17 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
   night.src = nightUrl;
   const NIGHT_TOP = 58;
   const NIGHT_DEG = 50;
-  const PANO_TOP = 57; // 파노라마 맨 위 위도 (°)
-  const PANO_DEG = 52; // 파노라마 세로 범위 (57° ~ 5°)
+  // 낮 하늘: takram three-clouds(MIT, WebGL 물리 기반 볼류메트릭 구름)로 구름 위 1.7km 에서 360° 를 렌더해 이어 붙인 파노라마.
+  //   발아래는 햇빛을 받은 흰 구름 바다(구름 아랫면이 보이지 않음 → 어두운 먹구름 없음), 위는 맑은 하늘. 이미지만 흘려 보내므로 실시간 부하 없음
+  const PANO_TOP = 32; // 파노라마 맨 위 위도 (°)
+  const PANO_DEG = 52; // 파노라마 세로 범위 (32° ~ -20°, 수평선은 약 -1.3°)
   const VIEW_DEG = 45; // 화면 세로에 보이는 범위 (°)
   const SKY_SPEED = 0.006; // 구름이 흐르는 속도 (파노라마 px / ms)
   let skyKey = '';
   let skyDrawnAt = -1;
-  const LOOK = 34.5; // 화면 가운데 위도 (57° ~ 12° 가 보임)
+  const LOOK = 5; // 낮 하늘: 화면 가운데 위도 (27.5° ~ -17.5° 가 보임 → 수평선이 화면 위에서 약 64%, 아래는 구름 바다)
+  const NIGHT_LOOK = 34.5; // 렌즈 속 밤하늘: 화면 가운데 위도 (그대로)
+  const DAY_START = 0.02; // 낮 하늘이 처음 보이는 방위 (파노라마 폭 비율) — 해를 등진 쪽(구름이 가장 하얗게 빛남)
   const drawSky = (time, lens) => {
     if (!pano.complete || !pano.naturalWidth) return;
     const t = reduce ? 0 : time;
@@ -302,7 +306,8 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
     const ww = (wh * W) / H;
     const cy = (PANO_TOP - look) * ppd; // 화면 가운데의 파노라마 y
     const y0 = clamp(cy - wh / 2, 0, ph - wh);
-    let x0 = (pw * 0.4 + t * SKY_SPEED - ww / 2) % pw; // 해가 비치는 쪽이 첫 화면 문구 뒤에 오지 않게 파란 하늘 쪽에서 시작
+    const drift = t * SKY_SPEED;
+    let x0 = (pw * DAY_START + drift - ww / 2) % pw;
     if (x0 < 0) x0 += pw;
     const w1 = Math.min(ww, pw - x0);
     skyCtx.drawImage(pano, x0, y0, w1, wh, 0, 0, (w1 / ww) * W, H);
@@ -324,8 +329,8 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
         const nppd = night.naturalHeight / NIGHT_DEG;
         const nh = VIEW_DEG * nppd;
         const nww = (nh * W) / H;
-        const ny0 = clamp((NIGHT_TOP - look) * nppd - nh / 2, 0, night.naturalHeight - nh);
-        let nx0 = ((x0 / pw) * nw) % nw;
+        const ny0 = clamp((NIGHT_TOP - NIGHT_LOOK) * nppd - nh / 2, 0, night.naturalHeight - nh);
+        let nx0 = (((pw * 0.4 + drift - ww / 2) / pw) * nw) % nw; // 밤하늘은 예전 그대로의 자리에서 같은 속도로 흐름
         if (nx0 < 0) nx0 += nw;
         const n1 = Math.min(nww, nw - nx0);
         skyCtx.drawImage(night, nx0, ny0, n1, nh, 0, 0, (n1 / nww) * W, H);
