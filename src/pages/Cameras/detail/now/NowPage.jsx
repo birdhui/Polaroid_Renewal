@@ -190,11 +190,12 @@ const FILM_STORY = [
 
 /* "Videos & Reviews" — Figma "now-sec04"(5109:745) 좌표를 1920×1080 기준으로 그대로 쓴다(now-sec03 과 같은 방식).
    아래 갤러리 7장은 실제로는 다음 프레임(now-sec05)에 속하지만, 화면 흐름상 이 섹션 바로 아래에 이어 붙인다. */
-const VIDEOS_TITLE_BOX = { left: 819, top: 111, w: 281 };
-const VIDEOS_MAIN_BOX = { left: 473, top: 208, w: 974, h: 513 };
+// 영상 카드 묶음은 Figma 값(폭 974)의 85% 로 줄여 가운데 정렬 — 제목·카드를 64 아래로 내려 위아래 여백을 맞춤
+const VIDEOS_TITLE_BOX = { left: 819, top: 175, w: 281 };
+const VIDEOS_MAIN_BOX = { left: 546, top: 272, w: 828, h: 436 };
 const VIDEOS_SUB_BOXES = [
-  { left: 473, top: 745, w: 479, h: 319 },
-  { left: 972, top: 745, w: 475, h: 319 },
+  { left: 546, top: 728, w: 407, h: 271 },
+  { left: 970, top: 728, w: 404, h: 271 },
 ];
 /* mov-01·02·03 — 직접 올린 영상 파일(웹용으로 줄인 것). mov-01 은 두 파일(mov-01_1 → mov-01_2)을 이어서 재생하고,
    끝나면 처음으로 돌아가 반복한다. 영상이 뜨기 전에는 첫 장면 사진(poster)을 보여 준다. */
