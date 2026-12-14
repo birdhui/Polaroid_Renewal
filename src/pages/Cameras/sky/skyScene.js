@@ -277,15 +277,16 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
   night.src = nightUrl;
   const NIGHT_TOP = 58;
   const NIGHT_DEG = 50;
-  // 낮 하늘: takram three-clouds(MIT, WebGL 물리 기반 볼류메트릭 구름)로 구름 위 1.7km 에서 360° 를 렌더해 이어 붙인 파노라마.
-  //   발아래는 햇빛을 받은 흰 구름 바다(구름 아랫면이 보이지 않음 → 어두운 먹구름 없음), 위는 맑은 하늘. 이미지만 흘려 보내므로 실시간 부하 없음
-  const PANO_TOP = 32; // 파노라마 맨 위 위도 (°)
-  const PANO_DEG = 52; // 파노라마 세로 범위 (32° ~ -20°, 수평선은 약 -1.3°)
+  // 낮 하늘: takram three-clouds(MIT, WebGL 물리 기반 볼류메트릭 구름)로 렌더한 360° 하늘 파노라마 — 하늘을 올려다본 모습(하늘에 떠 있는 구름).
+  //   낮은 적운층(아랫면이 어두운 구름)보다 높은 2.6km 에서 위쪽(5°~57°)만 찍어, 화면엔 햇빛을 받은 높은 구름만 보임 → 어두운 먹구름 없음
+  //   이미지만 흘려 보내므로 실시간 부하 없음
+  const PANO_TOP = 57; // 파노라마 맨 위 위도 (°)
+  const PANO_DEG = 52; // 파노라마 세로 범위 (57° ~ 5°)
   const VIEW_DEG = 45; // 화면 세로에 보이는 범위 (°)
   const SKY_SPEED = 0.006; // 구름이 흐르는 속도 (파노라마 px / ms)
   let skyKey = '';
   let skyDrawnAt = -1;
-  const LOOK = 5; // 낮 하늘: 화면 가운데 위도 (27.5° ~ -17.5° 가 보임 → 수평선이 화면 위에서 약 64%, 아래는 구름 바다)
+  const LOOK = 34.5; // 낮 하늘: 화면 가운데 위도 (57° ~ 12° 가 보임 — 올려다본 하늘)
   const NIGHT_LOOK = 34.5; // 렌즈 속 밤하늘: 화면 가운데 위도 (그대로)
   const DAY_START = 0.02; // 낮 하늘이 처음 보이는 방위 (파노라마 폭 비율) — 해를 등진 쪽(구름이 가장 하얗게 빛남)
   const drawSky = (time, lens) => {
