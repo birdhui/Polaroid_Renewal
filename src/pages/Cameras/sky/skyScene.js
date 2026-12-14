@@ -144,7 +144,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
   let ovPct = 24; // 위 하늘 · 아래 긴 하늘이 겹치는 높이 (화면 %) — measure 에서 구름띠 높이로 계산
   let eShift = 1;
   // 카드 줄이 움직이기 전(이동 0) 각 카드 가운데 · 점 표시 가운데의 화면 x (px)
-  const dotsEl = $('.dots');
   const cardC0 = [0, 1, 2, 3, 4, 5];
   let dotsX = 0;
   let cardGeoDirty = true;
@@ -153,9 +152,8 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
     cards.forEach((c, i) => {
       cardC0[i] = wrapLeft + c.offsetLeft + c.offsetWidth / 2;
     });
-    const r = dotsEl.getBoundingClientRect();
     // 카드가 멈추는 기준 x: 가로 화면은 점 표시 위, 세로 화면(반응형)은 처음 Now 카드 자리 — 카드가 차례로 그 자리에 와서 온전히 보임
-    dotsX = portrait ? cardC0[0] : r.left + r.width / 2;
+    dotsX = portrait ? cardC0[0] : stage.getBoundingClientRect().left + vw / 2 - 91 * s + 55; // 카드가 멈추는 자리는 예전 그대로(예전 점 표시 가운데) — 번호 인디케이터는 폭이 바뀌어 기준으로 쓰지 않음
     cardGeoDirty = false;
   };
   let dotLock = null; // { i: 누른 점, u: 도착할 장면 위치, until: 안전 시간 }
@@ -257,7 +255,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
    *  · 렌즈 속 hero 는 따로 그리지 않고, 3D 렌즈 유리 자리를 투명하게 뚫어 이 하늘이 비쳐 보이게 함 (캔버스 한 장 · 텍스처 업로드 없음)
    *    렌즈 원 안에는 어두운 렌즈 유리에 비친 밤하늘(Blender 로 렌더한 어두운 구름 하늘 파노라마)을 깨끗하게 그림 (대각선 반사광 없음)
    *    (레퍼런스 thetinypod 처럼 처음은 어둡고 실제 같은 구름)
-   * 캔버스는 화면 크기(최대 1.25배 밀도)로만 그리고, 가만히 있을 땐 30fps 로만 다시 그려 가볍게.
+   * 캔버스는 화면 크기(최대 2배 밀도)로만 그리고, 가만히 있을 땐 30fps 로만 다시 그려 가볍게.
    */
   const skyCv = bg.skyA;
   const skyCtx = skyCv.getContext('2d', { alpha: false });
@@ -349,7 +347,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
     }
   };
   const sizeSky = () => {
-    const k = Math.min(1.25, window.devicePixelRatio || 1);
+    const k = Math.min(2, window.devicePixelRatio || 1); // 화면 밀도 그대로(최대 2배) — 전: 1.25배로 그려 늘려 보여 구름이 뭉개지고 계단처럼 보였음
     const W = Math.round(vw * k);
     const H = Math.round(vh * k);
     if (skyCv.width !== W || skyCv.height !== H) {
@@ -425,6 +423,10 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
     // 커버 뒤 부품은 텍스처에 구워 넣었으므로 숨김 (겹쳐 깜빡이지 않게)
     model.traverse((o) => {
       if (o.isMesh && /Flash_Cup|Flash_Reflector|Reflective_?Foil|SilverBacking/i.test(o.name)) o.visible = false;
+    });
+    // 필름 토출구 위 'i-Type FILM' 양각 글자 — 웹에서는 작은 네모 돌기 여러 개로 보여 숨김 (메인 페이지 카메라와 같게)
+    model.traverse((o) => {
+      if (/Tray_Text_iType/i.test(o.name)) o.visible = false;
     });
   };
 
@@ -667,9 +669,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
       }
       rx += tD * 0.7;
       camGroup.rotation.set(rx, ry, rz, 'ZXY');
-      // 잔잔한 떠 있음 (B · C 정지 구간)
-      const hover = reduce ? 0 : Math.sin(time * 0.0011) * 0.004 * seg(u, ARRIVE, ARRIVE + 40) * (1 - tD);
-      camGroup.position.y += hover * (2 * Math.abs(camGroup.position.z) * TAN);
+      // (B · C 정지 구간에서 위아래로 둥둥 뜨던 움직임은 없앰 — 카메라가 제자리에 가만히)
       camGroup.visible = u < 700;
       // 흰 배경 위 카메라 밑 옅은 그림자 — 화면에 보이는 카메라 아래 가운데를 따라감
       const shOp = WHITE_BG && camGroup.visible ? eio(seg(u, WHITE_IN[1] - 15, WHITE_IN[1] + 45)) * (1 - scr) : 0;

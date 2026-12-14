@@ -4,7 +4,8 @@ import { ROUTES } from '@/app/routes.js';
 import { initSkyScene, TOTAL } from './sky/skyScene.js';
 import WhichOneIsYours from './main/WhichOneIsYours.jsx';
 import heroNight from '@/assets/cameras/sky/hero-night-pano.webp'; // hero (렌즈 속): Blender 로 렌더한 어두운 밤 구름 하늘 360° 파노라마 (렌즈에 비친 하늘, 5040×700)
-import heroImg from '@/assets/cameras/sky/hero-sky-pano.webp'; // hero 낮 하늘: takram three-clouds(MIT) 로 렌더한 360° 하늘 파노라마 — 하늘에 떠 있는 흰 구름(올려다본 모습), 옆으로 천천히 흘려 움직임 (7200×1040)
+import heroImg from '@/assets/cameras/sky/hero-sky-pano.webp'; // hero 낮 하늘: takram three-clouds(MIT) 로 렌더한 360° 하늘 파노라마 — 하늘에 떠 있는 흰 구름(올려다본 모습), 옆으로 천천히 흘려 움직임. 큰 화면용 고해상도 (11520×1664, 도당 32px)
+import heroImgM from '@/assets/cameras/sky/hero-sky-pano-m.webp'; // 같은 하늘의 작은 화면용 (7200×1040, 도당 20px) — 휴대폰 메모리 아끼기
 import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
 import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
 import bgHill from '@/assets/cameras/sky/bg-hill.webp'; // 마지막 장면 잔디 잎 색을 고르는 그림 (하늘 + 잔디 언덕, 카메라는 지움)
@@ -66,7 +67,7 @@ export default function CamerasPage() {
       cameraUrl: cameraGlb,
       filmUrl: filmGlb,
       photoUrls: FILM_PHOTOS,
-      heroUrl: heroImg,
+      heroUrl: window.matchMedia('(max-width: 900px)').matches ? heroImgM : heroImg, // 큰 화면은 고해상도(구름 계단 없이 또렷하게)
       nightUrl: heroNight,
       hillUrl: bgHill,
     });
@@ -176,8 +177,11 @@ export default function CamerasPage() {
               ))}
             </ul>
             <div className="dots">
-              {MODELS.map((m) => (
-                <button type="button" key={m.name} aria-label={`${m.name} 카드로 이동`} />
+              {MODELS.map((m, i) => (
+                <button type="button" key={m.name} aria-label={`${m.name} 카드로 이동`}>
+                  <span>{String(i + 1).padStart(2, '0')}</span>
+                  <i aria-hidden="true" />
+                </button>
               ))}
             </div>
           </div>
