@@ -144,7 +144,6 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
   let ovPct = 24; // 위 하늘 · 아래 긴 하늘이 겹치는 높이 (화면 %) — measure 에서 구름띠 높이로 계산
   let eShift = 1;
   // 카드 줄이 움직이기 전(이동 0) 각 카드 가운데 · 점 표시 가운데의 화면 x (px)
-  const dotsEl = $('.dots');
   const cardC0 = [0, 1, 2, 3, 4, 5];
   let dotsX = 0;
   let cardGeoDirty = true;
@@ -153,9 +152,8 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
     cards.forEach((c, i) => {
       cardC0[i] = wrapLeft + c.offsetLeft + c.offsetWidth / 2;
     });
-    const r = dotsEl.getBoundingClientRect();
     // 카드가 멈추는 기준 x: 가로 화면은 점 표시 위, 세로 화면(반응형)은 처음 Now 카드 자리 — 카드가 차례로 그 자리에 와서 온전히 보임
-    dotsX = portrait ? cardC0[0] : r.left + r.width / 2;
+    dotsX = portrait ? cardC0[0] : stage.getBoundingClientRect().left + vw / 2 - 91 * s + 55; // 카드가 멈추는 자리는 예전 그대로(예전 점 표시 가운데) — 번호 인디케이터는 폭이 바뀌어 기준으로 쓰지 않음
     cardGeoDirty = false;
   };
   let dotLock = null; // { i: 누른 점, u: 도착할 장면 위치, until: 안전 시간 }
