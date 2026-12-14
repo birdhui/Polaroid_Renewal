@@ -102,14 +102,14 @@
   margin: 0;
   white-space: nowrap;
   font: 500 calc(36 * var(--s)) / 1 var(--font-body);
-  letter-spacing: calc(-2 * var(--s));
+  letter-spacing: var(--ls-title); /* 전: -2px (디자인 시스템 제목 자간 -0.02em) */
   color: var(--now-muted);
 }
 .heroSubtitle p {
   margin: 0;
   white-space: nowrap;
   font: 400 calc(36 * var(--s)) / 1.2 var(--font-body);
-  letter-spacing: calc(-2 * var(--s));
+  letter-spacing: var(--ls-title); /* 전: -2px (디자인 시스템 제목 자간 -0.02em) */
 }
 .heroSubtitle .strong {
   font-weight: 600;
@@ -169,8 +169,8 @@
   z-index: 2;
   margin: 0;
   white-space: nowrap;
-  font: 700 calc(40 * var(--s)) / 1.25 var(--font-title); /* 50 → 40: 글자 크기 축소 */
-  letter-spacing: -0.04em; /* 자간 축소 — Figma(-1.92px / 48px)와 같은 -0.04em */
+  font: 700 calc(40 * var(--s)) / 1.25 var(--font-title); /* 섹션 제목 40 */
+  letter-spacing: var(--ls-title); /* 전: -0.04em (디자인 시스템 -0.02em) */
   color: #000;
 }
 .storyTitle span {
@@ -283,8 +283,8 @@
   margin: 0;
   text-align: center;
   white-space: nowrap;
-  font: 600 calc(39.6 * var(--s)) / 1.25 var(--font-title);
-  letter-spacing: 0;
+  font: 600 calc(40 * var(--s)) / 1.25 var(--font-title); /* 섹션 제목 40 (전: 39.6) */
+  letter-spacing: var(--ls-title);
   color: #000;
 }
 /* 카드 자리(Figma 좌표, 움직이지 않음)와 실제 떠오르는 카드(scale·opacity 로 움직임)를 분리한다. */
@@ -334,13 +334,13 @@
   position: absolute;
   margin: 0;
   white-space: nowrap;
-  font: 500 calc(22 * var(--s)) / 1.25 var(--font-title);
+  font: 500 calc(22 * var(--s)) / 1.25 var(--font-title); /* 고정 크기 카드라 22 유지 (24 면 넘침) */
   color: #000;
 }
 .moreCardDesc {
   position: absolute;
   margin: 0;
-  font: 300 calc(13.2 * var(--s)) / 1.1667 var(--font-body);
+  font: 300 calc(13.2 * var(--s)) / 1.1667 var(--font-body); /* 고정 크기 카드라 유지 */
   letter-spacing: -0.02em;
   color: #000;
 }
@@ -348,7 +348,7 @@
 .taglineLines {
   position: absolute;
   margin: 0;
-  font: 700 calc(17.6 * var(--s)) / 1.25 var(--font-body);
+  font: 700 calc(17.6 * var(--s)) / 1.25 var(--font-body); /* 고정 크기 카드라 유지 */
   color: #000;
 }
 .taglineLines span {
@@ -357,7 +357,7 @@
 .taglineCaption {
   position: absolute;
   margin: 0;
-  font: 400 calc(13.2 * var(--s)) / 1.1667 var(--font-body);
+  font: 400 calc(13.2 * var(--s)) / 1.1667 var(--font-body); /* 고정 크기 카드라 유지 */
   color: #000;
 }
 .taglinePhoto {
@@ -367,14 +367,14 @@
 .faqLabel {
   position: absolute;
   margin: 0;
-  font: 400 calc(13.2 * var(--s)) / 1 var(--font-title);
+  font: 400 calc(14 * var(--s)) / 1 var(--font-title); /* 캡션 14 (전: 13.2) */
   color: rgba(0, 0, 0, 0.7);
   white-space: nowrap;
 }
 .faqLink {
   position: absolute;
   margin: 0;
-  font: 500 calc(13.2 * var(--s)) / 1 var(--font-title);
+  font: 500 calc(14 * var(--s)) / 1 var(--font-title); /* 캡션 14 (전: 13.2) */
   color: var(--now-accent);
   white-space: nowrap;
 }
@@ -398,7 +398,7 @@
   margin: 0;
   text-align: center;
   white-space: nowrap;
-  font: 600 calc(36 * var(--s)) / 1.25 var(--font-title);
+  font: 600 calc(40 * var(--s)) / 1.25 var(--font-title); /* 섹션 제목 40 (전: 36) */
   letter-spacing: var(--ls-title);
   color: #000;
 }
@@ -483,7 +483,7 @@
   position: absolute;
   margin: 0;
   white-space: nowrap;
-  font: 600 calc(36 * var(--s)) / 1.25 var(--font-title);
+  font: 600 calc(40 * var(--s)) / 1.25 var(--font-title); /* 섹션 제목 40 (전: 36) */
   letter-spacing: var(--ls-title);
   color: #000;
 }
@@ -491,14 +491,14 @@
 .compareCardExact {
   position: absolute;
   border-radius: calc(4 * var(--s));
-  background: rgba(255, 255, 255, 0.8);
-  color: #151515;
+  background: var(--surface); /* 카드 바탕 (디자인 시스템, 전: 흰색 80%) */
+  color: var(--ink);
   text-decoration: none;
-  transition: background 0.3s, color 0.3s;
+  transition: background var(--hover-dur), color var(--hover-dur);
 }
 .compareCardExact:hover {
-  background: rgba(21, 21, 21, 0.5);
-  color: #fff;
+  background: var(--surface-hover); /* 전: 검정 50% */
+  color: var(--on-surface-hover);
 }
 .compareArrowExact {
   position: absolute;
@@ -511,11 +511,11 @@
   object-fit: contain;
   /* 카드에 마우스를 올리면 카메라가 부드럽게 살짝 커진다(제자리에서 가운데 기준으로) */
   transform-origin: center;
-  transition: transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+  transition: transform var(--hover-dur) cubic-bezier(0.22, 0.61, 0.36, 1);
   will-change: transform;
 }
 .compareCardExact:hover .comparePhotoExact {
-  transform: scale(1.06);
+  transform: scale(var(--hover-scale));
 }
 @media (prefers-reduced-motion: reduce) {
   .comparePhotoExact {
@@ -536,7 +536,7 @@
   margin: 0;
   white-space: nowrap;
   font: 400 calc(16 * var(--s)) / 1.4 var(--font-body);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 /* ───────── now-sec06(Mod·I-2·Go + 하단 CTA, 5109:703) ─────────
@@ -574,7 +574,8 @@
   font: 500 calc(16 * var(--s)) / 1 var(--font-title);
   color: var(--now-ink);
   text-decoration: none;
+  transition: opacity 0.2s;
 }
 .compareCtaLink:hover {
-  text-decoration: underline;
+  opacity: var(--link-hover-opacity); /* 글 링크 호버 (디자인 시스템, 전: 밑줄) */
 }

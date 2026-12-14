@@ -174,7 +174,7 @@
 #journey{background:transparent}#journey .jr-stage{background:#EFEFEF;will-change:transform}
 .jr-stage{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .jr-labels{position:absolute;left:0;right:0;top:50%;margin-top:-10px;display:flex;justify-content:center;gap:30px;z-index:3;
-  font:400 16px/20px 'Inter','Helvetica Neue',Arial,sans-serif;text-transform:uppercase;letter-spacing:0;pointer-events:none}
+  font:500 clamp(12px,.729vw,14px)/20px 'Outfit','Helvetica Neue',Arial,sans-serif;text-transform:uppercase;letter-spacing:.02em;pointer-events:none}
 .jr-labels span{will-change:transform;white-space:nowrap}
 .jr-box{--jd:20vw;--jb:6vw;position:relative;width:40vw;height:26vw;perspective:1200px;z-index:2}   /* --jd: half the box width (cube depth), --jb: height - half width (base offset) */
 .jr-dice{position:relative;width:100%;height:100%;transform-style:preserve-3d;transform:translateZ(calc(-1 * var(--jd))) scale(0);will-change:transform}
@@ -196,7 +196,7 @@
 .jr-info-num{display:flex;align-items:center;justify-content:center;padding:0 12px;border-left:1px solid #fff}
 .jr-info-body{margin:0;padding:10px 15px;letter-spacing:-.02em;font-family:'Pretendard','Apple SD Gothic Neo',sans-serif}
 .jr-desc{position:absolute;left:5vw;right:5vw;top:calc(50% + max(29vh, 15vw + 30px));margin:0;z-index:3;text-align:center;opacity:0;will-change:opacity;
-  font:400 17px/1.5 'Pretendard','Apple SD Gothic Neo',sans-serif;letter-spacing:-.02em;color:#151515;word-break:keep-all}
+  font:400 clamp(14px,.833vw,16px)/1.6 'Pretendard','Apple SD Gothic Neo',sans-serif;letter-spacing:-.01em;color:#151515;word-break:keep-all}
 /* finale: the 2026 face grows to full screen -> #151515 -> word drum -> folds into a column */
 .jr-over{position:absolute;z-index:4;overflow:hidden;visibility:hidden;background:#EFEFEF;pointer-events:none}
 .jr-over img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -206,8 +206,8 @@
 .jr-drum li{position:absolute;left:0;right:0;top:50%;height:1em;margin-top:-.5em;text-align:center;white-space:nowrap;backface-visibility:hidden;
   font:400 min(15vh,13vw)/1 'Inter','Helvetica Neue',Arial,sans-serif;letter-spacing:-.02em}
 .jr-fin p{position:absolute;left:0;right:0;margin:0;text-align:center;text-shadow:0 0 12px #EFEFEF}
-.jr-kicker{top:32%;font:500 clamp(13px,1.4vw,22px)/1.3 'Outfit',system-ui,sans-serif}
-.jr-quote{top:66%;padding:0 20px;font:400 clamp(13px,1.3vw,20px)/1.4 'Outfit',system-ui,sans-serif}
+.jr-kicker{top:32%;font:500 clamp(12px,.729vw,14px)/1.3 'Outfit',system-ui,sans-serif;letter-spacing:.02em}
+.jr-quote{top:66%;padding:0 20px;font:500 clamp(16px,1.042vw,20px)/1.4 'Outfit',system-ui,sans-serif;letter-spacing:-.02em}
 /* line breaks used only on narrow screens */
 .jr-mbr{display:none}
 @media (max-width:900px){
