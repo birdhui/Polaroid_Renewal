@@ -14,7 +14,7 @@
 .root .title {
   margin: 0 0 clamp(40px, 4.6vw, 88px);
   text-align: center;
-  font: 600 var(--fs-h1) / 1.18 'Outfit', 'Pretendard Variable', Pretendard, sans-serif; /* 섹션 제목 40 (디자인 시스템) */
+  font: 600 clamp(28px, 2.083vw, 40px) / 1.18 'Outfit', 'Pretendard Variable', Pretendard, sans-serif; /* 섹션 제목 40 (디자인 시스템) — 커지는 방식은 지금과 같음 (1920 이상 고정) */
   letter-spacing: -0.02em;
 }
 .body {
@@ -159,7 +159,7 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 8px;
-  font: 500 var(--fs-h3) / 1.33 'Outfit', sans-serif;
+  font: 500 clamp(18px, 1.25vw, 24px) / 1.33 'Outfit', sans-serif;
   letter-spacing: -0.01em;
 }
 .grp h3 img { width: 24px; height: 24px; object-fit: contain; }
