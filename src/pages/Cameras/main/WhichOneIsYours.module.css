@@ -50,6 +50,60 @@
 }
 @keyframes camIn { from { opacity: 0; } }
 
+/* 갤러리 (thetinypod Get yours 처럼): 오른쪽 가운데 작은 아이콘 → 마우스를 올리면 측면 · 뒷면 사진 + 좌우 화살표 */
+.galBtn {
+  position: absolute;
+  right: max(14px, 2.4cqw);
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.08);
+  color: #8a8a8a;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.galBtn:hover, .galBtn:focus-visible { background: rgb(0 0 0 / 0.14); color: #555; }
+.galBtn svg, .arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.galOn .cam, .galOn .dim { visibility: hidden; } /* 갤러리를 보는 동안 기본 정면 사진 · 치수는 숨김 */
+.galImg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62%;
+  max-height: 82%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.1));
+  animation: camIn 0.2s ease both;
+}
+.arrow {
+  position: absolute;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  margin-top: -26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.06);
+  color: #222;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.2s;
+  animation: camIn 0.2s ease both;
+}
+.arrow:hover, .arrow:focus-visible { background: rgb(0 0 0 / 0.12); }
+.prev { left: max(14px, 2.4cqw); }
+.next { right: max(14px, 2.4cqw); }
+
 /* 치수선: 가운데 숫자에서 양끝으로 늘어남 (필름 페이지와 같은 점선 · 화살표) */
 .dim { position: absolute; }
 .dim i { position: absolute; }
