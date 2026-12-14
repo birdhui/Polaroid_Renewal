@@ -1,10 +1,9 @@
 /*
- * 공통 Footer — Figma 2158:1056 (1920×1080). 화면 폭에 비례해 줄어들고, 1920 보다 넓은 화면에서는 더 커지지 않는다
- * (--u = 디자인 시스템 --ds-u). 왼쪽 묶음은 왼쪽 여백 64 에, 서명 · 링크 열은 오른쪽 끝에 붙여 넓은 화면에서도 양 끝을 채운다.
+ * 공통 Footer — Figma 2158:1056 (1920×1080). 화면 폭에 비례해 줄어든다 (--u = 화면 폭 / 1920).
  * 좌표는 Cameras Now 시안 푸터와 같다. (공통 파일, 담당: 정준혁)
  */
 .footer {
-  --u: var(--ds-u, calc(100vw / 1920));
+  --u: calc(100vw / 1920);
   --f-out: 'Outfit', var(--font-sans);
   --f-pre: 'Pretendard Variable', Pretendard, var(--font-sans);
 
@@ -63,7 +62,7 @@
 /* 에드윈 랜드 서명 (Figma image 224 자리) — 원래 크기(390×119)의 약 1.55배로 키우고, 오른쪽 끝을 링크 열 끝(1856)에 맞춤.
    휘갈겨 쓴 느낌이 나게 오른쪽 위로 4° 기울임. 아래쪽 끝은 원래 자리(680) 그대로 */
 .signature {
-  left: calc(100% - 668 * var(--u)); /* 1920 에서 1252 */
+  left: calc(1252 * var(--u));
   top: calc(496 * var(--u));
   width: calc(604 * var(--u));
   height: calc(184 * var(--u));
@@ -107,7 +106,7 @@
 
 .column {
   position: absolute;
-  left: calc(100% - (1920 - var(--x)) * var(--u)); /* 오른쪽 끝 기준 (1920 에서 --x) */
+  left: calc(var(--x) * var(--u));
   top: calc(808 * var(--u));
   pointer-events: auto;
 }
