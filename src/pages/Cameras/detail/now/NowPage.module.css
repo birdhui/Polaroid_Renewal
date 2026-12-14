@@ -390,7 +390,7 @@
   --s: calc(min(1920px, 100vw) / 1920);
   position: relative;
   width: calc(1920 * var(--s));
-  height: calc(1080 * var(--s));
+  height: calc(1088 * var(--s)); /* 작은 영상 끝(1064) + 사진 줄과의 간격 24 (전: 1080 → 16) */
   margin: 0 auto;
 }
 .videosTitle {
@@ -455,7 +455,7 @@
 .galleryTrack {
   display: flex;
   width: max-content;
-  gap: calc(20 * var(--s));
+  gap: calc(24 * var(--s)); /* 영상 간격과 같은 24 */
   animation: galleryTicker 40s linear infinite;
 }
 .galleryTrackStatic {

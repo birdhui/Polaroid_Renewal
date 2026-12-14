@@ -192,8 +192,9 @@ const FILM_STORY = [
    아래 갤러리 7장은 실제로는 다음 프레임(now-sec05)에 속하지만, 화면 흐름상 이 섹션 바로 아래에 이어 붙인다. */
 const VIDEOS_TITLE_BOX = { left: 819, top: 111, w: 281 };
 const VIDEOS_MAIN_BOX = { left: 473, top: 208, w: 974, h: 513 };
+// 영상 사이 · 영상과 아래 리뷰 사진 줄 사이 · 사진 사이 간격을 모두 24 로 맞춤 (전: 작은 영상 사이 20 · 사진 줄과 16)
 const VIDEOS_SUB_BOXES = [
-  { left: 473, top: 745, w: 479, h: 319 },
+  { left: 473, top: 745, w: 475, h: 319 },
   { left: 972, top: 745, w: 475, h: 319 },
 ];
 /* mov-01·02·03 — 직접 올린 영상 파일(웹용으로 줄인 것). mov-01 은 두 파일(mov-01_1 → mov-01_2)을 이어서 재생하고,
