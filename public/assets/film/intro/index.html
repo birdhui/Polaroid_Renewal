@@ -231,7 +231,10 @@
   #yprev { position: absolute; left: 368px; top: 246px; width: 643px;   /* 그리드 1184 = 미리보기 643 + 24 + 선택 517 (전 268 · 765) */ height: 692px; border: 1px solid #e6e6e6; box-sizing: border-box; overflow: hidden; }
   #yprint { position: absolute; transition: left .7s cubic-bezier(.2,.7,.2,1), top .7s cubic-bezier(.2,.7,.2,1), width .7s cubic-bezier(.2,.7,.2,1), height .7s cubic-bezier(.2,.7,.2,1); filter: drop-shadow(0 6px 14px rgba(0,0,0,.10)); }
   #yprint > img, #yprint .yfr > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: filter .5s; }
-  #yprint[data-bw='1'] > img { filter: grayscale(1) contrast(1.05); }
+  /* B & W: 흑백은 사진 칸에만 — 전에는 이미지 전체에 걸려서 흰 프레임 색이 Color 일 때와 달라 보였음 */
+  #yprint .yph { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; pointer-events: none; }
+  #yprint .yph > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: grayscale(1) contrast(1.05); }
+  #yprint[data-bw='1'] .yph { opacity: 1; }
   #yprint .yfr { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; pointer-events: none; }
   #yprint .yfr.on { opacity: 1; }
   #yprint .yfr.black > img { filter: grayscale(1) brightness(.15); }
@@ -577,6 +580,7 @@
     <h2>Which one's yours?</h2>
     <div id="yprev">
       <div id="yprint"><img id="yimg" src="yours/itype.webp" alt="">
+        <span class="yph"><img src="yours/itype.webp" alt=""></span>
         <span class="yfr black"><img src="yours/itype.webp" alt=""></span>
         <span class="yfr color"><img src="yours/itype.webp" alt=""></span>
         <span class="yfr grad"><img src="yours/itype.webp" alt=""></span>
@@ -1394,7 +1398,7 @@ const YF = {
   sx70:    { name: 'SX-70',  shop: 'sx-70-film', fw: 88.5, fh: 107.5, pw: 76.8, ph: 78.9, cams: 'I-2',                       frames: ['White'],                   img: 'sx70',    bl: 5.85, bt: 5.9 },
   go:      { name: 'Go',     shop: 'go-film',    fw: 53.9, fh: 66.6,  pw: 46,   ph: 47,   cams: 'Go',                        frames: ['White', 'Black', 'Gradient'], img: 'go',    bl: 3.95, bt: 3.95 },
 };
-const YS = { root: $('yours'), stage: $('ystage'), print: $('yprint'), img: $('yimg'), frs: [...document.querySelectorAll('#yprint .yfr')], round: document.querySelector('#yprint .yround'),
+const YS = { root: $('yours'), stage: $('ystage'), print: $('yprint'), img: $('yimg'), frs: [...document.querySelectorAll('#yprint .yfr')], ph: document.querySelector('#yprint .yph'), round: document.querySelector('#yprint .yround'),
              dims: { ph: $('dPh'), fh: $('dFh'), pw: $('dPw'), fw: $('dFw') }, size: $('ySize'), color: $('yColor'), frame: $('yFrame'), buy: $('ybuy') };
 const ystate = { film: 'itype', color: 'Color', frame: 'White', played: false };
 const PX_MM = 3.25;                        // 화면 1920 기준 1mm = 3.25px (실제 비율 그대로)
@@ -1431,8 +1435,9 @@ function renderYours(replay = true) {
   const left = (boxW - (PW + extraR)) / 2 + 6, top = (boxH - (PH + extraB)) / 2 + 4;
   Object.assign(YS.print.style, { left: left + 'px', top: top + 'px', width: PW + 'px', height: PH + 'px' });
   const src = `yours/${f.img}.webp`;
-  if (!YS.img.src.endsWith(src)) { YS.img.src = src; YS.frs.forEach((fr) => (fr.querySelector('img').src = src)); }
+  if (!YS.img.src.endsWith(src)) { YS.img.src = src; YS.frs.forEach((fr) => (fr.querySelector('img').src = src)); YS.ph.querySelector('img').src = src; }
   YS.print.dataset.bw = ystate.color === 'B & W' ? '1' : '';
+  YS.ph.style.clipPath = `inset(${P.t}% ${100 - P.r}% ${100 - P.b}% ${P.l}%)`;   // 흑백 층은 사진 칸만
   // 프레임 색: 사진 영역만 뚫린 덮개
   const hole = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${P.l}% ${P.t}%, ${P.r}% ${P.t}%, ${P.r}% ${P.b}%, ${P.l}% ${P.b}%, ${P.l}% ${P.t}%, 0 0)`;
   YS.frs.forEach((fr) => { fr.style.clipPath = hole; fr.classList.toggle('on', (fr.classList.contains('black') && ystate.frame === 'Black') || (fr.classList.contains('color') && ystate.frame === 'Color') || (fr.classList.contains('grad') && ystate.frame === 'Gradient')); });
