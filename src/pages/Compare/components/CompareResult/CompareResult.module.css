@@ -46,7 +46,7 @@
 .back {
   position: absolute;
   top: max(calc(64 * var(--u)), 48px);
-  left: var(--page-gutter, 50px); /* 헤더 로고와 같은 왼쪽 선 (SiteHeader 좌우 여백) */
+  left: var(--page-gutter, var(--page-edge)); /* 헤더 로고와 같은 왼쪽 선 (SiteHeader 좌우 여백) */
   display: flex;
   align-items: center;
   height: max(calc(70 * var(--u)), 40px);

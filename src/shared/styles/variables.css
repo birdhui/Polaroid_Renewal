@@ -20,16 +20,35 @@
   --page-max: max(1000px, calc(1360 * 100vw / 1920));   /* 본문 최대 폭 */
   --page-x: max(var(--page-pad), calc((100vw - var(--page-max)) / 2));   /* 가장자리에 붙는 요소의 좌우 여백 (1920 → 280px) */
 
-  /* ───────── 서브페이지 공통 글자 크기 (1920 기준 · 화면 폭에 비례 · 앞 숫자는 모바일 최소) ───────── */
-  --fs-display: max(34px, calc(100 * 100vw / 1920));    /* 페이지 첫 제목 100 */
-  --fs-h1: max(32px, calc(52 * 100vw / 1920));          /* 섹션 제목 52 */
-  --fs-h2: max(20px, calc(36 * 100vw / 1920));          /* 소제목 36 */
-  --fs-body: max(14px, calc(18 * 100vw / 1920));        /* 본문 18 */
-  --fs-caption: max(12px, calc(14 * 100vw / 1920));     /* 캡션 · 라벨 14 */
+  /* ───────── 서브페이지 디자인 시스템 (1920 기준 · 1920 보다 큰 화면에서는 더 커지지 않음 · 앞 숫자는 모바일 최소) ─────────
+     --ds-u: 1920 화면의 1px. 화면이 1920 보다 좁으면 비율대로 줄고, 넓어도 1px 을 넘지 않는다 */
+  --ds-u: calc(min(100vw, 1920px) / 1920);
+  --page-edge: max(20px, calc(64 * var(--ds-u)));       /* 페이지 가장자리 여백 (GNB · 푸터 · 장 제목) */
+  --page-inner: 1181px;                                 /* 가운데 정렬 섹션 최대 폭 (Which one's yours? 등) */
+  --fs-display: max(34px, calc(100 * var(--ds-u)));     /* 페이지 첫 제목 100 (히어로) */
+  --fs-chapter: max(32px, calc(72 * var(--ds-u)));      /* 장 제목 72 */
+  --fs-h1: max(28px, calc(40 * var(--ds-u)));           /* 섹션 제목 40 */
+  --fs-h2: max(20px, calc(36 * var(--ds-u)));           /* 문장형 제목 36 */
+  --fs-h3: max(18px, calc(24 * var(--ds-u)));           /* 그룹 · 카드 제목 24 */
+  --fs-title-s: max(16px, calc(20 * var(--ds-u)));      /* 작은 제목 20 */
+  --fs-body: max(14px, calc(16 * var(--ds-u)));         /* 본문 16 */
+  --fs-caption: max(12px, calc(14 * var(--ds-u)));      /* 캡션 · 라벨 · 버튼 14 */
   --fw-display: 500;
   --fw-title: 600;                                      /* 섹션 제목 · 소제목 */
-  --ls-title: -0.04em;                                  /* 페이지 첫 제목 · 섹션 제목 (100 → -4px, 52 → 약 -2px) */
+  --ls-title: -0.02em;                                  /* 제목 */
   --ls-sub: -0.02em;                                    /* 소제목 */
+  --ls-body: -0.01em;                                   /* 본문 */
+
+  /* 색 · 카드 상태 (호버 · 선택) */
+  --ink: #151515;
+  --ink-muted: #6b6b6b;
+  --ink-faint: rgb(21 21 21 / 0.32);
+  --surface: #f4f4f4;                                   /* 카드 바탕 */
+  --surface-hover: rgb(21 21 21 / 0.8);                 /* 카드 호버 · 선택 바탕 */
+  --on-surface-hover: #fff;                             /* 카드 호버 · 선택 글자 */
+  --hover-scale: 1.05;                                  /* 카드 사진 호버 확대 */
+  --hover-dur: 0.4s;
+  --link-hover-opacity: 0.6;
   --lh-display: 1;
   --lh-title: 1.3;
   --lh-body: 1.55;

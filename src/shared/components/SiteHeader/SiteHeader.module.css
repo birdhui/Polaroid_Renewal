@@ -9,7 +9,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px var(--page-gutter, 50px) 0;
+  padding: 20px var(--page-gutter, var(--page-edge)) 0; /* 페이지 가장자리 여백 (디자인 시스템 64) */
   background: transparent;
   border: 0;
   color: #fff;
@@ -190,8 +190,8 @@
   display: block;
   padding: 6px 0;
   color: inherit;
-  font: 400 var(--fs-h1) / var(--lh-title) 'Outfit', var(--font-sans); /* 크기는 섹션 제목 토큰, 굵기는 400 */
-  letter-spacing: var(--ls-title);
+  font: 400 max(32px, calc(52 * 100vw / 1920)) / var(--lh-title) 'Outfit', var(--font-sans); /* 메뉴 패널 글자: 서브페이지 디자인 시스템 범위 밖이라 예전 값 그대로 */
+  letter-spacing: -0.04em;
   text-decoration: none;
 }
 
