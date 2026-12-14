@@ -500,7 +500,7 @@
 .compareCardExact {
   position: absolute;
   border-radius: calc(4 * var(--s));
-  background: var(--surface); /* 카드 바탕 (디자인 시스템, 전: 흰색 80%) */
+  background: rgba(255, 255, 255, 0.8); /* 카드 바탕 흰색 80% — 이 구간은 바탕이 #f9f9f9 라 흰 카드여야 구분됨 (호버는 다른 카드와 같은 검정 60%) */
   color: var(--ink);
   text-decoration: none;
   transition: background var(--hover-dur), color var(--hover-dur);
