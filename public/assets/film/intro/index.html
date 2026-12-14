@@ -383,7 +383,7 @@
   #stage .ttl { left: 112px; top: 202px; }
   #stage .body { left: 112px; top: 300px; width: 400px; }
   #stage .foot { left: 112px; top: 903px; }
-  .num.n0 { left: 635px; top: 598px; } .num.n1 { left: 889px; top: 598px; } .num.n2 { left: 889px; top: 922px; } .num.n3 { left: 1140px; top: 922px; }
+  .num.n0 { left: 635px; top: 598px; } .num.n1 { left: 889px; top: 598px; } .num.n2 { left: 1008px; top: 922px; } .num.n3 { left: 1259px; top: 922px; }
   #qstage .qm1 { top: 772px; } #qstage .qm2 { top: 874px; }
 
   /* ======================= 반응형: 모바일 · 세로 화면 (html.m — 폭 768px 미만이거나 세로가 긴 화면) =======================
@@ -934,7 +934,7 @@ const ST = { // 단계별 글이 들어오는 구간 [시작, 끝] — 다음 �
   in: [[0.27, 0.34], [0.44, 0.5], [0.62, 0.68], [0.8, 0.86]],
 };
 const BOX = { // Figma 사진 자리 (x, y, w, h)
-  p0: [635, 314, 237, 281], p1: [889, 314, 238, 281], p2: [889, 632, 237, 288], p3: [1140, 633, 236, 287],
+  p0: [635, 314, 237, 281], p1: [889, 314, 238, 281], p2: [1008, 632, 237, 288], p3: [1259, 633, 236, 287],   // 03 · 04 는 02 사진의 가로 중간(889 + 238 / 2)에서 시작 (전 889 · 1140)
   c2: [611, 352, 318, 387], c3: [992, 353, 317, 386],
 };
 const BOX_M = { // 모바일 430×932: 2 × 2 로 쌓고, COMPARE 에서는 두 장이 나란히 커짐
@@ -942,6 +942,7 @@ const BOX_M = { // 모바일 430×932: 2 × 2 로 쌓고, COMPARE 에서는 두 
   c2: [22, 400, 185, 226], c3: [223, 400, 185, 226],
 };
 const BX = () => (MOBILE ? BOX_M : BOX);
+const MK_REF = [[889, 632, 237, 288], [1140, 633, 236, 287]];   // #marks 의 mk0 · mk1 경로를 그린 기준 사진 자리 (03 · 04 의 예전 자리)
 const FS = { stage: $('stage'), txt: [...document.querySelectorAll('#stage .t')], nav: [...document.querySelectorAll('#nav div')],
   pr: [0, 1, 2, 3].map((i) => $('pr' + i)), labs: [...document.querySelectorAll('.pr .lab')], nums: [...document.querySelectorAll('.num')],
   crop: $('crop'), crop2: $('crop2'), mk: [$('mk0'), $('mk1')], lens: [...document.querySelectorAll('.lens')] };
@@ -954,9 +955,9 @@ function updateMarks() {
   FS.crop2.setAttribute('d', cropTicks(bx.c2, g, l) + cropTicks(bx.c3, g, l));
   FS.crop.setAttribute('d', cropTicks(bx.p2, g, l) + cropTicks(bx.p3, g, l));
   FS.mk.forEach((m, i) => {
-    const d = BOX['p' + (i + 2)], t = bx['p' + (i + 2)];
+    const d = MK_REF[i], t = bx['p' + (i + 2)];   // 손그림 동그라미는 MK_REF 자리에 그려 둔 모양 → 지금 사진 자리로 옮김
     if (MOBILE) m.setAttribute('transform', `translate(${t[0]} ${t[1]}) scale(${t[2] / d[2]} ${t[3] / d[3]}) translate(${-d[0]} ${-d[1]})`);
-    else m.removeAttribute('transform');
+    else m.setAttribute('transform', `translate(${t[0] - d[0]} ${t[1] - d[1]})`);
   });
 }
 updateMarks();
