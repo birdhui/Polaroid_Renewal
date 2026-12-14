@@ -63,6 +63,18 @@ const BOX = {
   go: [0.159, 0.145, 0.835, 0.793],
 };
 
+// 왼쪽 상자에 적는 가격: 국내 공식 수입사(씨앤씨글로벌)가 공식 판매처(29CM · 카카오 선물하기 · 오늘의집 '공식')에서 파는 카메라 단품가 (2026년 12월 확인)
+//   Now·Now+ 는 3세대, Go 는 3세대. Mod 는 국내 출시 전이라 원화 가격이 없음 → '가격 미정'
+//   (비교 페이지 데이터 COMPARE_PRODUCTS 의 price 는 그대로 둠 — 이 상자만 바뀜)
+const PRICE = {
+  now: '₩ 227,900',
+  nowPlus: '₩ 262,900',
+  flip: '₩ 384,900',
+  go: '₩ 159,000',
+  i2: '₩ 1,049,900',
+  mod: null,
+};
+
 // 미리보기 상자 안에서의 배치 — 단위는 상자 폭 765 기준 px (가로는 상자 폭에 비례, 세로는 상자 가운데 기준)
 const PW = 765;
 const PH = 692;
@@ -124,7 +136,7 @@ export default function WhichOneIsYours() {
         <div className={styles.preview}>
           <div className={styles.meta}>
             <strong>{p.name}</strong>
-            <span>{p.price ?? '가격 미정'}</span>
+            <span>{PRICE[model] ?? '가격 미정'}</span>
           </div>
           <img
             key={model}
