@@ -124,7 +124,7 @@ export const LANDING_MARKUP = String.raw`
   </div>
   <svg class="sh-lead" aria-hidden="true"><path class="ln" pathLength="1"/><circle class="s" r="3"/><circle class="o"/><circle class="p"/></svg>
   <div class="sh-tut" role="dialog" aria-label="사용 방법" lang="ko">
-    <div class="tp"><span class="n">01 / 04</span><span class="pg"><i></i><i></i><i></i><i></i></span></div>
+    <div class="tp"><span class="n">01 / 03</span><span class="pg"><i></i><i></i><i></i></span></div>
     <h3></h3>
     <div class="ic"></div>
     <p class="tx"></p>
@@ -136,7 +136,7 @@ export const LANDING_MARKUP = String.raw`
   <div class="ys-prints" aria-hidden="true"></div>
   <div class="ys-copy"><h2>Your Style, Your Film</h2><p class="ys-sub">같은 순간도 저마다 다른 모습으로 남습니다.<br>폴라로이드는 그 기억을 당신의 취향으로 담습니다.</p></div>
 </section>
-<section class="gal"><div class="fl-bg" aria-hidden="true"></div><canvas class="fl-cv" aria-hidden="true"></canvas><h2 class="fl-copy"><span>다시 오지 않는 날을,</span><span>다시 꺼내 볼 수 있도록.</span></h2><div class="fl-foot"><p class="fl-cue">SCROLL</p></div></section>
+<div class="gal-pin"><section class="gal"><div class="fl-bg" aria-hidden="true"></div><canvas class="fl-cv" aria-hidden="true"></canvas><h2 class="fl-copy"><span>다시 오지 않는 날을,</span><span>다시 꺼내 볼 수 있도록.</span></h2><div class="fl-foot"><p class="fl-cue">SCROLL</p></div></section></div>
 <div class="sndhint" aria-hidden="true" lang="en">Click to enable sound</div>
 <button class="sndfix off" type="button" aria-pressed="false" aria-label="Sound"><span class="snd-in">Sound <i aria-hidden="true"><b></b><b></b><b></b></i></span></button>
 `;

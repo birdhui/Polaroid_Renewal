@@ -44,7 +44,35 @@ const easeOut = t => 1 - Math.pow(1 - t, 3);
 const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const bellAt = (x, c, w) => Math.exp(-Math.pow((x - c) / w, 2));
 const B = reduced ? 0 : 1;               // 블러 사용 여부
-let U = 1, vh = innerHeight, vw = innerWidth;
+/* 휴대폰·태블릿(터치 기기, 폭 600 미만): CSS filter:blur 를 쓰지 않는다 (랜딩과 같은 기준).
+   모바일 사파리는 매 프레임 값이 바뀌는 filter:blur 층을 그때마다 다시 그려야 해서, 화면 가득한 연도 섹션·큰 글자에 블러가 걸리는 구간에서 버벅였음.
+   글자는 text-shadow 로 같은 흐림을 흉내 내고(textBlur), 글자가 아닌 것(연도 섹션 전체·사진)은 흐림 없이 투명도·크기 변화만 남긴다. */
+const LITE = matchMedia('(pointer: coarse)').matches || innerWidth < 600;
+const tbColor = new WeakMap();
+function textBlur(el, px) {
+  const s = el.style;
+  if (!LITE) { s.filter = px > 0.05 ? `blur(${px.toFixed(2)}px)` : 'none'; return; }
+  if (!(px > 0.05)) { if (s.textShadow) { s.color = ''; s.textShadow = ''; } return; }
+  let c = tbColor.get(el);
+  if (!c) {                                    // 원래 글자색을 한 번만 읽어 둠
+    const was = s.color; s.color = '';
+    c = (getComputedStyle(el).color.match(/[\d.]+/g) || [255, 255, 255]).map(Number); if (c.length < 4) c[3] = 1;
+    s.color = was; tbColor.set(el, c);
+  }
+  const [r, g, b, a] = c, k = Math.min(1, px / 5);
+  s.color = `rgba(${r},${g},${b},${(a * (1 - 0.92 * k)).toFixed(3)})`;
+  s.textShadow = `0 0 ${px.toFixed(2)}px rgba(${r},${g},${b},${(a * (0.45 + 0.55 * k)).toFixed(3)})`;
+}
+/* 레이아웃 기준 화면 높이: 휴대폰은 스크롤할 때 주소창이 접혔다 펴지며 innerHeight 가 계속 바뀌는데, 그때마다 layout() 을 다시 하면
+   전체 길이(약 20화면)가 한꺼번에 늘었다 줄고 장면 위치가 통째로 밀려 화면이 튀고 떨렸음 (주소창 80px → 길이 약 1,900px 변화).
+   그래서 터치 기기에서는 CSS 100vh 와 같은 '가장 큰 화면 높이'를 기준으로 쓰고, 폭은 그대로이고 높이만 조금 바뀐 resize 는 무시한다. */
+const COARSE = matchMedia('(pointer: coarse)').matches;
+const vhProbe = document.createElement('i');
+vhProbe.setAttribute('aria-hidden', 'true');
+vhProbe.style.cssText = `position:absolute;left:0;top:0;width:0;height:${window.CSS?.supports?.('height', '100lvh') ? '100lvh' : '100vh'};visibility:hidden;pointer-events:none`;
+root.appendChild(vhProbe);
+const viewH = () => (COARSE ? Math.max(innerHeight, vhProbe.offsetHeight || 0) : innerHeight);
+let U = 1, vh = viewH(), vw = innerWidth;
 
 /* ================= DOM 생성 ================= */
 // Since + 연도는 한 자리에 고정하고, 숫자만 다이얼처럼 굴러가며 바뀐다.
@@ -72,7 +100,7 @@ function yearFX(host) {
     e.style.visibility = o > 0.004 ? 'visible' : 'hidden';
     e.style.opacity = o.toFixed(3);
     e.style.transform = `translate3d(0,${y.toFixed(2)}%,0)`;
-    e.style.filter = b > 0.05 ? `blur(${b.toFixed(2)}px)` : 'none';
+    textBlur(e, b);
     if (left !== undefined) e.style.left = left + 'px';
   };
   // q: 0 → 1 (이전 → 다음). 나가는 숫자는 0~0.6, 들어오는 숫자는 0.4~1 구간에서 움직임
@@ -102,23 +130,27 @@ function yearFX(host) {
   };
 }
 const titleFX = yearFX($('titleYear'));
-const dialFX = yearFX($('yr'));
 // 웹폰트(Outfit)가 늦게 도착하면 숫자 폭이 달라지므로 다시 잰다
-if (document.fonts) listen(document.fonts, 'loadingdone', () => { if (!disposed) { titleFX.measure(); dialFX.measure(); dirty = true; } });
+if (document.fonts) listen(document.fonts, 'loadingdone', () => { if (!disposed) { titleFX.measure(); dirty = true; } });
 $('dial').setAttribute('aria-valuemin', 0); $('dial').setAttribute('aria-valuemax', n - 1);
 $('dial').setAttribute('aria-valuenow', 0); $('dial').setAttribute('aria-valuetext', CH[0].year + '년');   // 첫 연도도 스크린리더에 값이 전달되도록
 
-/* 다이얼 눈금: 연도 사이 작은 눈금 4개 (Wheel/Tick) */
-const M = 5, STEP = 18.5;
+/* 왼쪽 조리개 휠 — 메인(Landing) 조리개 목차와 같은 디자인·인터랙션.
+   원통(초점 링)에 감긴 눈금: 연도 1칸 = 눈금 5개(연도 눈금 + 작은 눈금 4개), 처음·마지막 연도 바깥은 눈금 9개.
+   가운데가 가장 크고 위·아래로 갈수록 짧아지고 옅어지며, 연도 글자도 링을 따라 함께 돌아감 */
+const W_STEP = 5, W_EXT = 9;
 const ticks = [];
-for (let k = -6 * M; k <= (n + 5) * M; k++) {
-  const el = document.createElement('div');
+$('ticks').replaceChildren();   // 개발 모드(StrictMode·HMR)에서 다시 실행될 때 이전 눈금·연도가 남아 겹치지 않도록 비우고 시작
+for (let t = -W_EXT; t <= (n - 1) * W_STEP + W_EXT; t++) {
+  const el = document.createElement('i');
   el.className = 'tk';
-  const major = k % M === 0;
-  el.style.background = major ? 'rgba(21,21,21,.8)' : 'rgba(21,21,21,.45)';
   $('ticks').appendChild(el);
-  ticks.push({ el, k, major });
+  ticks.push({ el, t, major: t % W_STEP === 0 && t >= 0 && t <= (n - 1) * W_STEP });
 }
+const wLinks = CH.map((c, k) => { const a = document.createElement('a'); a.dataset.k = k; a.textContent = c.year; $('ticks').appendChild(a); return a; });
+let WU = 1, WH = 1;                                   // 링 단위(휠 박스 높이 / 1080) · 휠 박스 높이
+let wActive = 0, wAutoSec = 0, wPos = 0, wVel = 0;    // 가운데 연도 · 스프링으로 따라가는 링 위치
+let peek = 0, peekT = 0, wDrag = null, wMoved = false, wNav = null;
 const photos = [...root.querySelectorAll('#heroFrame .ph')].map(el => {
   const d = el.dataset;
   return { el, x: +d.x, y: +d.y, w: +d.w, h: +d.h, rot: +d.rot, fx: +d.fx, fy: +d.fy, frot: +d.frot, start: +d.start, card: el.querySelector('.card'), img: el.querySelector('img') };
@@ -127,9 +159,9 @@ const photos = [...root.querySelectorAll('#heroFrame .ph')].map(el => {
 /* ================= 레이아웃 · 타임라인 =================
    하나의 고정 무대(#story) 안에서 스크롤 위치(px)로 장면을 전환한다. 단위 k = 화면 높이
    0 ─ Hero(연도) ─ 1.4k ─ Film ─ 4.4k ─ 질문 ─ F0 ─ 플래시 ─ Why 쓰기·머물기 ─ 퇴장 ─ chStart ─ 연도 7개 ─ Q0 ─ 인용 ─ C0 ─ 클로징 ─ END */
-let F0, flashLen, whyLen, introLen, chStart, WS, WE, step, Q0, QLEN, C0, END, R;
+let F0, flashLen, whyLen, introLen, chStart, WS, WE, step, Q0, QLEN, C0, END;
 function layout() {
-  vh = innerHeight; vw = innerWidth;
+  vh = viewH(); vw = innerWidth;
   U = vw <= 820 ? vw / 820 : Math.min(vw / 1920, vh / 1080);
   const k = vh;
   // Since 1937 → 폴라로이드 사진 4장이 천천히 현상되듯 나타남 → 긴 페이지처럼 위로 올라가며 Film 등장
@@ -143,7 +175,7 @@ function layout() {
   C0 = Q0 + k + QLEN; END = C0 + 1.6 * k;
   $('story').style.height = (END + vh) + 'px';
   storyTopY = $('story').getBoundingClientRect().top + scrollY;
-  R = $('dial').clientHeight / 2;
+  WH = $('dial').clientHeight || 1; WU = WH / 1080;   // 링 단위 = 휠 박스 높이 / 1080 (메인 조리개와 같은 기준)
   const mobile = vw <= 820;
   photos.forEach(p => {
     const w = p.w * U, h = p.h * U;
@@ -171,7 +203,7 @@ function layout() {
   } else { row.style.left = ''; row.style.top = ''; row.style.transform = ''; colR.style.height = ''; }   // Figma 1705:3122: 위치는 CSS에서 화면 가운데 기준으로 잡음
   marqW = $('marq').scrollWidth;
   blockTops = blocks.map(b => b.offsetTop);
-  titleFX.measure(); dialFX.measure();
+  titleFX.measure();
   lastCur = 99; dirty = true;
 }
 const show = (el, on) => { el.style.visibility = on ? 'visible' : 'hidden'; };
@@ -202,7 +234,7 @@ function heroUpdate() {
   const o = $('origin');
   const blur = Math.max(1 - hero.focus, out);
   o.style.opacity = (clamp(hero.focus * 1.3) * (1 - out)).toFixed(3);
-  o.style.filter = B && blur > 0.002 ? `blur(${(blur * 20).toFixed(2)}px)` : 'none';
+  textBlur(o, B * blur * 20);
   o.style.transform = `translate(-50%,-50%) scale(${(1 + 0.035 * blur * B).toFixed(4)})`;   // .frame 가운데 정렬 유지
   o.style.visibility = out >= 1 ? 'hidden' : 'visible';
   // 폴라로이드 4장 (Figma 2046:2383): 한 장씩 차례로 가운데 줄에 조용히 내려놓는 느낌.
@@ -212,12 +244,12 @@ function heroUpdate() {
     ph.el.style.transform = `translate3d(${(r * ph.fx * U).toFixed(1)}px,${(r * ph.fy * U).toFixed(1)}px,0) rotate(${(ph.rot + r * ph.frot).toFixed(2)}deg) scale(${(1 + 0.03 * r).toFixed(4)})`;
     ph.card.style.opacity = easeOut(clamp(d * 1.6)).toFixed(3);
     ph.img.style.filter = d >= 1 ? 'none'
-      : `sepia(${(0.55 * r).toFixed(3)}) saturate(${(0.35 + 0.65 * e).toFixed(3)}) brightness(${(1 + 0.6 * r).toFixed(3)}) contrast(${(0.6 + 0.4 * e).toFixed(3)}) blur(${(r * 3 * B).toFixed(2)}px)`;
+      : `sepia(${(0.55 * r).toFixed(3)}) saturate(${(0.35 + 0.65 * e).toFixed(3)}) brightness(${(1 + 0.6 * r).toFixed(3)}) contrast(${(0.6 + 0.4 * e).toFixed(3)})` + (LITE ? '' : ` blur(${(r * 3 * B).toFixed(2)}px)`);   // 터치 기기는 흐림만 빼고 현상되는 색 변화는 그대로
   });
   // 가운데 문구: 사진이 현상되는 사이 초점이 맞으며 자연스럽게 이어짐
   const c = easeOut(clamp((p - 0.3) / 0.6)), mc = $('momentsCopy');   // 문구가 먼저 초점이 맞고, 이어서 사진이 한 장씩 모임
   mc.style.opacity = c.toFixed(3);
-  mc.style.filter = B && c < 1 ? `blur(${((1 - c) * 10).toFixed(2)}px)` : 'none';
+  textBlur(mc, B * (1 - c) * 10);
   mc.style.transform = `translate3d(0,${((1 - c) * 18 * U).toFixed(1)}px,0)`;
   $('cue').style.visibility = p > 0.08 ? 'hidden' : 'visible';
 }
@@ -279,7 +311,7 @@ function applyFlash(f) {
   const aOut = easeInOut(clamp(f / 0.2));
   const pa = $('preA');
   pa.style.opacity = (preIn * (1 - aOut)).toFixed(3);
-  pa.style.filter = B && aOut > 0 ? `blur(${(aOut * 10).toFixed(2)}px)` : 'none';
+  textBlur(pa, B * aOut * 10);
   // 섬광: 화면 가운데 한 점에서 터져 빛이 바깥으로 흘러 퍼지고, 그대로 밝은 화면으로 이어짐 (스크롤 위치에 연결)
   const burst = clamp((f - 0.2) / 0.5);
   const pop = $('pop');
@@ -311,33 +343,49 @@ function applyIntro(t, w) {
     qt.style.maskImage = m; qt.style.webkitMaskImage = m;
   }
   qt.style.transform = 'none';
-  q.style.filter = B && qFade > 0 ? `blur(${(qFade * 14).toFixed(2)}px)` : 'none';
+  if (LITE) textBlur(qt, B * qFade * 14);                        // 터치 기기: 글자에만 text-shadow 흐림
+  else q.style.filter = B && qFade > 0 ? `blur(${(qFade * 14).toFixed(2)}px)` : 'none';
   q.style.transform = 'none';
   q.style.opacity = (clamp(r * 6) * (1 - qFade)).toFixed(3);   // 투명도는 바로 차오르고, 드러나는 정도는 위의 마스크가 맡음
   q.style.visibility = (qFade >= 1 || r <= 0) ? 'hidden' : 'visible';
   const a = clamp((t - 0.3) / 0.3), h = $('hist');
   h.style.opacity = a;
-  h.style.filter = a >= 1 ? 'none' : `blur(${(14 * (1 - a) * B).toFixed(2)}px)`;
+  h.style.filter = a >= 1 || LITE ? 'none' : `blur(${(14 * (1 - a) * B).toFixed(2)}px)`;   // 터치 기기: 화면 가득한 섹션은 흐림 없이 투명도·크기로만
   h.style.transform = a >= 1 ? 'none' : `scale(${(1 - 0.04 * (1 - a) * B).toFixed(4)})`;
   reveal = clamp((t - 0.55) / 0.4);
-  $('yr').style.opacity = clamp((t - 0.75) / 0.25);
   // 구분선은 연도와 함께 흐린 상태에서 한 번에 나타남 (가운데에서 펼쳐지는 효과 없음)
 }
 
-/* ================= 다이얼 ================= */
+/* ================= 다이얼 (메인 조리개 목차와 같은 그리기) ================= */
 let lastCur = 99, lastReveal = -1, dirty = true;
-function drawTicks(cur) {
-  for (const tk of ticks) {
-    const deg = (tk.k / M - cur) * STEP;
-    if (Math.abs(deg) > 88) { tk.el.style.opacity = 0; continue; }
-    const r = deg * Math.PI / 180, c = Math.cos(r), y = R * Math.sin(r);
-    const len = (tk.major ? 20 : 7) * U * (0.49 + 0.51 * c);
-    const x = (1 - c) * 22 * U;                          // 원통 측면으로 돌아가며 밀려남
-    const pos = (y + R) / (2 * R);
-    const rv = reveal >= 1 ? 1 : clamp((reveal * 1.25 - pos) * 6);
-    tk.el.style.transform = `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scaleX(${Math.max(len, 2).toFixed(2)})`;
-    tk.el.style.opacity = ((0.35 + 0.65 * c) * rv).toFixed(3);
+// 피그마 값에서 역산: 눈금 1칸 = 0.05rad, 링 반지름 252.6px, 크기 = cos^1.2, 투명도 = 크기^1.25 (@1080)
+function drawWheel() {
+  const Uw = WU, TH = 0.05, Rr = 252.6 * Uw, CY = WH / 2, P = wPos * W_STEP;
+  const CUT = 0.74;                                           // 보이는 링 길이: 가운데 위아래로 눈금 약 15개씩
+  for (const k of ticks) {
+    const ang = (k.t - P) * TH;
+    if (Math.abs(ang) > CUT) { if (k.el.style.opacity !== '0') k.el.style.opacity = 0; continue; }
+    const sc = Math.pow(Math.cos(ang), 1.2);
+    const q = Math.min(1, Math.abs(ang) / CUT);              // 0 = 가운데, 1 = 양 끝
+    const len = 1 - 0.78 * Math.pow(q, 1.15);                // 양 끝으로 갈수록 선이 점점 짧아짐
+    const op = Math.pow(1 - q, 1.35);                        // 양 끝으로 갈수록 옅어져 사라짐
+    const x = (56 - 40 * sc) * Uw, y = CY + Math.sin(ang) * Rr;
+    const rv = reveal >= 1 ? 1 : clamp((reveal * 1.25 - y / WH) * 6);   // 처음 나타날 때 위에서 아래로 차례로 보임
+    k.el.style.width = ((k.major ? 20 : 7) * len * Uw).toFixed(2) + 'px';
+    k.el.style.transform = `translate3d(${x.toFixed(2)}px, ${(y - 0.5).toFixed(2)}px, 0) scaleY(${Math.max(0.5, sc).toFixed(3)})`;
+    k.el.style.opacity = (op * (k.major ? 0.8 : 0.45) * rv).toFixed(3);
   }
+  const nearK = Math.round(wPos);
+  wLinks.forEach((a, i) => {
+    const ang = (i * W_STEP - P) * TH, d = Math.abs(i - wPos);
+    if (Math.abs(ang) > CUT) { a.style.opacity = 0; return; }
+    const sc = Math.pow(Math.cos(ang), 1.2), op = Math.pow(1 - Math.min(1, Math.abs(ang) / CUT), 1.35) * Math.max(0, Math.min(1, 1.5 - d * 0.5));
+    const cx = (56 + 14 * sc) * Uw, y = CY + Math.sin(ang) * Rr;   // 라벨 중심: 눈금 행의 x=70 지점
+    const rv = reveal >= 1 ? 1 : clamp((reveal * 1.25 - y / WH) * 6);
+    a.style.transform = `translate3d(${(cx - 28 * Uw).toFixed(2)}px, ${y.toFixed(2)}px, 0) translateY(-50%) scale(${(sc * (a.matches(':hover') ? 1.1 : 1)).toFixed(3)})`;
+    a.style.opacity = (op * rv).toFixed(3);
+    a.classList.toggle('on', i === nearK);
+  });
 }
 const setYear = y => { $('titleYear').setAttribute('aria-label', String(y)); };
 
@@ -374,7 +422,7 @@ function quoteUpdate(sy) {
   [$('qEn'), $('qKr')].forEach((el, i) => {
     const qq = easeOut(clamp((p - 0.28 - i * 0.06) / 0.25));
     el.style.opacity = qq;
-    el.style.filter = `blur(${((1 - qq) * 10 * B).toFixed(2)}px)`;
+    textBlur(el, (1 - qq) * 10 * B);
   });
 }
 const closeSpans = [...root.querySelectorAll('#sClose span')];
@@ -385,7 +433,7 @@ function closeUpdate(sy) {
   closeSpans.forEach((el, i) => {
     const a = easeOut(clamp((sy - C0 - (0.25 + 0.22 * i) * vh) / (0.5 * vh)));
     el.style.opacity = a.toFixed(3);
-    el.style.filter = a < 1 ? `blur(${((1 - a) * 12 * B).toFixed(2)}px)` : 'none';
+    textBlur(el, a < 1 ? (1 - a) * 12 * B : 0);
     el.style.transform = `translateY(${((1 - a) * 14).toFixed(1)}px)`;
   });
 }
@@ -458,7 +506,24 @@ function frame() {
     for (let i = 0; i < steps; i++) { vel += (target - cur) * 0.085; vel *= 0.74; cur += vel; }
     if (!Number.isFinite(cur)) { cur = target; vel = 0; }
   }
-  if (dirty || Math.abs(cur - lastCur) > 1e-4 || reveal !== lastReveal) { drawTicks(cur); lastCur = cur; lastReveal = reveal; }
+  { // 조리개 휠: 메인과 같은 방식 — 스크롤 위치의 연도가 가운데로 오고, 휠·드래그로 돌리면 손을 뗀 뒤 가장 가까운 연도로 이동
+    if (wNav) {                                               // 연도 이동: 부드럽게 가속 → 감속하며 스크롤
+      const tt = clamp((now - wNav.t0) / wNav.dur);
+      scrollTo(0, wNav.from + (wNav.to - wNav.from) * easeInOut(tt));
+      if (tt >= 1) wNav = null;
+    }
+    const sec = Math.round(target);
+    if (!wNav && !wDrag && sec !== wAutoSec && Math.abs(peek) < 0.05) wActive = sec;
+    wAutoSec = sec;
+    if (!wDrag && now - peekT > 220 && Math.abs(peek) > 0.5) wSettle();   // 휠을 멈추면 가장 가까운 연도로
+    const ds = dt / 1000;
+    if (!wDrag) peek += (0 - peek) * (1 - Math.exp(-ds * 6));
+    const goal = wActive + peek;
+    if (reduced || dirty) { wPos = goal; wVel = 0; }
+    else { const ks = 60, cs = 2 * Math.sqrt(ks); wVel += (ks * (goal - wPos) - cs * wVel) * ds; wPos += wVel * ds; }   // 임계 감쇠 스프링
+    if (dirty || reveal !== lastReveal || t > 0.3 && sy < Q0 + vh) drawWheel();
+    lastReveal = reveal;
+  }
   { // 오른쪽 블록: 스크롤 위치 그대로 위로 이어서 올라감 (ILKW about 히스토리처럼). 아래에서 올라오는 블록은 투명도 0%에서 시작해 스크롤에 맞춰 서서히 나타남
     const fi = Math.min(n - 1, Math.floor(target)), fr = target - fi;
     const a = blockTops[fi] || 0, z = blockTops[Math.min(fi + 1, n - 1)] || a;
@@ -479,7 +544,7 @@ function frame() {
     const want = idle ? Math.round(goal) : goal;
     if (reduced || dirty) yp = Math.round(goal);
     else { yp += (want - yp) * follow(dt, idle ? 0.12 : 0.3); if (Math.abs(want - yp) < 1e-4) yp = want; }
-    titleFX.render(yp); dialFX.render(yp);
+    titleFX.render(yp);
   }
   const idx = Math.round(clamp(cur, 0, n - 1));
   // 경계(.5) 근처에서 스크롤을 멈추면 연도가 앞뒤로 깜빡이지 않도록, 경계를 조금 넘어야 바뀜
@@ -492,7 +557,6 @@ function frame() {
 /* ================= 연도 구간 스크롤 =================
    스크롤을 멈춘 뒤 가까운 연도로 끌어당기던 자동 맞춤은 흐름을 끊어 없앴다.
    오른쪽 블록과 연도 숫자는 스크롤 위치를 그대로 따라 이어서 움직인다. (방향키·다이얼 이동은 그대로) */
-let dragging = false;
 const stops = () => { const b = storyTop(); return [b + WE, ...CH.map((_, i) => b + chStart + i * step)]; };
 addEventListener('keydown', e => {
   if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -505,54 +569,59 @@ addEventListener('keydown', e => {
   scrollTo({ top: st[clamp(i + d, 0, st.length - 1)], behavior: reduced ? 'auto' : 'smooth' });
 });
 
-/* ================= 다이얼 드래그 / 클릭 / 키보드 ================= */
+/* ================= 다이얼 휠 / 드래그 / 클릭 / 키보드 (메인 조리개 목차와 같은 인터랙션) ================= */
 const dial = $('dial');
-let startY = 0, startScroll = 0, lastY = 0, lastTime = 0, flick = 0, moved = 0;
-const pxPerYear = () => R * STEP * Math.PI / 180;
+const maxK = n - 1;
 const chTop = i => storyTop() + chStart + clamp(i, 0, n - 1) * step;
-const goTo = i => scrollTo({ top: chTop(i), behavior: reduced ? 'auto' : 'smooth' });
+const clampP = v => Math.max(-wActive - 0.4, Math.min(maxK - wActive + 0.4, v));
+const wGo = k => {
+  k = clamp(Math.round(k), 0, maxK);
+  const from = scrollY, to = Math.round(chTop(k));
+  if (reduced) { scrollTo(0, to); wActive = k; peek = 0; return; }
+  wNav = { from, to, t0: performance.now(), dur: 900 + Math.min(1300, Math.abs(k - wActive) * 260) };
+  wActive = k; peek = 0;
+};
+const wSettle = () => { const k = Math.round(clamp(wActive + peek, 0, maxK)); peek = wActive + peek - k; if (k !== wActive) wGo(k); else wActive = k; };
+const stopNav = () => { wNav = null; };
+addEventListener('wheel', e => { if (!(e.target instanceof Node && dial.contains(e.target))) stopNav(); }, { passive: true });
+addEventListener('touchstart', stopNav, { passive: true });
+addEventListener('keydown', e => { if (!(e.target instanceof Node && dial.contains(e.target))) stopNav(); });
+listen(dial, 'wheel', e => { e.preventDefault(); peek = clampP(peek + e.deltaY / 240); peekT = performance.now(); }, { passive: false });
 listen(dial, 'pointerdown', e => {
-  if (scrollY < chTop(0) - 4) return;
-  dragging = true; moved = 0; flick = 0;
-  startY = lastY = e.clientY; lastTime = e.timeStamp; startScroll = scrollY;
-  dial.setPointerCapture(e.pointerId); dial.classList.add('drag'); e.preventDefault();
+  const a = e.target.closest('a');
+  wDrag = { y: e.clientY, p: peek, k: a ? +a.dataset.k : null }; wMoved = false;
+  dial.setPointerCapture(e.pointerId);
 });
 listen(dial, 'pointermove', e => {
-  if (!dragging) return;
-  const dy = e.clientY - startY;
-  moved = Math.max(moved, Math.abs(dy));
-  const dt = Math.max(1, e.timeStamp - lastTime);
-  flick = flick * 0.6 + ((e.clientY - lastY) / dt) * 0.4;
-  lastY = e.clientY; lastTime = e.timeStamp;
-  const pos = clamp((startScroll - chTop(0)) / step - dy / pxPerYear(), 0, n - 1);
-  scrollTo({ top: chTop(0) + pos * step, behavior: 'auto' });
+  if (!wDrag) return;
+  const dy = e.clientY - wDrag.y;
+  if (!wMoved && Math.abs(dy) > 4) { wMoved = true; dial.classList.add('drag'); }
+  peek = clampP(wDrag.p - dy / (62 * WU)); peekT = performance.now();
 });
-function endDrag(e) {
-  if (!dragging) return;
-  dragging = false; dial.classList.remove('drag');
-  if (moved < 4 && e.type === 'pointerup') {
-    const rect = dial.getBoundingClientRect();
-    const y = clamp((e.clientY - (rect.top + rect.height / 2)) / R, -0.999, 0.999);
-    goTo(Math.round(cur + Math.asin(y) * 180 / Math.PI / STEP));
-    return;
-  }
-  const pos = (scrollY - chTop(0)) / step;
-  goTo(Math.round(pos + (Math.abs(flick) > 0.5 ? -Math.sign(flick) * 0.5 : 0)));
+function endDrag() {
+  if (!wDrag) return;
+  const k = wDrag.k; wDrag = null; dial.classList.remove('drag');
+  if (!wMoved && k != null) { peek = 0; wGo(k); } else wSettle();
 }
 listen(dial, 'pointerup', endDrag);
 listen(dial, 'pointercancel', endDrag);
 listen(dial, 'keydown', e => {
-  if (e.key === 'ArrowRight') { e.preventDefault(); goTo(active + 1); }
-  if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(active - 1); }
-  if (e.key === 'Home') { e.preventDefault(); goTo(0); }          // 슬라이더 기본 키: 처음·마지막 연도
-  if (e.key === 'End') { e.preventDefault(); goTo(n - 1); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); wGo(active + 1); }
+  if (e.key === 'ArrowLeft') { e.preventDefault(); wGo(active - 1); }
+  if (e.key === 'Home') { e.preventDefault(); wGo(0); }          // 슬라이더 기본 키: 처음·마지막 연도
+  if (e.key === 'End') { e.preventDefault(); wGo(n - 1); }
 });
 
 // 창 크기 조절 중 연속으로 들어오는 resize를 한 프레임에 한 번만 처리
 let resizeId = null;
 addEventListener('resize', () => {
   if (resizeId !== null) return;
-  resizeId = window.requestAnimationFrame(() => { resizeId = null; if (!disposed) layout(); });
+  resizeId = window.requestAnimationFrame(() => {
+    resizeId = null;
+    if (disposed) return;
+    if (COARSE && innerWidth === vw && Math.abs(viewH() - vh) < vh * 0.3) return;   // 주소창·툴바가 접히고 펴진 것 → 다시 계산하지 않음 (위 viewH 설명)
+    layout();
+  });
 });
 document.fonts?.ready.then(() => { if (!disposed) layout(); });
 layout();
@@ -563,6 +632,7 @@ requestAnimationFrame(frame);
  return () => {
   disposed = true;
   controller.abort();
+  vhProbe.remove();
   window.cancelAnimationFrame(frameId);
   if (resizeId !== null) window.cancelAnimationFrame(resizeId);
   timers.forEach(window.clearTimeout);

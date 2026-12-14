@@ -1,10 +1,16 @@
 import { useRef } from 'react';
 import styles from './CompareQuestions.module.css';
 
+/*
+ * 이전 / 다음 버튼 화살표 (참고 영상) — 평소에는 원 안의 꺾쇠(> · <),
+ * 마우스를 올리면 가로선이 그려지며 화살표(→ · ←)로 바뀐다.
+ */
 function Chevron({ direction }) {
+  const left = direction === 'left';
   return (
-    <svg className={styles.chevron} viewBox="0 0 12 22" focusable="false" aria-hidden="true">
-      <path d={direction === 'left' ? 'M10 1.5 1.5 11 10 20.5' : 'M2 1.5 10.5 11 2 20.5'} />
+    <svg className={styles.chevron} viewBox="0 0 24 24" focusable="false" aria-hidden="true">
+      <path className={styles.chevronHead} d={left ? 'M13.5 7 8.5 12l5 5' : 'M10.5 7l5 5-5 5'} />
+      <path className={styles.chevronLine} d={left ? 'M8.5 12h9' : 'M15.5 12h-9'} pathLength="1" />
     </svg>
   );
 }
@@ -27,19 +33,19 @@ function AnswerIcon({ name }) {
  *  - variant 'cards'   : STEP 01 선택 카드 — 117 x 45 버튼 4개, 글자만 (체크 박스 없음)
  *  - variant 'buttons' : STEP 03 버튼 — 150 x 47 버튼 3개, 글자만 (체크 박스 없음)
  *  - variant 'yesno'   : STEP 04 YES / NO — 150 x 61 버튼 2개, 글자 대신 ✓ / ✕ 아이콘 (option.icon)
- * 버튼을 누르면 그 선택지가 골라지고(#151515 배경 · 흰 글자) 바로 다음 질문(마지막이면 결과)으로 넘어간다.
+ * 버튼을 누르면 그 선택지가 골라지고(#151515 배경 · 흰 글자), 바로 넘어가지 않고 ">" 가 깜빡이며 다음으로 가라고 알려 준다.
+ * ">" 를 눌러야 다음 질문(마지막이면 결과)으로 넘어간다. 고른 것은 넘어가기 전까지 몇 번이든 바꿀 수 있다.
  * 답하기 전에는 아무 버튼도 눌려 있지 않고, ">" 도 고른 뒤에만 쓸 수 있다.
- * 키보드 ← → 로 고를 때는 넘어가지 않고, ">" 나 Enter·Space 로 확정한다.
  * 키보드는 버튼 묶음(radiogroup) 안에서 ← → 로 고른다.
  */
-export default function ChoiceCard({ variant, title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, rise = false, picked = true }) {
+export default function ChoiceCard({ variant, title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, picked = true, ready = false }) {
   const buttons = useRef([]);
   const last = options.length - 1;
 
   const choose = (next) => {
     const clamped = Math.min(last, Math.max(0, next));
     if (locked) return;
-    if (clamped !== index) onIndexChange(clamped);
+    onIndexChange(clamped); // 이미 가리키던 것을 눌러도 '골랐다'로 친다
     buttons.current[clamped]?.focus();
   };
 
@@ -53,8 +59,9 @@ export default function ChoiceCard({ variant, title, options, index, onIndexChan
   };
 
   return (
-    <div className={`${styles.card} ${rise ? styles.cardRise : ''}`} data-kind="choice" data-locked={locked}>
+    <div className={styles.card} data-kind="choice" data-locked={locked}>
       <button type="button" className={styles.arrow} data-side="left" onClick={onBack} disabled={!canGoBack || locked} aria-label="이전 질문">
+        <span className={styles.arrowCircle} aria-hidden="true" />
         <Chevron direction="left" />
       </button>
       <h2 className={styles.title} key={title}>
@@ -64,10 +71,12 @@ export default function ChoiceCard({ variant, title, options, index, onIndexChan
         type="button"
         className={styles.arrow}
         data-side="right"
+        data-ready={ready && picked && !locked}
         onClick={() => onConfirm()}
         disabled={locked || !picked}
         aria-label={isLast ? '선택 완료하고 결과 보기' : '선택하고 다음 질문'}
       >
+        <span className={styles.arrowCircle} aria-hidden="true" />
         <Chevron direction="right" />
       </button>
 
@@ -88,8 +97,7 @@ export default function ChoiceCard({ variant, title, options, index, onIndexChan
               data-selected={selected}
               onClick={() => {
                 if (locked) return;
-                choose(optionIndex);
-                onConfirm(optionIndex);
+                choose(optionIndex); // 고르기만 한다 — 넘어가는 건 ">"
               }}
             >
               {option.icon ? (

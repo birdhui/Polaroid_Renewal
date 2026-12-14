@@ -1,173 +1,195 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useLayoutEffect, useRef } from 'react';
+import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
-import { initCamerasMain } from './main/camerasMain.js';
-import heroVideo from '@/assets/cameras/home/hero.mp4';
-import splitCamera from '@/assets/cameras/main/help-camera-split.webp';
-import scriptFindCamera from '@/assets/cameras/main/script-find-camera.webp';
-import scriptFindAnswers from '@/assets/cameras/main/script-find-answers.webp';
-import styles from './CamerasPage.module.css';
+import { initSkyScene, TOTAL } from './sky/skyScene.js';
+import WhichOneIsYours from './main/WhichOneIsYours.jsx';
+import heroNight from '@/assets/cameras/sky/hero-night-pano.webp'; // hero (렌즈 속): Blender 로 렌더한 어두운 밤 구름 하늘 360° 파노라마 (렌즈에 비친 하늘, 5040×700)
+import heroImg from '@/assets/cameras/sky/hero-sky-pano.webp'; // hero 낮 하늘: takram three-clouds(MIT) 로 렌더한 360° 하늘 파노라마 — 하늘에 떠 있는 흰 구름(올려다본 모습), 옆으로 천천히 흘려 움직임. 큰 화면용 고해상도 (11520×1664, 도당 32px)
+import heroImgM from '@/assets/cameras/sky/hero-sky-pano-m.webp'; // 같은 하늘의 작은 화면용 (7200×1040, 도당 20px) — 휴대폰 메모리 아끼기
+import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
+import bgSea from '@/assets/cameras/sky/bg-sky-tall.webp'; // G 이후 긴 하늘 (G 하늘 → 하늘 한 화면 → 잔디 언덕 하늘, 3 화면 높이)
+import bgHill from '@/assets/cameras/sky/bg-hill.webp'; // 마지막 장면 잔디 잎 색을 고르는 그림 (하늘 + 잔디 언덕, 카메라는 지움)
+import bgHillGrass from '@/assets/cameras/sky/bg-hill-grass.webp'; // 마지막 장면: 하늘 부분이 투명한 잔디 언덕 (카메라는 3D 로 따로 그림)
+import iconShutter from '@/assets/cameras/sky/icon-shutter.png';
+/* 떠 있는 필름 사진 (Figma "이미지 제작2" 에서 사진 부분만 잘라 512px) — 필름마다 다른 사진, skyScene 의 FILMS[].p 순서 */
+const FILM_PHOTO_NAMES = ['grandma', 'watermelon', 'bubbles', 'dog', 'snow-kids', 'mother', 'sofa', 'sisters', 'daisies', 'snow-girl', 'tent', 'xmas-dog', 'train', 'cheers', 'sunset', 'snow-tree'];
+const filmGlob = import.meta.glob('/src/assets/cameras/sky/films/*.jpg', { eager: true, import: 'default' });
+const FILM_PHOTOS = FILM_PHOTO_NAMES.map((n) => filmGlob[`/src/assets/cameras/sky/films/film-${n}.jpg`]);
+import cameraGlb from '@/assets/cameras/sky/polaroid-now.glb?url';
+import filmGlb from '@/assets/cameras/sky/polaroid-film.glb?url';
+import camNow from '@/assets/cameras/main/m-now.webp';
+import camNowPlus from '@/assets/cameras/main/m-now-plus.webp';
+import camFlip from '@/assets/cameras/main/m-600.webp';
+import camMod from '@/assets/cameras/main/m-mod.webp';
+import camI2 from '@/assets/cameras/main/m-i2.webp';
+import camGo from '@/assets/cameras/main/m-go.webp';
+import styles from './CamerasSky.module.css';
 
-/** src/assets/cameras/main 의 이미지 주소 (파일 이름 → URL) */
-const ASSETS = Object.fromEntries(
-  Object.entries(import.meta.glob('/src/assets/cameras/main/*.webp', { eager: true, import: 'default' })).map(
-    ([path, url]) => [path.split('/').pop().replace(/\.\w+$/, ''), url],
-  ),
-);
-const asset = (name) => ASSETS[name];
+/* 카메라 소개 문구의 모델 이름 (모두 흰색) */
+const C_NAMES = ['Now', 'Now+', 'Flip', 'Mod', 'I-2', 'Go'];
 
 /**
- * 시안과 같은 글꼴. 이 페이지에 들어올 때만 불러온다.
- * precedence 를 주지 않는다: 주면 React 가 로드를 기다리고, 실패(오프라인·CDN 차단) 시 오류를 던진다.
+ * Cameras 메인(/cameras) — Figma "camera-main_" (레퍼런스: thetinypod.com)
+ * 하늘 위 스크롤 장면: 렌즈 속 밤구름 → 하늘로 빠져나오는 카메라 → 모델 소개 → 구름 바다 → 잔디 위 카메라 → 푸터
+ * 장면 · 3D 동작은 sky/skyScene.js 에 있다. (이전 메인은 CamerasPageV1.jsx 에 그대로 보관)
  */
 const FONT_OUTFIT = 'https://fonts.googleapis.com/css2?family=Outfit:wght@100..900&display=swap';
 const FONT_PRETENDARD =
   'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
 
-/* Frame 152 의 Support 버튼: Polaroid 공식 고객지원 (새 탭) */
-const SUPPORT_URL = 'https://support.polaroid.com/hc/en-us';
-
-/* Find Your Polaroid — 카테고리 탭(cat)으로 거르고, 카드 오른쪽 위에는 난이도(level)를 보여 준다.
-   사진은 위 링 캐러셀과 같은 정면 모델 이미지(Flip 은 링의 m-600 이미지). 사진·모델명을 누르면 사이트 안 상세 페이지로 */
-const CATS = ['All', 'Easy & Daily', 'Creative & fun', 'Pro & Vintage'];
-/* 링 캐러셀: 가운데(앞) 카메라를 누르면 사이트 안 상세 페이지로. 상세 페이지가 없는 600 은 연결하지 않음 */
-const RING_LINKS = {
-  mod: ROUTES.camerasMod,
-  now: ROUTES.camerasNow,
-  'now-plus': ROUTES.camerasNowPlus,
-  go: ROUTES.camerasGo,
-  i2: ROUTES.camerasI2,
-};
-const CARDS = [
-  { k: 'now', level: 'Beginner', img: 'm-now', name: 'Now', cat: 'Easy & Daily', to: ROUTES.camerasNow, desc: '두 개의 렌즈가 알아서 초점을 맞추는, 가장 쉬운 즉석 카메라.' },
-  { k: 'go', level: 'Beginner', img: 'm-go', name: 'Go', cat: 'Easy & Daily', to: ROUTES.camerasGo, desc: '주머니에 쏙 들어가는 크기. 여행과 일상을 가볍게 기록해요.' },
-  { k: 'now-plus', level: 'Beginner', img: 'm-now-plus', name: 'Now+', cat: 'Creative & fun', to: ROUTES.camerasNowPlus, desc: '앱 연동과 5가지 렌즈 필터로 즐기는 크리에이티브 모드.' },
-  { k: 'mod', level: 'Beginner', img: 'm-mod', name: 'MOD', cat: 'Creative & fun', to: ROUTES.camerasMod, desc: '다이얼 하나로 바꾸는 4가지 아날로그 효과. 앱이 필요 없어요.' },
-  { k: 'flip', level: 'Intermediate', img: 'm-600', name: 'Flip', cat: 'Creative & fun', to: ROUTES.camerasFlip, desc: '거리 센서와 플립 플래시로 가까이도, 멀리도 또렷하게.' },
-  { k: 'i2', level: 'Advanced', img: 'm-i2', name: 'I-2', cat: 'Pro & Vintage', to: ROUTES.camerasI2, desc: '조리개·셔터를 직접 다루는, 가장 정교한 폴라로이드.' },
+/* 모델 카드 — 이름 · 한 줄 소개. Now · Now+ · Flip 소개는 Figma, MOD · I-2 · GO 는 기존 메인 링의 소개 문구 */
+const MODELS = [
+  { name: 'Now', desc: '처음 시작하는 폴라로이드', img: camNow, to: ROUTES.camerasNow },
+  { name: 'Now+', desc: '나만의 방식으로 즐기는 촬영', img: camNowPlus, to: ROUTES.camerasNowPlus },
+  { name: 'Flip', desc: '초점 걱정 없이 담는 순간', img: camFlip, to: ROUTES.camerasFlip },
+  { name: 'Mod', desc: '앱 없이 다이얼 하나로 즐기는 4가지 아날로그 효과', img: camMod, to: ROUTES.camerasMod },
+  { name: 'I-2', desc: '가장 선명한 렌즈와 완벽한 수동 제어', img: camI2, to: ROUTES.camerasI2 },
+  { name: 'Go', desc: '주머니에 쏙, 휴대성을 생각한 즉석카메라', img: camGo, to: ROUTES.camerasGo },
 ];
 
-/**
- * Cameras — 카메라 메인 페이지 (담당: 정준혁)
- *   1 Hero 배경 영상(화면 가득) → 현상액이 아래에서 차오르는 전환
- *   2 카메라 링 캐러셀 + 다이얼 (Every moment of your daily life, with Polaroid.)
- *   3 Find Your Polaroid (카테고리 필터, 처음엔 All)
- *   4 Find your camera / Find your answers (Figma Frame 152) → (공통 푸터)
- * 헤더·푸터는 router 의 BareLayout 이 두는 공통 SiteHeader·SiteFooter 를 쓴다.
- * 1·2 의 움직임(전환 셰이더, 링, 다이얼, 드래그)은 ./main/camerasMain.js 가 맡는다.
- */
+/* Figma 의 뷰파인더 아이콘 (흰 바탕 · 네 모서리 · 주황 점) */
+function ViewfinderIcon() {
+  return (
+    <svg className="ico-vf" viewBox="0 0 55 38" aria-hidden="true">
+      {/* 흰 배경 위: 진한 바탕 · 흰 모서리 (옆 셔터 아이콘과 같은 진한 색) */}
+      <rect width="55" height="38" rx="10" fill="#151515" />
+      <path d="M8 15V7h8M8 22v8h8M39 7h8v8M39 30h8v-8" fill="none" stroke="#fff" strokeWidth="1.5" />
+      <circle cx="27.5" cy="18.5" r="3.5" fill="#ff7700" />
+    </svg>
+  );
+}
+
 export default function CamerasPage() {
   const rootRef = useRef(null);
-  const [cat, setCat] = useState('All');
-  const navigate = useNavigate();
-  const navRef = useRef(navigate);
-  navRef.current = navigate;
 
   useLayoutEffect(() => {
-    const api = initCamerasMain(rootRef.current, { asset, links: RING_LINKS, go: (to) => navRef.current(to) });
-    return () => api.destroy();
+    const scene = initSkyScene(rootRef.current, {
+      cameraUrl: cameraGlb,
+      filmUrl: filmGlb,
+      photoUrls: FILM_PHOTOS,
+      heroUrl: window.matchMedia('(max-width: 900px)').matches ? heroImgM : heroImg, // 큰 화면은 고해상도(구름 계단 없이 또렷하게)
+      nightUrl: heroNight,
+      hillUrl: bgHill,
+    });
+    return () => scene.destroy();
   }, []);
 
-  const cards = CARDS.filter((c) => cat === 'All' || c.cat === cat);
 
   return (
     <div ref={rootRef} className={styles.root}>
       <link rel="stylesheet" href={FONT_OUTFIT} />
       <link rel="stylesheet" href={FONT_PRETENDARD} />
 
-      {/* 1. Hero — 배경 영상을 화면 가득 (스크롤하면 다음 섹션이 아래에서 차오르며 덮는다) */}
-      <div className="hwrap">
-        <section className="hero" aria-labelledby="cameras-hero-title">
-          <h1 id="cameras-hero-title" className="sr-only">
-            Polaroid Instant Camera
-          </h1>
-          {/* 히어로: 예전 배경 영상(강가 풍경)을 화면 가득 */}
-          <div className="hero-art">
-            <video className="hero-img" src={heroVideo} autoPlay muted loop playsInline preload="auto" aria-hidden="true" />
-          </div>
-          {/* 예전 히어로 그대로: 영상을 살짝 어둡게 덮고 가운데에 Instant Camera */}
-          <div className="hero-shade" aria-hidden="true" />
-          <p className="hero-title" aria-hidden="true">
-            Instant Camera
-          </p>
-        </section>
-      </div>
-      <canvas className="dvfx" aria-hidden="true" />
-
-      {/* 2. 카메라 링 캐러셀 + 다이얼 */}
-      <section className="ring" id="ring" aria-label="카메라 둘러보기">
+      <section className="track" style={{ height: `calc(${TOTAL}vh + 100vh)` }} aria-label="Polaroid 카메라 소개">
         <div className="stage">
-          <div className="box">
-            <h2>Every moment of your daily life, with Polaroid.</h2>
-            <div className="cams" />
-            <div className="meta" aria-live="polite">
-              <b />
-              <span />
+          {/* 배경 (Figma 이미지) */}
+          <canvas className="bg skyA" aria-hidden="true" /> {/* hero · B 장면 하늘 (Blender 하늘 파노라마를 그리는 캔버스) */}
+          <img className="bg skyB" src={bgDay} alt="" />
+          {/* 해 쪽 구름이 밝아지는 빛 */}
+          <div className="glow" aria-hidden="true" />
+          <img className="bg sea" src={bgSea} alt="" />
+          {/* 하늘 배경과 구름 바다 배경이 이어지는 곳의 옅은 구름 안개 */}
+          <div className="seam" aria-hidden="true" />
+          <img className="bg hill" src={bgHillGrass} alt="" />
+
+          {/* 태양 (카메라 소개 → 모델 소개 동안 구름 위로 떠올라 아치를 그리고, 오른쪽 구름 뒤로 짐) */}
+          <div className="sunSky" aria-hidden="true">
+            <div className="sun">
+              <i className="rays" />
             </div>
-            <div className="dial" aria-label="카메라 선택 다이얼">
-              <canvas />
+          </div>
+          {/* 흰 배경: 카메라가 돌기 시작하면 아래에서 위로 밀려 올라와 하늘을 덮고, footer 전까지 이어짐 */}
+          <div className="white" aria-hidden="true" />
+          {/* 흰 배경 위 카메라 밑 옅은 그림자 */}
+          <div className="camShadow" aria-hidden="true" />
+          {/* 3D 카메라 · 필름 */}
+          <canvas className="gl" aria-hidden="true" />
+          {/* 마지막 장면: 잔디 아래쪽 → 푸터 색 그라데이션 */}
+          <div className="hillFade" aria-hidden="true" />
+
+          {/* (렌즈 속 hero 는 3D 렌즈 유리 자리를 뚫어 뒤의 하늘 캔버스가 보이게 함 — 따로 그리지 않음) */}
+          <div className="lens" aria-hidden="true" />
+          {/* 구름 속을 지날 때 화면을 하얗게 덮는 안개 */}
+          <div className="fog" aria-hidden="true" />
+
+          {/* A */}
+          {/* 페이지 제목 (화면에는 보이지 않음) */}
+          <h1 className="sr-only">Polaroid Instant Cameras</h1>
+          <p className="t-a">Say hello to your Polaroid.</p>
+          {/* B */}
+          <p className="t-bl">Take a moment...</p>
+          <p className="t-br">Make it yours</p>
+          {/* C */}
+          <div className="t-c">
+            <p>
+              {C_NAMES.map((n, i) => (
+                <span key={n}>
+                  <span className="nm">
+                    {n}
+                    {i < C_NAMES.length - 1 ? ',' : '.'}
+                  </span>
+                  {i < C_NAMES.length - 1 ? ' ' : ''}
+                </span>
+              ))}
+            </p>
+            <p>
+              <span>Different ways to</span>
+              <i className="ico-shutter">
+                <img src={iconShutter} alt="" />
+              </i>
+              <span>capture.</span>
+            </p>
+            <p>
+              <span>Find the</span>
+              <ViewfinderIcon />
+              <span>one for you.</span>
+            </p>
+          </div>
+          {/* E */}
+          <div className="t-e">
+            <h2>
+              <b>여섯 가지 폴라로이드,</b>
+              <br />
+              <span>저마다의 개성을 담다.</span>
+            </h2>
+            <p className="sub">
+              <span>어떤 카메라를 선택할지 고민되나요?</span>
+              <br />
+              나에게 맞는 폴라로이드를 찾아보세요.
+            </p>
+            <Link to={ROUTES.compare} className="more">
+              Find &amp; Compare <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+          <div className="cards">
+            <ul className="rail">
+              {MODELS.map((m) => (
+                <li key={m.name} className="card">
+                  <Link to={m.to} aria-label={`Polaroid ${m.name}`}>
+                    <span className="arrow" aria-hidden="true">
+                      ↗
+                    </span>
+                    <img src={m.img} alt="" />
+                    <strong>{m.name}</strong>
+                    <span className="desc">{m.desc}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="dots">
+              {MODELS.map((m, i) => (
+                <button type="button" key={m.name} aria-label={`${m.name} 카드로 이동`}>
+                  <span>{String(i + 1).padStart(2, '0')}</span>
+                  <i aria-hidden="true" />
+                </button>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. Find Your Polaroid */}
-      <section className="find" id="find" aria-labelledby="find-title">
-        <div className="in">
-          <h2 id="find-title">Find Your Polaroid.</h2>
-          <p className="sub">가벼운 데일리 기록부터 정교한 아날로그 연출까지. 원하는 촬영에 맞게 골라보세요.</p>
-          <div className="tabs" role="tablist">
-            {CATS.map((c) => (
-              <button key={c} type="button" role="tab" aria-selected={c === cat} className={c === cat ? 'on' : undefined} onClick={() => setCat(c)}>
-                {c}
-              </button>
-            ))}
-          </div>
-          <div className="grid" key={cat}>
-            {cards.map((c, i) => (
-              <article className="card" key={c.k} style={{ '--d': `${(i % 3) * 70}ms` }}>
-                <Link to={c.to} className="ph" aria-label={`Polaroid ${c.name} 자세히 보기`}>
-                  <img alt="" src={asset(c.img)} loading="lazy" />
-                </Link>
-                <div className="row">
-                  <h3>
-                    <Link to={c.to}>Polaroid {c.name}</Link>
-                  </h3>
-                  <span className="cat">{c.level}</span>
-                </div>
-                <p>{c.desc}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Find your camera / Find your answers (Figma Frame 152) */}
-      <section className="help" aria-label="카메라 비교와 도움말">
-        <div className="help-l" aria-hidden="true" />
-        <div className="help-r" aria-hidden="true" />
-        <div className="help-box">
-          <img className="help-script l" src={scriptFindCamera} alt="Find your camera." loading="lazy" />
-          <img className="help-script r" src={scriptFindAnswers} alt="Find your answers." loading="lazy" />
-          <img className="help-cam" src={splitCamera} alt="" loading="lazy" />
-          <p className="help-copy l">
-            어떤 폴라로이드가 나에게 맞을까요?
-            <br />
-            카메라별 기능과 가격을 비교해 보세요.
-          </p>
-          <p className="help-copy r">
-            내 카메라엔 어떤 필름을 쓸까요?
-            <br />
-            필름 선택부터 촬영 방법까지 확인해 보세요.
-          </p>
-          <Link to={ROUTES.compare} className="help-btn l">
-            Compare
-          </Link>
-          <a href={SUPPORT_URL} className="help-btn r" target="_blank" rel="noopener noreferrer">
-            Support
-          </a>
-        </div>
-      </section>
+      {/* footer 위: Which one's yours? — 필름 페이지와 같은 틀로 모델 · 색을 골라 보는 섹션 */}
+      <WhichOneIsYours />
     </div>
   );
 }

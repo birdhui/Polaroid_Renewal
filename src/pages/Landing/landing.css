@@ -259,6 +259,12 @@
   [data-skip-intro] #three { opacity: 0; transform: translate3d(0, 3%, 0) scale(1.04); filter: blur(12px) contrast(1.06) saturate(.86);
     transition: opacity .9s cubic-bezier(.3,.06,.18,1), transform 1.3s cubic-bezier(.16,.84,.24,1), filter 1s cubic-bezier(.3,.06,.18,1); }
   [data-skip-intro][data-model="ready"] #three { opacity: 1; transform: none; filter: contrast(1.06) saturate(.86); }
+  /* 시작 로딩 화면이 떠 있는 동안: 3D 카메라는 등장 움직임(아래에서 떠오르며 4% 크게 → 제자리) 없이 창 너머 포스터의 카메라와 같은 자리·크기에서 서서히 바뀜. 흐림은 로딩 화면이 정함(__ldBlur)
+     전: 3D 가 로딩 도중에 준비되면 이 등장 움직임이 창 너머에서 그대로 재생돼, 포스터의 카메라 위로 더 큰 카메라가 겹쳐 나타났다 줄어듦 → 로딩이 끝나기 전에 카메라가 앞으로 튀어나오는 것처럼 보였음
+     (잔디 장면의 카메라 겹(.dk-grass-top)이 늦게 그려질수록 잘 보여서 한 번씩만 그랬음) */
+  [data-skip-intro][data-loader] #three { transform: none; filter: contrast(1.06) saturate(.86); transition: opacity .6s ease; }
+  /* 로딩 중(hold: 진행률이 100% 가 되고 초점을 당기기 전까지)에는 3D 카메라를 띄우지 않음 — 창 너머엔 포스터만. 초점을 당기기 시작할 때(go) 포스터의 카메라 자리에서 서서히 넘겨받음 */
+  [data-skip-intro][data-loader="hold"] #three { opacity: 0; }
   [data-skip-intro] #gl, [data-skip-intro] .hud, [data-skip-intro] .boot { display: none; }
   /* 시작 로딩 화면(뷰파인더 프레임 + HUD): 히어로 위에 겹쳐 두고, 끝나면 프레임을 통과해 히어로로 들어감. 영상은 쓰지 않음 */
   [data-skip-intro][data-loader] #gl { display: block; z-index: 60; }
@@ -274,7 +280,7 @@
   .story { position: fixed; z-index: 1; left: 50%; top: 50%; width: calc(778 * var(--u)); transform: translate(-50%, -50%);
     display: flex; flex-direction: column; align-items: center; gap: calc(39 * var(--u)); text-align: center; color: #fff; pointer-events: none; }
   .story h3 { margin: 0; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: calc(58 * var(--u)); line-height: calc(55 / 45); letter-spacing: -.02em; }
-  .story p { margin: 0; font-family: 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif;  /* Pretendard 는 외부 CSS 차단 → 설치돼 있으면 사용, 없으면 Noto Sans KR */ font-weight: 300; font-size: max(13px, calc(18 * var(--u))); line-height: calc(26 / 18); letter-spacing: -.03em; }
+  .story p { margin: 0; font-family: 'Outfit', 'Noto Sans KR', 'Pretendard', 'Pretendard Variable', 'Apple SD Gothic Neo', sans-serif;  /* 랜딩 한글은 미리 받아 둔 Noto Sans KR (랜딩 글자만 담은 작은 파일). Pretendard 는 SHOT 사용 방법 안내에만 씀 */ font-weight: 300; font-size: max(13px, calc(18 * var(--u))); line-height: calc(26 / 18); letter-spacing: -.03em; }
   .story .sw { display: inline-block; white-space: pre; opacity: 0; }
   .story br.mb { display: none; }   /* 모바일에서만 쉼표 뒤 줄바꿈 */
   @media (max-width: 768px), (max-aspect-ratio: 4/5) {
@@ -299,7 +305,7 @@
   .hist .draw svg, .hist .draw img { position: absolute; inset: 0; width: 100%; height: 100%; }
   .hist .draw svg { overflow: visible; opacity: .96; }
   .hist .draw mask path { fill: none; stroke: #fff; stroke-linecap: round; stroke-linejoin: round; }
-  .hist .hl { position: absolute; margin: 0; font-family: 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', sans-serif; font-weight: 500; font-size: calc(45 * var(--u)); letter-spacing: -.02em; white-space: nowrap; }
+  .hist .hl { position: absolute; margin: 0; font-family: 'Outfit', 'Noto Sans KR', 'Pretendard', 'Pretendard Variable', sans-serif; font-weight: 500; font-size: calc(45 * var(--u)); letter-spacing: -.02em; white-space: nowrap; }
   /* 카메라 위 타이포 블록: 아래 끝을 카메라 실루엣 윗선에 맞춤(JS 가 --tb 로 넣음) → 카메라는 움직이지 않음 */
   .hist .tblk { position: absolute; left: 50%; top: var(--tb, 22%); transform: translate(-50%, -100%); text-align: center; }
   .hist .hlw .hl { position: static; display: block; line-height: 1.3; }
@@ -393,7 +399,7 @@
   .sound.off i b, .sndfix.off i b { animation: none; transform: none; background: #5e5b57; }   /* 꺼짐: 막대는 멈춘 채 옅은 색 (Leica) */
   .snd-in { display: inline-flex; align-items: center; gap: 8px; transform-origin: 50% 50%; transition: transform .42s cubic-bezier(.3, 1.3, .5, 1); }
   .sound:hover .snd-in, .sndfix:hover .snd-in, .sound:focus-visible .snd-in, .sndfix:focus-visible .snd-in { transform: scale(1.2); }
-  .sndfix { position: fixed; right: max(16px, calc(50% - 896 * var(--u))); bottom: calc(79 * var(--u));   /* 히어로 Sound 와 같은 자리 */ z-index: 25; display: flex; align-items: center; gap: 8px; color: #fff;
+  .sndfix { position: fixed; right: max(16px, calc(50% - 896 * var(--u))); bottom: calc(79 * var(--u));   /* 히어로 Sound 와 같은 자리 */ z-index: 25; display: flex; align-items: center; gap: 8px; color: #fff; font-family: 'Outfit', system-ui, sans-serif;   /* 히어로 Sound 와 같은 글꼴 (전: inherit 라 본문 글꼴로 나왔음) */
     font-size: max(11px, calc(15 * var(--u))); font-weight: 500; line-height: 1; opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility 0s linear .5s; }
   .sndfix.show { opacity: 1; visibility: visible; transition: opacity .5s ease; }
   .sndfix i { display: flex; align-items: flex-end; gap: 1.5px; height: 9px; }
@@ -469,23 +475,30 @@
   .ysf.on { visibility: visible; }
   /* 프레임은 첨부받은 필름 프레임 이미지(/assets/landing/frames/frame-*.webp, 520×636) — 사진 창 자리(왼쪽 5.2% · 위 4.6% · 폭 89.5% · 높이 73.6%)에 우리 사진을 얹음 */
   /* 마지막 섹션 (떠 있는 사진 — 레퍼런스: 20.kategora.com 첫 화면) */
-  .gal { position: fixed; inset: 0; z-index: 1; pointer-events: none; visibility: hidden; }
+  /* 마지막 섹션(떠 있는 사진)은 화면에 고정된 층이 아니라 페이지 끝에 붙은 칸(.gal-pin) 안의 섹션: 장면 동안은 화면 위에 붙어 있다가(sticky),
+     페이지가 끝나면 바로 아래 푸터와 한 몸으로 같이 올라감 → 둘 사이에 틈이 생기지 않아 뒤 배경이 보이지 않음.
+     (전: 고정 층을 스크립트로 푸터를 0.1초쯤 늦게 뒤따라 올려서, 스크롤할 때마다 갤러리와 푸터 사이가 벌어져 뒤의 어두운 배경이 비쳤음)
+     칸의 위치·높이는 스크립트(__gal)가 장면 길이에 맞춰 정함. 겹침 순서(z-index 1, 문서 안 순서)는 전과 같음 */
+  .gal-pin { position: absolute; left: 0; right: 0; top: 0; height: 0; pointer-events: none; }
+  .gal { position: sticky; top: 0; height: 100vh; height: 100dvh; z-index: 1; pointer-events: none; visibility: hidden; }
   .gal.on { visibility: visible; }
   /* 마지막 섹션: 떠 있는 사진들(캔버스) 위에 문구 2줄 — 스크롤하면 사진 사이로 들어가고, 끝에서 사진들이 89 를 이룸 */
   .fl-bg { position: absolute; inset: 0; background: #fdfcf8; pointer-events: auto; }   /* 이 섹션만 밝은 바탕 (레퍼런스의 크림빛 흰색) — 아래에서 위로 덮으며 들어옴 */
   .fl-cv { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
   html[data-light] .sndfix, html[data-light] .wheel { filter: invert(1); }   /* 밝은 바탕 위에서는 Sound 를 어둡게 */
   .fl-copy { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 92vw; margin: 0; text-align: center; color: #1b1a18; opacity: 0; will-change: opacity;
-    font: 600 calc(58 * var(--u)) / 1.3 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', sans-serif; letter-spacing: -.02em; word-break: keep-all; text-shadow: 0 0 calc(22 * var(--u)) rgba(253, 252, 248, .95), 0 0 calc(8 * var(--u)) rgba(253, 252, 248, .8); }
+    font: 600 calc(58 * var(--u)) / 1.3 'Outfit', 'Noto Sans KR', 'Pretendard', 'Pretendard Variable', sans-serif; letter-spacing: -.02em; word-break: keep-all; text-shadow: 0 0 calc(22 * var(--u)) rgba(253, 252, 248, .95), 0 0 calc(8 * var(--u)) rgba(253, 252, 248, .8); }
   .fl-copy span { display: block; }
   /* 가운데 아래: 스크롤 화살표 + 설명 문구 2줄 (레퍼런스의 화살표·문구 자리) */
-  .fl-foot { position: absolute; left: 50%; bottom: calc(58 * var(--u)); transform: translateX(-50%); width: 92vw; display: flex; flex-direction: column; align-items: center; gap: calc(26 * var(--u)); color: #1b1a18; opacity: 0; will-change: opacity; }
+  .fl-foot { position: absolute; left: 50%; bottom: calc(79 * var(--u));   /* 오른쪽 Sound(.sndfix)와 같은 바닥선 · 같은 줄 높이(1) → 두 글자가 같은 높이 (전 58u: SCROLL 이 Sound 보다 약 20px 낮았음) */
+    transform: translateX(-50%); width: 92vw; display: flex; flex-direction: column; align-items: center; gap: calc(26 * var(--u)); color: #1b1a18; opacity: 0; will-change: opacity; }
   .fl-arrow { width: calc(26 * var(--u)); min-width: 18px; height: auto; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; animation: flArrow 2.2s ease-in-out infinite; }
   @keyframes flArrow { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(4px); } }
-  .fl-foot p { margin: 0; text-align: center; font: 400 max(13px, calc(22 * var(--u))) / 1.55 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; letter-spacing: -.01em; word-break: keep-all;
+  .fl-foot p { margin: 0; text-align: center; font: 400 max(13px, calc(22 * var(--u))) / 1.55 'Outfit', 'Noto Sans KR', 'Pretendard', 'Pretendard Variable', 'Apple SD Gothic Neo', sans-serif; letter-spacing: -.01em; word-break: keep-all;
     text-shadow: 0 0 calc(16 * var(--u)) rgba(253, 252, 248, .95), 0 0 calc(6 * var(--u)) rgba(253, 252, 248, .9); }
   .fl-foot p span { display: block; }
-  @media (max-aspect-ratio: 4/5) { .fl-foot { bottom: calc(104 * var(--px)); gap: calc(16 * var(--px)); } .fl-foot p { font-size: calc(14 * var(--px)); } }
+  @media (max-aspect-ratio: 4/5) { .fl-foot { gap: calc(16 * var(--px)); }   /* 세로 화면도 Sound 와 같은 바닥선(위 79u) — 전: 104px 로 Sound 보다 약 33px 높았음 */
+    .fl-foot p { font-size: calc(14 * var(--px)); } }
   @media (prefers-reduced-motion: reduce) { .fl-arrow { animation: none; } }
   @media (max-aspect-ratio: 4/5) { .fl-copy { font-size: calc(7 * var(--vw)); line-height: 1.4; } }
   .fl-foot .fl-cue { margin: 0; font-family: 'Outfit', sans-serif; font-size: max(11px, calc(15 * var(--u))); font-weight: 600; opacity: .55; letter-spacing: calc(3.6 * var(--u)); margin-right: calc(-3.6 * var(--u)); line-height: 1; white-space: nowrap; }
@@ -506,7 +519,7 @@
   /* 타이틀·설명글은 'From Moment to Memory' 스토리 장면(.story)과 같은 서체·크기·간격 */
   .ys-copy { position: absolute; left: 50%; top: 50%; width: calc(778 * var(--u)); transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: calc(39 * var(--u)); text-align: center; color: #fff; }
   .ys-copy h2 { margin: 0; font-family: 'Outfit', sans-serif; font-weight: 600; font-size: calc(58 * var(--u)); line-height: calc(55 / 45); letter-spacing: -.02em; white-space: nowrap; }
-  .ys-sub { margin: 0; font-family: 'Outfit', 'Pretendard', 'Pretendard Variable', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; font-weight: 300;
+  .ys-sub { margin: 0; font-family: 'Outfit', 'Noto Sans KR', 'Pretendard', 'Pretendard Variable', 'Apple SD Gothic Neo', sans-serif; font-weight: 300;
     font-size: max(13px, calc(18 * var(--u))); line-height: calc(26 / 18); letter-spacing: -.03em; white-space: nowrap;
     text-shadow: 0 0 calc(14 * var(--u)) rgba(10, 8, 6, .7), 0 1px 3px rgba(10, 8, 6, .55); }   /* 흰 테두리 사진이 뒤로 지나가도 읽히게 */
   .ys-sub:empty { display: none; }
@@ -610,7 +623,7 @@
   @keyframes shLeadP { from { transform: scale(1); opacity: .9; } to { transform: scale(1.75); opacity: 0; } }
   .sh-tut .next.nudge { animation: shNudge 1.5s ease-out infinite; }
   @keyframes shNudge { from { box-shadow: 0 0 0 0 rgba(227, 179, 124, .6); } to { box-shadow: 0 0 0 calc(12 * var(--u)) rgba(227, 179, 124, 0); } }
-  /* 가이드는 한글 · Pretendard. 이 미리보기에서는 외부 글꼴 CSS 를 불러올 수 없어, Pretendard 가 없는 기기에서는 기기의 한글 고딕(Apple SD Gothic Neo · 맑은 고딕)으로 보임
+  /* 가이드는 한글 · Pretendard (사이트 공통 본문 서체). 사이트에서는 LandingPage 가 Pretendard 글꼴 CSS 를 불러오고, 외부 글꼴을 못 부르는 아티팩트 미리보기에서는 기기의 한글 고딕(Apple SD Gothic Neo · 맑은 고딕)으로 보임
      — 글자가 일부만 들어 있는 Noto Sans KR 조각 글꼴은 일부러 빼서 글자마다 글꼴이 섞이지 않게 함. 한글에는 영문용 넓은 자간을 쓰지 않음 */
   .sh-tut, .sh-help span { --f-kr: 'Pretendard Variable', Pretendard, 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif; }
   .sh-tut h3 { font-family: var(--f-kr); font-weight: 700; letter-spacing: -.01em; word-break: keep-all; }
@@ -679,10 +692,17 @@
   html[data-grass] .desk > picture.dk-poster { display: block; }
   html[data-grass-live] .desk > picture.dk-poster img { opacity: 0; }
   html[data-loader] .desk > picture.dk-poster img { filter: blur(16px); }   /* (전: scale 1.04 — 실제 장면으로 바뀔 때 4% 줄어 보였음) */
+  /* 로딩 화면이 초점을 당기기 시작하면(잔디 장면을 그때부터 그림) 잔디 장면이 포스터 위로 0.6초 동안 서서히 나타남 — 그동안 포스터는 그대로 두어 밝기가 꺼지지 않게 (전: 한 번에 바뀜) */
+  html[data-loader] .desk > canvas.dk-grass { opacity: 0; transition: opacity .6s ease; }
+  html[data-loader][data-grass-live] .desk > canvas.dk-grass { opacity: 1; }
+  html[data-loader][data-grass-live] .desk > picture.dk-poster img, html[data-loader][data-grass-live] .desk > img.dk-poster-bg { opacity: 1; }
   /* 가로 화면: 실제 3D 구도는 16:9 를 기준으로 화면 안에 '다 들어오게' 맞춤(16:10 은 폭 기준, 더 넓은 화면은 높이 기준) → 포스터도 contain 으로 똑같이 맞춰야
      실제 장면으로 바뀔 때 카메라 크기가 딱 줄어들지 않음 (전: cover → 16:10 노트북에서 포스터 속 카메라가 약 11% 크게 보였다가 줄어듦).
      남는 위아래(또는 양옆) 여백은 같은 그림을 크게 흐려 깔아 채움 */
   @media (min-aspect-ratio: 4/5) { .desk > picture.dk-poster img { object-fit: contain; } }
+  /* 세로 화면: 포스터를 무대 폭 상자(가운데)에 맞춤 — 휴대폰은 화면 폭 그대로, 태블릿 세로는 실제 히어로 카메라와 같은 크기·자리 (전: 화면 폭 가득 채워 태블릿에서 카메라가 히어로보다 훨씬 크게 보였음). 무대 양옆은 흐린 포스터 */
+  @media (max-aspect-ratio: 4/5) { .desk > picture.dk-poster { left: calc(50% - 50 * var(--vw)); right: auto; width: calc(100 * var(--vw)); } }
+  @media (max-aspect-ratio: 4/5) and (min-width: 600px) { html[data-grass] .desk > img.dk-poster-bg { display: block; } }
   .desk > img.dk-poster-bg { position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px); object-fit: cover; filter: blur(36px); display: none; transition: opacity .6s ease; }
   @media (min-aspect-ratio: 4/5) { html[data-grass] .desk > img.dk-poster-bg { display: block; } }
   html[data-grass-live] .desk > img.dk-poster-bg { opacity: 0; }

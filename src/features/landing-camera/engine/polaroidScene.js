@@ -81,7 +81,8 @@ function getGrainCanvas() {
   if (grainCanvas) return grainCanvas;
   const N = 512;
   const inWorker = () => new Promise((res, rej) => {
-    const src = `${grainPixels.toString()}\nonmessage=(e)=>{const N=e.data,p=grainPixels(N);postMessage({N,p},[p.buffer]);};`;
+    // 배포 빌드에선 함수 이름이 줄여지므로(예: function a(N)) 이름을 직접 붙여 넘김 — 안 그러면 워커에서 'grainPixels is not defined'
+    const src = `const grainPixels = ${grainPixels.toString()};\nonmessage=(e)=>{const N=e.data,p=grainPixels(N);postMessage({N,p},[p.buffer]);};`;
     const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url);
     w.onmessage = (e) => { URL.revokeObjectURL(url); w.terminate(); res(e.data.p); };
     w.onerror = (e) => { URL.revokeObjectURL(url); w.terminate(); rej(e); };
@@ -378,6 +379,7 @@ export function mountPolaroidScene(signal) {
       if (!o.isMesh) return;
       o.castShadow = o.receiveShadow = true;
       const m = o.material;
+      m.dithering = true;   // 매끈한 면의 밝기 계단(줄무늬) 방지 — 위 outMat 설명
       if (LITE && m.isMeshPhysicalMaterial && !m.userData.lite) {   // 투과·클리어코트는 휴대폰에서 셰이더가 무거움 → 비슷한 불투명 재질로
         m.userData.lite = true;
         if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = Math.min(m.opacity, 0.35); }
@@ -1167,12 +1169,17 @@ export function mountPolaroidScene(signal) {
       void main() { vec4 c = vec4(0.0); float ws = 0.0;
         for (int i = -7; i <= 7; i++) { float x = float(i); float w = exp(-0.5 * x * x / (uSigma * uSigma)); c += texture2D(tMap, vUv + uDir * x) * w; ws += w; }
         gl_FragColor = c / ws; }` });
-  const outMat = new THREE.ShaderMaterial({ uniforms: { tMap: { value: null } }, vertexShader: BL_VS, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false,
+  // 디더링: 어두운 장면에서 카메라 면이 화면을 가득 채울 때(예: SHOT 뒤 카메라가 위로 빠져나가는 장면) 8비트 화면이 표현할 수 있는
+  // 밝기 단계가 모자라 매끈한 면에 줄무늬(계단)가 생기던 문제 → 화면에 쓰기 직전 아주 미세한 노이즈를 섞어 계단을 지움 (블러 경로 · 아래 재질 모두)
+  const outMat = new THREE.ShaderMaterial({ uniforms: { tMap: { value: null } }, vertexShader: BL_VS, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, dithering: true,
     fragmentShader: `uniform sampler2D tMap; varying vec2 vUv;
+      #include <common>
+      #include <dithering_pars_fragment>
       void main() { vec4 c = texture2D(tMap, vUv); vec3 rgb = c.a > 0.0001 ? c.rgb / c.a : vec3(0.0);
         gl_FragColor = vec4(rgb, c.a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        #include <dithering_fragment>
         gl_FragColor.rgb *= gl_FragColor.a; }` });
   const blQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), downMat); blQuad.frustumCulled = false; BL.scene.add(blQuad);
   // 버벅임 원인 제거: 사진이 처음 보이는 순간(셰이더·텍스처 첫 업로드)과 레이어 블러가 처음 켜지는 순간
@@ -1551,7 +1558,8 @@ export function mountPolaroidScene(signal) {
     // 잔디 히어로: 배경(잔디 캔버스)에도 같은 자세의 카메라가 그려지므로, 배경이 충분히 보이는 동안은 이 캔버스의 카메라를 숨김 (배경이 옅어지는 중간에 넘겨받음)
     const gOn = !!(grassHero && grassHero.ok && model && pivot.visible && sc < 0.72), dOp = window.__deskOp ?? 1;
     let gDrew = false;
-    if (gOn && !grassHero.__rdy) { /* 로딩 화면이 떠 있는 동안엔 잔디(가장 무거운 장면)를 그리지 않고 미리 찍어 둔 포스터를 창 너머로 보여 줌 → 그래픽 카드가 셰이더 준비·모델 처리에 집중, 로딩 애니메이션이 끊기지 않음 */ }
+    if (gOn && (!grassHero.__rdy || window.__loaderHold)) { /* 로딩 중(진행률이 다 차고 초점을 당기기 전까지)엔 잔디(가장 무거운 장면)를 그리지 않고 미리 찍어 둔 포스터를 창 너머로 보여 줌 → 그래픽 카드가 셰이더 준비·모델 처리에 집중, 로딩 애니메이션이 끊기지 않음
+       전: 셰이더 준비만 끝나면 로딩 도중에도 바로 그려, 창 너머 포스터의 카메라가 3D 카메라로 바뀌는 게 로딩이 끝나기 전에 보였음 (한 번씩 카메라가 튀어나오는 것처럼) */ }
     else if (gOn) gDrew = grassHero.frame(dOp) === true; else if (grassHero) grassHero.frame(0);   // 히어로를 벗어나면 잔디 장면의 카메라 겹도 확실히 숨김 (바로 아래 장면으로 건너뛸 때 남아 있었음)
     const hideM = false;   // 이 캔버스의 카메라는 늘 그림 — 잔디 장면의 카메라(위 겹)가 그 위를 덮고 있다가 히어로를 벗어나며 서서히 걷혀 같은 자리의 이 카메라로 자연스럽게 넘어감 (전: 중간에 한 번에 바뀌어 보정 차이가 확 드러났음)
     { // 그림자를 드리우는 물체(보이는 것)의 위치·자세, 빛, 그림자 범위가 하나라도 바뀌면 이번 프레임에 그림자 지도를 다시 그림
