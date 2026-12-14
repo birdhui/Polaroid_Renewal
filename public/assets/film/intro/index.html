@@ -105,11 +105,11 @@
   #temp { position: fixed; inset: 0; z-index: 5; pointer-events: none; color: #fff; visibility: hidden; background: #050505; }
   #tstage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
   /* 배치: 왼쪽 글(FILM 01~04 와 같은 자리 · 같은 크기) + 오른쪽 사진 · 온도계 (Figma POINT 프레임) */
-  #tstage .tcnt { position: absolute; left: 64px; top: 152px; margin: 0; font: 400 14px/18px 'Outfit', sans-serif; letter-spacing: .04em; }
-  #tstage h2 { position: absolute; left: 64px; top: 210px; margin: 0; white-space: nowrap; font: 600 40px/52px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.02em; }   /* 섹션 제목 40 · 600 (전: 46 · 700) */
-  #tstage p.tbody { position: absolute; left: 64px; top: 290px; margin: 0; white-space: nowrap; font: 400 16px/26px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; opacity: .72; }   /* 본문 16 · 보조 색 (전: 18 · 300) */
+  #tstage .tcnt { position: absolute; left: 112px; top: 152px; margin: 0; font: 400 14px/18px 'Outfit', sans-serif; letter-spacing: .04em; }
+  #tstage h2 { position: absolute; left: 112px; top: 210px; margin: 0; white-space: nowrap; font: 600 40px/52px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.02em; }   /* 섹션 제목 40 · 600 (전: 46 · 700) */
+  #tstage p.tbody { position: absolute; left: 112px; top: 290px; margin: 0; white-space: nowrap; font: 400 16px/26px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; opacity: .72; }   /* 본문 16 · 보조 색 (전: 18 · 300) */
   #stage .foot { font: 500 14px/20px 'Outfit', sans-serif; letter-spacing: .02em; color: #fff; }   /* 온도 섹션 '05 / 06 - POINT' 와 같은 자리·글씨 */
-  #tstage .tfoot { position: absolute; left: 64px; top: 903px; margin: 0; font: 500 14px/20px 'Outfit', sans-serif; letter-spacing: .02em; }
+  #tstage .tfoot { position: absolute; left: 112px; top: 903px; margin: 0; font: 500 14px/20px 'Outfit', sans-serif; letter-spacing: .02em; }
   #tphoto { position: absolute; left: 1078px; top: 250px; width: 293px; height: 370px; }   /* 프레임 크기 · 얼굴 위치 세 장 모두 같음 (사진 부분만 바뀜) */
   #tphoto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; }
   /* 온도계(조리개 눈금): 눈금 띠가 오른쪽 → 왼쪽으로 감기며 지나가고, 가운데 표시를 지난 눈금은 온도만큼 빨갛게 */
@@ -374,10 +374,10 @@
   /* 섹션 경계에 가는 선이 보이던 문제: 각 섹션 아래쪽을 6px 더 늘려 다음 섹션(더 위 레이어) 밑으로 겹치게 → 윈도우 125%·150% 배율에서도 틈이 안 생김 */
   #quote, #find, #yours, #faq { bottom: -6px; }
   /* 위치 (전: 태그 안 인라인 → 모바일에서 바꿀 수 있게 CSS 로 옮김, 값은 그대로) */
-  #stage .cnt { left: 64px; top: 152px; }   /* 그리드: 로고와 같은 64 선 (전 98) */
-  #stage .ttl { left: 64px; top: 202px; }
-  #stage .body { left: 64px; top: 300px; width: 400px; }
-  #stage .foot { left: 64px; top: 903px; }
+  #stage .cnt { left: 112px; top: 152px; }   /* 오른쪽 목차(오른쪽 끝에서 112)와 대칭 — 전 98, 64 는 너무 좁았음 */
+  #stage .ttl { left: 112px; top: 202px; }
+  #stage .body { left: 112px; top: 300px; width: 400px; }
+  #stage .foot { left: 112px; top: 903px; }
   .num.n0 { left: 635px; top: 598px; } .num.n1 { left: 889px; top: 598px; } .num.n2 { left: 889px; top: 922px; } .num.n3 { left: 1140px; top: 922px; }
   #qstage .qm1 { top: 772px; } #qstage .qm2 { top: 874px; }
 
