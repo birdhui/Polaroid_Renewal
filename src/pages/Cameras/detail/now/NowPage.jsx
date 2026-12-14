@@ -210,17 +210,18 @@ const GALLERY = [galleryThumb1, galleryThumb2, galleryThumb3, galleryThumb4, gal
 // 리뷰 사진 줄(높이 200) 아래 섹션 간격 320 (8pt, 전 318) → 제목 520~568, 카드는 그 아래 40 (608)
 const SEC05_TITLE_BOX = { left: 812, top: 520, w: 295 };
 
+// 카드 3장 = 그리드 가운데 8칸 1184 (카드 368 · 사이 40, 위아래 줄 사이 40 과 같음) — 전: 358 · 48 → 1170
 const COMPARE_ROW_1 = [
   {
     key: 'now',
     name: 'Now',
     tagline: '처음 시작하는 폴라로이드라면,',
     photo: compareNow,
-    box: { left: 375, top: 608, w: 358, h: 435 },
-    photoBox: { left: 79, top: 69, w: 208, h: 208 },
+    box: { left: 368, top: 608, w: 368, h: 435 },
+    photoBox: { left: 84, top: 69, w: 208, h: 208 },
     nameBox: { left: 33, top: 343, w: 150 },
     taglineBox: { left: 33, top: 390, w: 250 },
-    arrowBox: { left: 314, top: 14, w: 30, h: 38 },
+    arrowBox: { left: 324, top: 14, w: 30, h: 38 },
   },
   {
     key: 'now-plus',
@@ -228,11 +229,11 @@ const COMPARE_ROW_1 = [
     to: ROUTES.camerasNowPlus,
     tagline: '더 다양한 촬영을 즐기고 싶다면,',
     photo: compareNowPlus,
-    box: { left: 781, top: 608, w: 358, h: 435 },
-    photoBox: { left: 72, top: 69, w: 208, h: 208 },
+    box: { left: 776, top: 608, w: 368, h: 435 },
+    photoBox: { left: 77, top: 69, w: 208, h: 208 },
     nameBox: { left: 29, top: 343, w: 150 },
     taglineBox: { left: 29, top: 390, w: 250 },
-    arrowBox: { left: 316, top: 14, w: 30, h: 38 },
+    arrowBox: { left: 326, top: 14, w: 30, h: 38 },
   },
   {
     key: 'flip',
@@ -240,11 +241,11 @@ const COMPARE_ROW_1 = [
     to: ROUTES.camerasFlip,
     tagline: '어떤 순간이든 쉽고 선명하게 담고 싶다면',
     photo: compareFlip,
-    box: { left: 1187, top: 608, w: 358, h: 435 },
-    photoBox: { left: 86, top: 69, w: 208, h: 208 },
+    box: { left: 1184, top: 608, w: 368, h: 435 },
+    photoBox: { left: 91, top: 69, w: 208, h: 208 },
     nameBox: { left: 28, top: 343, w: 150 },
     taglineBox: { left: 28, top: 390, w: 250 },
-    arrowBox: { left: 318, top: 14, w: 30, h: 38 },
+    arrowBox: { left: 328, top: 14, w: 30, h: 38 },
   },
 ];
 
@@ -257,11 +258,11 @@ const COMPARE_ROW_2 = [
     to: ROUTES.camerasMod,
     tagline: '빛과 움직임으로 색다른 사진을 만들고 싶다면',
     photo: compareMod,
-    box: { left: 375, top: 0, w: 358, h: 435 },
-    photoBox: { left: 83, top: 73, w: 202, h: 202 },
+    box: { left: 368, top: 0, w: 368, h: 435 },
+    photoBox: { left: 88, top: 73, w: 202, h: 202 },
     nameBox: { left: 33, top: 343, w: 150 },
     taglineBox: { left: 33, top: 390, w: 250 },
-    arrowBox: { left: 314, top: 14, w: 30, h: 38 },
+    arrowBox: { left: 324, top: 14, w: 30, h: 38 },
   },
   {
     key: 'i2',
@@ -269,11 +270,11 @@ const COMPARE_ROW_2 = [
     to: ROUTES.camerasI2,
     tagline: '나만의 설정으로 사진을 완성하고 싶다면',
     photo: compareI2,
-    box: { left: 781, top: 0, w: 358, h: 435 },
-    photoBox: { left: 94, top: 89, w: 170, h: 170 },
+    box: { left: 776, top: 0, w: 368, h: 435 },
+    photoBox: { left: 99, top: 89, w: 170, h: 170 },
     nameBox: { left: 29, top: 343, w: 150 },
     taglineBox: { left: 29, top: 390, w: 250 },
-    arrowBox: { left: 316, top: 14, w: 30, h: 38 },
+    arrowBox: { left: 326, top: 14, w: 30, h: 38 },
   },
   {
     key: 'go',
@@ -281,11 +282,11 @@ const COMPARE_ROW_2 = [
     to: ROUTES.camerasGo,
     tagline: '어디서든 가볍게 순간을 남기고 싶다면',
     photo: compareGo,
-    box: { left: 1187, top: 0, w: 358, h: 435 },
-    photoBox: { left: 95, top: 90, w: 168, h: 168 },
+    box: { left: 1184, top: 0, w: 368, h: 435 },
+    photoBox: { left: 100, top: 90, w: 168, h: 168 },
     nameBox: { left: 28, top: 343, w: 150 },
     taglineBox: { left: 28, top: 390, w: 250 },
-    arrowBox: { left: 318, top: 14, w: 30, h: 38 },
+    arrowBox: { left: 328, top: 14, w: 30, h: 38 },
   },
 ];
 /* 가운데 정렬(-translate-x-1/2, 960 = 1920 의 정중앙) */
