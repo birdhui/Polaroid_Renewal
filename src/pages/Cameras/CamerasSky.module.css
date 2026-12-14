@@ -90,7 +90,7 @@
 .root :global(.cards) { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .root :global(.cards.dragging) { cursor: grabbing; }
 .root :global(.cards img) { -webkit-user-drag: none; }
-.root :global(.rail) { display: flex; gap: calc(50 * var(--cs)); padding-left: calc(50% - 199 * var(--s)); list-style: none; will-change: transform; }
+.root :global(.rail) { display: flex; gap: calc(48 * var(--cs)); padding-left: calc(50% - 200 * var(--s)); /* 8pt (전 50 · 199) */ list-style: none; will-change: transform; }
 .root :global(.card a) { position: relative; display: block; width: calc(408 * var(--cs)); height: calc(554 * var(--cs)); background: var(--surface); color: var(--ink); transition: background-color var(--hover-dur) ease, color var(--hover-dur) ease; } /* 카드 바탕 (디자인 시스템 surface) */
 .root :global(.card.on a), .root :global(.card a:hover) { background: var(--surface-hover); color: var(--on-surface-hover); } /* 선택 · 호버 모두 다른 페이지 카드 호버와 같은 밝은 회색 */
 .root :global(.card img) { position: absolute; left: 50%; top: calc(78 * var(--cs)); width: calc(280 * var(--cs)); height: calc(280 * var(--cs)); translate: -50% 0; object-fit: contain; transition: transform var(--hover-dur) cubic-bezier(.2, .7, .2, 1); }
@@ -98,7 +98,7 @@
 .root :global(.card strong) { position: absolute; left: calc(36 * var(--cs)); top: calc(454 * var(--cs)); font: 500 max(16px, calc(24 * var(--ct))) / 1.3 var(--out); letter-spacing: -.01em; }
 .root :global(.card .desc) { position: absolute; left: calc(36 * var(--cs)); right: calc(28 * var(--cs)); top: calc(502 * var(--cs)); font: 400 max(12px, calc(16 * var(--ct))) / 1.4 var(--pre); letter-spacing: -.01em; }
 .root :global(.card .arrow) { position: absolute; left: calc(360 * var(--cs)); top: calc(16 * var(--cs)); font: 300 calc(32 * var(--cs)) / normal var(--pre); }
-.root :global(.dots) { position: absolute; left: 50%; translate: -50% 0; top: calc(612 * var(--s)); display: flex; align-items: center; gap: 22px; }
+.root :global(.dots) { position: absolute; left: 50%; translate: -50% 0; top: calc(612 * var(--s)); display: flex; align-items: center; gap: 24px; }
 /* 레퍼런스 인디케이터(번호 + 선): 01 02 03 … 회색 번호, 지금 카드 번호만 진하고 그 뒤로 가는 선이 늘어남 — 다음으로 넘어가면 선이 줄며 옆 번호 뒤로 옮겨 감 */
 .root :global(.dots button) { position: relative; display: flex; align-items: center; padding: 0; border: 0; background: none; color: rgb(21 21 21 / .32); font: 400 14px / 18px var(--out); letter-spacing: .02em; cursor: pointer; pointer-events: auto; transition: color .35s ease; }
 .root :global(.dots button i) { display: block; width: 0; height: 1.5px; margin-left: 0; background: #151515; transition: width .5s cubic-bezier(.65, 0, .35, 1), margin-left .5s cubic-bezier(.65, 0, .35, 1); }
@@ -106,7 +106,7 @@
 .root :global(.dots button::before) { content: ''; position: absolute; inset: -12px -11px; } /* 누르는 영역: 위아래 넉넉히, 좌우는 간격(22px)의 절반씩 */
 .root :global(.dots button:focus:not(:focus-visible)) { outline: none; } /* 마우스로 누를 땐 테두리 없이, 키보드 이동 땐 표시 */
 .root :global(.dots button.on), .root :global(.dots button.on:hover) { color: #151515; }
-.root :global(.dots button.on i) { width: 72px; margin-left: 22px; }
+.root :global(.dots button.on i) { width: 72px; margin-left: 24px; }
 /* 이름이 바뀔 때 흐릿했다가 또렷해짐 (레퍼런스처럼) */
 
 /* G — Pretendard SemiBold 40, 가운데 (Figma y 781) */

@@ -2,7 +2,7 @@
 .root {
   --ink: #151515;
   position: relative;
-  padding: clamp(72px, 5.8vw, 110px) 24px clamp(144px, 12vw, 360px); /* 아래 여백 (큰 화면일수록 더 넉넉히, 2560 에서 약 307px) */
+  padding: clamp(72px, 5.833vw, 112px) 24px clamp(144px, 12vw, 360px); /* 아래 여백 (큰 화면일수록 더 넉넉히, 2560 에서 약 307px) */
   min-height: 100vh; /* 섹션이 최소 한 화면 높이 — 2560×1440 같은 큰 화면에서 푸터가 너무 빨리 붙지 않게 */
   display: flex;
   flex-direction: column;

@@ -38,7 +38,7 @@
   width: 100%;
   max-width: none;
   margin: 0 auto;
-  padding: calc(150 * var(--u)) var(--page-x) 0;
+  padding: calc(152 * var(--u)) var(--page-x) 0; /* 8pt (전 150) */
 }
 
 /* ← (Figma 3686:2104: Pretendard Regular 40) — 누르면 마지막 질문으로 돌아간다.
@@ -161,14 +161,14 @@
    * 줄 사이 간격 — 글씨 크기처럼 최소값(px)을 둔다.
    * 좁은 화면에서는 --u 가 작아져 간격만 줄어드는데, 글씨 크기에는 최소값이 있어 글씨와 컬러칩이 다닥다닥 붙어 보였다.
    */
-  --info-gap: max(calc(26 * var(--u)), 17px); /* 매치 · 이름 · 컬러칩 · 설명 묶음 사이 */
-  --spec-gap: max(calc(18 * var(--u)), 13px); /* 호환 필름 · 무게 · 추천 이유 줄 사이 */
+  --info-gap: max(calc(24 * var(--u)), 16px); /* 8pt (전 26 · 17) */ /* 매치 · 이름 · 컬러칩 · 설명 묶음 사이 */
+  --spec-gap: max(calc(16 * var(--u)), 12px); /* 8pt (전 18 · 13) */ /* 호환 필름 · 무게 · 추천 이유 줄 사이 */
 
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--info-gap);
-  padding-top: max(calc(28 * var(--u)), 18px);
+  padding-top: max(calc(24 * var(--u)), 16px); /* 8pt (전 28 · 18) */
 }
 
 .match {
