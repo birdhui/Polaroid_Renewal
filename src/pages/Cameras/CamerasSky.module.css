@@ -14,8 +14,8 @@
 .root :global(.sr-only) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .root :global(.track) { position: relative; }
-/* --t · --ct: 글자 배율 — 장면(--s · --cs)은 화면에 맞춰 커져도, 글자는 1920 크기(1px)를 넘지 않음 (디자인 시스템) */
-.root :global(.stage) { --s: 1px; --cs: 1px; --t: min(var(--s), 1px); --ct: min(var(--cs), 1px); position: sticky; top: 0; height: 100vh; overflow: hidden; background: #e9ebf3; }
+/* --t · --ct: 글자 배율 — 장면과 같은 비율로 커진다 (2560 에서도 지금처럼) */
+.root :global(.stage) { --s: 1px; --cs: 1px; --t: var(--s); --ct: var(--cs); position: sticky; top: 0; height: 100vh; overflow: hidden; background: #e9ebf3; }
 
 /* 배경 레이어 */
 .root :global(.bg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; will-change: transform, opacity; pointer-events: none; }

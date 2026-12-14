@@ -1305,7 +1305,7 @@ function findSection(e) {
   FD.root.style.transform = `translateY(${((1 - sw) * H).toFixed(1)}px)`;
   FD.root.style.boxShadow = sw < 1 ? `0 -30px 60px rgba(0,0,0,${(0.35 * (1 - sw)).toFixed(3)})` : 'none';
   FD.root.style.pointerEvents = 'auto';                 // 덮는 순간부터 이 섹션이 클릭을 받음 (아래 영상으로 클릭이 새지 않게)
-  const s5 = Math.min(W / 1920, H / 1080);   // Find your Film 은 화면에 맞춰 커짐 (기존 그대로)
+  const s5 = Math.min(W / 1920, H / 1080);
   FD.stage.style.transform = `translate(${(W - 1920 * s5) / 2}px, ${(H - 1080 * s5) / 2}px) scale(${s5})`;
   // 덮이는 동안 안의 글씨·카드가 차례로 아래에서 올라옴
   FD_RISE.forEach((el, i) => {
@@ -1407,7 +1407,7 @@ function yoursSection(y) {
   FD.root.style.transform = `translateY(${(-sw * H).toFixed(1)}px)`;         // Find your Film 은 위로
   YS.root.style.transform = `translateY(${Math.max(0, Math.floor((1 - sw) * H) - 1)}px)`;   // 1px 겹쳐서 섹션 사이 틈이 안 생기게
   YS.root.style.pointerEvents = 'auto';                 // 덮는 순간부터 아래 섹션으로 클릭이 새지 않게
-  const s6 = Math.min(W / 1920, H / 1080, 1);
+  const s6 = Math.min(W / 1920, H / 1080);
   YS.stage.style.transform = `translate(${(W - 1920 * s6) / 2}px, ${(H - 1080 * s6) / 2}px) scale(${s6})`;
   if (sw > 0.9 && !ystate.played) { ystate.played = true; playDims(); }        // 다시 내려오면 다시 재생
 }
@@ -1525,7 +1525,7 @@ function faqSection(z) {
   YS.root.style.transform = `translateY(${(-sw * H).toFixed(1)}px)`;               // Which one's yours? 는 위로
   ZS.root.style.transform = `translateY(${Math.max(0, Math.floor((1 - sw) * H) - 1)}px)`;
   ZS.root.style.pointerEvents = 'auto';
-  const s7 = Math.min(W / 1920, H / 1080, 1);
+  const s7 = Math.min(W / 1920, H / 1080);
   ZS.stage.style.transform = `translate(${(W - 1920 * s7) / 2}px, ${(H - 1080 * s7) / 2}px) scale(${s7})`;
   if (sw > 0.84 && !ZS.root.dataset.revealed) ZS.root.dataset.revealed = 'true';   // 기존처럼 처음 보일 때 한 번
 }
@@ -1543,7 +1543,7 @@ function lowerFlow() {
   if (de.style.overflow === 'hidden' && !PL.root.classList.contains('on') && !FD.drawer.classList.contains('on')) de.style.overflow = '';
   const W = innerWidth, H = innerHeight;
   // 섹션 높이: 데스크톱은 한 화면씩, 모바일은 무대(폭에 맞춤) 높이만큼
-  const sL = MOBILE ? Math.min(W / 430, 1.5) : Math.min(W / 1920, H / 1080, 1);   // Find your Film 부터: 1920 보다 큰 화면에서는 더 키우지 않음
+  const sL = MOBILE ? Math.min(W / 430, 1.5) : Math.min(W / 1920, H / 1080);
   const fitL = MOBILE ? `translate(${(W - 430 * sL) / 2}px, 0px) scale(${sL})` : `translate(${(W - 1920 * sL) / 2}px, ${(H - 1080 * sL) / 2}px) scale(${sL})`;
   const hF = MOBILE ? Math.max(H, 840 * sL) : H, hY = MOBILE ? Math.max(H, 1374 * sL) : H, hZ = MOBILE ? Math.max(H, zH * sL) : H;
   const FH = EMBED ? 0 : MOBILE ? ftH : W * 1080 / 1920;   // 앱 안에서는 앱 공통 푸터가 이어서 나옴
@@ -1575,9 +1575,7 @@ function lowerFlow() {
   if (FD.drawer.classList.contains('on') && (findTop > H * 0.5 || findTop + hF < H * 0.5)) closeDrawer();
   headerLight = findTop <= 64 || (bgLight && cS <= 0);   // 흰 섹션이 헤더 자리까지 올라왔거나, 인트로의 흰 바탕일 때
   if (place(FD.root, findTop, hF)) {
-    // Find your Film 은 예전처럼 화면에 맞춰 커짐 (1920 고정을 풀었음 — 2560 에서 카드 좌우가 너무 좁아 보였음)
-    const sF = Math.min(W / 1920, H / 1080);
-    FD.stage.style.transform = MOBILE ? `translate(${(W - 430 * sL) / 2}px, ${Math.max(0, (hF - 840 * sL) / 2)}px) scale(${sL})` : `translate(${(W - 1920 * sF) / 2}px, ${(H - 1080 * sF) / 2}px) scale(${sF})`;   // 모바일: 화면이 더 길면 내용을 세로 가운데 (위·아래 여백 같게)
+    FD.stage.style.transform = MOBILE ? `translate(${(W - 430 * sL) / 2}px, ${Math.max(0, (hF - 840 * sL) / 2)}px) scale(${sL})` : fit;   // 모바일: 화면이 더 길면 내용을 세로 가운데 (위·아래 여백 같게)
     FD.root.style.boxShadow = off < H ? '0 -20px 50px rgba(0,0,0,.25)' : 'none';   // 덮는 가장자리에 옅은 그림자
     // 안의 타이틀·설명·버튼·카드는 따로 움직이지 않고 섹션과 함께 고정된 위치 그대로 올라옴
   }
