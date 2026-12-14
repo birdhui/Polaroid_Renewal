@@ -1305,7 +1305,7 @@ function findSection(e) {
   FD.root.style.transform = `translateY(${((1 - sw) * H).toFixed(1)}px)`;
   FD.root.style.boxShadow = sw < 1 ? `0 -30px 60px rgba(0,0,0,${(0.35 * (1 - sw)).toFixed(3)})` : 'none';
   FD.root.style.pointerEvents = 'auto';                 // 덮는 순간부터 이 섹션이 클릭을 받음 (아래 영상으로 클릭이 새지 않게)
-  const s5 = Math.min(W / 1920, H / 1080, 1);   // 1920 보다 큰 화면에서는 더 키우지 않음 (디자인 시스템) — 무대는 가운데, 바깥은 섹션 바탕색
+  const s5 = Math.min(W / 1920, H / 1080);   // Find your Film 은 화면에 맞춰 커짐 (기존 그대로)
   FD.stage.style.transform = `translate(${(W - 1920 * s5) / 2}px, ${(H - 1080 * s5) / 2}px) scale(${s5})`;
   // 덮이는 동안 안의 글씨·카드가 차례로 아래에서 올라옴
   FD_RISE.forEach((el, i) => {
@@ -1322,7 +1322,7 @@ function layoutDrawer() {                       // 패널도 1920 기준 570px �
     FD.foot.style.top = (innerHeight - 48 - 16) + 'px';
     return;
   }
-  const s5 = Math.min(innerWidth / 1920, innerHeight / 1080, 1), h = innerHeight / s5;
+  const s5 = Math.min(innerWidth / 1920, innerHeight / 1080), h = innerHeight / s5;
   FD.drawer.style.width = (570 * s5) + 'px';
   FD.din.style.width = ''; FD.din.style.transform = `scale(${s5})`; FD.din.style.height = h + 'px';
   FD.foot.style.top = (h - 48 - 16) + 'px';
@@ -1575,7 +1575,9 @@ function lowerFlow() {
   if (FD.drawer.classList.contains('on') && (findTop > H * 0.5 || findTop + hF < H * 0.5)) closeDrawer();
   headerLight = findTop <= 64 || (bgLight && cS <= 0);   // 흰 섹션이 헤더 자리까지 올라왔거나, 인트로의 흰 바탕일 때
   if (place(FD.root, findTop, hF)) {
-    FD.stage.style.transform = MOBILE ? `translate(${(W - 430 * sL) / 2}px, ${Math.max(0, (hF - 840 * sL) / 2)}px) scale(${sL})` : fit;   // 모바일: 화면이 더 길면 내용을 세로 가운데 (위·아래 여백 같게)
+    // Find your Film 은 예전처럼 화면에 맞춰 커짐 (1920 고정을 풀었음 — 2560 에서 카드 좌우가 너무 좁아 보였음)
+    const sF = Math.min(W / 1920, H / 1080);
+    FD.stage.style.transform = MOBILE ? `translate(${(W - 430 * sL) / 2}px, ${Math.max(0, (hF - 840 * sL) / 2)}px) scale(${sL})` : `translate(${(W - 1920 * sF) / 2}px, ${(H - 1080 * sF) / 2}px) scale(${sF})`;   // 모바일: 화면이 더 길면 내용을 세로 가운데 (위·아래 여백 같게)
     FD.root.style.boxShadow = off < H ? '0 -20px 50px rgba(0,0,0,.25)' : 'none';   // 덮는 가장자리에 옅은 그림자
     // 안의 타이틀·설명·버튼·카드는 따로 움직이지 않고 섹션과 함께 고정된 위치 그대로 올라옴
   }
