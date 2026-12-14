@@ -177,8 +177,11 @@ export default function CamerasPage() {
               ))}
             </ul>
             <div className="dots">
-              {MODELS.map((m) => (
-                <button type="button" key={m.name} aria-label={`${m.name} 카드로 이동`} />
+              {MODELS.map((m, i) => (
+                <button type="button" key={m.name} aria-label={`${m.name} 카드로 이동`}>
+                  <span>{String(i + 1).padStart(2, '0')}</span>
+                  <i aria-hidden="true" />
+                </button>
               ))}
             </div>
           </div>
