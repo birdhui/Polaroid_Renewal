@@ -76,11 +76,17 @@
   position: relative;
   background: #fff;
 }
+/* 좁은 화면에서는 무대가 작아져 위로 올린 제목이 헤더(로고)에 닿으므로 그만큼 아래로 띄움 (데스크톱은 그대로) */
+@media (max-width: 760px) {
+  .hero {
+    padding-top: 24px;
+  }
+}
 .heroStage {
   --s: calc(min(1920px, 100vw) / 1920);
   position: relative;
   width: calc(1920 * var(--s));
-  height: calc(1080 * var(--s));
+  height: calc(960 * var(--s)); /* 글·사진을 120 올린 만큼 (전 1080) */
   margin: 0 auto;
 }
 .back {
