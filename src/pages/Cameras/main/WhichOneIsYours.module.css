@@ -126,7 +126,7 @@
 .opt:hover { border-color: #c4c4c4; }
 .opt:focus-visible { outline: 1px solid var(--ink); outline-offset: -1px; }
 .opt.on { background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.05); }
-.models .opt > img { width: 84px; height: 84px; margin: -14px -10px; flex: none; object-fit: contain; opacity: 0.75; transition: opacity 0.35s; } /* 정면 사진의 투명 여백만큼 키워 카메라를 크게 */
+.models .opt > img { width: 72px; height: 72px; margin: -12px -9px; flex: none; object-fit: contain; opacity: 0.75; transition: opacity 0.35s; } /* 정면 사진의 투명 여백만큼 키움 (전: 84px → 조금 작게 72px) */
 .models .opt.on > img { opacity: 1; }
 .txt { min-width: 0; }
 .tag {
@@ -186,7 +186,7 @@
   .root { padding-inline: 16px; }
   .models { grid-auto-rows: 96px; }
   .models .opt { gap: 8px; padding: 8px; min-height: 0; }
-  .models .opt > img { width: 64px; height: 64px; margin: -10px -8px; }
+  .models .opt > img { width: 56px; height: 56px; margin: -9px -7px; } /* 전: 64px */
   .root .buy { font-size: 14px; }
 }
 @media (prefers-reduced-motion: reduce) {
