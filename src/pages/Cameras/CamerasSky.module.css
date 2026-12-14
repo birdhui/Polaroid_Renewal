@@ -92,8 +92,7 @@
 .root :global(.cards img) { -webkit-user-drag: none; }
 .root :global(.rail) { display: flex; gap: calc(50 * var(--cs)); padding-left: calc(50% - 199 * var(--s)); list-style: none; will-change: transform; }
 .root :global(.card a) { position: relative; display: block; width: calc(408 * var(--cs)); height: calc(554 * var(--cs)); background: var(--surface); color: var(--ink); transition: background-color var(--hover-dur) ease, color var(--hover-dur) ease; } /* 카드 바탕 (디자인 시스템 surface) */
-.root :global(.card a:hover) { background: var(--surface-hover); color: var(--on-surface-hover); } /* 호버: 밝은 회색 */
-.root :global(.card.on a) { background: var(--surface-active); color: var(--on-surface-active); } /* 선택된 카드는 지금처럼 어둡게 */
+.root :global(.card.on a), .root :global(.card a:hover) { background: var(--surface-hover); color: var(--on-surface-hover); } /* 선택 · 호버 모두 다른 페이지 카드 호버와 같은 밝은 회색 */
 .root :global(.card img) { position: absolute; left: 50%; top: calc(78 * var(--cs)); width: calc(280 * var(--cs)); height: calc(280 * var(--cs)); translate: -50% 0; object-fit: contain; transition: transform var(--hover-dur) cubic-bezier(.2, .7, .2, 1); }
 .root :global(.card a:hover img) { transform: scale(var(--hover-scale)); }
 .root :global(.card strong) { position: absolute; left: calc(36 * var(--cs)); top: calc(454 * var(--cs)); font: 500 max(16px, calc(24 * var(--ct))) / 1.3 var(--out); letter-spacing: -.01em; }
