@@ -426,6 +426,10 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
     model.traverse((o) => {
       if (o.isMesh && /Flash_Cup|Flash_Reflector|Reflective_?Foil|SilverBacking/i.test(o.name)) o.visible = false;
     });
+    // 필름 토출구 위 'i-Type FILM' 양각 글자 — 웹에서는 작은 네모 돌기 여러 개로 보여 숨김 (메인 페이지 카메라와 같게)
+    model.traverse((o) => {
+      if (/Tray_Text_iType/i.test(o.name)) o.visible = false;
+    });
   };
 
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -667,9 +671,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
       }
       rx += tD * 0.7;
       camGroup.rotation.set(rx, ry, rz, 'ZXY');
-      // 잔잔한 떠 있음 (B · C 정지 구간)
-      const hover = reduce ? 0 : Math.sin(time * 0.0011) * 0.004 * seg(u, ARRIVE, ARRIVE + 40) * (1 - tD);
-      camGroup.position.y += hover * (2 * Math.abs(camGroup.position.z) * TAN);
+      // (B · C 정지 구간에서 위아래로 둥둥 뜨던 움직임은 없앰 — 카메라가 제자리에 가만히)
       camGroup.visible = u < 700;
       // 흰 배경 위 카메라 밑 옅은 그림자 — 화면에 보이는 카메라 아래 가운데를 따라감
       const shOp = WHITE_BG && camGroup.visible ? eio(seg(u, WHITE_IN[1] - 15, WHITE_IN[1] + 45)) * (1 - scr) : 0;
