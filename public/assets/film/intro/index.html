@@ -79,13 +79,14 @@
   #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; font-family: 'Outfit', 'Pretendard Variable', Pretendard, sans-serif; }
   /* 왼쪽 글(번호 · 타이틀 · 설명)은 01~04 모두 x 98px — Figma 194px 보다 왼쪽으로 옮겨 사진과 간격을 넓힘 */
   #stage .t { position: absolute; margin: 0; white-space: nowrap; opacity: 0; will-change: opacity, filter, transform; }
-  #stage .cnt { font: 400 13px/18px 'Outfit', sans-serif; letter-spacing: .04em; }
+  #stage .cnt { font: 400 14px/18px 'Outfit', sans-serif; letter-spacing: .04em; }   /* 캡션 14 (전: 13) */
   #stage .ttl { font: 500 72px/80px 'Outfit', sans-serif; letter-spacing: -0.01em; }   /* 타이틀 56px → 72px */
-  #stage .body { white-space: normal; word-break: keep-all; font: 300 18px/24px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; color: #fff; }   /* 설명글 18px · 굵기 300 (1920 기준, 화면에 맞춰 같이 줄어듦) */
-  #stage .body b { font-weight: 700; font-size: 20px; line-height: 28px; }   /* 첫 문장 20px */
+  #stage .body { white-space: normal; word-break: keep-all; font: 400 16px/26px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; color: rgb(255 255 255 / .72); }   /* 본문 16 · 보조 색 (전: 18 · 300 · 흰색) */   /* 설명글 18px · 굵기 300 (1920 기준, 화면에 맞춰 같이 줄어듦) */
+  #stage .body b { display: block; margin-bottom: 12px; font-weight: 600; font-size: 24px; line-height: 32px; letter-spacing: -0.02em; color: #fff; }   /* 소제목 24 · 600 — 본문(16)과 위계가 보이게 (전: 20 · 700, 본문과 바로 붙음) */
+  #stage .body b + br { display: none; }   /* 소제목이 블록이 되어 줄바꿈은 필요 없음 — 남겨 두면 빈 줄이 하나 더 생김 */   /* 첫 문장 20px */
   /* 목차: 숫자 칸 · 이름 칸을 나눈 표(그리드) — 숫자는 왼쪽 세로줄에 맞춰 정렬, 이름은 오른쪽 끝 정렬 */
   #nav { position: absolute; left: 1688px; top: 150px; width: 120px; display: grid; grid-template-columns: auto 1fr; column-gap: 24px; row-gap: 6px;
-         font: 400 13px/18px 'Outfit', sans-serif; font-variant-numeric: tabular-nums; }
+         font: 400 14px/18px 'Outfit', sans-serif; font-variant-numeric: tabular-nums; }
   #nav div { display: contents; color: #6e6e6e; }
   #nav div span { color: inherit; }
   #nav div span:first-child { text-align: left; }
@@ -104,11 +105,11 @@
   #temp { position: fixed; inset: 0; z-index: 5; pointer-events: none; color: #fff; visibility: hidden; background: #050505; }
   #tstage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
   /* 배치: 왼쪽 글(FILM 01~04 와 같은 자리 · 같은 크기) + 오른쪽 사진 · 온도계 (Figma POINT 프레임) */
-  #tstage .tcnt { position: absolute; left: 98px; top: 152px; margin: 0; font: 400 13px/18px 'Outfit', sans-serif; letter-spacing: .04em; }
-  #tstage h2 { position: absolute; left: 98px; top: 210px; margin: 0; white-space: nowrap; font: 700 46px/60px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.02em; }
-  #tstage p.tbody { position: absolute; left: 98px; top: 290px; margin: 0; white-space: nowrap; font: 300 18px/24px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; }
+  #tstage .tcnt { position: absolute; left: 112px; top: 152px; margin: 0; font: 400 14px/18px 'Outfit', sans-serif; letter-spacing: .04em; }
+  #tstage h2 { position: absolute; left: 112px; top: 210px; margin: 0; white-space: nowrap; font: 600 40px/52px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.02em; }   /* 섹션 제목 40 · 600 (전: 46 · 700) */
+  #tstage p.tbody { position: absolute; left: 112px; top: 290px; margin: 0; white-space: nowrap; font: 400 16px/26px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; opacity: .72; }   /* 본문 16 · 보조 색 (전: 18 · 300) */
   #stage .foot { font: 500 14px/20px 'Outfit', sans-serif; letter-spacing: .02em; color: #fff; }   /* 온도 섹션 '05 / 06 - POINT' 와 같은 자리·글씨 */
-  #tstage .tfoot { position: absolute; left: 98px; top: 903px; margin: 0; font: 500 14px/20px 'Outfit', sans-serif; letter-spacing: .02em; }
+  #tstage .tfoot { position: absolute; left: 112px; top: 903px; margin: 0; font: 500 14px/20px 'Outfit', sans-serif; letter-spacing: .02em; }
   #tphoto { position: absolute; left: 1078px; top: 250px; width: 293px; height: 370px; }   /* 프레임 크기 · 얼굴 위치 세 장 모두 같음 (사진 부분만 바뀜) */
   #tphoto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; display: block; }
   /* 온도계(조리개 눈금): 눈금 띠가 오른쪽 → 왼쪽으로 감기며 지나가고, 가운데 표시를 지난 눈금은 온도만큼 빨갛게 */
@@ -133,8 +134,8 @@
   /* ===== 마지막 섹션: Embrace the beauty of the unexpected. with COCO CAPITÁN (영상) ===== */
   #quote { position: fixed; inset: 0; z-index: 6; color: #fff; visibility: hidden; background: #050505; pointer-events: none; }
   #qstage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; text-align: center; }
-  #qstage .q-title { position: absolute; left: 0; right: 0; top: 146px; margin: 0; font: 600 34px/40px 'Outfit', sans-serif; letter-spacing: -0.02em; }
-  #qstage .q-with { position: absolute; left: 0; right: 0; top: 230px; margin: 0; font: 300 19px/24px 'Outfit', sans-serif; }
+  #qstage .q-title { position: absolute; left: 0; right: 0; top: 146px; margin: 0; font: 600 36px/44px 'Outfit', sans-serif; letter-spacing: -0.02em; }   /* 문장형 제목 36 (전: 34) */
+  #qstage .q-with { position: absolute; left: 0; right: 0; top: 230px; margin: 0; font: 400 20px/26px 'Outfit', sans-serif; }   /* 작은 제목 20 (전: 19 · 300) */
   #qstage .q-name { position: absolute; left: 50%; top: 274px; width: 292px; height: auto; transform: translateX(-50%); z-index: 2; pointer-events: none; }
   #qvideo { position: absolute; left: 606px; top: 293px; width: 709px; height: 438px; overflow: hidden; cursor: pointer; pointer-events: auto; background: #111; }
   #qvideo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -146,8 +147,8 @@
   #qvideo:hover #qplay .bg { opacity: 1; }   /* 영상 사진 어디에 올려도 재생 아이콘이 호버 상태로 */
   #qvideo:hover #qplay .tri { fill: #151515; }
   #qstage .q-mark { position: absolute; left: 0; right: 0; margin: 0; font: 600 30px/30px 'Outfit', serif; font-style: italic; }
-  #qstage .q-text { position: absolute; left: 0; right: 0; top: 813px; margin: 0; font: 300 18px/24px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; }
-  #qstage .q-by { position: absolute; left: 0; right: 0; top: 924px; margin: 0; font: 400 13px/18px 'Outfit', sans-serif; }
+  #qstage .q-text { position: absolute; left: 0; right: 0; top: 813px; margin: 0; font: 400 16px/26px 'Pretendard Variable', Pretendard, sans-serif; letter-spacing: -0.01em; }   /* 본문 16 (전: 18 · 300) */
+  #qstage .q-by { position: absolute; left: 0; right: 0; top: 924px; margin: 0; font: 400 14px/18px 'Outfit', sans-serif; }   /* 캡션 14 (전: 13) */
   #qstage .q-by b { font-weight: 500; }
   /* 재생: 화면 전체를 덮는 플레이어 (왼쪽 위 소리 · 오른쪽 위 닫기 · 왼쪽 아래 시간 + 눈금 진행바) */
   #player { position: fixed; inset: 0; z-index: 9000; background: #000; opacity: 0; visibility: hidden; transition: opacity .5s, visibility .5s; color: #fff; }
@@ -170,15 +171,16 @@
   /* ===== 마지막: Find your Film (흰 배경) + 오른쪽 필터 패널 ===== */
   #find { position: fixed; inset: 0; z-index: 20; background: #fff; color: #111; visibility: hidden; pointer-events: none; }
   #fstage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
-  #fstage h2 { position: absolute; left: 0; right: 0; top: 194px; margin: 0; text-align: center; font: 600 44px/52px 'Outfit', sans-serif; letter-spacing: -0.02em; }
+  #fstage h2 { position: absolute; left: 0; right: 0; top: 194px; margin: 0; text-align: center; font: 600 40px/52px 'Outfit', sans-serif; letter-spacing: -0.02em; }
   #fstage .fsub { position: absolute; left: 0; right: 0; top: 260px; margin: 0; text-align: center; font: 300 16px/24px 'Pretendard Variable', Pretendard, sans-serif; color: #444; }
-  #fbtn { position: absolute; left: 1425px; top: 428px; width: 120px; height: 42px; border: 1px solid #bdbdbd; border-radius: 0; background: #fff; color: #111;
+  #fbtn { position: absolute; left: 1432px; top: 428px; width: 120px; height: 42px; border: 1px solid #bdbdbd; border-radius: 0; background: #fff; color: #111;
           font: 400 16px/1 'Outfit', sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: border-color .2s, background .2s; }
   #fbtn:hover { border-color: #111; }
-  #fgrid { position: absolute; left: 373px; top: 496px; width: 1172px; height: 322px; }
-  .fcard { display: block; color: inherit; text-decoration: none; cursor: pointer; position: absolute; top: 0; width: 266px; height: 322px; background: #f4f4f4; transition: left .6s cubic-bezier(.2,.7,.2,1), opacity .45s, transform .6s cubic-bezier(.2,.7,.2,1); }
+  #fgrid { position: absolute; left: 368px; top: 496px; width: 1184px; height: 322px; }   /* 그리드 가운데 8칸 1184 (전 373 · 1172) */
+  .fcard { display: block; color: inherit; text-decoration: none; cursor: pointer; position: absolute; top: 0; width: 266px; height: 322px; background: #f4f4f4; transition: left .6s cubic-bezier(.2,.7,.2,1), opacity .45s, transform .6s cubic-bezier(.2,.7,.2,1), background-color .4s ease, color .4s ease; }
+  .fcard:hover { background: rgb(21 21 21 / .6); color: #fff; }   /* 카드 호버 (디자인 시스템: Cameras · 상세 · Compare 와 같은 검정 60% + 흰 글자) */
   .fcard.off { opacity: 0; transform: scale(.94); pointer-events: none; }
-  .fcard img { position: absolute; left: 50%; top: 50%; width: 176px; transform: translate(-50%, -50%); transition: transform .6s cubic-bezier(.2,.7,.2,1); }
+  .fcard img { position: absolute; left: 50%; top: 50%; width: 176px; transform: translate(-50%, -50%); transition: transform .4s cubic-bezier(.2,.7,.2,1); }
   .fcard:hover img { transform: translate(-50%, -50%) scale(1.05); }
   .fcard .nm { position: absolute; left: 18px; bottom: 20px; margin: 0; font: 400 14px/18px 'Outfit', sans-serif; }
   .fcard .ar { position: absolute; right: 16px; top: 16px; width: 12px; height: 12px; }
@@ -225,8 +227,8 @@
   /* ===== Which one's yours? — 필름 규격 (선택하면 치수선이 양옆으로 늘어남) ===== */
   #yours { position: fixed; inset: 0; z-index: 21; background: #fff; color: #151515; visibility: hidden; pointer-events: none; }
   #ystage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; }
-  #ystage h2 { position: absolute; left: 268px; width: 1305px; top: 110px; margin: 0; text-align: center; font: 600 44px/52px 'Outfit', sans-serif; letter-spacing: -0.02em; }
-  #yprev { position: absolute; left: 268px; top: 246px; width: 765px; height: 692px; border: 1px solid #e6e6e6; box-sizing: border-box; overflow: hidden; }
+  #ystage h2 { position: absolute; left: 368px; width: 1184px; top: 110px; margin: 0; text-align: center; font: 600 40px/52px 'Outfit', sans-serif; letter-spacing: -0.02em; }
+  #yprev { position: absolute; left: 368px; top: 246px; width: 643px;   /* 그리드 1184 = 미리보기 643 + 24 + 선택 517 (전 268 · 765) */ height: 692px; border: 1px solid #e6e6e6; box-sizing: border-box; overflow: hidden; }
   #yprint { position: absolute; transition: left .7s cubic-bezier(.2,.7,.2,1), top .7s cubic-bezier(.2,.7,.2,1), width .7s cubic-bezier(.2,.7,.2,1), height .7s cubic-bezier(.2,.7,.2,1); filter: drop-shadow(0 6px 14px rgba(0,0,0,.10)); }
   #yprint > img, #yprint .yfr > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: filter .5s; }
   #yprint[data-bw='1'] > img { filter: grayscale(1) contrast(1.05); }
@@ -262,7 +264,7 @@
   .ydim.play .ar.s, .ydim.play .ar.e { transform: none; opacity: 1; }
   /* 오른쪽 선택 */
   /* 왼쪽 미리보기 박스를 48px 줄이고 사이 간격 45 → 24px, 오른쪽 선택 영역을 448 → 517px 로 넓힘 (호환 문구가 줄바꿈되지 않게) */
-  #yctl { position: absolute; left: 1057px; top: 246px; width: 517px; height: 692px; display: flex; flex-direction: column; justify-content: space-between; }   /* 세 그룹과 구매하기 사이 간격을 모두 같게 */   /* 왼쪽 미리보기(246~938)와 아래 끝 맞춤 */
+  #yctl { position: absolute; left: 1035px; top: 246px; width: 517px; height: 692px; display: flex; flex-direction: column; justify-content: space-between; }   /* 세 그룹과 구매하기 사이 간격을 모두 같게 */   /* 왼쪽 미리보기(246~938)와 아래 끝 맞춤 */
   .ygrp { margin-bottom: 0; flex: none; }
   .ygrp h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font: 500 24px/32px 'Outfit', sans-serif; letter-spacing: -0.01em; }
   .ygrp h4 img { width: 24px; height: 24px; object-fit: contain; }
@@ -305,12 +307,13 @@
   @font-face { font-family: 'Film FAQ Outfit'; src: url('faq/faq-outfit.woff2') format('woff2'); font-weight: 500 700; font-display: swap; }
   #faq { position: fixed; inset: 0; z-index: 22; background: #fff; color: #171717; visibility: hidden; pointer-events: none; --faq-duration: 300ms;
          font-family: 'Film FAQ Pretendard', 'Pretendard Variable', Pretendard, sans-serif; }
-  #zstage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; display: grid; grid-template-columns: 333px 637px; gap: 304px;
+  #zstage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; display: grid; grid-template-columns: 333px 637px; gap: 214px;   /* 그리드 1184 (전 간격 304 → 전체 1274) */
             align-content: start; justify-content: center; padding-top: 329px; box-sizing: border-box; }
-  #zstage .ztitle { margin: 0; font: 600 52px/1.125 'Film FAQ Outfit', 'Outfit', sans-serif; letter-spacing: -0.04em; inline-size: max-content; max-inline-size: 637px; padding-right: 0.12em; }
-  #zstage .zintro { margin: 34px 0 0; inline-size: max-content; max-inline-size: 637px; font-size: 18px; font-weight: 400; line-height: 1.55; letter-spacing: -0.8px; }
+  #zstage .ztitle { margin: 0; font: 600 40px/1.2 'Film FAQ Outfit', 'Outfit', sans-serif; letter-spacing: -0.02em; inline-size: max-content; max-inline-size: 637px; padding-right: 0.12em; }
+  #zstage .zintro { margin: 34px 0 0; inline-size: max-content; max-inline-size: 637px; font-size: 16px; font-weight: 400; line-height: 1.6; letter-spacing: -0.01em; }
   #zstage .zmore { display: inline-block; margin-top: 107px; color: inherit; text-decoration: none; font: 500 14px/1.25 'Film FAQ Outfit', 'Outfit', sans-serif; }
-  #zstage .zmore:hover { text-decoration: underline; }
+  #zstage .zmore { transition: opacity .2s; }
+  #zstage .zmore:hover { opacity: .6; }   /* 글 링크 호버 (디자인 시스템, 전: 밑줄) */
   .rl { display: block; overflow-x: visible; overflow-y: clip; overflow-clip-margin: 0; }   /* 위아래만 잘라서 올라오는 효과 유지, 옆은 안 자름 (마지막 글자 '?' 가 잘리던 문제) */
   .rl > span { display: block; transform: translateY(100%); transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms); }
   .ztitle .rl > span { padding-bottom: 0.17em; margin-bottom: -0.17em; }
@@ -318,7 +321,7 @@
   .zitem { position: relative; padding-bottom: 35px; }
   .zitem + .zitem { margin-top: 35px; }
   .zq { display: flex; align-items: center; justify-content: space-between; gap: 1em; cursor: pointer; inline-size: 100%; padding: 0; border: 0; background: transparent; color: inherit;
-        font-family: inherit; text-align: start; font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -0.8px; }
+        font-family: inherit; text-align: start; font-size: 20px; font-weight: 600; line-height: 1.2; letter-spacing: -0.02em; }
   .zicon { display: block; flex: none; inline-size: 14px; block-size: 14px; transform: rotate(0deg); transition: transform var(--faq-duration) cubic-bezier(0.4, 0, 0.6, 1); will-change: transform; }
   .zicon svg { display: block; inline-size: 100%; block-size: 100%; fill: none; stroke: currentColor; stroke-width: 2; }
   .zitem[data-open='true'] .zicon { transform: rotate(45deg); }
@@ -326,7 +329,7 @@
   .zpanel > div { min-block-size: 0; overflow: hidden; opacity: 0; transition: opacity 175ms ease; }
   .zitem[data-open='true'] .zpanel { grid-template-rows: 1fr; }
   .zitem[data-open='true'] .zpanel > div { opacity: 1; }
-  .zans { margin: 20px 0 0; font-size: 18px; font-weight: 300; line-height: 1.55; letter-spacing: -0.8px; }
+  .zans { margin: 20px 0 0; font-size: 16px; font-weight: 300; line-height: 1.6; letter-spacing: -0.01em; }
   .zintro span, .zans span { display: block; }
   .zdiv { position: absolute; inset-inline: 0; bottom: 0; }
   .zdiv img { display: block; filter: brightness(0); inline-size: 100%; block-size: 1px; transition: opacity 145ms ease; }
@@ -371,10 +374,10 @@
   /* 섹션 경계에 가는 선이 보이던 문제: 각 섹션 아래쪽을 6px 더 늘려 다음 섹션(더 위 레이어) 밑으로 겹치게 → 윈도우 125%·150% 배율에서도 틈이 안 생김 */
   #quote, #find, #yours, #faq { bottom: -6px; }
   /* 위치 (전: 태그 안 인라인 → 모바일에서 바꿀 수 있게 CSS 로 옮김, 값은 그대로) */
-  #stage .cnt { left: 98px; top: 152px; }
-  #stage .ttl { left: 98px; top: 202px; }
-  #stage .body { left: 98px; top: 300px; width: 400px; }
-  #stage .foot { left: 98px; top: 903px; }
+  #stage .cnt { left: 112px; top: 152px; }   /* 오른쪽 목차(오른쪽 끝에서 112)와 대칭 — 전 98, 64 는 너무 좁았음 */
+  #stage .ttl { left: 112px; top: 202px; }
+  #stage .body { left: 112px; top: 300px; width: 400px; }
+  #stage .foot { left: 112px; top: 903px; }
   .num.n0 { left: 635px; top: 598px; } .num.n1 { left: 889px; top: 598px; } .num.n2 { left: 889px; top: 922px; } .num.n3 { left: 1140px; top: 922px; }
   #qstage .qm1 { top: 772px; } #qstage .qm2 { top: 874px; }
 
@@ -391,7 +394,7 @@
   html.m #stage .cnt { left: 24px; top: 92px; font-size: 12px; }
   html.m #stage .ttl { left: 24px; top: 118px; font-size: 38px; line-height: 46px; }
   html.m #stage .body { left: 24px; top: 178px; width: 382px; font-size: 14px; line-height: 21px; }
-  html.m #stage .body b { font-size: 16px; line-height: 23px; }
+  html.m #stage .body b { margin-bottom: 8px; font-size: 18px; line-height: 25px; }
   html.m #stage .foot { left: 24px; top: 872px; font-size: 13px; }
   html.m #nav { display: none; }
   html.m .num { font-size: 12px; }
@@ -1337,7 +1340,7 @@ function applyFilter() {
   FD.cards.forEach((el) => {
     const i = list.indexOf(el.dataset.f);
     el.classList.toggle('off', i < 0);
-    if (i >= 0) { el.style.left = (MOBILE ? (i % 2) * (183 + 16) : i * (266 + 36)) + 'px'; el.style.top = (MOBILE ? Math.floor(i / 2) * (222 + 16) : 0) + 'px'; }   // 모바일은 2 × 2
+    if (i >= 0) { el.style.left = (MOBILE ? (i % 2) * (183 + 16) : i * (266 + 40)) + 'px'; el.style.top = (MOBILE ? Math.floor(i / 2) * (222 + 16) : 0) + 'px'; }   // 모바일은 2 × 2
   });
   FD.num.textContent = fstate.cams.size + fstate.sort.length;
   FD.count.textContent = fstate.cams.size ? `선택한 카메라와 호환되는 필름 ${list.length}종` : `전체 필름 ${list.length}종`;
@@ -1424,7 +1427,7 @@ function renderYours(replay = true) {
   const mm = MOBILE ? 2.55 : PX_MM;                 // 모바일 미리보기 상자에 맞춘 1mm 크기
   const PW = f.fw * mm, PH = f.fh * mm;
   const P = { l: f.bl / f.fw * 100, r: (f.bl + f.pw) / f.fw * 100, t: f.bt / f.fh * 100, b: (f.bt + f.ph) / f.fh * 100 };
-  const boxW = MOBILE ? 382 : 765, boxH = MOBILE ? 400 : 692, extraR = 110, extraB = 92;
+  const boxW = MOBILE ? 382 : 643, boxH = MOBILE ? 400 : 692, extraR = 110, extraB = 92;
   const left = (boxW - (PW + extraR)) / 2 + 6, top = (boxH - (PH + extraB)) / 2 + 4;
   Object.assign(YS.print.style, { left: left + 'px', top: top + 'px', width: PW + 'px', height: PH + 'px' });
   const src = `yours/${f.img}.webp`;

@@ -226,7 +226,7 @@
   font-size: 32px; /* 화면 크기와 관계없이 32 */
   font-weight: var(--fw-title);
   line-height: var(--lh-title);
-  letter-spacing: var(--ls-title);
+  letter-spacing: -0.04em; /* Compare 는 디자인 시스템 범위 밖: 예전 값 그대로 */
   white-space: nowrap;
 }
 

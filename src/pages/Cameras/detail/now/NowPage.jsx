@@ -75,9 +75,10 @@ const NOW_HERO = {
   ],
 };
 const HERO_BACK_BOX = { left: 48, top: 90 };
-const HERO_TITLE_BOX = { left: 456.14, top: 347.5 };
-const HERO_SUBTITLE_BOX = { left: 456, top: 412 };
-const HERO_PHOTO_BOX = { left: 456, top: 503, w: 1008, h: 577 };
+// 첫 화면 글·사진을 120 위로 (전: 위 여백이 너무 넓어 내용이 아래에서 시작했음) — 사진 아래 끝은 무대 아래 끝(960)에 그대로 붙음
+const HERO_TITLE_BOX = { left: 456.14, top: 227.5 };
+const HERO_SUBTITLE_BOX = { left: 456, top: 292 };
+const HERO_PHOTO_BOX = { left: 456, top: 383, w: 1008, h: 577 };
 
 /* "There's more to Now." 그리드 — Figma "now-sec03"(5109:750) 좌표를 1920×1080 기준으로 그대로 쓴다.
    box 는 카드 자체의 자리(그 안의 사진·글 좌표는 카드 기준 상대값), 화면 폭에 맞춰 --s 로 줄이고 늘린다(다른 Cameras 장면과 같은 방식). */
@@ -157,7 +158,7 @@ const MORE_FEATURES = [
     descBox: { left: 303, top: 124, w: 204 },
   },
 ];
-const MORE_TITLE_BOX = { left: 746, top: 45, w: 380 };
+const MORE_TITLE_BOX = { left: 746, top: 48, w: 380 }; // 8pt (전 45)
 const MORE_FAQ_BOX = { label: { left: 836, top: 1012 }, link: { left: 945, top: 1012 } };
 
 /* "One click. One original."(now-sec01, 5109:784) → "Inside the instant."(now-sec02, 5109:778) 전환 — 디자인 재수정판:
@@ -190,10 +191,11 @@ const FILM_STORY = [
 
 /* "Videos & Reviews" — Figma "now-sec04"(5109:745) 좌표를 1920×1080 기준으로 그대로 쓴다(now-sec03 과 같은 방식).
    아래 갤러리 7장은 실제로는 다음 프레임(now-sec05)에 속하지만, 화면 흐름상 이 섹션 바로 아래에 이어 붙인다. */
-const VIDEOS_TITLE_BOX = { left: 819, top: 111, w: 281 };
+const VIDEOS_TITLE_BOX = { left: 819, top: 120, w: 281 }; // 8pt: 섹션 위 120, 제목(48) 아래 영상까지 40 (전 top 111)
 const VIDEOS_MAIN_BOX = { left: 473, top: 208, w: 974, h: 513 };
+// 영상 사이 · 영상과 아래 리뷰 사진 줄 사이 · 사진 사이 간격을 모두 24 로 맞춤 (전: 작은 영상 사이 20 · 사진 줄과 16)
 const VIDEOS_SUB_BOXES = [
-  { left: 473, top: 745, w: 479, h: 319 },
+  { left: 473, top: 745, w: 475, h: 319 },
   { left: 972, top: 745, w: 475, h: 319 },
 ];
 /* mov-01·02·03 — 직접 올린 영상 파일(웹용으로 줄인 것). mov-01 은 두 파일(mov-01_1 → mov-01_2)을 이어서 재생하고,
@@ -206,19 +208,21 @@ const MOV_03 = { srcs: [mov03], poster: mov03Poster };
    갤러리 7장(가로로 계속 흘러가는 띠, GalleryTicker 참고) + 제목 + Now·Now+·Flip 카드가 이 프레임에 속한다
    (Mod·I-2·Go 와 하단 CTA 는 now-sec06). */
 const GALLERY = [galleryThumb1, galleryThumb2, galleryThumb3, galleryThumb4, galleryThumb5, galleryThumb6, galleryThumb7];
-const SEC05_TITLE_BOX = { left: 812, top: 518, w: 295 };
+// 리뷰 사진 줄(높이 200) 아래 섹션 간격 320 (8pt, 전 318) → 제목 520~568, 카드는 그 아래 40 (608)
+const SEC05_TITLE_BOX = { left: 812, top: 520, w: 295 };
 
+// 카드 3장 = 그리드 가운데 8칸 1184 (카드 368 · 사이 40, 위아래 줄 사이 40 과 같음) — 전: 358 · 48 → 1170
 const COMPARE_ROW_1 = [
   {
     key: 'now',
     name: 'Now',
     tagline: '처음 시작하는 폴라로이드라면,',
     photo: compareNow,
-    box: { left: 375, top: 608, w: 358, h: 435 },
-    photoBox: { left: 79, top: 69, w: 208, h: 208 },
+    box: { left: 368, top: 608, w: 368, h: 435 },
+    photoBox: { left: 84, top: 69, w: 208, h: 208 },
     nameBox: { left: 33, top: 343, w: 150 },
     taglineBox: { left: 33, top: 390, w: 250 },
-    arrowBox: { left: 314, top: 14, w: 30, h: 38 },
+    arrowBox: { left: 324, top: 14, w: 30, h: 38 },
   },
   {
     key: 'now-plus',
@@ -226,11 +230,11 @@ const COMPARE_ROW_1 = [
     to: ROUTES.camerasNowPlus,
     tagline: '더 다양한 촬영을 즐기고 싶다면,',
     photo: compareNowPlus,
-    box: { left: 781, top: 608, w: 358, h: 435 },
-    photoBox: { left: 72, top: 69, w: 208, h: 208 },
+    box: { left: 776, top: 608, w: 368, h: 435 },
+    photoBox: { left: 77, top: 69, w: 208, h: 208 },
     nameBox: { left: 29, top: 343, w: 150 },
     taglineBox: { left: 29, top: 390, w: 250 },
-    arrowBox: { left: 316, top: 14, w: 30, h: 38 },
+    arrowBox: { left: 326, top: 14, w: 30, h: 38 },
   },
   {
     key: 'flip',
@@ -238,11 +242,11 @@ const COMPARE_ROW_1 = [
     to: ROUTES.camerasFlip,
     tagline: '어떤 순간이든 쉽고 선명하게 담고 싶다면',
     photo: compareFlip,
-    box: { left: 1187, top: 608, w: 358, h: 435 },
-    photoBox: { left: 86, top: 69, w: 208, h: 208 },
+    box: { left: 1184, top: 608, w: 368, h: 435 },
+    photoBox: { left: 91, top: 69, w: 208, h: 208 },
     nameBox: { left: 28, top: 343, w: 150 },
     taglineBox: { left: 28, top: 390, w: 250 },
-    arrowBox: { left: 318, top: 14, w: 30, h: 38 },
+    arrowBox: { left: 328, top: 14, w: 30, h: 38 },
   },
 ];
 
@@ -255,11 +259,11 @@ const COMPARE_ROW_2 = [
     to: ROUTES.camerasMod,
     tagline: '빛과 움직임으로 색다른 사진을 만들고 싶다면',
     photo: compareMod,
-    box: { left: 375, top: 0, w: 358, h: 435 },
-    photoBox: { left: 83, top: 73, w: 202, h: 202 },
+    box: { left: 368, top: 0, w: 368, h: 435 },
+    photoBox: { left: 88, top: 73, w: 202, h: 202 },
     nameBox: { left: 33, top: 343, w: 150 },
     taglineBox: { left: 33, top: 390, w: 250 },
-    arrowBox: { left: 314, top: 14, w: 30, h: 38 },
+    arrowBox: { left: 324, top: 14, w: 30, h: 38 },
   },
   {
     key: 'i2',
@@ -267,11 +271,11 @@ const COMPARE_ROW_2 = [
     to: ROUTES.camerasI2,
     tagline: '나만의 설정으로 사진을 완성하고 싶다면',
     photo: compareI2,
-    box: { left: 781, top: 0, w: 358, h: 435 },
-    photoBox: { left: 94, top: 89, w: 170, h: 170 },
+    box: { left: 776, top: 0, w: 368, h: 435 },
+    photoBox: { left: 99, top: 89, w: 170, h: 170 },
     nameBox: { left: 29, top: 343, w: 150 },
     taglineBox: { left: 29, top: 390, w: 250 },
-    arrowBox: { left: 316, top: 14, w: 30, h: 38 },
+    arrowBox: { left: 326, top: 14, w: 30, h: 38 },
   },
   {
     key: 'go',
@@ -279,11 +283,11 @@ const COMPARE_ROW_2 = [
     to: ROUTES.camerasGo,
     tagline: '어디서든 가볍게 순간을 남기고 싶다면',
     photo: compareGo,
-    box: { left: 1187, top: 0, w: 358, h: 435 },
-    photoBox: { left: 95, top: 90, w: 168, h: 168 },
+    box: { left: 1184, top: 0, w: 368, h: 435 },
+    photoBox: { left: 100, top: 90, w: 168, h: 168 },
     nameBox: { left: 28, top: 343, w: 150 },
     taglineBox: { left: 28, top: 390, w: 250 },
-    arrowBox: { left: 318, top: 14, w: 30, h: 38 },
+    arrowBox: { left: 328, top: 14, w: 30, h: 38 },
   },
 ];
 /* 가운데 정렬(-translate-x-1/2, 960 = 1920 의 정중앙) */
