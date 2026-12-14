@@ -2,7 +2,7 @@
 .root {
   --ink: #151515;
   position: relative;
-  padding: clamp(72px, 5.8vw, 110px) 24px clamp(144px, 12vw, 360px); /* 아래 여백 (큰 화면일수록 더 넉넉히, 2560 에서 약 307px) */
+  padding: clamp(72px, 5.833vw, 112px) 24px clamp(144px, 12vw, 360px); /* 아래 여백 (큰 화면일수록 더 넉넉히, 2560 에서 약 307px) */
   min-height: 100vh; /* 섹션이 최소 한 화면 높이 — 2560×1440 같은 큰 화면에서 푸터가 너무 빨리 붙지 않게 */
   display: flex;
   flex-direction: column;
@@ -14,15 +14,15 @@
 .root .title {
   margin: 0 0 clamp(40px, 4.6vw, 88px);
   text-align: center;
-  font: 600 clamp(28px, 2.3vw, 44px) / 1.18 'Outfit', 'Pretendard Variable', Pretendard, sans-serif;
+  font: 600 clamp(28px, 2.083vw, 40px) / 1.18 'Outfit', 'Pretendard Variable', Pretendard, sans-serif; /* 섹션 제목 40 (디자인 시스템) — 커지는 방식은 지금과 같음 (1920 이상 고정) */
   letter-spacing: -0.02em;
 }
 .body {
   display: grid;
-  grid-template-columns: minmax(0, 640fr) minmax(0, 517fr); /* 전: 765fr · 최대 폭 1306px */
+  grid-template-columns: minmax(0, 643fr) minmax(0, 517fr); /* 그리드 1184 = 643 + 24 + 517 (Film 과 같은 비율) */
   gap: 24px;
   width: 100%; /* 섹션이 세로 flex 라 폭이 줄지 않게 */
-  max-width: 1181px;
+  max-width: 1184px; /* 그리드 가운데 8칸 */
   margin: 0 auto;
 }
 
