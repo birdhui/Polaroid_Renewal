@@ -1438,8 +1438,10 @@ function renderYours(replay = true) {
   if (!YS.img.src.endsWith(src)) { YS.img.src = src; YS.frs.forEach((fr) => (fr.querySelector('img').src = src)); YS.ph.querySelector('img').src = src; }
   YS.print.dataset.bw = ystate.color === 'B & W' ? '1' : '';
   YS.ph.style.clipPath = `inset(${P.t}% ${100 - P.r}% ${100 - P.b}% ${P.l}%)`;   // 흑백 층은 사진 칸만
-  // 프레임 색: 사진 영역만 뚫린 덮개
-  const hole = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${P.l}% ${P.t}%, ${P.r}% ${P.t}%, ${P.r}% ${P.b}%, ${P.l}% ${P.b}%, ${P.l}% ${P.t}%, 0 0)`;
+  // 프레임 색: 사진 영역만 뚫린 덮개 — 구멍을 사방 0.4% 좁혀서, 필름 이미지의 사진 가장자리에 붙은 흰 프레임 1px 이
+  // 검정 · 컬러 · 그라데이션 프레임 안쪽에 흰 테두리처럼 보이지 않게 함 (모든 필름 공통)
+  const IN = 0.4, Q = { l: P.l + IN, r: P.r - IN, t: P.t + IN, b: P.b - IN };
+  const hole = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${Q.l}% ${Q.t}%, ${Q.r}% ${Q.t}%, ${Q.r}% ${Q.b}%, ${Q.l}% ${Q.b}%, ${Q.l}% ${Q.t}%, 0 0)`;
   YS.frs.forEach((fr) => { fr.style.clipPath = hole; fr.classList.toggle('on', (fr.classList.contains('black') && ystate.frame === 'Black') || (fr.classList.contains('color') && ystate.frame === 'Color') || (fr.classList.contains('grad') && ystate.frame === 'Gradient')); });
   Object.assign(YS.round.style, { left: (P.l - 0.8) + '%', top: (P.t - 0.7) + '%', width: (P.r - P.l + 1.6) + '%', height: (P.b - P.t + 1.4) + '%' });
   YS.round.classList.toggle('on', ystate.frame === 'Round');
