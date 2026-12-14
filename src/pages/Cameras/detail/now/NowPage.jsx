@@ -75,9 +75,10 @@ const NOW_HERO = {
   ],
 };
 const HERO_BACK_BOX = { left: 48, top: 90 };
-const HERO_TITLE_BOX = { left: 456.14, top: 347.5 };
-const HERO_SUBTITLE_BOX = { left: 456, top: 412 };
-const HERO_PHOTO_BOX = { left: 456, top: 503, w: 1008, h: 577 };
+// 첫 화면 글·사진을 120 위로 (전: 위 여백이 너무 넓어 내용이 아래에서 시작했음) — 사진 아래 끝은 무대 아래 끝(960)에 그대로 붙음
+const HERO_TITLE_BOX = { left: 456.14, top: 227.5 };
+const HERO_SUBTITLE_BOX = { left: 456, top: 292 };
+const HERO_PHOTO_BOX = { left: 456, top: 383, w: 1008, h: 577 };
 
 /* "There's more to Now." 그리드 — Figma "now-sec03"(5109:750) 좌표를 1920×1080 기준으로 그대로 쓴다.
    box 는 카드 자체의 자리(그 안의 사진·글 좌표는 카드 기준 상대값), 화면 폭에 맞춰 --s 로 줄이고 늘린다(다른 Cameras 장면과 같은 방식). */
