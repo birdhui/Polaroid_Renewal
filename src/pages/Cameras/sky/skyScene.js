@@ -257,7 +257,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
    *  · 렌즈 속 hero 는 따로 그리지 않고, 3D 렌즈 유리 자리를 투명하게 뚫어 이 하늘이 비쳐 보이게 함 (캔버스 한 장 · 텍스처 업로드 없음)
    *    렌즈 원 안에는 어두운 렌즈 유리에 비친 밤하늘(Blender 로 렌더한 어두운 구름 하늘 파노라마)을 깨끗하게 그림 (대각선 반사광 없음)
    *    (레퍼런스 thetinypod 처럼 처음은 어둡고 실제 같은 구름)
-   * 캔버스는 화면 크기(최대 1.25배 밀도)로만 그리고, 가만히 있을 땐 30fps 로만 다시 그려 가볍게.
+   * 캔버스는 화면 크기(최대 2배 밀도)로만 그리고, 가만히 있을 땐 30fps 로만 다시 그려 가볍게.
    */
   const skyCv = bg.skyA;
   const skyCtx = skyCv.getContext('2d', { alpha: false });
@@ -349,7 +349,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
     }
   };
   const sizeSky = () => {
-    const k = Math.min(1.25, window.devicePixelRatio || 1);
+    const k = Math.min(2, window.devicePixelRatio || 1); // 화면 밀도 그대로(최대 2배) — 전: 1.25배로 그려 늘려 보여 구름이 뭉개지고 계단처럼 보였음
     const W = Math.round(vw * k);
     const H = Math.round(vh * k);
     if (skyCv.width !== W || skyCv.height !== H) {
