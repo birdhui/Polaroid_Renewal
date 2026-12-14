@@ -19,10 +19,10 @@
 }
 .body {
   display: grid;
-  grid-template-columns: minmax(0, 640fr) minmax(0, 517fr); /* 전: 765fr · 최대 폭 1306px */
+  grid-template-columns: minmax(0, 643fr) minmax(0, 517fr); /* 그리드 1184 = 643 + 24 + 517 (Film 과 같은 비율) */
   gap: 24px;
   width: 100%; /* 섹션이 세로 flex 라 폭이 줄지 않게 */
-  max-width: 1181px;
+  max-width: 1184px; /* 그리드 가운데 8칸 */
   margin: 0 auto;
 }
 

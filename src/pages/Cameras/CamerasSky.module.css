@@ -71,12 +71,12 @@
 
 /* E — 모델 소개 왼쪽 문구 (Figma x 167) */
 .root :global(.t-e) { inset: 0; color: var(--ink); pointer-events: none; } /* 흰 배경 위 진한 글자 */
-.root :global(.t-e h2) { position: absolute; left: calc(50% - 793 * var(--s)); top: calc(50% - 307 * var(--s)); /* 오른쪽 카드 윗선에 맞춤 */ font: 600 max(20px, calc(40 * var(--t))) / normal var(--pre); letter-spacing: -.02em; white-space: nowrap; }
+.root :global(.t-e h2) { position: absolute; left: calc(50% - 896 * var(--s)); /* 그리드: 1920 에서 64 선 (전 793 → 167) */ top: calc(50% - 307 * var(--s)); /* 오른쪽 카드 윗선에 맞춤 */ font: 600 max(20px, calc(40 * var(--t))) / normal var(--pre); letter-spacing: -.02em; white-space: nowrap; }
 .root :global(.t-e h2 b) { font-weight: 700; }
 .root :global(.t-e h2 span) { color: rgb(21 21 21 / .55); }
-.root :global(.t-e .sub) { position: absolute; left: calc(50% - 793 * var(--s)); top: calc(50% + 141 * var(--s)); font: 500 max(13px, calc(16 * var(--t))) / normal var(--pre); letter-spacing: -.01em; white-space: nowrap; }
+.root :global(.t-e .sub) { position: absolute; left: calc(50% - 896 * var(--s)); /* 그리드: 1920 에서 64 선 (전 793 → 167) */ top: calc(50% + 141 * var(--s)); font: 500 max(13px, calc(16 * var(--t))) / normal var(--pre); letter-spacing: -.01em; white-space: nowrap; }
 .root :global(.t-e .sub span) { color: rgb(21 21 21 / .45); }
-.root :global(.t-e .more) { position: absolute; left: calc(50% - 793 * var(--s)); top: calc(50% + 199 * var(--s)); display: inline-flex; gap: calc(8 * var(--t)); align-items: center; font: 500 max(15px, calc(20 * var(--t))) / max(18px, calc(18 * var(--t))) var(--out); pointer-events: auto; }
+.root :global(.t-e .more) { position: absolute; left: calc(50% - 896 * var(--s)); /* 그리드: 1920 에서 64 선 (전 793 → 167) */ top: calc(50% + 199 * var(--s)); display: inline-flex; gap: calc(8 * var(--t)); align-items: center; font: 500 max(15px, calc(20 * var(--t))) / max(18px, calc(18 * var(--t))) var(--out); pointer-events: auto; }
 .root :global(.t-e .more span) { font: 600 1em / 1 var(--pre); transition: transform .3s ease; }
 .root :global(.t-e .more:hover span) { transform: translateX(4px); }
 

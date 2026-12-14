@@ -5,7 +5,7 @@
  */
 .result {
   --box-bg: var(--surface); /* 카드 바탕 #f4f4f4 (디자인 시스템) */
-  --box-w: calc(372 * var(--u)); /* 회색 상자 한 칸의 폭 (1920 기준 px) — 높이는 아래 비율(453:546)을 따라간다 */
+  --box-w: calc(368 * var(--u)); /* 그리드: 카드 368 · 사이 40 → 3장 1184 (상세 Which one's yours 카드와 같음, 전 372 · 64 → 1244) */ /* 회색 상자 한 칸의 폭 (1920 기준 px) — 높이는 아래 비율(453:546)을 따라간다 */
   --match: #e2483d; /* 매치 % — 카메라 상세 창과 같은 빨간색 */
 
   display: flex;
@@ -23,7 +23,7 @@
   display: grid;
   /* 카드 폭은 본문 폭을 3등분하지 않고 상자 크기(아래 --box-w)로 정해, 넓은 화면에서 상자와 카메라가 너무 커지지 않게 한다 */
   grid-template-columns: repeat(3, minmax(0, var(--box-w)));
-  gap: calc(64 * var(--u));
+  gap: calc(40 * var(--u));
   justify-content: center;
   width: 100%;
   max-width: none;
