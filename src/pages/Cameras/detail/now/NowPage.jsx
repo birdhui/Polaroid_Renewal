@@ -157,7 +157,7 @@ const MORE_FEATURES = [
     descBox: { left: 303, top: 124, w: 204 },
   },
 ];
-const MORE_TITLE_BOX = { left: 746, top: 45, w: 380 };
+const MORE_TITLE_BOX = { left: 746, top: 48, w: 380 }; // 8pt (전 45)
 const MORE_FAQ_BOX = { label: { left: 836, top: 1012 }, link: { left: 945, top: 1012 } };
 
 /* "One click. One original."(now-sec01, 5109:784) → "Inside the instant."(now-sec02, 5109:778) 전환 — 디자인 재수정판:
@@ -190,7 +190,7 @@ const FILM_STORY = [
 
 /* "Videos & Reviews" — Figma "now-sec04"(5109:745) 좌표를 1920×1080 기준으로 그대로 쓴다(now-sec03 과 같은 방식).
    아래 갤러리 7장은 실제로는 다음 프레임(now-sec05)에 속하지만, 화면 흐름상 이 섹션 바로 아래에 이어 붙인다. */
-const VIDEOS_TITLE_BOX = { left: 819, top: 111, w: 281 };
+const VIDEOS_TITLE_BOX = { left: 819, top: 120, w: 281 }; // 8pt: 섹션 위 120, 제목(48) 아래 영상까지 40 (전 top 111)
 const VIDEOS_MAIN_BOX = { left: 473, top: 208, w: 974, h: 513 };
 // 영상 사이 · 영상과 아래 리뷰 사진 줄 사이 · 사진 사이 간격을 모두 24 로 맞춤 (전: 작은 영상 사이 20 · 사진 줄과 16)
 const VIDEOS_SUB_BOXES = [
@@ -207,8 +207,8 @@ const MOV_03 = { srcs: [mov03], poster: mov03Poster };
    갤러리 7장(가로로 계속 흘러가는 띠, GalleryTicker 참고) + 제목 + Now·Now+·Flip 카드가 이 프레임에 속한다
    (Mod·I-2·Go 와 하단 CTA 는 now-sec06). */
 const GALLERY = [galleryThumb1, galleryThumb2, galleryThumb3, galleryThumb4, galleryThumb5, galleryThumb6, galleryThumb7];
-// 리뷰 사진 줄(높이 200) 아래 섹션 간격 200 — 전: top 518 (사진 줄과 318, 너무 넓음) → 320 (120, 너무 좁음)
-const SEC05_TITLE_BOX = { left: 812, top: 400, w: 295 };
+// 리뷰 사진 줄(높이 200) 아래 섹션 간격 320 (8pt, 전 318) → 제목 520~568, 카드는 그 아래 40 (608)
+const SEC05_TITLE_BOX = { left: 812, top: 520, w: 295 };
 
 const COMPARE_ROW_1 = [
   {
@@ -216,7 +216,7 @@ const COMPARE_ROW_1 = [
     name: 'Now',
     tagline: '처음 시작하는 폴라로이드라면,',
     photo: compareNow,
-    box: { left: 375, top: 490, w: 358, h: 435 },
+    box: { left: 375, top: 608, w: 358, h: 435 },
     photoBox: { left: 79, top: 69, w: 208, h: 208 },
     nameBox: { left: 33, top: 343, w: 150 },
     taglineBox: { left: 33, top: 390, w: 250 },
@@ -228,7 +228,7 @@ const COMPARE_ROW_1 = [
     to: ROUTES.camerasNowPlus,
     tagline: '더 다양한 촬영을 즐기고 싶다면,',
     photo: compareNowPlus,
-    box: { left: 781, top: 490, w: 358, h: 435 },
+    box: { left: 781, top: 608, w: 358, h: 435 },
     photoBox: { left: 72, top: 69, w: 208, h: 208 },
     nameBox: { left: 29, top: 343, w: 150 },
     taglineBox: { left: 29, top: 390, w: 250 },
@@ -240,7 +240,7 @@ const COMPARE_ROW_1 = [
     to: ROUTES.camerasFlip,
     tagline: '어떤 순간이든 쉽고 선명하게 담고 싶다면',
     photo: compareFlip,
-    box: { left: 1187, top: 490, w: 358, h: 435 },
+    box: { left: 1187, top: 608, w: 358, h: 435 },
     photoBox: { left: 86, top: 69, w: 208, h: 208 },
     nameBox: { left: 28, top: 343, w: 150 },
     taglineBox: { left: 28, top: 390, w: 250 },

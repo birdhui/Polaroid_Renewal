@@ -24,6 +24,9 @@
      --ds-u: 1920 화면의 1px. 화면이 1920 보다 좁으면 비율대로 줄고, 넓어도 1px 을 넘지 않는다 */
   --ds-u: calc(min(100vw, 1920px) / 1920);
   --page-edge: max(20px, calc(64 * var(--ds-u)));       /* 페이지 가장자리 여백 (GNB · 푸터 · 장 제목) */
+  /* 간격은 8pt 단위 (아주 작은 값만 4 단위) — 1920 기준 px, 쓸 때 var(--ds-u) 등을 곱한다 */
+  --space-4: 4; --space-8: 8; --space-16: 16; --space-24: 24; --space-32: 32; --space-40: 40; --space-48: 48;
+  --space-64: 64; --space-80: 80; --space-120: 120; --space-160: 160; --space-200: 200; --space-320: 320;
   --page-inner: 1181px;                                 /* 가운데 정렬 섹션 최대 폭 (Which one's yours? 등) */
   --fs-display: max(34px, calc(100 * var(--ds-u)));     /* 페이지 첫 제목 100 (히어로) */
   --fs-chapter: max(32px, calc(72 * var(--ds-u)));      /* 장 제목 72 */

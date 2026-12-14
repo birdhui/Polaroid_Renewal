@@ -283,7 +283,7 @@
   margin: 0;
   text-align: center;
   white-space: nowrap;
-  font: 600 calc(40 * var(--s)) / 1.25 var(--font-title); /* 섹션 제목 40 (전: 39.6) */
+  font: 600 calc(40 * var(--s)) / 1.2 var(--font-title); /* 줄 높이 48 (8pt) */ /* 섹션 제목 40 (전: 39.6) */
   letter-spacing: var(--ls-title);
   color: #000;
 }
@@ -398,7 +398,7 @@
   margin: 0;
   text-align: center;
   white-space: nowrap;
-  font: 600 calc(40 * var(--s)) / 1.25 var(--font-title); /* 섹션 제목 40 (전: 36) */
+  font: 600 calc(40 * var(--s)) / 1.2 var(--font-title); /* 줄 높이 48 (8pt) */ /* 섹션 제목 40 (전: 36) */
   letter-spacing: var(--ls-title);
   color: #000;
 }
@@ -439,7 +439,7 @@
   --s: calc(min(1920px, 100vw) / 1920);
   position: relative;
   width: calc(1920 * var(--s));
-  height: calc(962 * var(--s)); /* 카드 윗줄 끝(925) + 아랫줄과의 간격 37 — 전: 1080 */
+  height: calc(1083 * var(--s)); /* 카드 윗줄 끝(1043) + 아랫줄과의 간격 40 (8pt, 전 37) */
   margin: 0 auto;
 }
 /* 끝없이 왼쪽으로 흘러가는 갤러리 띠(tinyPod "scrollable-ticker" 그대로) — 사진 목록을 두 벌 이어 붙이고
@@ -486,7 +486,7 @@
   position: absolute;
   margin: 0;
   white-space: nowrap;
-  font: 600 calc(40 * var(--s)) / 1.25 var(--font-title); /* 섹션 제목 40 (전: 36) */
+  font: 600 calc(40 * var(--s)) / 1.2 var(--font-title); /* 줄 높이 48 (8pt) */ /* 섹션 제목 40 (전: 36) */
   letter-spacing: var(--ls-title);
   color: #000;
 }
