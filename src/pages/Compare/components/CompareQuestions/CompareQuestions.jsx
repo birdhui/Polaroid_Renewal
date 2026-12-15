@@ -463,14 +463,17 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         onConfirm={(picked) => onChoose(step.id, step.options[Number.isInteger(picked) ? picked : index].id)}
         isLast={stepIndex === steps.length - 1}
       />
-      {/* 질문 진행 표시 — 그라데이션 레퍼런스(PM 첨부): 지금 질문이 가장 길고 진하고, 멀어질수록 짧고 옅어진다 (data-dist = 지금 질문과의 거리, 2 이상은 2) */}
-      <ol className={styles.steps} aria-label={`질문 ${stepIndex + 1} / ${steps.length}`}>
-        {steps.map((item, i) => (
-          <li key={item.id} className={styles.stepDot} data-dist={Math.min(Math.abs(i - stepIndex), 2)} aria-current={i === stepIndex ? 'step' : undefined}>
-            <span className={styles.srOnlyText}>{`질문 ${i + 1}`}</span>
-          </li>
-        ))}
-      </ol>
+      {/* 질문 진행 표시 (PM 첨부 레퍼런스) — "지금 / 전체": 지금 번호는 크고 진하게, 사선은 옅게, 전체 수는 작게.
+          답을 고르면 다음 질문으로 넘어가면서 번호가 아래에서 올라오며 바뀐다 */}
+      <p className={styles.counter} aria-label={`질문 ${stepIndex + 1} / ${steps.length}`}>
+        <span className={styles.counterNow} key={stepIndex} aria-hidden="true">
+          {stepIndex + 1}
+        </span>
+        <span className={styles.counterSlash} aria-hidden="true" />
+        <span className={styles.counterTotal} aria-hidden="true">
+          {steps.length}
+        </span>
+      </p>
     </section>
   );
 }
