@@ -331,7 +331,15 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
     const wake = () => {
       if (!frameId) frameId = requestAnimationFrame(tick);
     };
+    // 질문 카드(박스) 위에서 마우스를 움직일 때는 화면이 따라 움직이지 않는다 — 들어온 그 자리에 멈춰 있다 (PM 요청)
+    const onCard = (x, y) => {
+      const card = stage.closest('[data-compare-questions]')?.querySelector('[data-kind]');
+      if (!card) return false;
+      const r = card.getBoundingClientRect();
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    };
     const onMove = (event) => {
+      if (onCard(event.clientX, event.clientY)) return;
       const width = window.innerWidth;
       const height = window.innerHeight;
       const nx = Math.max(-1, Math.min(1, (event.clientX / width - 0.5) * 2));
