@@ -1118,10 +1118,20 @@ export function mountPolaroidScene(signal) {
      휴대폰 브라우저는 주소창·아래 도구막대가 나타나고 숨을 때마다 innerHeight 가 바뀌는데, 그때마다 같은 스크롤 위치가 다른 장면으로 계산되어
      장면이 앞으로 확 건너뛰었음 (예: SHOT 에서 화면 아래쪽 '사용 방법'을 누르면 도구막대가 나타나며 맨 아래 쪽 장면으로 넘어감).
      100vh 는 도구막대와 상관없이 일정하고, 트랙 높이도 vh 로 정하므로 둘이 항상 맞음. 데스크톱에서는 innerHeight 와 같은 값 */
-  const trackU = () => sc2u(SC_END) * SPAN + 1;
-  const vhPx = () => { const t = track.offsetHeight; return t > 0 ? t / trackU() : innerHeight; };
+  /* 2026-12-15 스크롤 1단위 상한: 단위가 100vh 그대로면 큰 모니터(2560×1440)는 노트북(1646×1029)보다 전체 길이가 1.4배 길어서
+     휠을 그만큼 더 굴려야 했음 (휠 한 칸이 내려가는 px 은 화면 크기와 상관없이 거의 같음). 단위를 min(100vh, UNIT_MAX) 로 묶어
+     큰 화면도 노트북과 같은 휠 횟수로 끝까지 감. 화면 높이가 UNIT_MAX 이하인 노트북 · 휴대폰은 전과 똑같음 (단위 = 100vh 그대로).
+     단위 px 은 같은 CSS 식으로 높이를 준 보이지 않는 칸을 재서 씀 → 트랙 높이와 항상 맞고, 휴대폰 도구막대에도 흔들리지 않음 */
+  const UNIT_MAX = 1029;   // px — PM 노트북 화면 높이 기준
+  const UNIT_CSS = `min(100vh, ${UNIT_MAX}px)`;
+  const unitProbe = document.createElement('div');
+  unitProbe.setAttribute('aria-hidden', 'true');
+  unitProbe.style.cssText = `position:absolute;left:0;top:0;width:0;height:${UNIT_CSS};visibility:hidden;pointer-events:none`;
+  document.body.appendChild(unitProbe);
+  const scrollU = () => sc2u(SC_END) * SPAN;   // 장면이 흐르는 스크롤 길이 (단위 개수). 그 뒤에 실제 화면 한 장(100vh)이 더 붙어 페이지 끝 = 마지막 장면 끝
+  const vhPx = () => { const h = unitProbe.offsetHeight; return h > 0 ? h : Math.min(innerHeight, UNIT_MAX); };
   window.__VH = vhPx;
-  function fitTrack() { const t = document.getElementById('track'); if (t) t.style.height = (trackU() * 100).toFixed(1) + 'vh'; }   // 페이지 끝 = 마지막 장면 끝
+  function fitTrack() { const t = document.getElementById('track'); if (t) t.style.height = `calc(${scrollU().toFixed(3)} * ${UNIT_CSS} + 100vh)`; }
   function sc2u(sc) { return sc2u0(sc) + (sc > EXP_AT + 1e-6 ? EXP_LEN : 0); }
   function sc2u0(sc) {
     let s0 = 0, uu = 0;
@@ -1588,6 +1598,7 @@ export function mountPolaroidScene(signal) {
 
   return () => {
     try { renderer.dispose(); renderer.forceContextLoss(); } catch (e) { /* 이미 정리됨 */ }
+    unitProbe.remove();   // 스크롤 단위 재는 칸
     ['__OUT', '__SPAN', '__T', '__VH', '__camBox', '__camSh', '__dbgP', '__eyeR', '__ftOv', '__landingJump', '__lbReset', '__ltOn', '__nowCol', '__nowProj', '__sc2u', '__scS', '__tm'].forEach((k) => { delete window[k]; });
   };
 }
