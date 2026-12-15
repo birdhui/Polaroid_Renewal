@@ -8,8 +8,9 @@ import styles from './CompareGuide.module.css';
  * 질문 카드 자리만 밝게 남는다 (스포트라이트 · 아이리스 인). 다 좁혀진 뒤 문구와 화살표가 나타난다.
  * 카드 위에 안내 문구와 아래로 향하는 화살표 두 개(위 → 아래 순서로 반복해서 그려진다).
  *
- * - 막은 카드 자리만 뚫려 보이지만, 안내가 떠 있는 동안에는 화면 어디를 눌러도(카드 위도) 안내만 닫힌다.
- *   카드의 선택지는 안내가 닫힌 뒤에 누를 수 있다. Esc 로도 닫힌다.
+ * - 안내가 떠 있는 동안 화면 어디를 눌러도 안내가 닫힌다. Esc 로도 닫힌다.
+ *   뚫린 카드 자리의 선택지(버튼)를 누르면 안내가 닫히면서 그 선택지도 함께 눌린다 — 한 번에 답하고 다음 질문으로 넘어간다 (PM 요청).
+ *   카드 밖을 누르면 안내만 닫힌다.
  * - 뚫린 자리·문구·화살표는 매 프레임 카드 자리를 따라간다 (화면 크기가 바뀌어도).
  * - 막의 크기는 window.innerWidth 가 아니라 막 자신의 크기를 재서 쓴다. 스크롤 막대가 자리를 차지하는 브라우저에서
  *   둘이 달라 오른쪽 끝에 막이 덮이지 않은 흰 줄이 보였다. 막은 100vw 로 스크롤 막대 자리까지 덮는다 (CSS 참고).
@@ -79,8 +80,24 @@ export default function CompareGuide({ cardSelector, onClose }) {
   const hole = `path(evenodd, 'M0 0H${W}V${H}H0Z M${hx1} ${hy1}H${hx2}V${hy2}H${hx1}Z')`;
   const done = progress >= 1;
 
+  // 누른 자리 아래(안내 막 밑)에 있는 카드의 버튼을 찾아 함께 눌러 준다
+  const handleClick = (event) => {
+    const guide = guideRef.current;
+    let target = null;
+    if (guide) {
+      guide.style.pointerEvents = 'none';
+      const under = document.elementFromPoint(event.clientX, event.clientY);
+      guide.style.pointerEvents = '';
+      const card = document.querySelector(cardSelector);
+      const button = under?.closest('button');
+      if (card && button && card.contains(button) && !button.disabled) target = button;
+    }
+    onClose();
+    target?.click();
+  };
+
   return createPortal(
-    <div ref={guideRef} className={styles.guide} style={{ '--c': `${width / CARD_W}px` }} onClick={onClose}>
+    <div ref={guideRef} className={styles.guide} style={{ '--c': `${width / CARD_W}px` }} onClick={handleClick}>
       {rect ? <div className={styles.dim} style={{ clipPath: hole }} aria-hidden="true" /> : null}
       {rect && done ? (
         <div className={styles.lead} style={{ left: left + width / 2, bottom: H - top }} role="note">
