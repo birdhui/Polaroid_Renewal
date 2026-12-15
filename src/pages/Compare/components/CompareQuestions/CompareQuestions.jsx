@@ -455,10 +455,10 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         onConfirm={(picked) => onChoose(step.id, step.options[Number.isInteger(picked) ? picked : index].id)}
         isLast={stepIndex === steps.length - 1}
       />
-      {/* 질문 진행 표시 — 점 3개 레퍼런스(PM 첨부): 지금 질문은 긴 알약, 나머지는 작은 점. 다음 질문으로 가면 알약이 옆 점으로 옮겨 가며 늘어난다 */}
+      {/* 질문 진행 표시 — 그라데이션 레퍼런스(PM 첨부): 지금 질문이 가장 길고 진하고, 멀어질수록 짧고 옅어진다 (data-dist = 지금 질문과의 거리, 2 이상은 2) */}
       <ol className={styles.steps} aria-label={`질문 ${stepIndex + 1} / ${steps.length}`}>
         {steps.map((item, i) => (
-          <li key={item.id} className={styles.stepDot} data-on={i === stepIndex} aria-current={i === stepIndex ? 'step' : undefined}>
+          <li key={item.id} className={styles.stepDot} data-dist={Math.min(Math.abs(i - stepIndex), 2)} aria-current={i === stepIndex ? 'step' : undefined}>
             <span className={styles.srOnlyText}>{`질문 ${i + 1}`}</span>
           </li>
         ))}
