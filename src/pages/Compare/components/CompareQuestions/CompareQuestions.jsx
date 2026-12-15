@@ -87,6 +87,8 @@ function QuestionCard({ variant, ...props }) {
  * 질문은 compareSteps.js 의 STEP 01~05 를 한 장씩 보여 준다.
  * 가운데에 크게 모인 추천 카메라 3대를 누르면 카메라 상세 창(CameraDetail)이 화면을 덮으며 열린다. (참고: Vitra 제품 상세) ">" 로 선택을 확정하고 다음 질문(마지막이면 결과)으로, "<" 로 이전 질문으로 간다.
  */
+const BETWEEN_MS = 900; // 진척도를 보여 주는 시간(ms) — 상자가 덮이고(0.3초) 번호가 올라온 뒤 잠깐 머문다. 시안 없는 임시값
+
 export default function CompareQuestions({ steps, answers, stepIndex, locked = false, onChoose, onBack }) {
   const step = steps[stepIndex];
   const answeredIndex = Math.max(0, step.options.findIndex((option) => option.id === answers[step.id]));
@@ -94,6 +96,22 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
   const [preview, setPreview] = useState({ stepId: step.id, index: answeredIndex });
   const index = preview.stepId === step.id ? preview.index : answeredIndex;
   const [touchedStep, setTouchedStep] = useState(null); // 눈금을 움직여 본 질문
+  // 답을 고르면 다음 질문으로 넘어가기 전에 카드 가운데에 진척도("2 / 5")를 잠깐 보여 준다 (PM 레퍼런스: Vitra Chair Finder)
+  const [between, setBetween] = useState(null); // 보여 줄 다음 질문 번호 (null = 안 보임)
+  const betweenTimer = useRef(0);
+  useEffect(() => () => clearTimeout(betweenTimer.current), []);
+  const answerAndGo = (stepId, optionId) => {
+    if (between) return;
+    if (stepIndex >= steps.length - 1) {
+      onChoose(stepId, optionId); // 마지막 질문은 바로 결과(로딩)로
+      return;
+    }
+    setBetween(stepIndex + 2);
+    betweenTimer.current = setTimeout(() => {
+      setBetween(null);
+      onChoose(stepId, optionId);
+    }, BETWEEN_MS);
+  };
   const setIndex = (next) => {
     setPreview({ stepId: step.id, index: next });
     setTouchedStep(step.id);
@@ -458,22 +476,21 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         // 버튼 질문은 답하기 전에는 아무것도 눌려 있지 않게 보여 준다 (이미 답했거나 이번에 고른 경우에만 표시)
         picked={Boolean(answers[step.id]) || touchedStep === step.id}
         canGoBack={stepIndex > 0}
-        locked={locked}
+        locked={locked || Boolean(between)}
         onBack={onBack}
-        onConfirm={(picked) => onChoose(step.id, step.options[Number.isInteger(picked) ? picked : index].id)}
+        onConfirm={(picked) => answerAndGo(step.id, step.options[Number.isInteger(picked) ? picked : index].id)}
         isLast={stepIndex === steps.length - 1}
       />
-      {/* 질문 진행 표시 (PM 첨부 레퍼런스) — "지금 / 전체": 지금 번호는 크고 진하게, 사선은 옅게, 전체 수는 작게.
-          답을 고르면 다음 질문으로 넘어가면서 번호가 아래에서 올라오며 바뀐다 */}
-      <p className={styles.counter} aria-label={`질문 ${stepIndex + 1} / ${steps.length}`}>
-        <span className={styles.counterNow} key={stepIndex} aria-hidden="true">
-          {stepIndex + 1}
-        </span>
-        <span className={styles.counterSlash} aria-hidden="true" />
-        <span className={styles.counterTotal} aria-hidden="true">
-          {steps.length}
-        </span>
-      </p>
+      {/* 진척도 — 답을 고른 뒤 다음 질문 전까지만, 카드와 같은 상자 가운데에 "2 / 5" (지금 번호 크게 · 사선 옅게 · 전체 작게) */}
+      {between ? (
+        <div className={`${styles.card} ${styles.between}`} role="status" aria-label={`질문 ${between} / ${steps.length}`}>
+          <p className={styles.counter} aria-hidden="true">
+            <span className={styles.counterNow}>{between}</span>
+            <span className={styles.counterSlash} />
+            <span className={styles.counterTotal}>{steps.length}</span>
+          </p>
+        </div>
+      ) : null}
     </section>
   );
 }
