@@ -76,45 +76,88 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
   const infoRef = useRef(null);
   const infoInnerRef = useRef(null);
 
-  // 넓은 화면: 오른쪽 정보 칸은 따로 스크롤되지 않으므로, 내용이 칸 높이보다 길면 내용 전체를 같은 비율로 줄여 한 화면에 다 들어오게 한다.
-  // (항목을 펼치거나 화면 크기가 바뀔 때마다 다시 맞춘다. 너무 작아지지 않게 FIT_MIN 까지만 줄이고, 그래도 넘치면 그때만 칸 안에서 스크롤)
+  // 넓은 화면: 오른쪽 정보 칸은 내용이 칸보다 길어지면(항목을 펼치는 등) 그 칸만 스크롤된다.
+  // (전: 내용 전체를 같은 비율로 줄여 한 화면에 맞췄는데, 펼칠 때마다 글자가 작아져 보기 싫었음 — PM 요청)
+  // 스크롤바는 사이트 공통 디자인 (너비 15px · #151515 막대만, 바탕 줄 없음 · 끌어서 스크롤) — 기본 스크롤바는 사이트 전체에서 숨김
+  const barRef = useRef(null);
+  const thumbRef = useRef(null);
   useLayoutEffect(() => {
     const info = infoRef.current;
     const inner = infoInnerRef.current;
-    if (!info || !inner) return undefined;
-    const FIT_MIN = 0.62;
+    const bar = barRef.current;
+    const thumb = thumbRef.current;
+    if (!info || !inner || !bar || !thumb) return undefined;
     const wide = window.matchMedia('(min-width: 901px)');
-    const fit = () => {
-      inner.style.zoom = '';
-      info.style.overflowY = '';
-      if (!wide.matches) return;
-      const natural = inner.getBoundingClientRect().height;
-      const room = info.clientHeight;
-      if (!natural || natural <= room) return;
-      const scale = Math.max(FIT_MIN, room / natural);
-      inner.style.zoom = String(Math.floor(scale * 1000) / 1000);
-      if (room / natural < FIT_MIN) info.style.overflowY = 'auto';
+    const MIN_THUMB = 30;
+    let drag = null;
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const max = info.scrollHeight - info.clientHeight;
+      const show = wide.matches && max > 1;
+      bar.hidden = !show;
+      if (!show) return;
+      const r = info.getBoundingClientRect();
+      const h = r.height;
+      const th = Math.min(h, Math.max(MIN_THUMB, Math.round((h * h) / (max + h))));
+      Object.assign(bar.style, { top: `${r.top}px`, left: `${r.right - 15}px`, height: `${h}px` });
+      thumb.style.height = `${th}px`;
+      thumb.style.transform = `translate3d(0, ${(h - th) * Math.min(1, info.scrollTop / max)}px, 0)`;
     };
-    fit();
-    const observer = new ResizeObserver(() => requestAnimationFrame(fit));
+    const kick = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    const onDown = (e) => {
+      if (e.button !== 0) return;
+      e.preventDefault();
+      thumb.setPointerCapture(e.pointerId);
+      drag = { y: e.clientY, from: info.scrollTop };
+    };
+    const onMove = (e) => {
+      if (!drag) return;
+      const h = info.clientHeight;
+      const max = info.scrollHeight - h;
+      const th = thumb.getBoundingClientRect().height;
+      info.scrollTop = drag.from + (e.clientY - drag.y) * (max / Math.max(1, h - th));
+    };
+    const onUp = () => {
+      drag = null;
+    };
+    update();
+    info.addEventListener('scroll', kick, { passive: true });
+    window.addEventListener('resize', kick);
+    wide.addEventListener('change', kick);
+    thumb.addEventListener('pointerdown', onDown);
+    thumb.addEventListener('pointermove', onMove);
+    thumb.addEventListener('pointerup', onUp);
+    thumb.addEventListener('pointercancel', onUp);
+    const observer = new ResizeObserver(kick);
     observer.observe(info);
+    observer.observe(inner);
     Array.from(inner.children).forEach((child) => observer.observe(child));
-    wide.addEventListener('change', fit);
     return () => {
+      cancelAnimationFrame(raf);
       observer.disconnect();
-      wide.removeEventListener('change', fit);
+      info.removeEventListener('scroll', kick);
+      window.removeEventListener('resize', kick);
+      wide.removeEventListener('change', kick);
+      thumb.removeEventListener('pointerdown', onDown);
+      thumb.removeEventListener('pointermove', onMove);
+      thumb.removeEventListener('pointerup', onUp);
+      thumb.removeEventListener('pointercancel', onUp);
     };
   }, []);
 
-  // 넓은 화면에서는 오른쪽 정보 칸이 따로 스크롤되지 않는다.
-  // 정보 칸 위에서 휠을 굴려도 왼쪽 사진이 넘어가게 한다.
+  // 넓은 화면: 정보 칸 위에서 휠을 굴리면 — 정보 칸이 스크롤될 만큼 길면 그 칸이 스크롤되고, 아니면 왼쪽 사진이 넘어간다.
   useEffect(() => {
     const overlay = overlayRef.current;
     const galleryEl = galleryRef.current;
+    const info = infoRef.current;
     if (!overlay || !galleryEl) return undefined;
     const wide = window.matchMedia('(min-width: 901px)');
     const onWheel = (event) => {
       if (!wide.matches || galleryEl.contains(event.target)) return;
+      if (info && info.contains(event.target) && info.scrollHeight - info.clientHeight > 1) return;
       galleryEl.scrollBy({ top: event.deltaY, left: 0 });
     };
     overlay.addEventListener('wheel', onWheel, { passive: true });
@@ -209,6 +252,9 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
           </svg>
         </button>
 
+        <div ref={barRef} className={styles.infoBar} hidden aria-hidden="true">
+          <div ref={thumbRef} className={styles.infoThumb} />
+        </div>
         <div ref={infoInnerRef} className={styles.infoInner}>
           <h2 id="camera-detail-title" className={styles.name}>
             {product.name}
