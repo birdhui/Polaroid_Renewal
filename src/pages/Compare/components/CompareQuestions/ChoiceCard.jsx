@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import styles from './CompareQuestions.module.css';
 
-/* 이전 / 다음 버튼 — 원 없이 #151515 꺾쇠(< · >)만 (PM 요청) */
+/* 이전 / 다음 버튼 — #151515 꺾쇠(< · >). 마우스를 올리면 가로선이 그려져 화살표(← · →)로 바뀐다 (참고: Vitra Chair Finder) */
 function Chevron({ direction }) {
   const left = direction === 'left';
   return (
     <svg className={styles.chevron} viewBox="0 0 24 24" focusable="false" aria-hidden="true">
       <path className={styles.chevronHead} d={left ? 'M13.5 7 8.5 12l5 5' : 'M10.5 7l5 5-5 5'} />
+      <path className={styles.chevronLine} d={left ? 'M8.5 12h9' : 'M15.5 12h-9'} pathLength="1" />
     </svg>
   );
 }
@@ -36,7 +37,7 @@ function AnswerIcon({ name }) {
  */
 const ADVANCE_DELAY = 280; // 고른 버튼이 검게 바뀐 것을 보여 주고 넘어가기까지(ms) — 시안 없는 임시값
 
-export default function ChoiceCard({ variant, title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, picked = true, ready = false }) {
+export default function ChoiceCard({ variant, title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, picked = true }) {
   const buttons = useRef([]);
   const last = options.length - 1;
   const advanceTimer = useRef(0);
@@ -70,7 +71,6 @@ export default function ChoiceCard({ variant, title, options, index, onIndexChan
         type="button"
         className={styles.arrow}
         data-side="right"
-        data-ready={ready && picked && !locked}
         onClick={() => onConfirm()}
         disabled={locked || !picked}
         aria-label={isLast ? '선택 완료하고 결과 보기' : '선택하고 다음 질문'}
