@@ -91,6 +91,8 @@
   #nav div span { color: inherit; }
   #nav div span:first-child { text-align: left; }
   #nav div span:last-child { text-align: right; }
+  #nav div span { cursor: pointer; transition: color .2s; }   /* 목차를 누르면 해당 장면으로 이동 */
+  #nav div:hover > span, #nav div:focus-visible > span { color: #fff; }
   .pr { position: absolute; opacity: 0; will-change: transform, opacity, filter; }
   .pr img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .pr .lab { position: absolute; left: 0; right: 0; top: 89.7%; transform: translateY(-50%); text-align: center;   /* 사진 아래 흰 여백(79.4%~100%)의 정가운데 */ color: #151515; font: 500 16px/24px 'Pretendard Variable', Pretendard, sans-serif; opacity: 0; }
@@ -231,14 +233,17 @@
   #yprev { position: absolute; left: 368px; top: 246px; width: 643px;   /* 그리드 1184 = 미리보기 643 + 24 + 선택 517 (전 268 · 765) */ height: 692px; border: 1px solid #e6e6e6; box-sizing: border-box; overflow: hidden; }
   #yprint { position: absolute; transition: left .7s cubic-bezier(.2,.7,.2,1), top .7s cubic-bezier(.2,.7,.2,1), width .7s cubic-bezier(.2,.7,.2,1), height .7s cubic-bezier(.2,.7,.2,1); filter: drop-shadow(0 6px 14px rgba(0,0,0,.10)); }
   #yprint > img, #yprint .yfr > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; transition: filter .5s; }
-  #yprint[data-bw='1'] > img { filter: grayscale(1) contrast(1.05); }
+  /* B & W: 흑백은 사진 칸에만 — 전에는 이미지 전체에 걸려서 흰 프레임 색이 Color 일 때와 달라 보였음 */
+  #yprint .yph { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; pointer-events: none; }
+  #yprint .yph > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; filter: grayscale(1) contrast(1.05); }
+  #yprint[data-bw='1'] .yph { opacity: 1; }
   #yprint .yfr { position: absolute; inset: 0; opacity: 0; transition: opacity .5s; pointer-events: none; }
   #yprint .yfr.on { opacity: 1; }
   #yprint .yfr.black > img { filter: grayscale(1) brightness(.15); }
   #yprint .yfr.color > img { filter: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='t' color-interpolation-filters='sRGB'%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.407843'/%3E%3CfeFuncG type='linear' slope='.6'/%3E%3CfeFuncB type='linear' slope='.682353'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3C/svg%3E#t"); }
   #yprint .yfr.grad { background: linear-gradient(145deg, #ee9e86, #efd487 36%, #92b9b3 66%, #9d9bd4); }
   #yprint .yfr.grad > img { filter: grayscale(1) brightness(1.3); mix-blend-mode: multiply; opacity: .35; }   /* 종이 질감만 살짝 남기고 무지개 그라데이션이 그대로 보이게 (전: 회색으로 탁해 보임) */
-  #yprint .yround { position: absolute; background: #efeee9; opacity: 0; transition: opacity .5s; -webkit-mask: radial-gradient(circle closest-side, transparent 99.2%, #000 100%); mask: radial-gradient(circle closest-side, transparent 99.2%, #000 100%); }
+  #yprint .yround { position: absolute; background: #e9e7e8;   /* 필름 이미지의 흰 프레임 색 그대로 (이미지에서 잰 값 233·231·232) — 전 #efeee9 는 더 밝고 누래서 네 모서리가 따로 떠 보였음 */  opacity: 0; transition: opacity .5s; -webkit-mask: radial-gradient(circle closest-side, transparent 99.2%, #000 100%); mask: radial-gradient(circle closest-side, transparent 99.2%, #000 100%); }
   #yprint .yround.on { opacity: 1; }
   /* 치수선: 가운데 숫자에서 양끝으로 늘어남 */
   .ydim { position: absolute; --half: 50px; }
@@ -378,7 +383,7 @@
   #stage .ttl { left: 112px; top: 202px; }
   #stage .body { left: 112px; top: 300px; width: 400px; }
   #stage .foot { left: 112px; top: 903px; }
-  .num.n0 { left: 635px; top: 598px; } .num.n1 { left: 889px; top: 598px; } .num.n2 { left: 889px; top: 922px; } .num.n3 { left: 1140px; top: 922px; }
+  .num.n0 { left: 635px; top: 598px; } .num.n1 { left: 889px; top: 598px; } .num.n2 { left: 1008px; top: 922px; } .num.n3 { left: 1259px; top: 922px; }
   #qstage .qm1 { top: 772px; } #qstage .qm2 { top: 874px; }
 
   /* ======================= 반응형: 모바일 · 세로 화면 (html.m — 폭 768px 미만이거나 세로가 긴 화면) =======================
@@ -577,6 +582,7 @@
     <h2>Which one's yours?</h2>
     <div id="yprev">
       <div id="yprint"><img id="yimg" src="yours/itype.webp" alt="">
+        <span class="yph"><img src="yours/itype.webp" alt=""></span>
         <span class="yfr black"><img src="yours/itype.webp" alt=""></span>
         <span class="yfr color"><img src="yours/itype.webp" alt=""></span>
         <span class="yfr grad"><img src="yours/itype.webp" alt=""></span>
@@ -831,6 +837,18 @@ const FAR = 2.6;                                        // 출발할 때 얼마�
 const FILM_KEYS = [[0, 0], [0.8, 0.08], [3.2, 0.30], [4.6, 0.40], [4.9, 0.44], [6.5, 0.57], [6.8, 0.62], [8.3, 0.74], [8.6, 0.80], [9.8, 0.88], [10.0, 1]];
 const FILM_LEN = 10.0;
 const FILM_START = 4.5;                                 // 인트로가 끝나자마자 바로 카메라 장면 (전: 0.3화면 빈 구간)
+function filmU(b) {   // filmB 의 역함수: 진행도 b → 스크롤 위치(화면 단위)
+  for (let i = 1; i < FILM_KEYS.length; i++) { const [u1, b1] = FILM_KEYS[i], [u0, b0] = FILM_KEYS[i - 1]; if (b <= b1) return u0 + (u1 - u0) * (b - b0) / (b1 - b0); }
+  return FILM_LEN;
+}
+/* 목차(01 DEVELOP · 02 MARK · 03 COMPARE · 04 INSPECT)를 누르면 그 장면의 글 · 사진이 다 나온 자리로 부드럽게 이동 */
+const NAV_B = [0.37, 0.54, 0.75, 0.92];
+function goStep(k) { window.scrollTo({ top: Math.round(innerHeight * (FILM_START + filmU(NAV_B[k]))), behavior: 'smooth' }); }
+document.querySelectorAll('#nav div').forEach((el, k) => {
+  el.setAttribute('role', 'button'); el.tabIndex = 0;
+  el.addEventListener('click', () => goStep(k));
+  el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goStep(k); } });
+});
 function filmB(u) {
   if (u <= 0) return 0;
   for (let i = 1; i < FILM_KEYS.length; i++) { const [u1, b1] = FILM_KEYS[i], [u0, b0] = FILM_KEYS[i - 1]; if (u <= u1) return b0 + (b1 - b0) * (u - u0) / (u1 - u0); }
@@ -916,7 +934,7 @@ const ST = { // 단계별 글이 들어오는 구간 [시작, 끝] — 다음 �
   in: [[0.27, 0.34], [0.44, 0.5], [0.62, 0.68], [0.8, 0.86]],
 };
 const BOX = { // Figma 사진 자리 (x, y, w, h)
-  p0: [635, 314, 237, 281], p1: [889, 314, 238, 281], p2: [889, 632, 237, 288], p3: [1140, 633, 236, 287],
+  p0: [635, 314, 237, 281], p1: [889, 314, 238, 281], p2: [1008, 632, 237, 288], p3: [1259, 633, 236, 287],   // 03 · 04 는 02 사진의 가로 중간(889 + 238 / 2)에서 시작 (전 889 · 1140)
   c2: [611, 352, 318, 387], c3: [992, 353, 317, 386],
 };
 const BOX_M = { // 모바일 430×932: 2 × 2 로 쌓고, COMPARE 에서는 두 장이 나란히 커짐
@@ -924,6 +942,7 @@ const BOX_M = { // 모바일 430×932: 2 × 2 로 쌓고, COMPARE 에서는 두 
   c2: [22, 400, 185, 226], c3: [223, 400, 185, 226],
 };
 const BX = () => (MOBILE ? BOX_M : BOX);
+const MK_REF = [[889, 632, 237, 288], [1140, 633, 236, 287]];   // #marks 의 mk0 · mk1 경로를 그린 기준 사진 자리 (03 · 04 의 예전 자리)
 const FS = { stage: $('stage'), txt: [...document.querySelectorAll('#stage .t')], nav: [...document.querySelectorAll('#nav div')],
   pr: [0, 1, 2, 3].map((i) => $('pr' + i)), labs: [...document.querySelectorAll('.pr .lab')], nums: [...document.querySelectorAll('.num')],
   crop: $('crop'), crop2: $('crop2'), mk: [$('mk0'), $('mk1')], lens: [...document.querySelectorAll('.lens')] };
@@ -936,9 +955,9 @@ function updateMarks() {
   FS.crop2.setAttribute('d', cropTicks(bx.c2, g, l) + cropTicks(bx.c3, g, l));
   FS.crop.setAttribute('d', cropTicks(bx.p2, g, l) + cropTicks(bx.p3, g, l));
   FS.mk.forEach((m, i) => {
-    const d = BOX['p' + (i + 2)], t = bx['p' + (i + 2)];
+    const d = MK_REF[i], t = bx['p' + (i + 2)];   // 손그림 동그라미는 MK_REF 자리에 그려 둔 모양 → 지금 사진 자리로 옮김
     if (MOBILE) m.setAttribute('transform', `translate(${t[0]} ${t[1]}) scale(${t[2] / d[2]} ${t[3] / d[3]}) translate(${-d[0]} ${-d[1]})`);
-    else m.removeAttribute('transform');
+    else m.setAttribute('transform', `translate(${t[0] - d[0]} ${t[1] - d[1]})`);
   });
 }
 updateMarks();
@@ -1032,6 +1051,7 @@ function develop(b, t) {
   const navIn = sstep(0.27, 0.34, b);
   FS.nav.forEach((el, k) => { const on = vis[k]; el.style.color = `rgb(${mix(110, 255, on)},${mix(110, 255, on)},${mix(110, 255, on)})`; });
   blurIn($('nav'), navIn, 10);
+  $('nav').style.pointerEvents = navIn > 0.5 ? 'auto' : 'none';   // 목차가 보일 때만 누를 수 있게 (#dev 는 기본적으로 클릭을 통과시킴)
   // 사진: 01 = 3D 사진이 내려앉는 자리 (내려앉는 순간 그대로 바꿔 끼움), 02·03·04 는 차례로 흐림 → 초점
   const land = sstep(0.296, 0.304, b);
   const appear = [land, sstep(0.3, 0.36, b), sstep(0.32, 0.38, b), sstep(0.34, 0.4, b)];
@@ -1394,7 +1414,7 @@ const YF = {
   sx70:    { name: 'SX-70',  shop: 'sx-70-film', fw: 88.5, fh: 107.5, pw: 76.8, ph: 78.9, cams: 'I-2',                       frames: ['White'],                   img: 'sx70',    bl: 5.85, bt: 5.9 },
   go:      { name: 'Go',     shop: 'go-film',    fw: 53.9, fh: 66.6,  pw: 46,   ph: 47,   cams: 'Go',                        frames: ['White', 'Black', 'Gradient'], img: 'go',    bl: 3.95, bt: 3.95 },
 };
-const YS = { root: $('yours'), stage: $('ystage'), print: $('yprint'), img: $('yimg'), frs: [...document.querySelectorAll('#yprint .yfr')], round: document.querySelector('#yprint .yround'),
+const YS = { root: $('yours'), stage: $('ystage'), print: $('yprint'), img: $('yimg'), frs: [...document.querySelectorAll('#yprint .yfr')], ph: document.querySelector('#yprint .yph'), round: document.querySelector('#yprint .yround'),
              dims: { ph: $('dPh'), fh: $('dFh'), pw: $('dPw'), fw: $('dFw') }, size: $('ySize'), color: $('yColor'), frame: $('yFrame'), buy: $('ybuy') };
 const ystate = { film: 'itype', color: 'Color', frame: 'White', played: false };
 const PX_MM = 3.25;                        // 화면 1920 기준 1mm = 3.25px (실제 비율 그대로)
@@ -1431,10 +1451,13 @@ function renderYours(replay = true) {
   const left = (boxW - (PW + extraR)) / 2 + 6, top = (boxH - (PH + extraB)) / 2 + 4;
   Object.assign(YS.print.style, { left: left + 'px', top: top + 'px', width: PW + 'px', height: PH + 'px' });
   const src = `yours/${f.img}.webp`;
-  if (!YS.img.src.endsWith(src)) { YS.img.src = src; YS.frs.forEach((fr) => (fr.querySelector('img').src = src)); }
+  if (!YS.img.src.endsWith(src)) { YS.img.src = src; YS.frs.forEach((fr) => (fr.querySelector('img').src = src)); YS.ph.querySelector('img').src = src; }
   YS.print.dataset.bw = ystate.color === 'B & W' ? '1' : '';
-  // 프레임 색: 사진 영역만 뚫린 덮개
-  const hole = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${P.l}% ${P.t}%, ${P.r}% ${P.t}%, ${P.r}% ${P.b}%, ${P.l}% ${P.b}%, ${P.l}% ${P.t}%, 0 0)`;
+  YS.ph.style.clipPath = `inset(${P.t}% ${100 - P.r}% ${100 - P.b}% ${P.l}%)`;   // 흑백 층은 사진 칸만
+  // 프레임 색: 사진 영역만 뚫린 덮개 — 구멍을 사방 0.4% 좁혀서, 필름 이미지의 사진 가장자리에 붙은 흰 프레임 1px 이
+  // 검정 · 컬러 · 그라데이션 프레임 안쪽에 흰 테두리처럼 보이지 않게 함 (모든 필름 공통)
+  const IN = 0.4, Q = { l: P.l + IN, r: P.r - IN, t: P.t + IN, b: P.b - IN };
+  const hole = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${Q.l}% ${Q.t}%, ${Q.r}% ${Q.t}%, ${Q.r}% ${Q.b}%, ${Q.l}% ${Q.b}%, ${Q.l}% ${Q.t}%, 0 0)`;
   YS.frs.forEach((fr) => { fr.style.clipPath = hole; fr.classList.toggle('on', (fr.classList.contains('black') && ystate.frame === 'Black') || (fr.classList.contains('color') && ystate.frame === 'Color') || (fr.classList.contains('grad') && ystate.frame === 'Gradient')); });
   Object.assign(YS.round.style, { left: (P.l - 0.8) + '%', top: (P.t - 0.7) + '%', width: (P.r - P.l + 1.6) + '%', height: (P.b - P.t + 1.4) + '%' });
   YS.round.classList.toggle('on', ystate.frame === 'Round');

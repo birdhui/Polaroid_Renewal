@@ -9,6 +9,8 @@ import { useCallback, useEffect, useRef } from 'react';
  * - 헤더 글자색: 안쪽 __filmHeaderLight() → 헤더 data-history-theme (SiteHeader 약속)
  * - 안쪽에서 영상 전체 화면 · 필터 창이 열리면(__filmOverlay) 공통 헤더를 가림
  * - 공통 스크롤바는 이 페이지에서 숨김 (스크롤은 안쪽 페이지의 스크롤바가 보여 줌)
+ * - 안쪽이 끝(FAQ 끝)에 닿기 전에는 바깥 페이지를 맨 위에 고정 — 들어가자마자(인트로 재생 · iframe 로딩 중) 스크롤하면
+ *   안쪽이 못 움직여 스크롤이 바깥으로 새고 공통 푸터가 먼저 보이던 문제. 휠 · 터치 · 키보드 어떤 입력이든 막히도록 스크롤 위치로 잡는다
  */
 export function useFilmIntroFrame(rootRef, frameRef) {
   const disconnectRef = useRef(null);
@@ -74,10 +76,31 @@ export function useFilmIntroFrame(rootRef, frameRef) {
     };
   }, [rootRef, frameRef]);
 
-  useEffect(() => () => {
-    disconnectRef.current?.();
-    disconnectRef.current = null;
-  }, []);
+  useEffect(() => {
+    const innerAtEnd = () => {
+      try {
+        const win = frameRef.current?.contentWindow;
+        const de = win?.document?.documentElement;
+        if (!de || !de.classList.contains('scrollable') || de.style.overflow === 'hidden') return false;
+        return win.scrollY + win.innerHeight >= de.scrollHeight - 2;
+      } catch {
+        return false;
+      }
+    };
+    const hold = () => {
+      const root = rootRef.current;
+      if (!root) return;
+      const top = root.getBoundingClientRect().top + window.scrollY;
+      if (window.scrollY > top + 0.5 && !innerAtEnd()) window.scrollTo({ top, behavior: 'instant' });
+    };
+    window.addEventListener('scroll', hold, { passive: true });
+    hold();
+    return () => {
+      window.removeEventListener('scroll', hold);
+      disconnectRef.current?.();
+      disconnectRef.current = null;
+    };
+  }, [rootRef, frameRef]);
 
   return connect;
 }
