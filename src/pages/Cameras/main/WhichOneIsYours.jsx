@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
 import rainbow from '@/assets/cameras/yours/rainbow.webp';
 import styles from './WhichOneIsYours.module.css';
@@ -93,6 +92,17 @@ const PH = 692;
 const BASE_W = 250;
 const BASE_MM = 150;
 const SPREAD = 0.35;
+
+// 구매하기 링크: 폴라로이드 공식 사이트의 모델 페이지 (Cameras 메인 카드 · 쇼핑 섹션과 같은 주소)
+const POLAROID_US = 'https://www.polaroid.com/en_us';
+const BUY_URL = {
+  now: `${POLAROID_US}/cameras/now-camera`,
+  nowPlus: `${POLAROID_US}/cameras/now-plus-camera`,
+  flip: `${POLAROID_US}/cameras/flip-camera`,
+  mod: `${POLAROID_US}/cameras/mod-camera`,
+  i2: `${POLAROID_US}/cameras/i2-camera`,
+  go: `${POLAROID_US}/cameras/go-camera`,
+};
 
 const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
@@ -265,9 +275,10 @@ export default function WhichOneIsYours() {
             </div>
           </div>
 
-          <Link className={styles.buy} to={p.detailPath}>
-            구매하기
-          </Link>
+          {/* 구매하기 → 폴라로이드 공식 사이트(polaroid.com)의 해당 모델 페이지, 새 창 (PM 요청 — 전: 사이트 안 상세페이지) */}
+          <a className={styles.buy} href={BUY_URL[model]} target="_blank" rel="noopener noreferrer">
+            구매하기<span className={styles.srOnly}> (새 창에서 polaroid.com {p.name} 페이지 열기)</span>
+          </a>
         </div>
       </div>
     </section>

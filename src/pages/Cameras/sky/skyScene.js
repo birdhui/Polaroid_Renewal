@@ -287,6 +287,64 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
   const LOOK = 34.5; // 낮 하늘: 화면 가운데 위도 (57° ~ 12° 가 보임 — 올려다본 하늘)
   const NIGHT_LOOK = 34.5; // 렌즈 속 밤하늘: 화면 가운데 위도 (그대로)
   const DAY_START = 0.02; // 낮 하늘이 처음 보이는 방위 (파노라마 폭 비율) — 해를 등진 쪽(구름이 가장 하얗게 빛남)
+  /*
+   * 파노라마를 끝없이 이어 그리기 — 이음매가 안 보이고, 렉이 없게
+   * - 전: 파노라마 끝과 처음 두 조각을 화면에 따로 늘려 그려서, 두 조각이 만나는 소수점 위치의 화소가 양쪽에서 반씩만 칠해져
+   *   반투명한 세로 줄이 생겼음. 또 가로 1만 px 넘는 사진 한 장을 그대로 그려, 그래픽카드가 한 번에 올릴 수 있는 크기
+   *   (보통 8192 · 16384px)를 넘는 노트북에서는 느린 경로로 그려질 수 있었음.
+   * - 지금: 불러온 뒤 가로 2048px 조각(ImageBitmap)으로 미리 잘라 두는데, 각 조각 오른쪽에 다음 조각 앞부분 OVERLAP px 를 덧붙이고
+   *   마지막 조각엔 파노라마 처음 부분을 덧붙인다. 화면에는 보이는 조각(2~3장)만 그리고, 조각끼리 겹쳐 그려지므로 이음매 화소가
+   *   늘 완전히 칠해진다 → 세로 줄 없음. 그리는 횟수는 전과 같다 (프레임마다 따로 복사하는 일 없음).
+   *   조각이 준비되기 전(불러온 직후 잠깐)에는 전처럼 원본에서 두 조각으로 그린다.
+   */
+  const TILE = 2048;
+  const OVERLAP = 4;
+  const tiles = new Map();
+  const prepareTiles = (img) => {
+    if (tiles.has(img) || typeof createImageBitmap !== 'function') return;
+    tiles.set(img, null);
+    const iw = img.naturalWidth;
+    const ih = img.naturalHeight;
+    const jobs = [];
+    for (let x = 0; x < iw; x += TILE) {
+      const w = Math.min(TILE, iw - x);
+      const c = document.createElement('canvas');
+      c.width = w + OVERLAP;
+      c.height = ih;
+      const cctx = c.getContext('2d');
+      const own = Math.min(w + OVERLAP, iw - x);
+      cctx.drawImage(img, x, 0, own, ih, 0, 0, own, ih);
+      if (own < w + OVERLAP) cctx.drawImage(img, 0, 0, w + OVERLAP - own, ih, own, 0, w + OVERLAP - own, ih); // 파노라마 처음 부분을 이어 붙임
+      jobs.push(createImageBitmap(c).then((bmp) => ({ x, w, bmp })));
+    }
+    Promise.all(jobs)
+      .then((list) => {
+        tiles.set(img, list);
+        skyKey = '';
+        kick();
+      })
+      .catch(() => {});
+  };
+  const drawWrapped = (img, sx, sy, sw, sh, dw, dh) => {
+    prepareTiles(img);
+    const iw = img.naturalWidth;
+    const list = tiles.get(img);
+    if (!list) {
+      const w1 = Math.min(sw, iw - sx);
+      skyCtx.drawImage(img, sx, sy, w1, sh, 0, 0, (w1 / sw) * dw, dh);
+      if (w1 < sw) skyCtx.drawImage(img, 0, sy, sw - w1, sh, (w1 / sw) * dw, 0, ((sw - w1) / sw) * dw, dh);
+      return;
+    }
+    const k = dw / sw;
+    for (let lap = 0; lap < 2; lap += 1) {
+      const base = lap * iw; // 화면이 파노라마 끝을 넘으면 처음 조각들을 한 바퀴 뒤 자리에 다시 그림
+      for (const t of list) {
+        const tx = t.x + base;
+        if (tx + t.w + OVERLAP <= sx || tx >= sx + sw) continue;
+        skyCtx.drawImage(t.bmp, 0, sy, t.w + OVERLAP, sh, (tx - sx) * k, 0, (t.w + OVERLAP) * k, dh);
+      }
+    }
+  };
   const drawSky = (time, lens) => {
     if (!pano.complete || !pano.naturalWidth) return;
     const t = reduce ? 0 : time;
@@ -308,9 +366,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
     const drift = t * SKY_SPEED;
     let x0 = (pw * DAY_START + drift - ww / 2) % pw;
     if (x0 < 0) x0 += pw;
-    const w1 = Math.min(ww, pw - x0);
-    skyCtx.drawImage(pano, x0, y0, w1, wh, 0, 0, (w1 / ww) * W, H);
-    if (w1 < ww) skyCtx.drawImage(pano, 0, y0, ww - w1, wh, (w1 / ww) * W, 0, ((ww - w1) / ww) * W, H);
+    drawWrapped(pano, x0, y0, ww, wh, W, H);
     // 렌즈 원 안: 어두운 렌즈 유리에 비친 밤하늘 + 가장자리만 살짝 어둡게
     if (lens && lens.k > 0.001) {
       const q = W / vw; // 캔버스 px / CSS px
@@ -331,9 +387,7 @@ export function initSkyScene(root, { cameraUrl, filmUrl, photoUrls, heroUrl, nig
         const ny0 = clamp((NIGHT_TOP - NIGHT_LOOK) * nppd - nh / 2, 0, night.naturalHeight - nh);
         let nx0 = (((pw * 0.4 + drift - ww / 2) / pw) * nw) % nw; // 밤하늘은 예전 그대로의 자리에서 같은 속도로 흐름
         if (nx0 < 0) nx0 += nw;
-        const n1 = Math.min(nww, nw - nx0);
-        skyCtx.drawImage(night, nx0, ny0, n1, nh, 0, 0, (n1 / nww) * W, H);
-        if (n1 < nww) skyCtx.drawImage(night, 0, ny0, nww - n1, nh, (n1 / nww) * W, 0, ((nww - n1) / nww) * W, H);
+        drawWrapped(night, nx0, ny0, nww, nh, W, H);
       } else {
         skyCtx.fillStyle = 'rgba(6, 10, 32, 0.8)';
         skyCtx.fillRect(0, 0, W, H);

@@ -3,7 +3,7 @@ import { Link } from 'react-router';
 import { ROUTES } from '@/app/routes.js';
 import { initSkyScene, TOTAL } from './sky/skyScene.js';
 import WhichOneIsYours from './main/WhichOneIsYours.jsx';
-import heroNight from '@/assets/cameras/sky/hero-night-pano.webp'; // hero (렌즈 속): Blender 로 렌더한 어두운 밤 구름 하늘 360° 파노라마 (렌즈에 비친 하늘, 5040×700)
+import heroNight from '@/assets/cameras/sky/hero-night-pano.webp'; // hero (렌즈 속): Blender 로 렌더한 어두운 밤 구름 하늘 360° 파노라마 (렌즈에 비친 하늘, 10080×1400 — 전 5040×700 은 가로를 2배 늘린 이미지라 세로 줄 · 네모 블록이 보였음)
 import heroImg from '@/assets/cameras/sky/hero-sky-pano.webp'; // hero 낮 하늘: takram three-clouds(MIT) 로 렌더한 360° 하늘 파노라마 — 하늘에 떠 있는 흰 구름(올려다본 모습), 옆으로 천천히 흘려 움직임. 큰 화면용 고해상도 (11520×1664, 도당 32px)
 import heroImgM from '@/assets/cameras/sky/hero-sky-pano-m.webp'; // 같은 하늘의 작은 화면용 (7200×1040, 도당 20px) — 휴대폰 메모리 아끼기
 import bgDay from '@/assets/cameras/sky/bg-day.webp'; // 해가 떠오르며 밝아진 하늘 (같은 구름)
