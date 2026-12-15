@@ -267,30 +267,33 @@
  * 회색 점 위에 검은 점 하나가 겹쳐 있고, 질문이 바뀌면 다음 자리로 미끄러져 옮겨 간다.
  */
 /*
- * 질문 진행 표시 (PM 첨부 레퍼런스) — "1 / 5": 지금 번호 크게 #151515, 가는 사선 옅은 회색, 전체 수 작게 #151515.
- * 큰 번호와 작은 수는 아랫줄(글자 바닥)을 맞춘다.
- * 번호가 바뀌면 아래에서 살짝 올라오며 나타난다.
+ * 진척도 (PM 레퍼런스: Vitra Chair Finder) — 답을 고르면 질문 카드와 같은 흰 상자가 그 위를 덮으며 나타나고(card-in),
+ * 가운데에 "2 / 5" 가 아래에서 올라온다. 잠깐(BETWEEN_MS) 뒤 다음 질문 카드로 바뀐다. 평소에는 진행 표시가 없다.
+ * 지금 번호 크게 #151515 · 가는 사선 옅은 회색 · 전체 수 작게 #151515, 큰 번호와 작은 수는 글자 바닥을 맞춘다.
  */
-.counter {
-  position: absolute;
-  bottom: calc(72 * var(--ky) + (var(--pad) - 14) * var(--c)); /* 예전 진행 점보다 조금 아래 — 큰 번호가 버튼 · 막대와 붙지 않게 */
-  left: 50%;
+.between {
+  z-index: 2;
   display: flex;
-  gap: calc(5 * var(--c));
+  align-items: center;
+  justify-content: center;
+}
+
+.counter {
+  display: flex;
+  gap: calc(6 * var(--c));
   align-items: baseline;
   margin: 0;
   color: #151515;
   font-family: var(--compare-font-en, var(--font-sans));
   font-weight: 400;
   line-height: 1;
-  translate: -50% 50%;
 }
 
 .counterNow {
   display: inline-block;
-  font-size: max(20px, calc(26 * var(--c)));
+  font-size: max(28px, calc(44 * var(--c)));
   font-weight: 500;
-  animation: counter-in 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: counter-in 480ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
 }
 
 @keyframes counter-in {
@@ -304,13 +307,13 @@
 .counterSlash {
   align-self: center;
   width: 1px;
-  height: max(16px, calc(20 * var(--c)));
+  height: max(22px, calc(32 * var(--c)));
   background: #d9d9d9;
   rotate: 20deg;
 }
 
 .counterTotal {
-  font-size: max(11px, calc(13 * var(--c)));
+  font-size: max(13px, calc(18 * var(--c)));
 }
 
 @media (prefers-reduced-motion: reduce) {
