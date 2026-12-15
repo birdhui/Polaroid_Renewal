@@ -8,7 +8,8 @@ import { useCallback, useEffect, useRef } from 'react';
  * - 푸터 쪽으로 내려간 상태에서 위로 스크롤하면 바깥부터 되돌림 (페이지가 반쯤 걸친 채 안쪽만 움직이지 않게)
  * - 헤더 글자색: 안쪽 __filmHeaderLight() → 헤더 data-history-theme (SiteHeader 약속)
  * - 안쪽에서 영상 전체 화면 · 필터 창이 열리면(__filmOverlay) 공통 헤더를 가림
- * - 공통 스크롤바는 이 페이지에서 숨김 (스크롤은 안쪽 페이지의 스크롤바가 보여 줌)
+ * - 공통 스크롤바: 안쪽(Film 본문) + 바깥(공통 푸터)을 한 줄로 이어서 보여 줌 — window.__siteScroll 로 위치를 알려 줌 (SiteScrollbar)
+ *   (전: 공통 스크롤바를 숨겼는데 안쪽 페이지에도 스크롤바가 없어 Film 에는 스크롤바가 전혀 보이지 않았음)
  * - 안쪽이 끝(FAQ 끝)에 닿기 전에는 바깥 페이지를 맨 위에 고정 — 들어가자마자(인트로 재생 · iframe 로딩 중) 스크롤하면
  *   안쪽이 못 움직여 스크롤이 바깥으로 새고 공통 푸터가 먼저 보이던 문제. 휠 · 터치 · 키보드 어떤 입력이든 막히도록 스크롤 위치로 잡는다
  */
@@ -25,7 +26,6 @@ export function useFilmIntroFrame(rootRef, frameRef) {
     const controller = new AbortController();
     const { signal } = controller;
     const header = document.querySelector('header');
-    const bar = () => document.querySelector('[data-tone][aria-hidden="true"]');
     let raf = 0;
     let lastTone = '';
     let overlay = false;
@@ -51,8 +51,27 @@ export function useFilmIntroFrame(rootRef, frameRef) {
       overlay = on;
       if (header) header.style.visibility = on ? 'hidden' : '';
     };
-    const outerBar = bar();
-    if (outerBar) outerBar.style.visibility = 'hidden';
+    // 공통 스크롤바에 안쪽 + 바깥 스크롤을 합쳐서 알려 줌
+    const outerTop = () => root.getBoundingClientRect().top + window.scrollY;
+    const innerMax = () => Math.max(0, doc.documentElement.scrollHeight - win.innerHeight);
+    const outerMax = () => Math.max(0, document.documentElement.scrollHeight - window.innerHeight - outerTop());
+    window.__siteScroll = {
+      // 막대 자리(x, y)의 바탕이 어두운지 — Film 본문 위면 본문이 알려 주는 값, 푸터 쪽이면 undefined (공통 판정에 맡김)
+      darkAt: (x, y) => {
+        const r = frameRef.current?.getBoundingClientRect();
+        if (!r || y < r.top || y >= r.bottom || !win.__filmLightAt) return undefined;
+        return !win.__filmLightAt(y - r.top);
+      },
+      metrics: () => ({ y: win.scrollY + Math.max(0, outerOffset()), max: innerMax() + outerMax() }),
+      scrollTo: (y) => {
+        const im = innerMax();
+        if (y <= im) { window.scrollTo({ top: outerTop(), behavior: 'instant' }); win.scrollTo({ top: y, behavior: 'instant' }); }
+        else { win.scrollTo({ top: im, behavior: 'instant' }); window.scrollTo({ top: outerTop() + (y - im), behavior: 'instant' }); }
+      },
+    };
+    const notify = () => window.dispatchEvent(new Event('site-scroll'));
+    win.addEventListener('scroll', notify, { passive: true, signal });
+    notify();
     const loop = () => {
       if (header) {
         const overFooter = root.getBoundingClientRect().bottom < (header.offsetHeight + 20) * 0.6;
@@ -71,7 +90,8 @@ export function useFilmIntroFrame(rootRef, frameRef) {
       controller.abort();
       cancelAnimationFrame(raf);
       setOverlay(false);
-      if (outerBar) outerBar.style.visibility = '';
+      delete window.__siteScroll;
+      notify();
       if (header) delete header.dataset.historyTheme;
     };
   }, [rootRef, frameRef]);

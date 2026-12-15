@@ -657,6 +657,9 @@ const EMBED = window.parent !== window;
 if (EMBED) document.documentElement.classList.add('embed');
 let headerLight = true, bgLight = true;                                  // 맨 위(헤더 자리)가 밝은 바탕인지 — 앱 헤더 글자색을 정할 때 씀
 window.__filmHeaderLight = () => headerLight;
+let lowFindTop = 1e9;                                   // Find your Film 섹션 위 끝 (화면 px) — 아래쪽 흐름에서 매 프레임 갱신
+// 화면 높이 y 자리의 바탕이 밝은지 (앱 공통 스크롤바 색 — 헤더와 같은 기준을 막대 자리에서 판단: 흰 섹션이 올라오는 동안 위는 어둡고 아래는 흰 경우)
+window.__filmLightAt = (y) => lowFindTop <= y || (bgLight && cS <= 0);
 let overlayUntil = 0;                                     // 영상 전체 화면 · 필터 창이 열려 있거나 닫히는 중인 동안 앱 헤더·스크롤바를 가림
 window.__filmOverlay = () => {
   const open = !!(document.querySelector('#player.on') || document.querySelector('#fdrawer.on'));
@@ -1596,6 +1599,7 @@ function lowerFlow() {
   const findTop = off <= 0 ? H : H - off;
   // 필터 창이 열린 채 다른 섹션으로 넘어가면(화면 가운데가 Find your Film 을 벗어나면) 저절로 닫힘
   if (FD.drawer.classList.contains('on') && (findTop > H * 0.5 || findTop + hF < H * 0.5)) closeDrawer();
+  lowFindTop = findTop;
   headerLight = findTop <= 64 || (bgLight && cS <= 0);   // 흰 섹션이 헤더 자리까지 올라왔거나, 인트로의 흰 바탕일 때
   if (place(FD.root, findTop, hF)) {
     FD.stage.style.transform = MOBILE ? `translate(${(W - 430 * sL) / 2}px, ${Math.max(0, (hF - 840 * sL) / 2)}px) scale(${sL})` : fit;   // 모바일: 화면이 더 길면 내용을 세로 가운데 (위·아래 여백 같게)
