@@ -1740,10 +1740,10 @@ addEventListener('touchmove', lensTouch, { passive: true });
   // 링크 3열 (주소가 정해진 Quick Links 만 이동, 나머지는 기존처럼 글자만)
   const COLUMNS = [
     { title: 'QUICK LINKS', x: 1382.5, items: [['Brand', '/'], ['History', '/history'], ['Cameras', '/cameras'], ['Film', '/film'], ['Compare', '/compare']] },
-    { title: 'SOCIALS', x: 1529, items: [['Instagram'], ['Linkedin'], ['YouTube']] },
+    { title: 'SOCIALS', x: 1529, items: [['Instagram', 'https://www.instagram.com/polaroid/'], ['TikTok', 'https://www.tiktok.com/@polaroid'], ['YouTube', 'https://www.youtube.com/c/PolaroidOfficial']] },   // 공식 계정 · 새 창 (공통 SiteFooter 와 같음)
     { title: 'LEGAL', x: 1675, items: [['Terms of Service'], ['Privacy Policy'], ['Imprint']] },
   ];
-  document.getElementById('fcols').innerHTML = COLUMNS.map((c) => `<div class="column" style="--x:${c.x}"><p class="heading">${c.title}</p><ul>${c.items.map(([l, to]) => `<li class="item">${to ? `<a href="${to}" class="link">${l}</a>` : `<span>${l}</span>`}</li>`).join('')}</ul></div>`).join('');
+  document.getElementById('fcols').innerHTML = COLUMNS.map((c) => `<div class="column" style="--x:${c.x}"><p class="heading">${c.title}</p><ul>${c.items.map(([l, to]) => `<li class="item">${to ? `<a href="${to}" class="link"${/^https?:/.test(to) ? ' target="_blank" rel="noopener noreferrer"' : ''}>${l}</a>` : `<span>${l}</span>`}</li>`).join('')}</ul></div>`).join('');
   // 서명 SVG
   const svg = document.getElementById('fsig'), NS = 'http://www.w3.org/2000/svg';
   svg.setAttribute('viewBox', `0 0 ${SIGNATURE_SIZE.w} ${SIGNATURE_SIZE.h}`);
