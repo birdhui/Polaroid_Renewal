@@ -267,44 +267,74 @@
  * 회색 점 위에 검은 점 하나가 겹쳐 있고, 질문이 바뀌면 다음 자리로 미끄러져 옮겨 간다.
  */
 /*
- * 질문 진행 표시 — 점 레퍼런스(PM 첨부 이미지): 지금 질문은 점 4개 길이의 알약, 나머지는 작은 동그라미.
- * 점 사이 간격 = 점 지름. 다음 질문으로 가면 알약이 줄며 옆 점이 알약으로 늘어난다.
- * 흰 카드 위라 색은 반대로: 알약 #151515 50%, 점 #151515 20%. 자리는 예전 진행 점과 같다.
+ * 진척도 (PM 레퍼런스: Vitra Chair Finder) — 답을 고르면 질문 카드와 같은 흰 상자가 그 위를 덮으며 나타나고(card-in),
+ * 가운데에 "2 / 5" 가 아래에서 올라온다. 잠깐(BETWEEN_MS) 뒤 다음 질문 카드로 바뀐다. 평소에는 진행 표시가 없다.
+ * 지금 번호 크게 #151515 · 가는 사선 옅은 회색 · 전체 수 작게 #151515, 큰 번호와 작은 수는 글자 바닥을 맞춘다.
  */
-.steps {
-  --dot: max(6px, calc(8 * var(--c)));
-
-  position: absolute;
-  bottom: calc(72 * var(--ky) + (var(--pad) - 8 + var(--dot-d) / 2) * var(--c));
-  left: 50%;
+.between {
+  z-index: 2;
   display: flex;
-  gap: var(--dot);
   align-items: center;
+  justify-content: center;
+}
+
+/*
+ * 비율은 PM 첨부 캡처(Vitra "4 / 7")를 픽셀로 재서 큰 번호의 대문자 높이(cap) 기준으로 옮겼다.
+ *   큰 번호 cap 38px 기준 → 작은 수 cap 18 (0.47배) · 사선 높이 33 (0.87cap) · 사선 가로 폭 20 (0.53cap, 세로에서 약 31° 기울기)
+ *   사선 굵기 약 2px (0.055cap) · 색 #dcdcdc · 큰 번호 ↔ 사선 6px (0.16cap) · 사선 ↔ 작은 수 1px (0.03cap)
+ *   사선 아랫끝과 작은 수 바닥은 큰 번호 바닥보다 2px (0.05cap) 위.
+ * cap 단위는 .counter 의 글자 크기(= 큰 번호) 기준.
+ */
+.counter {
+  display: flex;
+  align-items: baseline;
   margin: 0;
-  padding: 0;
-  list-style: none;
-  translate: -50% 50%;
+  color: #151515;
+  font-family: var(--compare-font-en, var(--font-sans));
+  font-size: max(28px, calc(44 * var(--c)));
+  font-weight: 400;
+  line-height: 1;
 }
 
-.stepDot {
+.counterNow {
+  display: inline-block;
+  font-weight: 500;
+  animation: counter-in 480ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
+}
+
+@keyframes counter-in {
+  from {
+    opacity: 0;
+    transform: translateY(40%);
+  }
+}
+
+/* 가는 사선 — 글자가 아니라 선으로 그려 굵기 · 기울기 · 여백을 레퍼런스에 맞춘다 */
+.counterSlash {
   flex: none;
-  width: var(--dot);
-  height: var(--dot);
-  background: rgb(21 21 21 / 0.2);
-  border-radius: calc(var(--dot) / 2);
-  transition:
-    width 0.5s cubic-bezier(0.65, 0, 0.35, 1),
-    background-color 0.35s ease;
+  width: 0.53cap;
+  height: 0.87cap;
+  margin: 0 0.03cap 0 0.11cap; /* 큰 번호 오른쪽 기본 여백(사이드 베어링)을 빼고 잰 간격이 0.16cap 이 되도록 */
+  overflow: visible;
+  translate: 0 -0.05cap;
 }
 
-.stepDot[data-on='true'] {
-  width: calc(var(--dot) * 4);
-  background: rgb(21 21 21 / 0.5);
+.counterSlash line {
+  stroke: #dcdcdc;
+  stroke-width: max(1px, 0.055cap);
+  stroke-linecap: butt;
+  vector-effect: non-scaling-stroke;
+}
+
+.counterTotal {
+  display: inline-block;
+  font-size: 0.47em;
+  translate: 0 -0.106cap; /* 큰 번호 0.05cap = 작은 수 자기 cap 의 0.05 / 0.47 */
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stepDot {
-    transition: none;
+  .counterNow {
+    animation: none;
   }
 }
 
@@ -416,21 +446,25 @@
   cursor: default;
 }
 
-/* ---- 슬라이더 (참고 영상) ---- */
+/* ---- 슬라이더 (PM 첨부 레퍼런스: 위에 숫자, 아래 가는 막대 + 흰 알약 손잡이) ---- */
 .ruler {
   /*
-   * 슬라이더 — 가는 막대(왼쪽부터 손잡이까지 검게 채워짐) + 흰 동그라미 손잡이 + 막대 아래에 깔린 선택지 문구(지금 고른 것만 진하게).
-   * 막대 색은 시안 사진 기준: 채움 #151515 · 빈 곳 #d9d9d9.
-   * 위에서부터: 손잡이(--thumb) → 간격(--label-gap) → 문구(--label-h). 문구 아랫끝이 진행 점 위 --dot-gap.
-   * 막대는 카드 양쪽에서 --inset 만큼 들어와 있고, 선택지(첫 ~ 마지막)는 막대 양끝에서 다시 --stop-pad 만큼 안쪽에 놓인다.
+   * 슬라이더 — 선택지 수만큼 칸으로 나뉜 가는 막대 + 흰 알약 손잡이(안에 짙은 회색 짧은 막대).
+   * 왼쪽 끝부터 손잡이 가운데까지 #151515 로 채워지고, 빈 칸은 #efefef. 칸 사이는 흰 틈.
+   * 선택지 문구는 막대 위, 각 칸 가운데. 지금 고른 것만 #151515, 멀어질수록 옅게 (거리 1 · 2+).
+   * 레퍼런스보다 막대는 얇게(--bar-h), 손잡이 안 막대는 조금 작게(--grip-w · --grip-h) — PM 요청.
+   * 위에서부터: 문구(--label-h) → 간격(--label-gap) → 손잡이(--knob-h). 손잡이 아랫끝이 진행 점 위 --dot-gap.
    */
-  --thumb: 34;
-  --bar-h: 10;
-  --label-gap: 10;
-  --label-h: 16;
-  --slider-h: calc(var(--thumb) + var(--label-gap) + var(--label-h));
+  --label-h: 20;
+  --label-gap: 12;
+  --knob-w: 36;
+  --knob-h: 24;
+  --grip-w: 14;
+  --grip-h: 4;
+  --bar-h: 5;
+  --gap-w: 2;
+  --slider-h: calc(var(--label-h) + var(--label-gap) + var(--knob-h));
   --inset: 76;
-  --stop-pad: 46;
 
   position: absolute;
   top: calc((var(--card-h) - var(--pad) - var(--dot-d) - var(--dot-gap) - var(--slider-h)) * var(--c));
@@ -443,36 +477,49 @@
   outline: none;
 }
 
-/* 막대: --t(0~1)는 RulerCard.jsx 가 프레임마다 넣는 손잡이 자리 */
+/* 막대: --t(0~1)는 RulerCard.jsx 가 프레임마다 넣는 손잡이 자리, --n 은 선택지(칸) 수 */
 .rail {
   position: absolute;
-  top: calc((var(--thumb) - var(--bar-h)) / 2 * var(--c));
+  top: calc((var(--label-h) + var(--label-gap) + (var(--knob-h) - var(--bar-h)) / 2) * var(--c));
   right: calc(var(--inset) * var(--c));
   left: calc(var(--inset) * var(--c));
   height: calc(var(--bar-h) * var(--c));
-  background: #d9d9d9;
+  background: #efefef;
   border-radius: 999px;
 }
 
+/* 왼쪽 끝 ~ 손잡이 가운데까지 검게 채움 (첫 칸 가운데 = 0, 마지막 칸 가운데 = 1) */
 .railFill {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
-  width: calc(var(--stop-pad) * var(--c) + var(--t, 0) * (100% - 2 * var(--stop-pad) * var(--c)));
+  width: calc((var(--t, 0) * (var(--n) - 1) + 0.5) / var(--n) * 100%);
   background: #151515;
-  border-radius: 999px;
+  border-radius: 999px 0 0 999px; /* 오른쪽 끝은 손잡이 밑에 가려진다 */
 }
 
-/* 선택지가 놓이는 자리 — 손잡이와 문구가 이 안에서 0~100% 로 움직인다 */
+/* 칸 사이 흰 틈 */
+.railGap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--g) * 100%);
+  width: calc(var(--gap-w) * var(--c));
+  background: #fff;
+  translate: -50% 0;
+}
+
+/* 선택지가 놓이는 자리 — 첫 칸 가운데 ~ 마지막 칸 가운데. 손잡이와 문구가 이 안에서 0~100% 로 놓인다 */
 .stops {
   position: absolute;
   top: 0;
-  right: calc(var(--stop-pad) * var(--c));
+  right: calc(100% / (2 * var(--n)));
   bottom: 0;
-  left: calc(var(--stop-pad) * var(--c));
+  left: calc(100% / (2 * var(--n)));
 }
 
+/* 손잡이: 흰 알약 + 그림자, 가운데에 짙은 회색 짧은 막대 */
 .knob {
   position: absolute;
   top: 50%;
@@ -480,12 +527,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: calc(var(--thumb) * var(--c));
-  height: calc(var(--thumb) * var(--c));
+  width: calc(var(--knob-w) * var(--c));
+  height: calc(var(--knob-h) * var(--c));
   background: #fff;
-  border-radius: 50%;
+  border-radius: 999px;
   box-shadow:
-    0 calc(2 * var(--c)) calc(10 * var(--c)) rgb(0 0 0 / 0.18),
+    0 calc(2 * var(--c)) calc(10 * var(--c)) rgb(0 0 0 / 0.16),
     0 0 0 1px rgb(0 0 0 / 0.04);
   translate: -50% -50%;
   cursor: grab;
@@ -494,11 +541,18 @@
     box-shadow 160ms ease;
 }
 
+.knobGrip {
+  width: calc(var(--grip-w) * var(--c));
+  height: calc(var(--grip-h) * var(--c));
+  background: #4d4d4d;
+  border-radius: 999px;
+}
+
 .ruler[data-dragging='true'] .knob {
   cursor: grabbing;
   scale: 1.08;
   box-shadow:
-    0 calc(3 * var(--c)) calc(14 * var(--c)) rgb(0 0 0 / 0.24),
+    0 calc(3 * var(--c)) calc(14 * var(--c)) rgb(0 0 0 / 0.22),
     0 0 0 1px rgb(0 0 0 / 0.04);
 }
 
@@ -508,39 +562,28 @@
   outline-offset: calc(3 * var(--c));
 }
 
-/* 손잡이 안의 < > */
-.knobArrows {
-  width: calc(18 * var(--c));
-  height: calc(9 * var(--c));
-  overflow: visible;
-  fill: none;
-  stroke: #8d8d8d;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 1.3;
-}
-
-/* 막대 아래 선택지 문구: 선택지 자리 바로 밑에 가운데를 맞춰 깔린다. 지금 가리키는 것만 진하게 */
+/* 막대 위 선택지 문구: 각 칸 가운데에 맞춰 놓인다. 지금 고른 것만 진하고 멀어질수록 옅게 */
 .stopLabel {
   position: absolute;
-  top: calc(100% + ((var(--thumb) - var(--bar-h)) / 2 + var(--label-gap)) * var(--c));
+  bottom: calc(100% + ((var(--knob-h) - var(--bar-h)) / 2 + var(--label-gap)) * var(--c));
   left: calc(var(--k) * 100%);
-  color: #9b9b9b;
+  color: #d4d4d4;
   font-size: calc(14 * var(--c));
-  font-weight: 400;
+  font-weight: 500;
   letter-spacing: -0.03em;
   line-height: calc(var(--label-h) * var(--c));
   white-space: nowrap;
   pointer-events: none;
   translate: -50% 0;
-  transition:
-    color 160ms ease,
-    font-weight 160ms ease;
+  transition: color 200ms ease;
 }
 
-.stopLabel[data-active='true'] {
+.stopLabel[data-dist='1'] {
+  color: #9b9b9b;
+}
+
+.stopLabel[data-dist='0'] {
   color: #151515;
-  font-weight: 600;
 }
 
 .card[data-locked='true'] {
@@ -699,6 +742,10 @@
   }
 
   .knob {
+    transition: none;
+  }
+
+  .stopLabel {
     transition: none;
   }
 }
