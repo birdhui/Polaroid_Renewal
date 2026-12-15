@@ -251,3 +251,13 @@
   .cam, .dim i, .dim span { animation: none; }
   .cmp, .opt { transition: none; }
 }
+
+/* 화면에는 안 보이고 스크린리더만 읽는 글자 (구매하기 — 새 창 안내) */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
