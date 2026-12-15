@@ -449,7 +449,7 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         onIndexChange={setIndex}
         // 버튼 질문은 답하기 전에는 아무것도 눌려 있지 않게 보여 준다 (이미 답했거나 이번에 고른 경우에만 표시)
         picked={Boolean(answers[step.id]) || touchedStep === step.id}
-        // 이번 질문에서 골랐으면 ">" 가 깜빡이며 넘어가라고 알려 준다 (고르기만 해서는 넘어가지 않는다)
+        // 이번 질문에서 골랐으면 ">" 가 깜빡인다 (고르면 곧 저절로 넘어간다 — ChoiceCard · RulerCard)
         ready={touchedStep === step.id}
         canGoBack={stepIndex > 0}
         locked={locked}
@@ -457,13 +457,15 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         onConfirm={(picked) => onChoose(step.id, step.options[Number.isInteger(picked) ? picked : index].id)}
         isLast={stepIndex === steps.length - 1}
       />
-      {/* 질문 진행 점 (Figma 4910:2563): 회색 점 위로 검은 점이 지금 질문 자리로 미끄러져 옮겨 간다 */}
-      <div className={styles.dots} role="status" aria-label={`질문 ${stepIndex + 1} / ${steps.length}`} style={{ '--step': stepIndex }}>
-        {steps.map((item) => (
-          <span key={item.id} className={styles.dot} aria-hidden="true" />
+      {/* 질문 진행 표시 — Cameras 페이지 인디케이터와 같은 모양: 01 02 03 … 회색 번호, 지금 질문 번호만 진하고 그 뒤로 선이 늘어난다 */}
+      <ol className={styles.steps} aria-label={`질문 ${stepIndex + 1} / ${steps.length}`}>
+        {steps.map((item, i) => (
+          <li key={item.id} className={styles.stepNum} data-on={i === stepIndex} aria-current={i === stepIndex ? 'step' : undefined}>
+            <span>{String(i + 1).padStart(2, '0')}</span>
+            <i aria-hidden="true" />
+          </li>
         ))}
-        <span className={styles.dotActive} aria-hidden="true" />
-      </div>
+      </ol>
     </section>
   );
 }
