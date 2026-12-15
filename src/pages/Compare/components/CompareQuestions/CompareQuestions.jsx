@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import CameraDetail, { containRect, detailFrontRect } from '@/pages/Compare/components/CameraDetail/CameraDetail.jsx';
+import CameraDetail, { boxForContent, containRect, contentBox, detailFrontRect, drawnRect } from '@/pages/Compare/components/CameraDetail/CameraDetail.jsx';
 import { COMPARE_PRODUCTS } from '@/pages/Compare/data/compareProducts.js';
 import {
   BIG_CAMERA,
@@ -197,14 +197,24 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
       return;
     }
     const to = containRect(el.getBoundingClientRect(), el.naturalWidth, el.naturalHeight);
-    setFlight({ kind: 'close', id, src: el.currentSrc || el.src, from: info.from, to });
+    // 출발 자리: 상세 360° 사진 속 카메라가 그려진 부분에 이 카메라 사진의 카메라 부분을 겹친다 (사진마다 여백이 달라 상자끼리 맞추면 튐)
+    const from = info.drawn ? boxForContent(info.drawn, contentBox(el)) : info.from;
+    setFlight({ kind: 'close', id, src: el.currentSrc || el.src, from, to });
   };
   useEffect(() => {
     const flyer = flyerRef.current;
     if (!flight || !flyer) return undefined;
     const box = (r) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     const opening = flight.kind === 'open';
-    const animation = flyer.animate([box(flight.from), box(flight.to)], {
+    // 여는 카메라의 도착 자리: 상세 360° 사진 속 카메라가 실제로 그려진 부분에 맞춘다 (계산한 사진 상자로 가면 도착 순간 커졌다 작아지며 튐)
+    // 360° 사진이 아직 안 불러졌으면 계산한 자리로 간다.
+    let to = flight.to;
+    if (opening) {
+      const front = document.querySelector('[role="dialog"] [data-front]');
+      const drawn = front && front.complete && front.naturalWidth ? drawnRect(front) : null;
+      if (drawn) to = boxForContent(drawn, contentBox(flyer));
+    }
+    const animation = flyer.animate([box(flight.from), box(to)], {
       duration: opening ? OPEN_FLIGHT : RETURN_SHRINK,
       delay: opening ? 0 : RETURN_HOLD,
       easing: opening ? OPEN_EASE : RETURN_EASE,
