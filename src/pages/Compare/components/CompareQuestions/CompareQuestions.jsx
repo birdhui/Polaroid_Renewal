@@ -486,7 +486,9 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         <div className={`${styles.card} ${styles.between}`} role="status" aria-label={`질문 ${between} / ${steps.length}`}>
           <p className={styles.counter} aria-hidden="true">
             <span className={styles.counterNow}>{between}</span>
-            <span className={styles.counterSlash} />
+            <svg className={styles.counterSlash} viewBox="0 0 20 33" preserveAspectRatio="none" focusable="false">
+              <line x1="0" y1="33" x2="20" y2="0" />
+            </svg>
             <span className={styles.counterTotal}>{steps.length}</span>
           </p>
         </div>
