@@ -37,7 +37,7 @@ function AnswerIcon({ name }) {
  */
 const ADVANCE_DELAY = 280; // 고른 버튼이 검게 바뀐 것을 보여 주고 넘어가기까지(ms) — 시안 없는 임시값
 
-export default function ChoiceCard({ variant, title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, picked = true, ready = false }) {
+export default function ChoiceCard({ variant, title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, picked = true }) {
   const buttons = useRef([]);
   const last = options.length - 1;
   const advanceTimer = useRef(0);
@@ -71,7 +71,6 @@ export default function ChoiceCard({ variant, title, options, index, onIndexChan
         type="button"
         className={styles.arrow}
         data-side="right"
-        data-ready={ready && picked && !locked}
         onClick={() => onConfirm()}
         disabled={locked || !picked}
         aria-label={isLast ? '선택 완료하고 결과 보기' : '선택하고 다음 질문'}
