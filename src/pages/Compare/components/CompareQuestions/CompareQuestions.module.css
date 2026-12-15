@@ -278,20 +278,26 @@
   justify-content: center;
 }
 
+/*
+ * 비율은 PM 첨부 캡처(Vitra "4 / 7")를 픽셀로 재서 큰 번호의 대문자 높이(cap) 기준으로 옮겼다.
+ *   큰 번호 cap 38px 기준 → 작은 수 cap 18 (0.47배) · 사선 높이 33 (0.87cap) · 사선 가로 폭 20 (0.53cap, 세로에서 약 31° 기울기)
+ *   사선 굵기 약 2px (0.055cap) · 색 #dcdcdc · 큰 번호 ↔ 사선 6px (0.16cap) · 사선 ↔ 작은 수 1px (0.03cap)
+ *   사선 아랫끝과 작은 수 바닥은 큰 번호 바닥보다 2px (0.05cap) 위.
+ * cap 단위는 .counter 의 글자 크기(= 큰 번호) 기준.
+ */
 .counter {
   display: flex;
-  gap: calc(6 * var(--c));
   align-items: baseline;
   margin: 0;
   color: #151515;
   font-family: var(--compare-font-en, var(--font-sans));
+  font-size: max(28px, calc(44 * var(--c)));
   font-weight: 400;
   line-height: 1;
 }
 
 .counterNow {
   display: inline-block;
-  font-size: max(28px, calc(44 * var(--c)));
   font-weight: 500;
   animation: counter-in 480ms cubic-bezier(0.22, 1, 0.36, 1) 120ms backwards;
 }
@@ -303,17 +309,27 @@
   }
 }
 
-/* 가는 사선 — 글자가 아니라 선으로 그려 굵기 · 기울기를 레퍼런스에 맞춘다 */
+/* 가는 사선 — 글자가 아니라 선으로 그려 굵기 · 기울기 · 여백을 레퍼런스에 맞춘다 */
 .counterSlash {
-  align-self: center;
-  width: 1px;
-  height: max(22px, calc(32 * var(--c)));
-  background: #d9d9d9;
-  rotate: 20deg;
+  flex: none;
+  width: 0.53cap;
+  height: 0.87cap;
+  margin: 0 0.03cap 0 0.11cap; /* 큰 번호 오른쪽 기본 여백(사이드 베어링)을 빼고 잰 간격이 0.16cap 이 되도록 */
+  overflow: visible;
+  translate: 0 -0.05cap;
+}
+
+.counterSlash line {
+  stroke: #dcdcdc;
+  stroke-width: max(1px, 0.055cap);
+  stroke-linecap: butt;
+  vector-effect: non-scaling-stroke;
 }
 
 .counterTotal {
-  font-size: max(13px, calc(18 * var(--c)));
+  display: inline-block;
+  font-size: 0.47em;
+  translate: 0 -0.106cap; /* 큰 번호 0.05cap = 작은 수 자기 cap 의 0.05 / 0.47 */
 }
 
 @media (prefers-reduced-motion: reduce) {
