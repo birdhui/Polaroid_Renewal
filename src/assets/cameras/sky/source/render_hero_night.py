@@ -1,5 +1,6 @@
 # hero-night-pano.webp 를 만든 Blender(bpy 5.3) 스크립트 — 렌즈에 비친 어두운 밤 구름 하늘 360° 파노라마
-# 실행: python3 render_hero_night.py -- 5040 700 night_pano.png 14 pano 0.505 8 58  (이후 미세 노이즈 → webp q90)
+# 실행: python3 render_hero_night.py -- 10080 1400 night_pano.png 10 pano 0.505 8 58  (이후 좌우 끝 이음매 맞춤 · 미세 노이즈 → webp q92)
+# (2026-12-15 다시 렌더: 전 5040x700 은 2520 폭을 가로로 2배 늘린 이미지라 화면에서 세로 줄 · 네모 블록이 보였음)
 import bpy, sys, math, time, mathutils
 a=sys.argv[sys.argv.index('--')+1:]
 W,H=int(a[0]),int(a[1]); OUT=a[2]; S=int(a[3])
