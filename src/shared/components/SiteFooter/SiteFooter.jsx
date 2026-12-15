@@ -53,6 +53,23 @@ const SPEED_CURVE = 0.78; // 단어 안에서 펜이 빨라지는 정도: 지난
 const LIFT_MS = 45; // 글자 안에서 펜을 잠깐 뗄 때
 const WORD_GAP_MS = 150; // Edwin 과 Land 사이에 펜을 떼는 시간
 const SWASH_GAP_MS = 70; // 서명을 다 쓰고 밑줄을 긋기 전 잠깐
+/*
+ * 펜을 새로 대는 획(앞 획 끝에서 이어지지 않는 획)은 시작점 뒤쪽으로 펜 반지름만큼 '들어오는 길'을 붙인다.
+ * 펜 끝(마스크 획)은 굵은 둥근 원이라, 획 시작점에서 바로 그리기 시작하면 첫 순간 원 하나만큼의 잉크가 한꺼번에 드러나
+ * 획 자리에 '점'을 먼저 찍고 쓰는 것처럼 보였다 (특히 Land 의 L 윗부분). 들어오는 길은 잉크가 없는 빈 곳이라,
+ * 펜 원이 바깥에서 들어오며 획 끝부터 차례로 드러난다 → 획을 따라 처음부터 써진다.
+ */
+const LEAD = SIGNATURE_STROKE_WIDTH / 2;
+const nums = (d) => d.match(/-?\d+(?:\.\d+)?/g).map(Number);
+const STROKES = SIGNATURE_STROKES.map((stroke, i) => {
+  const p = nums(stroke.d);
+  const prev = i > 0 ? nums(SIGNATURE_STROKES[i - 1].d) : null;
+  if (prev && prev[prev.length - 2] === p[0] && prev[prev.length - 1] === p[1]) return { ...stroke, lead: 0 }; // 앞 획에서 이어짐
+  const l = Math.hypot(p[2] - p[0], p[3] - p[1]) || 1;
+  const ax = p[0] - ((p[2] - p[0]) / l) * LEAD;
+  const ay = p[1] - ((p[3] - p[1]) / l) * LEAD;
+  return { ...stroke, lead: LEAD, d: `M${ax.toFixed(1)} ${ay.toFixed(1)} L${stroke.d.slice(1).trim()}` };
+});
 const SWASH_MS = 320; // 밑줄을 그어 올리는 시간 (처음에 빠르고 끝에서 살짝 풀림)
 const SWASH_EASE = 'cubic-bezier(.33, 1, .68, 1)'; // = easeOutCubic (펜 끝 빛도 같은 곡선으로 따라감)
 function useSignatureWrite(svgRef) {
@@ -65,21 +82,26 @@ function useSignatureWrite(svgRef) {
     const swash = svg.querySelector('[data-swash]');
     const nib = svg.querySelector('[data-nib]');
     const eff = (s) => (s.fast ? s.len / RETRACE_SPEED : s.len);
-    const total = SIGNATURE_STROKES.reduce((sum, s) => sum + eff(s), 0);
-    const wordLen = SIGNATURE_STROKES.reduce((m, s) => ((m[s.word] = (m[s.word] || 0) + eff(s)), m), []);
+    const total = STROKES.reduce((sum, s) => sum + eff(s), 0);
+    const wordLen = STROKES.reduce((m, s) => ((m[s.word] = (m[s.word] || 0) + eff(s)), m), []);
     // 획 길이를 실제 길이(px 단위)로 재서 점선 간격으로 쓴다.
     // (전: pathLength="1" 로 길이를 1로 맞추고 점선 '1 1' 을 썼는데, iOS 사파리는 마스크 안 경로의 pathLength 를 무시해
     //  점선이 1px 간격으로 잘게 끊겨 서명이 회색 점선처럼 깨져 보였음)
     const lens = paths.map((p) => p.getTotalLength());
     const swashLen = swash ? swash.getTotalLength() : 0;
+    // 점선 간격: 선 L + 빈칸 (L + GAP). 숨길 때는 오프셋을 L + GAP/2 로 둬서, 선 조각이 획 시작점보다 앞(획 밖)에서 끝나게 한다.
+    // (전: 간격 L L · 오프셋 L 이라 길이 0 인 선 조각 끝이 정확히 획 시작점에 걸려, 둥근 펜 끝(linecap round)이
+    //  아직 쓰지 않은 획 자리 — 특히 Land 첫 획 위 — 에 미리 '점'으로 찍혀 보였음. 브라우저에 따라 보이거나 안 보임)
+    const GAP = 4;
     const dash = (p, L) => {
-      p.style.strokeDasharray = `${L} ${L}`;
+      p.style.strokeDasharray = `${L} ${L + GAP}`;
     };
+    const hidden = (L) => L + GAP / 2;
     paths.forEach((p, i) => dash(p, lens[i]));
     if (swash) dash(swash, swashLen);
     const hideStrokes = () => {
-      paths.forEach((p, i) => (p.style.strokeDashoffset = String(lens[i])));
-      if (swash) swash.style.strokeDashoffset = String(swashLen);
+      paths.forEach((p, i) => (p.style.strokeDashoffset = String(hidden(lens[i]))));
+      if (swash) swash.style.strokeDashoffset = String(hidden(swashLen));
     };
     let anims = [];
     let raf = 0;
@@ -107,8 +129,8 @@ function useSignatureWrite(svgRef) {
       let t = 0;
       let wordStart = 0;
       let wordDone = 0; // 이 단어에서 이미 쓴 길이
-      SIGNATURE_STROKES.forEach((s, i) => {
-        if (i === 0 || SIGNATURE_STROKES[i - 1].word !== s.word) {
+      STROKES.forEach((s, i) => {
+        if (i === 0 || STROKES[i - 1].word !== s.word) {
           if (i > 0) t += WORD_GAP_MS;
           wordStart = t;
           wordDone = 0;
@@ -120,8 +142,8 @@ function useSignatureWrite(svgRef) {
         const b = wordStart + W * Math.pow(wordDone / wordLen[s.word], SPEED_CURVE);
         const start = Math.max(t, a);
         const dur = Math.max(12, b - start);
-        anims.push(paths[i].animate([{ strokeDashoffset: lens[i] }, { strokeDashoffset: 0 }], { duration: dur, delay: start, easing: 'linear', fill: 'both' }));
-        plan.push([paths[i], start, dur, lens[i], false]);
+        anims.push(paths[i].animate([{ strokeDashoffset: hidden(lens[i]) }, { strokeDashoffset: 0 }], { duration: dur, delay: start, easing: 'linear', fill: 'both' }));
+        plan.push([paths[i], start, dur, lens[i], false, s.lead]);
         t = start + dur;
       });
       // 다 쓴 순간 서명 전체를 겹쳐, 획이 덮지 못한 작은 부분까지 깔끔하게 채운다
@@ -129,25 +151,28 @@ function useSignatureWrite(svgRef) {
       // 밑줄: 서명 아래를 한 번에 휙 그어 올림
       if (swash) {
         t += SWASH_GAP_MS;
-        anims.push(swash.animate([{ strokeDashoffset: swashLen }, { strokeDashoffset: 0 }], { duration: SWASH_MS, delay: t, easing: SWASH_EASE, fill: 'both' }));
+        anims.push(swash.animate([{ strokeDashoffset: hidden(swashLen) }, { strokeDashoffset: 0 }], { duration: SWASH_MS, delay: t, easing: SWASH_EASE, fill: 'both' }));
         plan.push([swash, t, SWASH_MS, swashLen, true]);
         t += SWASH_MS;
       }
       // 다 쓴 뒤에는 그대로 둔다 (전: 2.6초 머문 뒤 사라졌다가 다시 쓰기를 계속 반복). 마지막 모습은 fill: 'both' 로 유지됨
       // 펜 끝 빛: 지금 쓰고 있는 획의 끝을 따라감 (펜을 뗀 사이에는 꺼짐)
+      // 시계는 획 애니메이션 자체의 시간(currentTime)을 쓴다 — 전: performance.now() 로 따로 재서, 첫 프레임이 늦게 그려지면
+      // 빛이 잉크보다 먼저 다음 획 자리로 가 '점'처럼 미리 찍혀 보였음
       if (nib) {
-        const t0 = performance.now();
+        const clock = anims[0];
         const end = t;
         const step = () => {
-          const el = performance.now() - t0;
+          const el = Number(clock?.currentTime ?? 0);
           const seg = plan.find(([, st, d]) => el >= st && el < st + d);
           if (seg) {
-            const [p, st, d, L, eased] = seg;
+            const [p, st, d, L, eased, lead = 0] = seg;
             const k = (el - st) / d;
-            const pt = p.getPointAtLength((eased ? 1 - Math.pow(1 - k, 3) : k) * L);
+            const at = (eased ? 1 - Math.pow(1 - k, 3) : k) * L;
+            const pt = p.getPointAtLength(Math.max(at, lead));
             nib.setAttribute('cx', pt.x.toFixed(1));
             nib.setAttribute('cy', pt.y.toFixed(1));
-            nib.style.opacity = '1';
+            nib.style.opacity = at < lead / 2 ? '0' : '1'; // 들어오는 길 앞쪽에서는 펜 끝 빛을 켜지 않는다
           } else nib.style.opacity = '0';
           if (el < end && running) raf = window.requestAnimationFrame(step);
           else nib.style.opacity = '0';
@@ -219,7 +244,7 @@ export default function SiteFooter() {
         >
           <defs>
             <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width={SIGNATURE_SIZE.w} height={SIGNATURE_SIZE.h}>
-              {SIGNATURE_STROKES.map((s) => (
+              {STROKES.map((s) => (
                 <path
                   key={s.d}
                   data-stroke=""
