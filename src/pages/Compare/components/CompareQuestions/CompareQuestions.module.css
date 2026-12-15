@@ -266,43 +266,59 @@
  * 질문 진행 점 (Figma 4910:2563) — 카드 안 아래 가운데, 작은 점(지름 6 · 간격 13.4, 카드 배율)
  * 회색 점 위에 검은 점 하나가 겹쳐 있고, 질문이 바뀌면 다음 자리로 미끄러져 옮겨 간다.
  */
-.dots {
-  --dot: calc(var(--dot-d) * var(--c));
-  --dot-step: calc(13.4 * var(--c));
-
+/*
+ * 질문 진행 표시 — Cameras 페이지 인디케이터(CamerasSky.module.css .dots)와 같은 디자인.
+ * 01 02 03 … 회색 번호, 지금 질문 번호만 진하고 그 뒤로 선이 늘어난다. 다음 질문으로 가면 선이 줄며 옆 번호 뒤로 옮겨 간다.
+ * 자리는 예전 진행 점과 같다 (가운데 줄이 카드 아랫면에서 --pad - 8 + 점 반지름 위).
+ */
+.steps {
   position: absolute;
-  bottom: calc(72 * var(--ky) + (var(--pad) - 8 + var(--dot-d) / 2) * var(--c)); /* 점 아랫끝이 카드 아랫면에서 --pad 보다 8 아래 (버튼과 조금 더 띄움) */
+  bottom: calc(72 * var(--ky) + (var(--pad) - 8 + var(--dot-d) / 2) * var(--c));
   left: 50%;
   display: flex;
-  gap: calc(var(--dot-step) - var(--dot));
+  gap: calc(24 * var(--c));
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   translate: -50% 50%;
 }
 
-.dot {
-  width: var(--dot);
-  height: var(--dot);
-  background: #adaaa9;
-  border-radius: 50%;
+.stepNum {
+  display: flex;
+  align-items: center;
+  color: rgb(21 21 21 / 0.32);
+  font: 400 max(12px, calc(14 * var(--c))) / 1.3 var(--compare-font-en, var(--font-sans)); /* 좁은 화면에서도 12px 아래로는 줄지 않게 */
+  letter-spacing: 0.02em;
+  transition: color 0.35s ease;
 }
 
-.dotActive {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: var(--dot);
-  height: var(--dot);
+.stepNum i {
+  display: block;
+  width: 0;
+  height: 1.5px;
+  margin-left: 0;
   background: #151515;
-  border-radius: 50%;
-  transform: translateX(calc(var(--step) * var(--dot-step)));
-  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    width 0.5s cubic-bezier(0.65, 0, 0.35, 1),
+    margin-left 0.5s cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.stepNum[data-on='true'] {
+  color: #151515;
+}
+
+.stepNum[data-on='true'] i {
+  width: calc(72 * var(--c));
+  margin-left: calc(24 * var(--c));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dotActive {
+  .stepNum,
+  .stepNum i {
     transition: none;
   }
 }
-
 
 /* 시안: Pretendard SemiBold 18 / 자간 -0.9 / 검정 */
 .title {
@@ -336,9 +352,8 @@
 /* 이전 / 다음 버튼은 질문 제목과 같은 줄, 카드 양쪽 안쪽에 있다 */
 .arrow {
   /*
-   * 이전 / 다음 버튼 (참고 영상) — 같은 모양의 검은 원 + 꺾쇠(< · >).
-   * 마우스를 올리면 꺾쇠에 가로선이 그려져 화살표(← · →)로 바뀐다.
-   * 원 지름은 카드 배율(--c)을 따라 바뀐다.
+   * 이전 / 다음 버튼 — 원 없이 #151515 꺾쇠(< · >)만 보인다 (PM 요청). 마우스를 올리면 꺾쇠가 바깥쪽으로 살짝 밀린다.
+   * 누르는 영역(--circle)은 예전 원 크기 그대로, 카드 배율(--c)을 따라 바뀐다.
    */
   --circle: max(calc(34 * var(--c)), 30px);
 
@@ -348,25 +363,12 @@
   align-items: center;
   height: var(--circle);
   padding: 0;
-  color: #fff;
+  color: #151515;
   background: none;
   border: 0;
   border-radius: calc(var(--circle) / 2);
   cursor: pointer;
-  isolation: isolate;
   transition: opacity 200ms ease;
-}
-
-/* 검은 원 */
-.arrowCircle {
-  position: absolute;
-  top: 0;
-  left: 0;
-  z-index: -1;
-  width: var(--circle);
-  height: 100%;
-  background: #151515;
-  border-radius: inherit;
 }
 
 .arrow[data-side='left'] {
@@ -383,7 +385,7 @@
   flex: none;
   width: var(--circle);
   height: var(--circle);
-  padding: calc(var(--circle) * 0.18);
+  padding: calc(var(--circle) * 0.12);
   overflow: visible;
 }
 
@@ -395,22 +397,11 @@
   stroke-linejoin: round;
 }
 
-/* 꺾쇠는 가로선이 생기는 만큼 바깥쪽으로 조금 밀리고, 가로선이 그려져 화살표가 된다 */
 .chevronHead {
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.chevronLine {
-  stroke-dasharray: 1 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 320ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 @media (hover: hover) {
-  .arrow:not(:disabled):hover .chevronLine {
-    stroke-dashoffset: 0;
-  }
-
   .arrow[data-side='right']:not(:disabled):hover .chevronHead {
     transform: translateX(2px);
   }
@@ -420,12 +411,13 @@
   }
 }
 
-.arrow:not(:disabled):focus-visible .chevronLine {
-  stroke-dashoffset: 0;
+.arrow:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .arrow:focus-visible {
-  outline: none;
+  outline: 2px solid #151515;
+  outline-offset: 2px;
 }
 
 .arrow:disabled {

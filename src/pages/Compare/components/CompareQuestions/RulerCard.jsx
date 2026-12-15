@@ -2,20 +2,17 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import styles from './CompareQuestions.module.css';
 
 /* 슬라이더 움직임 (참고 영상) — 임시값, 느낌 보면서 조절 */
+const ADVANCE_DELAY = 450; // 놓은 뒤 손잡이가 자리 잡는 것을 보여 주고 넘어가기까지(ms) — 시안 없는 임시값
 const DRAG_THRESHOLD = 4; // 이만큼(px) 이상 움직여야 끄는 것으로 본다
 const FOLLOW_DRAG_MS = 45; // 끄는 동안 손가락을 따라오는 지연(작을수록 딱 붙는다)
 const FOLLOW_SNAP_MS = 130; // 놓았을 때 가까운 선택지로 미끄러져 멈추는 시간 상수
 
-/*
- * 이전 / 다음 버튼 화살표 (참고 영상) — 평소에는 원 안의 꺾쇠(> · <),
- * 마우스를 올리면 가로선이 그려지며 화살표(→ · ←)로 바뀐다.
- */
+/* 이전 / 다음 버튼 — 원 없이 #151515 꺾쇠(< · >)만 (PM 요청) */
 function Chevron({ direction }) {
   const left = direction === 'left';
   return (
     <svg className={styles.chevron} viewBox="0 0 24 24" focusable="false" aria-hidden="true">
       <path className={styles.chevronHead} d={left ? 'M13.5 7 8.5 12l5 5' : 'M10.5 7l5 5-5 5'} />
-      <path className={styles.chevronLine} d={left ? 'M8.5 12h9' : 'M15.5 12h-9'} pathLength="1" />
     </svg>
   );
 }
@@ -70,6 +67,10 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
     render();
   }, [render]);
   useEffect(() => () => cancelAnimationFrame(motion.current.frame), []);
+  // 눈금을 놓으면 손잡이가 선택지에 딱 맞게 멈춘 뒤(ADVANCE_DELAY) 바로 다음 질문으로 넘어간다 — ">" 를 누르지 않아도 된다 (PM 요청)
+  // 넘어가기 전에 다시 잡으면 취소된다. 키보드 ← → 는 고르기만 하고, Enter 로 넘어간다.
+  const advanceTimer = useRef(0);
+  useEffect(() => () => clearTimeout(advanceTimer.current), []);
   useEffect(() => {
     if (!motion.current.dragging && motion.current.target !== index) {
       motion.current.target = index;
@@ -99,6 +100,7 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
 
   const onPointerDown = (event) => {
     if (locked || event.button > 0) return;
+    clearTimeout(advanceTimer.current);
     const knob = knobRef.current.getBoundingClientRect();
     const center = knob.left + knob.width / 2;
     const onKnob = Math.abs(event.clientX - center) <= knob.width / 2 + 4;
@@ -130,7 +132,8 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
     const picked = Math.round(Math.min(last, Math.max(0, motion.current.target)));
     motion.current.target = picked; // 놓으면 가까운 선택지에 딱 맞게 멈춘다
     kick();
-    if (picked !== index || event.type === 'pointerup') onIndexChange(picked); // 놓은 자리를 '골랐다'로 친다 (넘어가는 건 ">")
+    if (picked !== index || event.type === 'pointerup') onIndexChange(picked); // 놓은 자리를 '골랐다'로 친다
+    if (event.type === 'pointerup') advanceTimer.current = setTimeout(() => onConfirm(picked), ADVANCE_DELAY);
   };
   const onKeyDown = (event) => {
     if (locked) return;
@@ -148,7 +151,6 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
   return (
     <div className={styles.card} data-kind="ruler" data-locked={locked}>
       <button type="button" className={styles.arrow} data-side="left" onClick={onBack} disabled={!canGoBack || locked} aria-label="이전 질문">
-        <span className={styles.arrowCircle} aria-hidden="true" />
         <Chevron direction="left" />
       </button>
       <h2 className={styles.title} key={title}>
@@ -163,7 +165,6 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
         disabled={locked}
         aria-label={isLast ? '선택 완료하고 결과 보기' : '선택하고 다음 질문'}
       >
-        <span className={styles.arrowCircle} aria-hidden="true" />
         <Chevron direction="right" />
       </button>
 

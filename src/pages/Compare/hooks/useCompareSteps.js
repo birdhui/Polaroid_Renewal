@@ -13,10 +13,24 @@ const ADVANCE_DELAY = 300;
  * - 채팅형 화면에서는 이미 지나온 스텝의 선택지를 다시 눌러 답만 바꿀 수 있다(choose 의 두 번째 인자).
  *   화면은 그대로이고, 마지막 스텝까지 마친 상태라면 바뀐 답으로 결과가 다시 만들어진다.
  */
-export default function useCompareSteps(steps = COMPARE_STEPS) {
-  const [stepIndex, setStepIndex] = useState(0);
-  const [answers, setAnswers] = useState({});
-  const [submitted, setSubmitted] = useState(null);
+/** 모든 질문에 답했으면 추천 결과에 쓰는 선택값(선택지의 ruleId, 없으면 id)을 만든다. 하나라도 빠졌으면 null */
+function toSelection(steps, answers) {
+  if (!answers || !steps.every((item) => answers[item.id])) return null;
+  return Object.fromEntries(
+    steps.map((item) => {
+      const option = item.options.find((candidate) => candidate.id === answers[item.id]);
+      return [item.id, option?.ruleId ?? answers[item.id]];
+    }),
+  );
+}
+
+/**
+ * restored: 뒤로 가기로 돌아왔을 때 되살릴 답 ({ [stepId]: optionId }) — 모두 답한 상태면 마지막 질문 · 결과가 나온 상태에서 시작한다.
+ */
+export default function useCompareSteps(steps = COMPARE_STEPS, restored = null) {
+  const [stepIndex, setStepIndex] = useState(() => (toSelection(steps, restored) ? steps.length - 1 : 0));
+  const [answers, setAnswers] = useState(() => (toSelection(steps, restored) ? restored : {}));
+  const [submitted, setSubmitted] = useState(() => toSelection(steps, restored));
   const [navigated, setNavigated] = useState(false);
   const timerRef = useRef(null);
 
@@ -33,17 +47,9 @@ export default function useCompareSteps(steps = COMPARE_STEPS) {
 
   const submit = useCallback(
     (nextAnswers) => {
-      if (steps.every((item) => nextAnswers[item.id])) {
-        // 추천 규칙표는 선택지의 ruleId(없으면 id)로 찾는다.
-        setSubmitted(
-          Object.fromEntries(
-            steps.map((item) => {
-              const option = item.options.find((candidate) => candidate.id === nextAnswers[item.id]);
-              return [item.id, option?.ruleId ?? nextAnswers[item.id]];
-            }),
-          ),
-        );
-      }
+      // 추천 규칙표는 선택지의 ruleId(없으면 id)로 찾는다.
+      const selection = toSelection(steps, nextAnswers);
+      if (selection) setSubmitted(selection);
     },
     [steps],
   );
