@@ -473,8 +473,8 @@
   font-weight: 600;
 }
 
-.priceValue {
-  margin-top: 8px !important;
+.price .priceValue {
+  margin-top: 8px;
   color: #6b6b6b;
   font-size: 18px;
 }
