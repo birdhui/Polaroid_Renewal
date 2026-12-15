@@ -331,6 +331,17 @@
   visibility: hidden;
 }
 
+/* 상세를 닫아 카메라가 카드로 돌아가는 동안: 결과 화면은 제자리에서 서서히 나타나고(카드가 움직이면 돌아갈 자리가 흔들리므로),
+   돌아가는 카드의 사진은 카메라가 도착할 때까지 숨겨 둔다 */
+.result[data-reveal='fade'] .headingRow,
+.result[data-reveal='fade'] .product {
+  animation: result-fade 400ms ease both;
+}
+
+.image[data-away] {
+  visibility: hidden;
+}
+
 .flyer {
   position: fixed;
   z-index: 1001; /* 상세 창(1000) 위 */
