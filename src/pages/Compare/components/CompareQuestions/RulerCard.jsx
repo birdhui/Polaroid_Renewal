@@ -21,10 +21,10 @@ function Chevron({ direction }) {
 /**
  * 슬라이더 카드 — 좌우 화살표 + 질문 제목 + 끌어서 고르는 슬라이더 (참고 영상).
  * 막대 아래에 선택지가 모두 깔려 있고, 흰 동그라미 손잡이를 좌우로 끌면 막대가 손잡이까지 검게 채워지며 지금 가리키는 선택지만 진하게 보인다.
- * 놓으면 가장 가까운 선택지에 딱 맞게 멈추고, 바로 넘어가지 않고 ">" 가 깜빡이며 다음으로 가라고 알려 준다 (">" 를 눌러야 넘어간다). 막대를 누르면 그 자리로 손잡이가 옮겨 간다.
+ * 놓으면 가장 가까운 선택지에 딱 맞게 멈추고, 잠깐 뒤 다음 질문으로 넘어간다 (">" 를 누르지 않아도 됨 · 깜빡임 없음). 막대를 누르면 그 자리로 손잡이가 옮겨 간다.
  * 키보드는 슬라이더에 포커스를 두고 ← → 로 고르고, ">" 나 Enter 로 확정한다.
  */
-export default function RulerCard({ title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, ready = false }) {
+export default function RulerCard({ title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast }) {
   const sliderRef = useRef(null);
   const railRef = useRef(null);
   const stopsRef = useRef(null);
@@ -161,7 +161,6 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
         type="button"
         className={styles.arrow}
         data-side="right"
-        data-ready={ready && !locked}
         onClick={() => onConfirm()}
         disabled={locked}
         aria-label={isLast ? '선택 완료하고 결과 보기' : '선택하고 다음 질문'}
