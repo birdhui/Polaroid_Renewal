@@ -457,12 +457,11 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
         onConfirm={(picked) => onChoose(step.id, step.options[Number.isInteger(picked) ? picked : index].id)}
         isLast={stepIndex === steps.length - 1}
       />
-      {/* 질문 진행 표시 — Cameras 페이지 인디케이터와 같은 모양: 01 02 03 … 회색 번호, 지금 질문 번호만 진하고 그 뒤로 선이 늘어난다 */}
+      {/* 질문 진행 표시 — 점 3개 레퍼런스(PM 첨부): 지금 질문은 긴 알약, 나머지는 작은 점. 다음 질문으로 가면 알약이 옆 점으로 옮겨 가며 늘어난다 */}
       <ol className={styles.steps} aria-label={`질문 ${stepIndex + 1} / ${steps.length}`}>
         {steps.map((item, i) => (
-          <li key={item.id} className={styles.stepNum} data-on={i === stepIndex} aria-current={i === stepIndex ? 'step' : undefined}>
-            <span>{String(i + 1).padStart(2, '0')}</span>
-            <i aria-hidden="true" />
+          <li key={item.id} className={styles.stepDot} data-on={i === stepIndex} aria-current={i === stepIndex ? 'step' : undefined}>
+            <span className={styles.srOnlyText}>{`질문 ${i + 1}`}</span>
           </li>
         ))}
       </ol>

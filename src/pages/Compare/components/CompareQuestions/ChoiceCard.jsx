@@ -1,12 +1,13 @@
 import { useEffect, useRef } from 'react';
 import styles from './CompareQuestions.module.css';
 
-/* 이전 / 다음 버튼 — 원 없이 #151515 꺾쇠(< · >)만 (PM 요청) */
+/* 이전 / 다음 버튼 — #151515 꺾쇠(< · >). 마우스를 올리면 가로선이 그려져 화살표(← · →)로 바뀐다 (참고: Vitra Chair Finder) */
 function Chevron({ direction }) {
   const left = direction === 'left';
   return (
     <svg className={styles.chevron} viewBox="0 0 24 24" focusable="false" aria-hidden="true">
       <path className={styles.chevronHead} d={left ? 'M13.5 7 8.5 12l5 5' : 'M10.5 7l5 5-5 5'} />
+      <path className={styles.chevronLine} d={left ? 'M8.5 12h9' : 'M15.5 12h-9'} pathLength="1" />
     </svg>
   );
 }
