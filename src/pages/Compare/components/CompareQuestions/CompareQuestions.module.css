@@ -267,50 +267,55 @@
  * 회색 점 위에 검은 점 하나가 겹쳐 있고, 질문이 바뀌면 다음 자리로 미끄러져 옮겨 간다.
  */
 /*
- * 질문 진행 표시 — 그라데이션 레퍼런스(PM 첨부 이미지, 어두운 배경 · 흰 막대)를 흰 배경(#fff)에 맞춰 #151515 로 뒤집음.
- * 지금 질문(거리 0)이 가장 길고 진하고, 바로 옆(거리 1)은 조금 긴 알약 · 중간 진하기, 그 밖(거리 2+)은 작은 점 · 가장 옅게.
- * 레퍼런스 비율: 길이 점 지름의 3.5배 / 1.5배 / 1배, 간격 = 점 지름. 진하기는 지금 질문 #151515 50%(PM 지정)에서 30% · 15% 로.
- * 다음 질문으로 가면 길이 · 진하기가 함께 옮겨 가며 바뀐다. 자리는 예전 진행 점과 같다.
+ * 질문 진행 표시 (PM 첨부 레퍼런스) — "1 / 5": 지금 번호 크게 #151515, 가는 사선 옅은 회색, 전체 수 작게 #151515.
+ * 큰 번호와 작은 수는 아랫줄(글자 바닥)을 맞춘다.
+ * 번호가 바뀌면 아래에서 살짝 올라오며 나타난다.
  */
-.steps {
-  --dot: max(6px, calc(8 * var(--c)));
-
+.counter {
   position: absolute;
-  bottom: calc(72 * var(--ky) + (var(--pad) - 8 + var(--dot-d) / 2) * var(--c));
+  bottom: calc(72 * var(--ky) + (var(--pad) - 14) * var(--c)); /* 예전 진행 점보다 조금 아래 — 큰 번호가 버튼 · 막대와 붙지 않게 */
   left: 50%;
   display: flex;
-  gap: var(--dot);
-  align-items: center;
+  gap: calc(5 * var(--c));
+  align-items: baseline;
   margin: 0;
-  padding: 0;
-  list-style: none;
+  color: #151515;
+  font-family: var(--compare-font-en, var(--font-sans));
+  font-weight: 400;
+  line-height: 1;
   translate: -50% 50%;
 }
 
-.stepDot {
-  flex: none;
-  width: var(--dot);
-  height: var(--dot);
-  background: rgb(21 21 21 / 0.15);
-  border-radius: calc(var(--dot) / 2);
-  transition:
-    width 0.5s cubic-bezier(0.65, 0, 0.35, 1),
-    background-color 0.5s ease;
+.counterNow {
+  display: inline-block;
+  font-size: max(20px, calc(26 * var(--c)));
+  font-weight: 500;
+  animation: counter-in 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.stepDot[data-dist='1'] {
-  width: calc(var(--dot) * 1.5);
-  background: rgb(21 21 21 / 0.3);
+@keyframes counter-in {
+  from {
+    opacity: 0;
+    transform: translateY(40%);
+  }
 }
 
-.stepDot[data-dist='0'] {
-  width: calc(var(--dot) * 3.5);
-  background: rgb(21 21 21 / 0.5);
+/* 가는 사선 — 글자가 아니라 선으로 그려 굵기 · 기울기를 레퍼런스에 맞춘다 */
+.counterSlash {
+  align-self: center;
+  width: 1px;
+  height: max(16px, calc(20 * var(--c)));
+  background: #d9d9d9;
+  rotate: 20deg;
+}
+
+.counterTotal {
+  font-size: max(11px, calc(13 * var(--c)));
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .stepDot {
-    transition: none;
+  .counterNow {
+    animation: none;
   }
 }
 
