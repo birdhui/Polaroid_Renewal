@@ -5,13 +5,12 @@
  */
 .questions {
   /*
-   * 질문 카드 안 여백 — 카드와 카드 아래 진행 점(.dots)이 함께 쓴다.
-   * 상하좌우 여백(--pad)이 모두 같다: 위 = 이전·다음 원 윗끝, 좌우 = 원 바깥끝, 아래 = 진행 점 아랫끝.
-   * 아래에서부터: 여백(--pad) → 진행 점(--dot-d) → 간격(--dot-gap) → 버튼·눈금 아랫끝.
+   * 질문 카드 안 여백 — 상하좌우(--pad)가 모두 같다: 위 = 이전·다음 버튼 윗끝, 좌우 = 버튼 바깥끝, 아래 = 버튼 · 슬라이더 아랫끝.
+   * (진행 점을 없애면서 버튼 · 슬라이더를 아래로 내려, 눈에 보이는 위 · 아래 여백을 같게 맞춤 — PM 요청)
+   * 위쪽에서 눈에 보이는 첫 줄은 질문 글자 윗끝(--pad 보다 약 11 아래)이라, 아래도 버튼 · 슬라이더 아랫끝을 --pad-b(= --pad + 11)에 둔다.
    */
   --pad: 40;
-  --dot-d: 6;
-  --dot-gap: 17;
+  --pad-b: calc(var(--pad) + 11);
   --hero-h: max(100svh, 560px);
   --kx: max(calc(100cqw / 1920), 0.5px);
   --ky: max(calc(var(--hero-h) / 1080), 0.5px);
@@ -281,7 +280,7 @@
 /*
  * 비율은 PM 첨부 캡처(Vitra "4 / 7")를 픽셀로 재서 큰 번호의 대문자 높이(cap) 기준으로 옮겼다.
  *   큰 번호 cap 38px 기준 → 작은 수 cap 18 (0.47배) · 사선 높이 33 (0.87cap) · 사선 가로 폭 20 (0.53cap, 세로에서 약 31° 기울기)
- *   사선 굵기 약 2px (0.055cap) · 색 #dcdcdc · 큰 번호 ↔ 사선 6px (0.16cap) · 사선 ↔ 작은 수 1px (0.03cap)
+ *   사선 굵기 약 2.2px (0.057cap) · 색 #d7d7d7 · 큰 번호 ↔ 사선 6px (0.16cap) · 사선 ↔ 작은 수 1px (0.03cap)
  *   사선 아랫끝과 작은 수 바닥은 큰 번호 바닥보다 2px (0.05cap) 위.
  * cap 단위는 .counter 의 글자 크기(= 큰 번호) 기준.
  */
@@ -320,8 +319,8 @@
 }
 
 .counterSlash line {
-  stroke: #dcdcdc;
-  stroke-width: max(1px, 0.055cap);
+  stroke: #d7d7d7;
+  stroke-width: max(1px, 0.059cap); /* 화면에서 잰 굵기가 레퍼런스(0.057cap)와 같아지도록 — 선 끝 번짐 보정 */
   stroke-linecap: butt;
   vector-effect: non-scaling-stroke;
 }
@@ -453,7 +452,7 @@
    * 왼쪽 끝부터 손잡이 가운데까지 #151515 로 채워지고, 빈 칸은 #efefef. 칸 사이는 흰 틈.
    * 선택지 문구는 막대 위, 각 칸 가운데. 지금 고른 것만 #151515, 멀어질수록 옅게 (거리 1 · 2+).
    * 레퍼런스보다 막대는 얇게(--bar-h), 손잡이 안 막대는 조금 작게(--grip-w · --grip-h) — PM 요청.
-   * 위에서부터: 문구(--label-h) → 간격(--label-gap) → 손잡이(--knob-h). 손잡이 아랫끝이 진행 점 위 --dot-gap.
+   * 위에서부터: 문구(--label-h) → 간격(--label-gap) → 손잡이(--knob-h). 손잡이 아랫끝이 카드 아랫면에서 --pad-b 위.
    */
   --label-h: 20;
   --label-gap: 12;
@@ -467,7 +466,7 @@
   --inset: 76;
 
   position: absolute;
-  top: calc((var(--card-h) - var(--pad) - var(--dot-d) - var(--dot-gap) - var(--slider-h)) * var(--c));
+  top: calc((var(--card-h) - var(--pad-b) - var(--slider-h)) * var(--c));
   right: 0;
   left: 0;
   height: calc(var(--slider-h) * var(--c));
@@ -605,7 +604,7 @@
   --choice-gap: 11;
 
   position: absolute;
-  top: calc((var(--card-h) - var(--pad) - var(--dot-d) - var(--dot-gap) - var(--choice-h)) * var(--c)); /* 버튼 아랫끝이 진행 점 위 --dot-gap */
+  top: calc((var(--card-h) - var(--pad-b) - var(--choice-h)) * var(--c)); /* 버튼 아랫끝이 카드 아랫면에서 --pad-b 위 */
   left: 50%;
   display: flex;
   gap: calc(var(--choice-gap) * var(--c));

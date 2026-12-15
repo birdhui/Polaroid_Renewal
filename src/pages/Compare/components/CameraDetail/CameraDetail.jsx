@@ -14,6 +14,70 @@ export function containRect(box, naturalWidth, naturalHeight) {
   return { left: box.left + (box.width - width) / 2, top: box.top + (box.height - height) / 2, width, height };
 }
 
+/*
+ * 사진 속 카메라가 실제로 그려진 부분(배경 · 여백을 뺀 사각형)을 사진 크기에 대한 비율(0~1)로 찾는다. 사진 주소마다 한 번만 잰다.
+ * 결과 카드 사진과 상세의 360° 사진은 여백 · 배율(--spin-scale) · 위치(translate)가 서로 달라서,
+ * 사진 상자끼리 맞추면 옮겨 간 카메라가 도착 순간 커졌다 작아지며 튄다 (2560 화면에서 특히 크게 보임).
+ * 그래서 옮겨 가는 카메라는 "카메라가 그려진 부분" 끼리 맞춘다. 잴 수 없으면(사진이 아직 안 불러짐 등) null.
+ */
+const contentCache = new Map();
+export function contentBox(img) {
+  const key = img?.currentSrc || img?.src;
+  if (!key || !img.naturalWidth) return null;
+  if (contentCache.has(key)) return contentCache.get(key);
+  let found = null;
+  try {
+    const scale = Math.min(1, 240 / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h).data;
+    const [br, bg, bb, ba] = data; // 왼쪽 위 모서리 = 배경
+    let x0 = w;
+    let y0 = h;
+    let x1 = -1;
+    let y1 = -1;
+    for (let y = 0; y < h; y += 1) {
+      for (let x = 0; x < w; x += 1) {
+        const i = (y * w + x) * 4;
+        const a = data[i + 3];
+        const differs = ba < 16 ? a > 24 : a > 24 && Math.abs(data[i] - br) + Math.abs(data[i + 1] - bg) + Math.abs(data[i + 2] - bb) > 30;
+        if (differs) {
+          if (x < x0) x0 = x;
+          if (x > x1) x1 = x;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      }
+    }
+    if (x1 >= x0 && y1 >= y0) found = { x0: x0 / w, y0: y0 / h, x1: (x1 + 1) / w, y1: (y1 + 1) / h };
+  } catch {
+    found = null; // 다른 출처 사진 등 — 상자 전체로 친다
+  }
+  contentCache.set(key, found);
+  return found;
+}
+
+/** 화면에서 사진 속 카메라가 그려진 사각형 (object-fit: contain · CSS scale / translate 까지 반영) */
+export function drawnRect(img) {
+  if (!img?.naturalWidth) return null;
+  const r = containRect(img.getBoundingClientRect(), img.naturalWidth, img.naturalHeight);
+  const f = contentBox(img) ?? { x0: 0, y0: 0, x1: 1, y1: 1 };
+  return { left: r.left + f.x0 * r.width, top: r.top + f.y0 * r.height, width: (f.x1 - f.x0) * r.width, height: (f.y1 - f.y0) * r.height };
+}
+
+/** 옮겨 가는 사진(카메라 부분 비율 f)의 카메라 부분이 target 사각형에 딱 겹치게 하는 사진 상자 */
+export function boxForContent(target, f) {
+  const c = f ?? { x0: 0, y0: 0, x1: 1, y1: 1 };
+  const width = target.width / (c.x1 - c.x0);
+  const height = target.height / (c.y1 - c.y0);
+  return { left: target.left - c.x0 * width, top: target.top - c.y0 * height, width, height };
+}
+
 const FIT_LABEL = (fit) => (fit >= 0.99 ? '잘 맞아요' : fit >= 0.6 ? '맞는 편이에요' : fit > 0 ? '조금 아쉬워요' : '맞지 않아요');
 
 /** 아래로 펼치는 항목 한 줄 (참고: Vitra 의 Chair match · Backrest · Armrest · Cover) — 펼칠 내용이 없으면 화살표 없이 보여 준다 */
@@ -169,11 +233,15 @@ export default function CameraDetail({ productId, answers, steps, onClose, image
   const close = () => {
     const img = frontRef.current;
     let from = null;
+    let drawn = null;
     if (img && img.naturalWidth) {
       const box = img.getBoundingClientRect();
-      if (box.bottom > 0 && box.top < window.innerHeight) from = containRect(box, img.naturalWidth, img.naturalHeight);
+      if (box.bottom > 0 && box.top < window.innerHeight) {
+        from = containRect(box, img.naturalWidth, img.naturalHeight);
+        drawn = drawnRect(img); // 카메라가 실제로 그려진 부분 — 돌아가는 카메라를 여기에 겹쳐서 출발시킨다
+      }
     }
-    onClose(from ? { from, src: img.currentSrc || img.src } : null);
+    onClose(from ? { from, drawn, src: img.currentSrc || img.src } : null);
   };
   const closeLatest = useRef(close);
   useEffect(() => {
