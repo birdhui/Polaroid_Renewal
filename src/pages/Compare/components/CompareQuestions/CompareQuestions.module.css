@@ -5,13 +5,12 @@
  */
 .questions {
   /*
-   * 질문 카드 안 여백 — 카드와 카드 아래 진행 점(.dots)이 함께 쓴다.
-   * 상하좌우 여백(--pad)이 모두 같다: 위 = 이전·다음 원 윗끝, 좌우 = 원 바깥끝, 아래 = 진행 점 아랫끝.
-   * 아래에서부터: 여백(--pad) → 진행 점(--dot-d) → 간격(--dot-gap) → 버튼·눈금 아랫끝.
+   * 질문 카드 안 여백 — 상하좌우(--pad)가 모두 같다: 위 = 이전·다음 버튼 윗끝, 좌우 = 버튼 바깥끝, 아래 = 버튼 · 슬라이더 아랫끝.
+   * (진행 점을 없애면서 버튼 · 슬라이더를 아래로 내려, 눈에 보이는 위 · 아래 여백을 같게 맞춤 — PM 요청)
+   * 위쪽에서 눈에 보이는 첫 줄은 질문 글자 윗끝(--pad 보다 약 11 아래)이라, 아래도 버튼 · 슬라이더 아랫끝을 --pad-b(= --pad + 11)에 둔다.
    */
   --pad: 40;
-  --dot-d: 6;
-  --dot-gap: 17;
+  --pad-b: calc(var(--pad) + 11);
   --hero-h: max(100svh, 560px);
   --kx: max(calc(100cqw / 1920), 0.5px);
   --ky: max(calc(var(--hero-h) / 1080), 0.5px);
@@ -453,7 +452,7 @@
    * 왼쪽 끝부터 손잡이 가운데까지 #151515 로 채워지고, 빈 칸은 #efefef. 칸 사이는 흰 틈.
    * 선택지 문구는 막대 위, 각 칸 가운데. 지금 고른 것만 #151515, 멀어질수록 옅게 (거리 1 · 2+).
    * 레퍼런스보다 막대는 얇게(--bar-h), 손잡이 안 막대는 조금 작게(--grip-w · --grip-h) — PM 요청.
-   * 위에서부터: 문구(--label-h) → 간격(--label-gap) → 손잡이(--knob-h). 손잡이 아랫끝이 진행 점 위 --dot-gap.
+   * 위에서부터: 문구(--label-h) → 간격(--label-gap) → 손잡이(--knob-h). 손잡이 아랫끝이 카드 아랫면에서 --pad-b 위.
    */
   --label-h: 20;
   --label-gap: 12;
@@ -467,7 +466,7 @@
   --inset: 76;
 
   position: absolute;
-  top: calc((var(--card-h) - var(--pad) - var(--dot-d) - var(--dot-gap) - var(--slider-h)) * var(--c));
+  top: calc((var(--card-h) - var(--pad-b) - var(--slider-h)) * var(--c));
   right: 0;
   left: 0;
   height: calc(var(--slider-h) * var(--c));
@@ -605,7 +604,7 @@
   --choice-gap: 11;
 
   position: absolute;
-  top: calc((var(--card-h) - var(--pad) - var(--dot-d) - var(--dot-gap) - var(--choice-h)) * var(--c)); /* 버튼 아랫끝이 진행 점 위 --dot-gap */
+  top: calc((var(--card-h) - var(--pad-b) - var(--choice-h)) * var(--c)); /* 버튼 아랫끝이 카드 아랫면에서 --pad-b 위 */
   left: 50%;
   display: flex;
   gap: calc(var(--choice-gap) * var(--c));
