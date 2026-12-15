@@ -267,9 +267,10 @@
  * 회색 점 위에 검은 점 하나가 겹쳐 있고, 질문이 바뀌면 다음 자리로 미끄러져 옮겨 간다.
  */
 /*
- * 질문 진행 표시 — 점 레퍼런스(PM 첨부 이미지): 지금 질문은 점 4개 길이의 알약, 나머지는 작은 동그라미.
- * 점 사이 간격 = 점 지름. 다음 질문으로 가면 알약이 줄며 옆 점이 알약으로 늘어난다.
- * 흰 카드 위라 색은 반대로: 알약 #151515 50%, 점 #151515 20%. 자리는 예전 진행 점과 같다.
+ * 질문 진행 표시 — 그라데이션 레퍼런스(PM 첨부 이미지, 어두운 배경 · 흰 막대)를 흰 배경(#fff)에 맞춰 #151515 로 뒤집음.
+ * 지금 질문(거리 0)이 가장 길고 진하고, 바로 옆(거리 1)은 조금 긴 알약 · 중간 진하기, 그 밖(거리 2+)은 작은 점 · 가장 옅게.
+ * 레퍼런스 비율: 길이 점 지름의 3.5배 / 1.5배 / 1배, 간격 = 점 지름. 진하기는 지금 질문 #151515 50%(PM 지정)에서 30% · 15% 로.
+ * 다음 질문으로 가면 길이 · 진하기가 함께 옮겨 가며 바뀐다. 자리는 예전 진행 점과 같다.
  */
 .steps {
   --dot: max(6px, calc(8 * var(--c)));
@@ -290,15 +291,20 @@
   flex: none;
   width: var(--dot);
   height: var(--dot);
-  background: rgb(21 21 21 / 0.2);
+  background: rgb(21 21 21 / 0.15);
   border-radius: calc(var(--dot) / 2);
   transition:
     width 0.5s cubic-bezier(0.65, 0, 0.35, 1),
-    background-color 0.35s ease;
+    background-color 0.5s ease;
 }
 
-.stepDot[data-on='true'] {
-  width: calc(var(--dot) * 4);
+.stepDot[data-dist='1'] {
+  width: calc(var(--dot) * 1.5);
+  background: rgb(21 21 21 / 0.3);
+}
+
+.stepDot[data-dist='0'] {
+  width: calc(var(--dot) * 3.5);
   background: rgb(21 21 21 / 0.5);
 }
 
