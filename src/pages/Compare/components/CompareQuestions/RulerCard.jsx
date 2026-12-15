@@ -34,7 +34,7 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
   const [dragging, setDragging] = useState(false);
   const last = options.length - 1;
 
-  /* 프레임마다: 손잡이 자리(0~1)를 CSS 변수로 넣는다. 막대 채움과 말풍선은 손잡이를 따라간다 */
+  /* 프레임마다: 손잡이 자리(0~1)를 CSS 변수로 넣는다. 막대 채움은 손잡이를 따라간다 */
   const render = useCallback(() => {
     const t = last > 0 ? motion.current.current / last : 0;
     railRef.current?.style.setProperty('--t', t.toFixed(4));
@@ -185,22 +185,24 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
         onPointerCancel={onPointerUp}
         onKeyDown={onKeyDown}
       >
-        <div ref={railRef} className={styles.rail} style={{ '--t': last > 0 ? index / last : 0 }}>
+        {/* 막대 (참고: Vitra Chair Finder 'Your height') — 선택지 수만큼 칸으로 나뉘고, 왼쪽부터 손잡이까지 옅게 채워진다 */}
+        <div ref={railRef} className={styles.rail} style={{ '--t': last > 0 ? index / last : 0, '--n': options.length }}>
           <span className={styles.railFill} aria-hidden="true" />
-          {/* 선택지 자리: 문구와 손잡이가 같은 자리 기준으로 놓인다 */}
+          {options.slice(1).map((option, i) => (
+            <span key={option.id} className={styles.railGap} style={{ '--g': (i + 1) / options.length }} aria-hidden="true" />
+          ))}
+          {/* 선택지 자리 = 각 칸의 가운데. 손잡이가 이 안에서 0~100% 로 움직인다 */}
           <div ref={stopsRef} className={styles.stops} aria-hidden="true">
-            {options.map((option, i) => (
-              <span key={option.id} className={styles.stopLabel} data-active={i === index} style={{ '--k': last > 0 ? i / last : 0 }}>
-                {option.rulerLabel ?? option.label}
-              </span>
-            ))}
-            <span ref={knobRef} className={styles.knob}>
-              <svg className={styles.knobArrows} viewBox="0 0 24 12" focusable="false">
-                <path d="M8 1.5 3.5 6 8 10.5" />
-                <path d="M16 1.5 20.5 6 16 10.5" />
-              </svg>
-            </span>
+            <span ref={knobRef} className={styles.knob} />
           </div>
+        </div>
+        {/* 막대 아래: 양끝에 첫 · 마지막 선택지(옅게), 가운데에 지금 고른 것(진하게) */}
+        <div className={styles.rulerLabels} aria-hidden="true">
+          <span className={styles.rulerEnd}>{options[0].rulerLabel ?? options[0].label}</span>
+          <span className={styles.rulerNow} key={text}>
+            {text}
+          </span>
+          <span className={styles.rulerEnd}>{options[last].rulerLabel ?? options[last].label}</span>
         </div>
       </div>
     </div>
