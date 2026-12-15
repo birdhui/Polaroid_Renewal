@@ -7,12 +7,13 @@ const DRAG_THRESHOLD = 4; // 이만큼(px) 이상 움직여야 끄는 것으로 
 const FOLLOW_DRAG_MS = 45; // 끄는 동안 손가락을 따라오는 지연(작을수록 딱 붙는다)
 const FOLLOW_SNAP_MS = 130; // 놓았을 때 가까운 선택지로 미끄러져 멈추는 시간 상수
 
-/* 이전 / 다음 버튼 — 원 없이 #151515 꺾쇠(< · >)만 (PM 요청) */
+/* 이전 / 다음 버튼 — #151515 꺾쇠(< · >). 마우스를 올리면 가로선이 그려져 화살표(← · →)로 바뀐다 (참고: Vitra Chair Finder) */
 function Chevron({ direction }) {
   const left = direction === 'left';
   return (
     <svg className={styles.chevron} viewBox="0 0 24 24" focusable="false" aria-hidden="true">
       <path className={styles.chevronHead} d={left ? 'M13.5 7 8.5 12l5 5' : 'M10.5 7l5 5-5 5'} />
+      <path className={styles.chevronLine} d={left ? 'M8.5 12h9' : 'M15.5 12h-9'} pathLength="1" />
     </svg>
   );
 }
@@ -20,10 +21,10 @@ function Chevron({ direction }) {
 /**
  * 슬라이더 카드 — 좌우 화살표 + 질문 제목 + 끌어서 고르는 슬라이더 (참고 영상).
  * 막대 아래에 선택지가 모두 깔려 있고, 흰 동그라미 손잡이를 좌우로 끌면 막대가 손잡이까지 검게 채워지며 지금 가리키는 선택지만 진하게 보인다.
- * 놓으면 가장 가까운 선택지에 딱 맞게 멈추고, 바로 넘어가지 않고 ">" 가 깜빡이며 다음으로 가라고 알려 준다 (">" 를 눌러야 넘어간다). 막대를 누르면 그 자리로 손잡이가 옮겨 간다.
+ * 놓으면 가장 가까운 선택지에 딱 맞게 멈추고, 잠깐 뒤 다음 질문으로 넘어간다 (">" 를 누르지 않아도 됨 · 깜빡임 없음). 막대를 누르면 그 자리로 손잡이가 옮겨 간다.
  * 키보드는 슬라이더에 포커스를 두고 ← → 로 고르고, ">" 나 Enter 로 확정한다.
  */
-export default function RulerCard({ title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast, ready = false }) {
+export default function RulerCard({ title, options, index, onIndexChange, canGoBack, locked, onBack, onConfirm, isLast }) {
   const sliderRef = useRef(null);
   const railRef = useRef(null);
   const stopsRef = useRef(null);
@@ -160,7 +161,6 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
         type="button"
         className={styles.arrow}
         data-side="right"
-        data-ready={ready && !locked}
         onClick={() => onConfirm()}
         disabled={locked}
         aria-label={isLast ? '선택 완료하고 결과 보기' : '선택하고 다음 질문'}
