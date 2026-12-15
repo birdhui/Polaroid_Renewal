@@ -20,7 +20,7 @@ import styles from './SiteFooter.module.css';
 const TAGLINE = ['지나간 순간을, 손에 남는 한 장으로.', '89년을 지나온 폴라로이드는 오늘도 당신이 간직하고 싶은 순간을 한 장의 사진에 담습니다.'];
 const COPYRIGHT = '© 2026 Polaroid. Made by four';
 
-// 링크가 정해진 항목만 이동한다. 나머지(SNS·약관)는 주소가 확정되면 href 를 채운다
+// 링크가 정해진 항목만 이동한다. to: 사이트 안 페이지 / href: 바깥 사이트(새 창). 약관은 주소가 확정되면 href 를 채운다
 const COLUMNS = [
   {
     title: 'QUICK LINKS',
@@ -33,7 +33,16 @@ const COLUMNS = [
       { label: 'Compare', to: ROUTES.compare },
     ],
   },
-  { title: 'SOCIALS', x: 1529, items: [{ label: 'Instagram' }, { label: 'Linkedin' }, { label: 'YouTube' }] },
+  {
+    title: 'SOCIALS',
+    x: 1529,
+    // 폴라로이드 공식 계정 (PM 요청 — Linkedin 은 빼고 TikTok 으로)
+    items: [
+      { label: 'Instagram', href: 'https://www.instagram.com/polaroid/' },
+      { label: 'TikTok', href: 'https://www.tiktok.com/@polaroid' },
+      { label: 'YouTube', href: 'https://www.youtube.com/c/PolaroidOfficial' },
+    ],
+  },
   { title: 'LEGAL', x: 1675, items: [{ label: 'Terms of Service' }, { label: 'Privacy Policy' }, { label: 'Imprint' }] },
 ];
 
@@ -253,6 +262,11 @@ export default function SiteFooter() {
                       <Link to={item.to} className={styles.link}>
                         {item.label}
                       </Link>
+                    ) : item.href ? (
+                      <a href={item.href} className={styles.link} target="_blank" rel="noopener noreferrer">
+                        {item.label}
+                        <span className={styles.srOnly}> (새 창)</span>
+                      </a>
                     ) : (
                       <span>{item.label}</span>
                     )}
