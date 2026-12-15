@@ -422,22 +422,24 @@
   cursor: default;
 }
 
-/* ---- 슬라이더 (참고: Vitra Chair Finder 'Your height') ---- */
+/* ---- 슬라이더 (PM 첨부 레퍼런스: 위에 숫자, 아래 가는 막대 + 흰 알약 손잡이) ---- */
 .ruler {
   /*
-   * 슬라이더 — 선택지 수만큼 칸으로 나뉜 막대 + #151515 동그라미 손잡이.
-   * 왼쪽 끝부터 손잡이 가운데까지 칸이 옅게(#151515 15%) 채워지고, 빈 칸은 #f4f4f4 (안쪽 그림자 살짝). 칸 사이는 흰 틈.
-   * 선택지 자리 = 각 칸의 가운데 (첫 선택지 = 첫 칸 가운데).
-   * 막대 아래: 양끝에 첫 · 마지막 선택지(옅은 회색, 작게), 가운데에 지금 고른 선택지(진하게).
-   * 레퍼런스보다 막대는 얇게(--bar-h), 손잡이는 조금 작게(--thumb) — PM 요청.
-   * 위에서부터: 손잡이(--thumb) → 간격(--label-gap) → 문구(--label-h). 문구 아랫끝이 진행 점 위 --dot-gap.
+   * 슬라이더 — 선택지 수만큼 칸으로 나뉜 가는 막대 + 흰 알약 손잡이(안에 짙은 회색 짧은 막대).
+   * 왼쪽 끝부터 손잡이 가운데까지 #151515 로 채워지고, 빈 칸은 #efefef. 칸 사이는 흰 틈.
+   * 선택지 문구는 막대 위, 각 칸 가운데. 지금 고른 것만 #151515, 멀어질수록 옅게 (거리 1 · 2+).
+   * 레퍼런스보다 막대는 얇게(--bar-h), 손잡이 안 막대는 조금 작게(--grip-w · --grip-h) — PM 요청.
+   * 위에서부터: 문구(--label-h) → 간격(--label-gap) → 손잡이(--knob-h). 손잡이 아랫끝이 진행 점 위 --dot-gap.
    */
-  --thumb: 26;
-  --bar-h: 10;
-  --gap-w: 2;
-  --label-gap: 10;
   --label-h: 20;
-  --slider-h: calc(var(--thumb) + var(--label-gap) + var(--label-h));
+  --label-gap: 12;
+  --knob-w: 36;
+  --knob-h: 24;
+  --grip-w: 14;
+  --grip-h: 4;
+  --bar-h: 5;
+  --gap-w: 2;
+  --slider-h: calc(var(--label-h) + var(--label-gap) + var(--knob-h));
   --inset: 76;
 
   position: absolute;
@@ -454,23 +456,22 @@
 /* 막대: --t(0~1)는 RulerCard.jsx 가 프레임마다 넣는 손잡이 자리, --n 은 선택지(칸) 수 */
 .rail {
   position: absolute;
-  top: calc((var(--thumb) - var(--bar-h)) / 2 * var(--c));
+  top: calc((var(--label-h) + var(--label-gap) + (var(--knob-h) - var(--bar-h)) / 2) * var(--c));
   right: calc(var(--inset) * var(--c));
   left: calc(var(--inset) * var(--c));
   height: calc(var(--bar-h) * var(--c));
-  background: #f4f4f4;
+  background: #efefef;
   border-radius: 999px;
-  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.08);
 }
 
-/* 왼쪽 끝 ~ 손잡이 가운데까지 옅게 채움 (첫 칸 가운데 = 0, 마지막 칸 가운데 = 1) */
+/* 왼쪽 끝 ~ 손잡이 가운데까지 검게 채움 (첫 칸 가운데 = 0, 마지막 칸 가운데 = 1) */
 .railFill {
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
   width: calc((var(--t, 0) * (var(--n) - 1) + 0.5) / var(--n) * 100%);
-  background: rgb(21 21 21 / 0.15);
+  background: #151515;
   border-radius: 999px 0 0 999px; /* 오른쪽 끝은 손잡이 밑에 가려진다 */
 }
 
@@ -485,7 +486,7 @@
   translate: -50% 0;
 }
 
-/* 선택지가 놓이는 자리 — 첫 칸 가운데 ~ 마지막 칸 가운데. 손잡이가 이 안에서 0~100% 로 움직인다 */
+/* 선택지가 놓이는 자리 — 첫 칸 가운데 ~ 마지막 칸 가운데. 손잡이와 문구가 이 안에서 0~100% 로 놓인다 */
 .stops {
   position: absolute;
   top: 0;
@@ -494,15 +495,21 @@
   left: calc(100% / (2 * var(--n)));
 }
 
+/* 손잡이: 흰 알약 + 그림자, 가운데에 짙은 회색 짧은 막대 */
 .knob {
   position: absolute;
   top: 50%;
   left: calc(var(--t, 0) * 100%);
-  width: calc(var(--thumb) * var(--c));
-  height: calc(var(--thumb) * var(--c));
-  background: #151515;
-  border-radius: 50%;
-  box-shadow: 0 calc(2 * var(--c)) calc(6 * var(--c)) rgb(0 0 0 / 0.18);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--knob-w) * var(--c));
+  height: calc(var(--knob-h) * var(--c));
+  background: #fff;
+  border-radius: 999px;
+  box-shadow:
+    0 calc(2 * var(--c)) calc(10 * var(--c)) rgb(0 0 0 / 0.16),
+    0 0 0 1px rgb(0 0 0 / 0.04);
   translate: -50% -50%;
   cursor: grab;
   transition:
@@ -510,10 +517,19 @@
     box-shadow 160ms ease;
 }
 
+.knobGrip {
+  width: calc(var(--grip-w) * var(--c));
+  height: calc(var(--grip-h) * var(--c));
+  background: #4d4d4d;
+  border-radius: 999px;
+}
+
 .ruler[data-dragging='true'] .knob {
   cursor: grabbing;
   scale: 1.08;
-  box-shadow: 0 calc(3 * var(--c)) calc(10 * var(--c)) rgb(0 0 0 / 0.24);
+  box-shadow:
+    0 calc(3 * var(--c)) calc(14 * var(--c)) rgb(0 0 0 / 0.22),
+    0 0 0 1px rgb(0 0 0 / 0.04);
 }
 
 /* 키보드로 포커스가 왔을 때만 손잡이 둘레에 테두리 */
@@ -522,45 +538,28 @@
   outline-offset: calc(3 * var(--c));
 }
 
-/* 막대 아래 문구 줄: 양끝은 막대 양끝에 맞춰 붙고, 지금 고른 것은 가운데 */
-.rulerLabels {
+/* 막대 위 선택지 문구: 각 칸 가운데에 맞춰 놓인다. 지금 고른 것만 진하고 멀어질수록 옅게 */
+.stopLabel {
   position: absolute;
-  top: calc((var(--thumb) + var(--label-gap)) * var(--c));
-  right: calc(var(--inset) * var(--c));
-  left: calc(var(--inset) * var(--c));
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  height: calc(var(--label-h) * var(--c));
+  bottom: calc(100% + ((var(--knob-h) - var(--bar-h)) / 2 + var(--label-gap)) * var(--c));
+  left: calc(var(--k) * 100%);
+  color: #d4d4d4;
+  font-size: calc(14 * var(--c));
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: calc(var(--label-h) * var(--c));
+  white-space: nowrap;
   pointer-events: none;
+  translate: -50% 0;
+  transition: color 200ms ease;
 }
 
-.rulerEnd {
+.stopLabel[data-dist='1'] {
   color: #9b9b9b;
-  font-size: calc(13 * var(--c));
-  font-weight: 400;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
 }
 
-.rulerEnd:last-child {
-  text-align: right;
-}
-
-.rulerNow {
-  padding: 0 calc(12 * var(--c));
+.stopLabel[data-dist='0'] {
   color: #151515;
-  font-size: calc(16 * var(--c));
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  white-space: nowrap;
-  animation: ruler-now 220ms ease;
-}
-
-@keyframes ruler-now {
-  from {
-    opacity: 0;
-  }
 }
 
 .card[data-locked='true'] {
@@ -722,7 +721,7 @@
     transition: none;
   }
 
-  .rulerNow {
-    animation: none;
+  .stopLabel {
+    transition: none;
   }
 }
