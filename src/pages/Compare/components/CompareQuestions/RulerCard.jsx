@@ -7,16 +7,12 @@ const DRAG_THRESHOLD = 4; // 이만큼(px) 이상 움직여야 끄는 것으로 
 const FOLLOW_DRAG_MS = 45; // 끄는 동안 손가락을 따라오는 지연(작을수록 딱 붙는다)
 const FOLLOW_SNAP_MS = 130; // 놓았을 때 가까운 선택지로 미끄러져 멈추는 시간 상수
 
-/*
- * 이전 / 다음 버튼 화살표 (참고 영상) — 평소에는 원 안의 꺾쇠(> · <),
- * 마우스를 올리면 가로선이 그려지며 화살표(→ · ←)로 바뀐다.
- */
+/* 이전 / 다음 버튼 — 원 없이 #151515 꺾쇠(< · >)만 (PM 요청) */
 function Chevron({ direction }) {
   const left = direction === 'left';
   return (
     <svg className={styles.chevron} viewBox="0 0 24 24" focusable="false" aria-hidden="true">
       <path className={styles.chevronHead} d={left ? 'M13.5 7 8.5 12l5 5' : 'M10.5 7l5 5-5 5'} />
-      <path className={styles.chevronLine} d={left ? 'M8.5 12h9' : 'M15.5 12h-9'} pathLength="1" />
     </svg>
   );
 }
@@ -155,7 +151,6 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
   return (
     <div className={styles.card} data-kind="ruler" data-locked={locked}>
       <button type="button" className={styles.arrow} data-side="left" onClick={onBack} disabled={!canGoBack || locked} aria-label="이전 질문">
-        <span className={styles.arrowCircle} aria-hidden="true" />
         <Chevron direction="left" />
       </button>
       <h2 className={styles.title} key={title}>
@@ -170,7 +165,6 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
         disabled={locked}
         aria-label={isLast ? '선택 완료하고 결과 보기' : '선택하고 다음 질문'}
       >
-        <span className={styles.arrowCircle} aria-hidden="true" />
         <Chevron direction="right" />
       </button>
 
