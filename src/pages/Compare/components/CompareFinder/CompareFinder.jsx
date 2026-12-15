@@ -13,14 +13,19 @@ const HANDOFF_DELAY = 900;
  * 마지막 질문까지 마치면 질문 화면이 그 자리에서 로딩 화면(히어로와 같은 카메라 원이 더 빠르게 도는 화면)으로, 로딩이 끝나면 그 자리에서 추천 결과로 바뀐다.
  * 결과 화면 제목 줄 왼쪽의 ← 를 누르면 마지막 질문으로 돌아간다. 지금 어느 화면인지는 onStageChange('chat' | 'loading' | 'result')로 알려 준다.
  */
-export default function CompareFinder({ onStageChange }) {
-  const { steps, answers, stepIndex, submitted, choose, back, reopen } = useCompareSteps();
+export default function CompareFinder({ onStageChange, restored = null, onResult }) {
+  const { steps, answers, stepIndex, submitted, choose, back, reopen } = useCompareSteps(undefined, restored);
   const resultRef = useRef(null);
-  // 로딩 화면을 다 보여 준 뒤에만 결과를 보여 준다.
-  const [loaded, setLoaded] = useState(false);
-  const [handedOff, setHandedOff] = useState(false); // 마지막 답을 잠깐 보여 준 뒤 로딩으로 넘어갔는지
+  // 로딩 화면을 다 보여 준 뒤에만 결과를 보여 준다. (뒤로 가기로 돌아와 결과를 되살릴 때는 로딩 없이 바로 결과)
+  const [loaded, setLoaded] = useState(Boolean(submitted));
+  const [handedOff, setHandedOff] = useState(Boolean(submitted)); // 마지막 답을 잠깐 보여 준 뒤 로딩으로 넘어갔는지
+  const skipHandoff = useRef(Boolean(submitted)); // 되살린 결과는 처음 한 번 HANDOFF 를 건너뛴다
 
   useEffect(() => {
+    if (skipHandoff.current) {
+      skipHandoff.current = false;
+      return undefined;
+    }
     if (!submitted) {
       setLoaded(false);
       setHandedOff(false);
@@ -35,6 +40,11 @@ export default function CompareFinder({ onStageChange }) {
   useEffect(() => {
     onStageChange?.(stage);
   }, [stage, onStageChange]);
+
+  // 결과가 보이는 동안의 답을 페이지에 알려 둔다 (제품 보러가기로 나갔다가 뒤로 가기로 오면 결과를 되살린다). 결과를 벗어나면 null.
+  useEffect(() => {
+    onResult?.(stage === 'result' ? answers : null);
+  }, [stage, answers, onResult]);
 
   // 결과가 나타나면 키보드·스크린리더 사용자가 결과로 이어서 읽을 수 있게 포커스만 옮긴다. (화면은 움직이지 않는다)
   useEffect(() => {
