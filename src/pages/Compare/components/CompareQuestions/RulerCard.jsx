@@ -185,24 +185,28 @@ export default function RulerCard({ title, options, index, onIndexChange, canGoB
         onPointerCancel={onPointerUp}
         onKeyDown={onKeyDown}
       >
-        {/* 막대 (참고: Vitra Chair Finder 'Your height') — 선택지 수만큼 칸으로 나뉘고, 왼쪽부터 손잡이까지 옅게 채워진다 */}
+        {/* 막대 (PM 첨부 레퍼런스) — 선택지 수만큼 칸으로 나뉘고, 왼쪽부터 손잡이까지 검게 채워진다. 선택지 문구는 막대 위, 각 칸 가운데 */}
         <div ref={railRef} className={styles.rail} style={{ '--t': last > 0 ? index / last : 0, '--n': options.length }}>
           <span className={styles.railFill} aria-hidden="true" />
           {options.slice(1).map((option, i) => (
             <span key={option.id} className={styles.railGap} style={{ '--g': (i + 1) / options.length }} aria-hidden="true" />
           ))}
-          {/* 선택지 자리 = 각 칸의 가운데. 손잡이가 이 안에서 0~100% 로 움직인다 */}
+          {/* 선택지 자리 = 각 칸의 가운데. 손잡이와 문구가 이 안에서 0~100% 로 놓인다 */}
           <div ref={stopsRef} className={styles.stops} aria-hidden="true">
-            <span ref={knobRef} className={styles.knob} />
+            {options.map((option, i) => (
+              <span
+                key={option.id}
+                className={styles.stopLabel}
+                data-dist={Math.min(Math.abs(i - index), 2)}
+                style={{ '--k': last > 0 ? i / last : 0 }}
+              >
+                {option.rulerLabel ?? option.label}
+              </span>
+            ))}
+            <span ref={knobRef} className={styles.knob}>
+              <span className={styles.knobGrip} />
+            </span>
           </div>
-        </div>
-        {/* 막대 아래: 양끝에 첫 · 마지막 선택지(옅게), 가운데에 지금 고른 것(진하게) */}
-        <div className={styles.rulerLabels} aria-hidden="true">
-          <span className={styles.rulerEnd}>{options[0].rulerLabel ?? options[0].label}</span>
-          <span className={styles.rulerNow} key={text}>
-            {text}
-          </span>
-          <span className={styles.rulerEnd}>{options[last].rulerLabel ?? options[last].label}</span>
         </div>
       </div>
     </div>
