@@ -106,11 +106,11 @@ export default function CompareQuestions({ steps, answers, stepIndex, locked = f
       onChoose(stepId, optionId); // 마지막 질문은 바로 결과(로딩)로
       return;
     }
+    // 답은 진척도가 뜨는 순간 바로 넘긴다 — 다음 질문으로 바뀌는 데 걸리는 시간(useCompareSteps 의 ADVANCE_DELAY)이 진척도 뒤에서 지나가서,
+    // 진척도가 걷히면 곧바로 다음 질문이 보인다. (전: 진척도가 걷힌 뒤에 답을 넘겨서 이전 질문이 잠깐 다시 보였다가 넘어갔음)
     setBetween(stepIndex + 2);
-    betweenTimer.current = setTimeout(() => {
-      setBetween(null);
-      onChoose(stepId, optionId);
-    }, BETWEEN_MS);
+    onChoose(stepId, optionId);
+    betweenTimer.current = setTimeout(() => setBetween(null), BETWEEN_MS);
   };
   const setIndex = (next) => {
     setPreview({ stepId: step.id, index: next });
