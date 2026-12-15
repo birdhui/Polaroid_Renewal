@@ -280,7 +280,7 @@
 /*
  * 비율은 PM 첨부 캡처(Vitra "4 / 7")를 픽셀로 재서 큰 번호의 대문자 높이(cap) 기준으로 옮겼다.
  *   큰 번호 cap 38px 기준 → 작은 수 cap 18 (0.47배) · 사선 높이 33 (0.87cap) · 사선 가로 폭 20 (0.53cap, 세로에서 약 31° 기울기)
- *   사선 굵기 약 2px (0.055cap) · 색 #dcdcdc · 큰 번호 ↔ 사선 6px (0.16cap) · 사선 ↔ 작은 수 1px (0.03cap)
+ *   사선 굵기 약 2.2px (0.057cap) · 색 #d7d7d7 · 큰 번호 ↔ 사선 6px (0.16cap) · 사선 ↔ 작은 수 1px (0.03cap)
  *   사선 아랫끝과 작은 수 바닥은 큰 번호 바닥보다 2px (0.05cap) 위.
  * cap 단위는 .counter 의 글자 크기(= 큰 번호) 기준.
  */
@@ -319,8 +319,8 @@
 }
 
 .counterSlash line {
-  stroke: #dcdcdc;
-  stroke-width: max(1px, 0.055cap);
+  stroke: #d7d7d7;
+  stroke-width: max(1px, 0.059cap); /* 화면에서 잰 굵기가 레퍼런스(0.057cap)와 같아지도록 — 선 끝 번짐 보정 */
   stroke-linecap: butt;
   vector-effect: non-scaling-stroke;
 }
