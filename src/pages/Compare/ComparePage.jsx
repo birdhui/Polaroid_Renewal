@@ -16,10 +16,35 @@ import styles from './ComparePage.module.css';
 const HERO_EXIT = 700; // 카메라 원이 퍼지며 사라지는 시간 (CompareHero.module.css 의 --exit 과 같게)
 const HERO_GAP = 180; // 다 사라진 뒤 흰 화면으로 머무는 시간
 
+/*
+ * 뒤로 가기로 돌아오면 추천 결과(Best matches)를 되살린다.
+ * 결과에서 카메라 상세 → "제품 보러가기" 로 제품 페이지에 갔다가 브라우저 뒤로 가기를 누르면, 히어로부터 다시 시작하지 않고 보던 결과로 돌아온다.
+ * 결과의 답은 지금 방문 기록 칸(history.state)에 함께 적어 둔다 — 메뉴나 주소로 새로 들어오면 새 기록 칸이라 처음(히어로)부터 시작한다.
+ * (라우터가 쓰는 history.state 의 다른 값은 그대로 두고 compareResult 만 더한다)
+ */
+const STATE_FIELD = 'compareResult';
+function readSaved() {
+  try {
+    return window.history.state?.[STATE_FIELD] ?? null;
+  } catch {
+    return null;
+  }
+}
+function writeSaved(answers) {
+  try {
+    const { [STATE_FIELD]: _old, ...rest } = window.history.state ?? {};
+    window.history.replaceState(answers ? { ...rest, [STATE_FIELD]: answers } : rest, '');
+  } catch {
+    // 기록을 못 고치는 환경이면 되살리기만 빠진다
+  }
+}
+
 export default function ComparePage() {
   const pageRef = useRef(null);
-  const [phase, setPhase] = useState('hero'); // hero | finder
-  const [stage, setStage] = useState('chat'); // chat | loading | result
+  const [restored] = useState(readSaved); // 뒤로 가기로 돌아왔으면 그때 보던 결과의 답
+  const [phase, setPhase] = useState(restored ? 'finder' : 'hero'); // hero | finder
+  const [stage, setStage] = useState(restored ? 'result' : 'chat'); // chat | loading | result
+  const saveResult = useCallback((answers) => writeSaved(answers), []);
   const [finderRun, setFinderRun] = useState(0); // 결과의 "다시보기" — 값이 바뀌면 질문 화면을 처음 상태로 새로 시작한다
 
   // 히어로와 질문하는 동안(채팅·로딩)에는 한 화면에 고정해 둔다. 히어로를 스크롤해도 아래 푸터만 올라오는 일이 없게 하려는 것이다.
@@ -58,7 +83,7 @@ export default function ComparePage() {
       {phase !== 'finder' ? <CompareHero onStart={startFinder} leaving={leaving} /> : null}
       {phase === 'finder' ? (
         <div>
-          <CompareFinder key={finderRun} onStageChange={setStage} />
+          <CompareFinder key={finderRun} onStageChange={setStage} restored={finderRun === 0 ? restored : null} onResult={saveResult} />
         </div>
       ) : null}
     </div>
