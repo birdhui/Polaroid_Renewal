@@ -24,7 +24,7 @@
 |---|---|
 | **Project** | Polaroid 브랜드 웹사이트 리뉴얼 (비공식 콘셉트, 팀 포트폴리오) |
 | **Team** | 6명 · 기획 / UX·UI 디자인 / 인터랙션 / 프런트엔드 개발을 페이지별로 나눠 맡음 |
-| **PM** | 곽세희 — Landing Core (스크롤 스토리텔링 · 3D 카메라 · 공통 컴포넌트) |
+| **PM** | 곽세희 — 프로젝트 총괄 디렉터, 전체 페이지 디자인 |
 | **Scope** | Landing · History · Cameras (+ 상세 6종) · Compare · Film |
 | **Device** | Desktop 1920 기준 · Tablet · Mobile 반응형 |
 
@@ -193,14 +193,14 @@ Blender로 렌더한 360° 밤 · 낮 구름 하늘이 끝없이 흐르고, 렌�
 
 ## 10. Team
 
-| 이름 | 역할 | 담당 |
+| 이름 | 역할 | 담당 페이지 |
 |---|---|---|
-| 곽세희 | PM · Landing Core | 스크롤 스토리텔링, 3D 카메라, 공통 컴포넌트 |
-| 임희지 | Landing Visuals | 필름 현상 · 노후화, 도면 전환, 2.5D 공간 |
-| 정준혁 | Cameras · Integration & QA | Cameras 페이지, 라우팅, 통합 검수 |
-| 손다은 | Compare · UX | UX 리서치 · IA · User Flow · 사용성 테스트, Compare 페이지 |
-| 모진아 | History · Design System | History 페이지, 디자인 토큰 · 스타일 가이드 |
-| 이나라 | Film · Photo Editor | Film 페이지, 필름 프레임 미리보기 |
+| 곽세희 | 프로젝트 총괄 디렉터 (PM) | 전체 페이지 디자인 · Landing |
+| 모진아 | 디자인 시스템 제작 및 그래픽 디자인 | History |
+| 손다은 | UX 리서치 및 디자인 | Compare |
+| 이나라 | 프로토타입 제작 및 인터랙션 디자인 | Film |
+| 임희지 | 디자인 및 프론트엔드 개발 | Cameras — Polaroid Now 상세 (`/cameras/now`) |
+| 정준혁 | 프론트엔드 개발 및 UX 리서치 | Cameras |
 
 자세한 담당 디렉터리는 [프로젝트 구조](./docs/project-structure.md)에 있습니다.
 
