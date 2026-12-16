@@ -1,3 +1,24 @@
 .page {
-  padding: var(--space-6);
+  position: relative;
+  min-height: 100vh;
+  background: #efefef;
+}
+
+/* The artwork needs a viewport-sized window for its fixed canvas and sticky scenes.
+   The section reserves its full scroll length; the app owns the visible scrollbar. */
+.frame {
+  position: sticky;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100vh;
+  border: 0;
+}
+
+/* The outer page owns touch momentum. useHistoryFrame forwards year-control
+   taps without correcting two independently scrolling documents. */
+@media (pointer: coarse) {
+  .frame {
+    pointer-events: none;
+  }
 }

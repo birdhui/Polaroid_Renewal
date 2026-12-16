@@ -1,0 +1,263 @@
+/* Which one's yours? — 필름 페이지와 같은 틀 (제목 · 왼쪽 미리보기 · 오른쪽 선택 517). 왼쪽 상자는 필름(765)보다 좁게 640, 높이는 오른쪽 선택 영역에 맞춤 */
+.root {
+  --ink: #151515;
+  position: relative;
+  padding: clamp(72px, 5.833vw, 112px) 24px clamp(144px, 12vw, 360px); /* 아래 여백 (큰 화면일수록 더 넉넉히, 2560 에서 약 307px) */
+  min-height: 100vh; /* 섹션이 최소 한 화면 높이 — 2560×1440 같은 큰 화면에서 푸터가 너무 빨리 붙지 않게 */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #fff;
+  color: var(--ink);
+  font-family: 'Outfit', 'Pretendard Variable', Pretendard, system-ui, sans-serif;
+}
+.root .title {
+  margin: 0 0 clamp(40px, 4.6vw, 88px);
+  text-align: center;
+  font: 600 clamp(28px, 2.083vw, 40px) / 1.18 'Outfit', 'Pretendard Variable', Pretendard, sans-serif; /* 섹션 제목 40 (디자인 시스템) — 커지는 방식은 지금과 같음 (1920 이상 고정) */
+  letter-spacing: -0.02em;
+}
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 643fr) minmax(0, 517fr); /* 그리드 1184 = 643 + 24 + 517 (Film 과 같은 비율) */
+  gap: 24px;
+  width: 100%; /* 섹션이 세로 flex 라 폭이 줄지 않게 */
+  max-width: 1184px; /* 그리드 가운데 8칸 */
+  margin: 0 auto;
+}
+
+/* ---------- 왼쪽 미리보기 ---------- */
+.preview {
+  position: relative;
+  container-type: inline-size;
+  align-self: stretch; /* 높이 = 오른쪽 선택 영역 높이 (위아래 끝 맞춤) */
+  min-height: 560px;
+  border: 1px solid #e6e6e6;
+  overflow: hidden;
+}
+.meta {
+  position: absolute;
+  left: 3.2cqw;
+  top: 3cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6cqw;
+  font-size: max(12px, 1.9cqw);
+  line-height: 1.3;
+}
+.meta strong { font-weight: 600; }
+.meta span { color: #6b6b6b; }
+.cam {
+  position: absolute;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.1));
+  animation: camIn 0.18s ease both; /* 모델을 바꿀 때만 짧게 옅게 나타남 — 색은 사진만 바로 바뀜 */
+}
+@keyframes camIn { from { opacity: 0; } }
+
+/* 갤러리 (thetinypod Get yours 처럼): 오른쪽 가운데 작은 아이콘 → 마우스를 올리면 측면 · 뒷면 사진 + 좌우 화살표 */
+.galBtn {
+  position: absolute;
+  right: max(14px, 2.4cqw);
+  top: 50%;
+  width: 40px;
+  height: 40px;
+  margin-top: -20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.22); /* 흰 아이콘이 보이게 (갤러리 아이콘 · 화살표 같은 모양) */
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+.galBtn:hover, .galBtn:focus-visible, .arrow:hover, .arrow:focus-visible { background: rgb(0 0 0 / 0.36); }
+.galBtn svg, .arrow svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.galOn .cam, .galOn .dim { visibility: hidden; } /* 갤러리를 보는 동안 기본 정면 사진 · 치수는 숨김 */
+.galImg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 62%;
+  max-height: 82%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  object-fit: contain;
+  filter: drop-shadow(0 10px 18px rgb(0 0 0 / 0.1));
+  animation: camIn 0.2s ease both;
+}
+.arrow {
+  position: absolute;
+  top: 50%;
+  width: 40px; /* 갤러리 아이콘과 같은 크기 */
+  height: 40px;
+  margin-top: -20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.22);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.2s;
+  animation: camIn 0.2s ease both;
+}
+.prev { left: max(14px, 2.4cqw); }
+.next { right: max(14px, 2.4cqw); }
+
+/* 치수선: 가운데 숫자에서 양끝으로 늘어남 (필름 페이지와 같은 점선 · 화살표) */
+.dim { position: absolute; }
+.dim i { position: absolute; }
+.dim span {
+  position: absolute;
+  padding: 0 0.8cqw;
+  background: transparent;
+  white-space: nowrap;
+  font: 500 max(11px, 1.83cqw) / 1 'Outfit', sans-serif;
+  animation: fadeIn 0.4s ease 0.2s both;
+}
+.h { height: 9px; transform: translateY(-50%); }
+.h i {
+  top: 4px;
+  height: 1px;
+  width: calc(50% - max(34px, 5.2cqw)); /* 가운데 숫자 자리는 비움 (숫자 뒤 배경 없음) */
+  background: linear-gradient(to right, var(--ink) 50%, transparent 0) 0 0 / 4px 1px;
+  animation: growX 0.8s cubic-bezier(0.22, 0.75, 0.25, 1) both;
+}
+.h .a { left: 0; transform-origin: right center; }
+.h .b { right: 0; transform-origin: left center; }
+.h .a::before, .h .b::after { content: ''; position: absolute; top: -4px; border-top: 4.5px solid transparent; border-bottom: 4.5px solid transparent; }
+.h .a::before { left: 0; border-right: 7px solid var(--ink); }
+.h .b::after { right: 0; border-left: 7px solid var(--ink); }
+.h span { left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.v { width: 9px; transform: translateX(-50%); }
+.v i {
+  left: 4px;
+  width: 1px;
+  height: calc(50% - max(12px, 1.9cqw)); /* 가운데 숫자 자리는 비움 */
+  background: linear-gradient(to bottom, var(--ink) 50%, transparent 0) 0 0 / 1px 4px;
+  animation: growY 0.8s cubic-bezier(0.22, 0.75, 0.25, 1) both;
+}
+.v .a { top: 0; transform-origin: center bottom; }
+.v .b { bottom: 0; transform-origin: center top; }
+.v .a::before, .v .b::after { content: ''; position: absolute; left: -4px; border-left: 4.5px solid transparent; border-right: 4.5px solid transparent; }
+.v .a::before { top: 0; border-bottom: 7px solid var(--ink); }
+.v .b::after { bottom: 0; border-top: 7px solid var(--ink); }
+.v span { left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 0.6cqw 0; }
+@keyframes growX { from { transform: scaleX(0); } }
+@keyframes growY { from { transform: scaleY(0); } }
+@keyframes fadeIn { from { opacity: 0; } }
+
+/* ---------- 오른쪽 선택 ---------- */
+.ctl { display: flex; flex-direction: column; gap: 32px; }
+.ctl .buy { margin-top: auto; } /* 구매하기를 아래 끝에 → 왼쪽 미리보기와 위아래 끝이 같음 */
+.grp h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  font: 500 clamp(18px, 1.25vw, 24px) / 1.33 'Outfit', sans-serif;
+  letter-spacing: -0.01em;
+}
+.grp h3 img { width: 24px; height: 24px; object-fit: contain; }
+.sq { width: 24px; height: 24px; border: 1px solid var(--ink); box-sizing: border-box; }
+.opts { display: grid; gap: 6px; padding: 6px; background: #f4f4f4; }
+.models { grid-template-columns: 1fr 1fr; grid-auto-rows: 104px; } /* 모든 칸 높이 같게 — 골라도 높이가 바뀌지 않음 */
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 92px;
+  overflow: hidden;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+  font: 400 14px / 1.25 'Outfit', 'Pretendard Variable', Pretendard, sans-serif;
+  transition: background-color 0.45s ease, box-shadow 0.45s ease, border-color 0.25s;
+}
+.opt:hover { border-color: #c4c4c4; }
+.opt:focus-visible { outline: 1px solid var(--ink); outline-offset: -1px; }
+.opt.on { background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.05); }
+.models .opt > img { width: 72px; height: 72px; margin: -12px -9px; flex: none; object-fit: contain; opacity: 0.75; transition: opacity 0.35s; } /* 정면 사진의 투명 여백만큼 키움 (전: 84px → 조금 작게 72px) */
+.models .opt.on > img { opacity: 1; }
+.txt { min-width: 0; }
+.tag {
+  display: inline-block;
+  padding: 4px 8px;
+  border: 1px solid #e6e6e6;
+  background: #f4f4f4;
+  font-size: 12px;
+  line-height: 16px;
+  transition: background 0.25s, color 0.25s, border-color 0.25s;
+}
+.opt.on .tag { background: #3a3a3a; border-color: #3a3a3a; color: #fff; }
+/* 고른 모델만 설명이 부드럽게 펼쳐짐 */
+.cmp { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 0.5s cubic-bezier(0.3, 0.75, 0.2, 1), opacity 0.25s ease; }
+.cmp > span { overflow: hidden; min-height: 0; }
+.opt.on .cmp { grid-template-rows: 1fr; opacity: 1; transition: grid-template-rows 0.5s cubic-bezier(0.3, 0.75, 0.2, 1), opacity 0.4s ease 0.12s; }
+.cmp small { display: block; margin-top: 8px; font-size: 12px; line-height: 16px; color: #333; word-break: keep-all; }
+.cmp .film { margin-top: 2px; color: #6b6b6b; }
+/* 색: 칩만 (고른 칩은 바깥 테) · 오른쪽에 고른 색 이름 */
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 16px; background: #f4f4f4; }
+.chip {
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14), 0 0 0 0 transparent;
+  cursor: pointer;
+  transition: box-shadow 0.25s, transform 0.25s;
+}
+.chip:hover { transform: scale(1.08); }
+.chip.on { box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.14), 0 0 0 2px #f4f4f4, 0 0 0 3px var(--ink); }
+.chip:focus-visible { outline: 1px solid var(--ink); outline-offset: 4px; }
+.cname { margin-left: auto; font-size: 13px; color: #555; white-space: nowrap; }
+.root .buy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 48px; /* 필름 페이지 구매하기와 같게 (높이 48 · 굵기 400 · 16px, 휴대폰 14px) — 전: 60px · 500 */
+  background: var(--ink);
+  color: #fff;
+  text-decoration: none;
+  font: 400 16px / 1 'Pretendard Variable', Pretendard, sans-serif;
+  transition: background 0.2s;
+}
+.root .buy:hover { background: #333; color: #fff; }
+.buy:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ---------- 작은 화면: 위아래로 ---------- */
+@media (max-width: 900px) {
+  .body { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
+  .preview { aspect-ratio: 765 / 692; min-height: 0; } /* 위아래로 쌓일 땐 예전 비율 그대로 */
+  .ctl { gap: 28px; }
+}
+@media (max-width: 480px) {
+  .root { padding-inline: 16px; }
+  .models { grid-auto-rows: 96px; }
+  .models .opt { gap: 8px; padding: 8px; min-height: 0; }
+  .models .opt > img { width: 56px; height: 56px; margin: -9px -7px; } /* 전: 64px */
+  .root .buy { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cam, .dim i, .dim span { animation: none; }
+  .cmp, .opt { transition: none; }
+}
+
+/* 화면에는 안 보이고 스크린리더만 읽는 글자 (구매하기 — 새 창 안내) */
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

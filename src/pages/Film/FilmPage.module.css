@@ -1,3 +1,23 @@
+@font-face {
+  font-family: 'Film Outfit';
+  src: url('@/assets/film/fonts/stock-outfit.woff2') format('woff2');
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+/* 공통 헤더 글꼴만 Film 페이지 글꼴로 */
+:has(> main > .page) > header {
+  font-family: 'Film Outfit', sans-serif;
+}
+
+@media (max-width: 760px) {
+  :has(> main > .page) > header,
+  :has(> main > .page) > header nav ul {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}
+
 .page {
-  padding: var(--space-6);
+  background: #fff;
 }

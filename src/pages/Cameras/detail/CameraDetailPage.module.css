@@ -1,0 +1,790 @@
+/*
+ * 카메라 상세 공통 틀 — Figma Now Gen 3(3472:5464) 외 6종 프레임 (프레임 너비 1646.29, 좌우 여백 22.865, 본문 너비 1600.56).
+ * 좌우 여백은 서브페이지 공통 여백(--page-x, 1920 에서 280)을 쓰고, 그 안의 본문 배치는 --u(= 본문 너비 / 1600.56) 배수라
+ * 본문 너비에 비례해 같은 모양으로 변한다. 글자 크기는 공통 토큰(--fs-*)을 쓴다.
+ * 커버 이미지 높이만 화면 전체 너비 기준(--fu = 화면 너비 / 1646.29)으로 잰다(스크롤하면 화면 끝까지 펼쳐지므로).
+ * 헤더는 이번 범위에서 제외.
+ */
+.page {
+  --pad: var(--page-x);
+  --u: calc((100cqw - 2 * var(--pad)) / 1600.56);
+  --fu: calc(100cqw / 1646.29);
+  --gut: calc(11.4325 * var(--u));
+  --gray: #cacfcb;
+  --f-out: 'Outfit', 'Pretendard Variable', 'Pretendard', sans-serif;
+  --f-pre: 'Pretendard Variable', 'Pretendard', 'Outfit', sans-serif;
+  container-type: inline-size;
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow-x: clip;
+  background: #fff;
+  color: #000;
+  font-family: var(--f-pre);
+}
+
+.page * {
+  box-sizing: border-box;
+}
+
+.page h1,
+.page h2,
+.page h3,
+.page p {
+  margin: 0;
+  font-weight: 500;
+}
+
+.page a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* ───────── 공통: 줄 단위 문구 등장(expo.out 1.2s) ───────── */
+.lineW {
+  display: block;
+  overflow: hidden;
+}
+
+.line {
+  display: block;
+  transform: translateY(100%);
+  transition: transform 1.35s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms);
+}
+
+[data-in='true'] .line {
+  transform: none;
+}
+
+.split {
+  position: relative;
+  display: block;
+  word-break: keep-all;
+}
+
+.measure {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.ph {
+  position: absolute;
+  inset: 0;
+  background: var(--gray);
+}
+
+/* 이미지: 자리를 가득 채운다(cover) / 제품 컷은 잘리지 않게(contain) */
+.img,
+.imgContain {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.imgContain {
+  object-fit: contain;
+}
+
+.aboutPh {
+  background: #f4f4f4;
+}
+
+/* 시차용: 높이/위치는 스크롤 스크립트가 정한다 */
+.parBox {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.parEl {
+  inset: auto;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  will-change: transform;
+}
+
+/* 서브타이틀: 글자 단위 */
+.subtitle {
+  display: flex;
+  gap: calc(9.04 * var(--u));
+  font-family: var(--f-out);
+  font-weight: 400;
+  font-size: var(--fs-body);
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.subtitleIndex {
+  color: var(--gray);
+}
+
+.chW {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.ch {
+  display: inline-block;
+  transition: transform 1.35s cubic-bezier(0.16, 1, 0.3, 1) var(--cd, 0ms);
+}
+
+.chText .ch {
+  transform: translateY(200%);
+}
+
+.chNumber .ch {
+  transform: translateX(-100%);
+}
+
+[data-in='true'] .ch {
+  transform: none;
+}
+
+/* 숫자가 있는 서브타이틀: 글자가 처음엔 맨 앞에 있다가 숫자가 들어오며 제자리로 이동 */
+.subtitleText {
+  display: inline-block;
+}
+
+.subtitleShift {
+  transform: translateX(calc(-1 * var(--shift, 0px)));
+  transition: transform 1.3s cubic-bezier(0.83, 0, 0.17, 1) 0.5s;
+}
+
+[data-in='true'] .subtitleShift {
+  transform: none;
+}
+
+.bracket {
+  position: absolute;
+  width: calc(22.86 * var(--u));
+  height: calc(22.86 * var(--u));
+  pointer-events: none;
+}
+
+.bracket::before,
+.bracket::after {
+  content: '';
+  position: absolute;
+  background: #000;
+}
+
+.bracket::before {
+  width: calc(13.71 * var(--u));
+  height: 1px;
+}
+
+.bracket::after {
+  width: 1px;
+  height: calc(13.71 * var(--u));
+}
+
+/* 괄호 표시는 여백 칸의 안쪽 끝(본문 모서리)에 붙는다 */
+.topLeft {
+  left: calc(var(--pad) - 22.86 * var(--u));
+  top: 0;
+}
+.topLeft::before {
+  left: calc(4.57 * var(--u));
+  bottom: 0;
+}
+.topLeft::after {
+  right: 0;
+  top: calc(4.57 * var(--u));
+}
+
+.topRight {
+  right: calc(var(--pad) - 22.86 * var(--u));
+  top: 0;
+}
+.topRight::before {
+  right: calc(4.58 * var(--u));
+  bottom: 0;
+}
+.topRight::after {
+  left: 0;
+  top: calc(4.57 * var(--u));
+}
+
+.bottomLeft {
+  left: calc(var(--pad) - 22.86 * var(--u));
+  bottom: 0;
+}
+.bottomLeft::before {
+  left: calc(4.57 * var(--u));
+  top: 0;
+}
+.bottomLeft::after {
+  right: 0;
+  bottom: calc(4.58 * var(--u));
+}
+
+.bottomRight {
+  right: calc(var(--pad) - 22.86 * var(--u));
+  bottom: 0;
+}
+.bottomRight::before {
+  right: calc(4.58 * var(--u));
+  top: 0;
+}
+.bottomRight::after {
+  left: 0;
+  bottom: calc(4.58 * var(--u));
+}
+
+/* ───────── ← 뒤로 가기 ───────── */
+/* 크기·움직임은 1920 화면 기준 비율(--vu). 가로 위치는 서브페이지 공통 왼쪽 여백(--page-x, 1920 에서 280) */
+.back {
+  --vu: calc(100vw / 1920);
+  position: absolute;
+  z-index: 2;
+  left: var(--page-x);
+  top: calc(75 * var(--vu));
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #000;
+  font: 400 calc(46.7 * var(--vu)) / calc(88 * var(--vu)) var(--f-out);
+  cursor: pointer;
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.back:hover {
+  transform: translateX(calc(-8 * var(--vu)));
+}
+
+/* ───────── 커버 ───────── */
+.cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(22.85 * var(--u));
+  padding-top: calc(361.27 * var(--u));
+}
+
+.page .coverHeading {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  width: calc(1600.57 * var(--u));
+  /* 참고 사이트처럼 굵기는 한 가지로 두고 색으로만 위계를 준다 */
+  font-weight: var(--fw-title);
+  font-size: var(--fs-h1);
+  line-height: var(--lh-title);
+  letter-spacing: var(--ls-title);
+  white-space: nowrap;
+}
+
+/* 고정 높이 안에서 줄 래퍼(overflow: hidden)가 찌그러져 글자 아래가 잘리지 않게 한다 */
+.page .coverHeading .lineW {
+  flex: none;
+}
+
+.coverStrong {
+  color: #000;
+}
+
+/* 참고 사이트처럼 문장 전체가 검정으로 올라온 뒤, 보조 구절만 회색으로 바뀐다 */
+.coverMuted {
+  color: #000;
+  transition:
+    transform 1.35s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms),
+    color 1s ease calc(var(--d, 0ms) + 620ms);
+}
+
+[data-in='true'] .coverMuted {
+  color: var(--gray);
+}
+
+.coverImage {
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: calc(900.52 * var(--fu));
+  overflow: hidden;
+  /* 등장 전: 가운데에서 열린다(스크롤 스크립트가 이후 클립을 제어) */
+  clip-path: inset(50% 40cqw 0);
+}
+
+.coverIn {
+  clip-path: inset(0 var(--pad));
+  transition: clip-path 1.35s cubic-bezier(0.83, 0, 0.17, 1) 0.2s;
+}
+
+.coverInner {
+  position: absolute;
+  inset: 0;
+  transform-origin: center;
+}
+
+.coverIn .coverInner {
+  transform: scale(1.015);
+  transition: transform 1.35s cubic-bezier(0.83, 0, 0.17, 1) 0.2s;
+}
+
+.coverPh {
+  background: linear-gradient(180deg, #9fb0c4 0%, #b9c4cf 45%, #d9d3c6 100%);
+}
+
+/* 커버 사진 위 워드마크 + 카피 (해당 카메라에 camera.cover.overlay 가 있을 때만)
+   .coverImage 는 화면 전체 폭 기준(클립으로 가운데만 보임)이라, 가로는 본문과 같은 기준인
+   var(--pad) + N*var(--u) 로, 세로는 사진 높이와 같은 기준인 var(--fu) 로 맞춘다
+   (좌표는 Figma Flip 커버 프레임 1360×1050 기준: 워드마크 x56 y753, 카피 x63 y926). */
+.coverOverlay {
+  position: absolute;
+  left: calc(var(--pad) + 56 * var(--u));
+  bottom: calc(53.17 * var(--fu));
+  /* 카피는 줄바꿈을 고정값(camera.cover.overlay.caption 배열)으로 넣으므로,
+     폭은 줄이 다시 꺾이지 않게 넉넉히 두고 실제 줄 끊김은 <br/> 이 맡는다 */
+  width: calc(1500 * var(--u));
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+  color: #fff;
+}
+
+/* .page p { font-weight: 500 } 보다 우선하도록 .page 를 붙여 specificity 를 맞춘다 */
+.page .coverOverlayName {
+  margin: 0 0 calc(29.16 * var(--fu)) 0;
+  font-family: var(--f-out);
+  font-weight: 500;
+  font-size: calc(129.46 * var(--u));
+  line-height: 1;
+  letter-spacing: -0.0182em;
+}
+
+.page .coverOverlayCaption {
+  margin: 0;
+  font-family: var(--f-pre);
+  font-weight: 300;
+  font-size: calc(28.25 * var(--u));
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+/* ───────── 01 About ───────── */
+.about {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  grid-template-rows: calc(361.26 * var(--u)) calc(349.82 * var(--u)) calc(794.57 * var(--u));
+  column-gap: var(--gut);
+  padding: calc(171.488 * var(--u)) var(--pad) 0;
+}
+
+.page .aboutTitle {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: start;
+  width: calc(1500 * var(--u));
+  font-family: var(--f-out);
+  font-weight: var(--fw-title);
+  font-size: var(--fs-h1);
+  letter-spacing: var(--ls-title);
+  line-height: var(--lh-title);
+  white-space: nowrap;
+}
+
+.aboutSubtitle {
+  grid-column: 1 / span 3;
+  grid-row: 2;
+}
+
+.page .aboutText {
+  grid-column: 7 / span 6;
+  grid-row: 2;
+  width: calc(711 * var(--u));
+  font-weight: 500;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: -0.04em;
+}
+
+.aboutImage {
+  position: relative;
+  grid-row: 3;
+  height: calc(794.57 * var(--u));
+  overflow: hidden;
+}
+
+.aboutImageLeft {
+  grid-column: 1 / span 6;
+}
+
+.aboutImageRight {
+  grid-column: 7 / span 6;
+}
+
+/* ───────── 02 Highlights ───────── */
+.stack {
+  position: relative;
+  height: calc(2533.2 * var(--u));
+}
+
+.stackSubtitle {
+  position: absolute;
+  left: var(--pad);
+  top: calc(194.34 * var(--u));
+}
+
+.page .stackTitle {
+  position: absolute;
+  left: calc(var(--pad) + 402.995 * var(--u)); /* 프레임 425.86 */
+  top: calc(194.34 * var(--u));
+  font-weight: var(--fw-title);
+  font-size: var(--fs-h1);
+  line-height: var(--lh-title);
+  letter-spacing: var(--ls-title);
+  white-space: nowrap;
+}
+
+.page .stackText {
+  position: absolute;
+  left: calc(var(--pad) + 1133.135 * var(--u)); /* 프레임 1156 */
+  top: calc(400 * var(--u));
+  width: calc(467 * var(--u));
+  font-weight: 500;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: -0.04em;
+}
+
+.rows {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(517.19 * var(--u));
+  height: calc(2016 * var(--u));
+}
+
+/* 카드마다 아래 정렬, 안쪽 행은 sticky 로 (6rem + 8rem × 순번) 위치에 고정되며 쌓인다 */
+.card {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: var(--card-h);
+}
+
+.row {
+  position: sticky;
+  /* 최종 위치는 스크롤 스크립트가 px 로 직접 쓴다(CSS 변수를 매 프레임 바꾸면 하위 전체가 재계산된다) */
+  top: calc((48 + 96 * var(--i, 0)) * var(--u));
+  height: calc(504 * var(--u));
+  margin: 0 var(--pad);
+  border-top: calc(0.571 * var(--u)) solid var(--gray);
+  background: #fff;
+}
+
+.rowTitle {
+  position: absolute;
+  left: 0;
+  top: calc(22.87 * var(--u));
+  font-family: var(--f-out);
+  font-weight: 400;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-title);
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+
+.rowImage {
+  position: absolute;
+  left: calc(1074.66 * var(--u));
+  top: calc(22.87 * var(--u));
+  width: calc(525.9 * var(--u));
+  height: calc(457.53 * var(--u));
+  overflow: hidden;
+}
+
+.page .rowText {
+  position: absolute;
+  font-weight: 500;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: -0.07em;
+}
+
+.rowTextLeft {
+  left: 0;
+  top: calc(143.5 * var(--u));
+  width: calc(455 * var(--u));
+}
+
+.rowTextRight {
+  left: calc(490.41 * var(--u));
+  top: calc(143.5 * var(--u));
+  width: calc(522 * var(--u));
+}
+
+.row1 .rowTextLeft {
+  top: calc(153.52 * var(--u));
+  width: calc(393 * var(--u));
+}
+
+.row1 .rowTextRight {
+  top: calc(153.52 * var(--u));
+  left: calc(460.81 * var(--u));
+  width: calc(452 * var(--u));
+}
+
+.tip {
+  position: absolute;
+  left: 0;
+  top: calc(300 * var(--u));
+  font-size: var(--fs-caption);
+  line-height: var(--lh-body);
+  letter-spacing: -0.01em;
+  color: rgba(0, 0, 0, 0.7);
+  white-space: nowrap;
+}
+
+.row2 .tip {
+  top: calc(313 * var(--u));
+}
+
+.tipLabel {
+  font-family: var(--f-out);
+}
+
+/* ───────── 하단 링크 ───────── */
+.links {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gut);
+  padding: calc(171.47 * var(--u)) var(--pad) calc(114.325 * var(--u));
+}
+
+.linksSubtitle {
+  grid-column: 1 / span 3;
+}
+
+.linksList {
+  grid-column: 7 / span 6;
+  display: flex;
+  flex-direction: column;
+  gap: calc(77.03 * var(--u));
+  width: calc(794.57 * var(--u));
+}
+
+.link {
+  display: flex;
+  flex-direction: column;
+  gap: calc(11.43 * var(--u));
+  transition: opacity 0.3s ease;
+}
+
+@media (hover: hover) {
+  .link:hover {
+    opacity: 0.45;
+    transition-delay: 0ms;
+  }
+}
+
+.linkTitle {
+  font-family: var(--f-out);
+  font-weight: 400;
+  font-size: var(--fs-h2);
+  line-height: var(--lh-title);
+}
+
+.page .linkText {
+  font-weight: 600;
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  letter-spacing: -0.04em;
+}
+
+/* ───────── 좁은 화면(760px 이하) ─────────
+   1600 기준 배치를 그대로 줄이면 글이 칸보다 커서 넘치고 겹쳐서(기능 카드·Tip·하단 링크), 한 줄로 차례로 쌓는다.
+   글자는 공통 토큰: 긴 한국어 문장 제목은 소제목(--fs-h2) · 본문 --fs-body · Tip·링크 설명은 --fs-caption.
+   기능 카드는 겹쳐 쌓는 대신 위에서 아래로 늘어놓는다(행 위치를 정하는 스크립트도 이 폭에서는 쉼). */
+@media (max-width: 760px) {
+  .back {
+    top: 72px;
+    font-size: 24px;
+    line-height: 1;
+  }
+
+  .cover {
+    gap: 20px;
+    padding-top: 112px;
+  }
+
+  .page .coverHeading {
+    width: auto;
+    padding: 0 var(--pad);
+    align-self: stretch;
+    font-size: var(--fs-h2);
+    letter-spacing: var(--ls-sub);
+    white-space: normal;
+  }
+
+  .about {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: none;
+    column-gap: 8px;
+    row-gap: 16px;
+    padding-top: 96px;
+  }
+
+  .page .aboutTitle,
+  .aboutSubtitle,
+  .page .aboutText {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    width: auto;
+  }
+
+  .page .aboutTitle {
+    font-size: var(--fs-h2);
+    letter-spacing: var(--ls-sub);
+    white-space: normal;
+  }
+
+  .aboutSubtitle {
+    margin-top: 8px;
+  }
+
+  .aboutImage {
+    grid-row: auto;
+    height: auto;
+    aspect-ratio: 1;
+    margin-top: 16px;
+  }
+
+  .aboutImageLeft {
+    grid-column: 1;
+  }
+
+  .aboutImageRight {
+    grid-column: 2;
+  }
+
+  .stack {
+    height: auto;
+    padding: 96px var(--pad) 0;
+  }
+
+  .stackSubtitle,
+  .page .stackTitle,
+  .page .stackText,
+  .rows,
+  .card {
+    position: static;
+    width: auto;
+    height: auto;
+  }
+
+  .page .stackTitle {
+    margin-top: 16px;
+    font-size: var(--fs-h2);
+    letter-spacing: var(--ls-sub);
+    white-space: normal;
+  }
+
+  .page .stackText {
+    margin-top: 12px;
+  }
+
+  .rows {
+    margin-top: 32px;
+  }
+
+  .row {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: auto;
+    margin: 0;
+    padding: 16px 0 32px;
+    border-top-width: 1px;
+  }
+
+  .rowTitle,
+  .rowImage,
+  .page .rowText,
+  .tip {
+    position: static;
+    width: auto;
+  }
+
+  .rowTitle {
+    font-size: var(--fs-h2);
+    white-space: normal;
+  }
+
+  .rowImage {
+    position: relative; /* 안의 사진 자리(.ph, absolute)가 이 칸을 기준으로 */
+    height: auto;
+    aspect-ratio: 525.9 / 457.53;
+    margin-top: 4px;
+  }
+
+  .page .rowText {
+    letter-spacing: -0.04em;
+  }
+
+  .tip {
+    font-size: var(--fs-caption);
+    white-space: normal;
+  }
+
+  /* 하단 링크(Compatible Film → Film 페이지, Find & Compare → Compare 페이지): 칸을 꽉 채운 줄 단위 버튼, 글씨는 한 단계 작게 */
+  .links {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 72px var(--pad) 56px;
+  }
+
+  .linksList {
+    width: auto;
+    gap: 0;
+  }
+
+  .link {
+    gap: 6px;
+    padding: 16px 0;
+    border-top: 1px solid var(--gray);
+  }
+
+  .link:last-child {
+    border-bottom: 1px solid var(--gray);
+  }
+
+  .linkTitle {
+    font-size: var(--fs-body);
+    font-weight: 500;
+  }
+
+  .page .linkText {
+    font-size: var(--fs-caption);
+    font-weight: 400;
+    color: rgba(0, 0, 0, 0.6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line,
+  .ch,
+  .subtitleShift,
+  .coverMuted,
+  .coverIn,
+  .coverIn .coverInner {
+    transition: none;
+  }
+}
